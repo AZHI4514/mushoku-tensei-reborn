@@ -53,8 +53,9 @@ public final class FirstPersonCastingArms {
         pose.translate(target.x, target.y, target.z);
         float scale = (float) CastGeometry.PLAYER_MODEL_SCALE * 0.68f;
         pose.scale(-scale, -scale, scale);
-        // The shoulders extend towards the near, lower edges of the hand pass.
-        pose.mulPose(Axis.XP.rotationDegrees(-25));
+        // Keep the shoulders below the frame as the model arm lifts or lowers around the palm.
+        // A fully raised arm already has a pitch of -PI/2.
+        pose.mulPose(Axis.XP.rotation(-25 * Mth.DEG_TO_RAD - Mth.HALF_PI - model.rightArm.xRot));
         pose.translate(-palm.x, -palm.y, -palm.z);
         drawHand(event, player, model, HumanoidArm.RIGHT);
         drawHand(event, player, model, HumanoidArm.LEFT);

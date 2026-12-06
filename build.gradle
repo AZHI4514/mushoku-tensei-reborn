@@ -38,8 +38,18 @@ test { useJUnitPlatform() }
 
 neoForge {
     version = '21.1.267'
+    mods {
+        mushoku_tensei_reborn {
+            sourceSet sourceSets.main
+        }
+        withGameTests {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.gameTest
+        }
+    }
     runs {
         configureEach {
+            loadedMods = [mods.mushoku_tensei_reborn]
             gameDirectory = file("runs/$name")
             if (providers.gradleProperty('vfxCapture').getOrElse('false') == 'true') {
                 systemProperty 'mushoku.vfx.capture', 'true'
@@ -53,6 +63,7 @@ neoForge {
         }
         gameTestServer {
             type = "gameTestServer"
+            loadedMods = [mods.withGameTests]
             systemProperty 'neoforge.enabledGameTestNamespaces', project.name
         }
         data {
@@ -60,12 +71,6 @@ neoForge {
             programArguments.addAll '--mod', project.name, '--all',
                 '--output', file('src/generated/resources').absolutePath,
                 '--existing', file('src/main/resources').absolutePath
-        }
-    }
-    mods {
-        mushoku_tensei_reborn {
-            sourceSet sourceSets.main
-            sourceSet sourceSets.gameTest
         }
     }
 }
