@@ -4,7 +4,7 @@ import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
 import com.azhi.mushoku.magic.core.CastGeometry;
 import com.azhi.mushoku.registry.ModEntities;
-import net.minecraft.core.particles.ParticleTypes;
+import com.azhi.mushoku.magic.runtime.vfx.WaterImpact;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -127,8 +127,7 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
 
     private void impact(ServerLevel level, HitResult hit) {
         if (hit instanceof EntityHitResult entityHit) onHitEntity(entityHit);
-        Vec3 point = hit.getLocation();
-        level.sendParticles(ParticleTypes.SPLASH, point.x, point.y, point.z, 8, 0.08, 0.08, 0.08, 0.02);
+        WaterImpact.send(level, this, hit);
         discard();
     }
 

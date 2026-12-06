@@ -2,21 +2,16 @@ package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.mixin.HandCameraAccess;
-import com.azhi.mushoku.client.mixin.ParticleOriginAccess;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.particle.Particle;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
@@ -27,8 +22,6 @@ import org.joml.Matrix4f;
 public final class FirstPersonCastEffects {
     private static final float HANDOFF_TICKS = 3;
     private static final Map<WaterBallEntity, Launch> launches = new HashMap<>();
-    private static final ArrayList<Particle> newborn = new ArrayList<>();
-    private static boolean splashDue;
 
     private static final class Launch {
         Vec3 initialOffset;
@@ -38,30 +31,10 @@ public final class FirstPersonCastEffects {
 
     private FirstPersonCastEffects() {}
 
-    static boolean localView() {
+    public static boolean localView() {
         var mc = Minecraft.getInstance();
         return mc.player != null && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson()
                 && !mc.options.hideGui && !mc.player.isSpectator();
-    }
-
-    static void requestSplash() {
-        splashDue = true;
-    }
-
-    static void stopSplashes() {
-        splashDue = false;
-    }
-
-    @SubscribeEvent
-    public static void beforeTick(ClientTickEvent.Pre event) {
-        if (!splashDue) return;
-        splashDue = false;
-        var mc = Minecraft.getInstance();
-        if (!localView() || mc.isPaused() || !mc.player.isAlive()) return;
-        // Queue before the vanilla particle tick so the first subsequent world pass can draw it.
-        var eye = mc.player.getEyePosition();
-        var drop = mc.particleEngine.createParticle(ParticleTypes.SPLASH, eye.x, eye.y, eye.z, 0, 0, 0);
-        if (drop != null) newborn.add(drop);
     }
 
     @SubscribeEvent
@@ -84,9 +57,6 @@ public final class FirstPersonCastEffects {
 
     private static void clear() {
         launches.clear();
-        splashDue = false;
-        newborn.forEach(Particle::remove);
-        newborn.clear();
     }
 
     @SubscribeEvent
@@ -96,18 +66,10 @@ public final class FirstPersonCastEffects {
             clear();
             return;
         }
-        if (newborn.isEmpty() && launches.isEmpty()) return;
+        if (launches.isEmpty()) return;
         var mc = Minecraft.getInstance();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
         Vec3 palm = projectedWorldPalm(event, partial);
-        for (Particle drop : newborn) {
-            drop.setPos(palm.x, palm.y, palm.z);
-            var previous = (ParticleOriginAccess) drop;
-            previous.mushokuPreviousX(palm.x);
-            previous.mushokuPreviousY(palm.y);
-            previous.mushokuPreviousZ(palm.z);
-        }
-        newborn.clear();
         double now = mc.level.getGameTime() + (double) partial;
         launches.entrySet().removeIf(entry -> {
             var ball = entry.getKey();
@@ -126,7 +88,7 @@ public final class FirstPersonCastEffects {
         });
     }
 
-    private static Vec3 projectedWorldPalm(RenderLevelStageEvent event, float partial) {
+    public static Vec3 projectedWorldPalm(RenderLevelStageEvent event, float partial) {
         var mc = Minecraft.getInstance();
         var camera = event.getCamera();
         var handCamera = (HandCameraAccess) mc.gameRenderer;
@@ -145,7 +107,7 @@ public final class FirstPersonCastEffects {
         return launches.containsKey(ball);
     }
 
-    static Vec3 offset(WaterBallEntity ball) {
+    public static Vec3 offset(WaterBallEntity ball) {
         var launch = launches.get(ball);
         return launch == null ? Vec3.ZERO : launch.offset;
     }

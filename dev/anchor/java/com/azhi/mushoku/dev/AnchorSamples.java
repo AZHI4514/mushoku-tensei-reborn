@@ -15,11 +15,8 @@ public final class AnchorSamples {
         LOG.info("ANCHOR {} player={} tick={} pos={}", event, p.getScoreboardName(), p.level().getGameTime(), p.position());
     }
 
-    public static void particle(Player p, Vec3 hand, Level level, ParticleOptions particle,
-                                double x, double y, double z, double vx, double vy, double vz) {
-        LOG.info("ANCHOR particle player={} tick={} main={} xyz={} H={}", p.getScoreboardName(),
-                level.getGameTime(), p.getMainArm(), new Vec3(x, y, z), hand);
-        level.addParticle(particle, x, y, z, vx, vy, vz);
+    public static void palmEffect(Player player, Vec3 palm) {
+        LOG.info("ANCHOR palmEffect player={} tick={} xyz={}", player.getScoreboardName(), player.level().getGameTime(), palm);
     }
 
     public static void launch(Player p, Vec3 hand, Vec3 target, WaterBallEntity ball) {

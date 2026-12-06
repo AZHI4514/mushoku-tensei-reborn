@@ -1,7 +1,7 @@
 package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
-import com.azhi.mushoku.magic.runtime.CastAnchor;
+import com.azhi.mushoku.magic.core.Chant;
 import com.azhi.mushoku.magic.runtime.ChantPackets;
 import com.azhi.mushoku.magic.core.CastingPose;
 import java.util.HashMap;
@@ -9,7 +9,6 @@ import java.util.Map;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -57,9 +56,6 @@ public final class ClientChant {
             CASTERS.compute(state.casterId(), (id, old) -> new Motion(
                     old == null || old.releasing() ? start : Math.min(old.since(), start), false, 0));
         } else {
-            if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == state.casterId()) {
-                FirstPersonCastEffects.stopSplashes();
-            }
             long now = level.getGameTime();
             CASTERS.computeIfPresent(state.casterId(), (id, old) -> old.releasing() ? old
                     : new Motion(now, true, old.weight(now, 0)));
@@ -70,6 +66,13 @@ public final class ClientChant {
         if (player.level() != level || !player.isAlive()) return 0;
         var motion = CASTERS.get(player.getId());
         return motion == null ? 0 : motion.weight(level.getGameTime(), partial);
+    }
+
+    public static double progress(Player player, float partial) {
+        if (player.level() != level || !player.isAlive()) return -1;
+        var motion = CASTERS.get(player.getId());
+        return motion == null || motion.releasing() ? -1 : Math.clamp((level.getGameTime()-motion.since()+partial) /
+                (double) Chant.DURATION_TICKS, 0, 1);
     }
 
     @SubscribeEvent
@@ -99,14 +102,6 @@ public final class ClientChant {
             var motion = entry.getValue();
             float weight = motion.weight(level.getGameTime(), 0);
             if (motion.releasing()) return weight <= 0;
-            var hand = CastAnchor.hand(caster, 1, weight);
-            if (level.tickRateManager().runsNormally()) {
-                if (caster == mc.player && FirstPersonCastEffects.localView()) {
-                    FirstPersonCastEffects.requestSplash();
-                } else {
-                    level.addParticle(ParticleTypes.SPLASH, hand.x, hand.y, hand.z, 0, 0, 0);
-                }
-            }
             return false;
         });
     }

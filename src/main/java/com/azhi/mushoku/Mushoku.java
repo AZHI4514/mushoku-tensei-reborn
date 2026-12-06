@@ -14,10 +14,13 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class Mushoku {
     public static final String MOD_ID = "mushoku_tensei_reborn";
 
-    public Mushoku(IEventBus modBus) {
+    public Mushoku(IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.azhi.mushoku.config.VfxPreferences.SPEC);
         ModItems.ITEMS.register(modBus);
         ModEntities.TYPES.register(modBus);
         modBus.addListener(ChantPackets::register);
+        modBus.addListener(com.azhi.mushoku.magic.runtime.vfx.WaterImpact::register);
+        modBus.addListener(com.azhi.mushoku.magic.runtime.vfx.VfxCapture::register);
         NeoForge.EVENT_BUS.addListener(PlayerChants::tick);
         NeoForge.EVENT_BUS.addListener(PlayerChants::death);
         NeoForge.EVENT_BUS.addListener(PlayerChants::logout);

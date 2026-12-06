@@ -210,6 +210,7 @@
 | `AttachmentType` | `mana` / `spell_skill` / `known_spells` | 魔力、熟练度、已习得集合 |
 | `Item` | `spell_book_*`（按属性分） | 切片 2 的法术习得媒介 |
 | `NetworkPayload` | `start_chant`（C2S） / `interrupt_chant`（C2S） / `chant_state`（S2C） | 请求开始咏唱、请求中断、同步服务端咏唱状态 |
+| `NetworkPayload` | `water_impact`（S2C）、`vfx_capture`（S2C）、`vfx_sample`（C2S） | 水弹权威命中通知、验收定帧请求、同轮客户端采样 |
 | `DamageType` | `water` / `fire` / `wind` / `earth` | 每属性一个 |
 | `ParticleType` | 每属性 1 个基础粒子 | 视觉语言基准 |
 | `Block` | 首版无 | — |
@@ -244,6 +245,14 @@
 | 土 | | | | |
 
 **基准约定【框】**：
+- 初级水弹采用表中主色及其明暗变化。副色原值待核对。
+
+| 初级水弹 · 1h 定稿参数 | 值 |
+|---|---|
+| 正打水片展开基准半径 | 0.35 格 |
+| 离手尾迹最长 | 0.8 格 |
+| 湿痕完全消退 | I+20 tick，I+0 为客户端首次呈现命中 |
+
 - 咏唱中必须在施法者手部持续生成属性色粒子，中断立即消失（「别人看得出你在憋大招」）
 - 命中必须在受击面留下可辨认的属性痕迹
 - 资源缺失时报错，**不许生成占位图**

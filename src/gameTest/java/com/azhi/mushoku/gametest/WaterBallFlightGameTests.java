@@ -34,6 +34,21 @@ public class WaterBallFlightGameTests {
     }
 
     @GameTest(template = "gametest_empty")
+    public static void captureCommandHonorsModeAndPermission(GameTestHelper h) {
+        var server = h.getLevel().getServer();
+        var node = server.getCommands().getDispatcher().getRoot().getChild("mushoku").getChild("vfx");
+        if (com.azhi.mushoku.magic.runtime.vfx.VfxCapture.ENABLED) {
+            h.assertTrue(node != null && node.getChild("capture") != null && node.getChild("report") != null,
+                    "Missing acceptance commands");
+            h.assertTrue(!node.canUse(server.createCommandSourceStack().withPermission(1)), "Level 1 accepted");
+            h.assertTrue(node.canUse(server.createCommandSourceStack().withPermission(2)), "Level 2 refused");
+        } else {
+            h.assertTrue(node == null, "Acceptance commands present in a normal run");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
     public static void bothEndpointsOutsidePane(GameTestHelper h) {
         var block = new BlockPos(1, 1, 1);
         h.setBlock(block, Blocks.GLASS_PANE);
@@ -44,6 +59,38 @@ public class WaterBallFlightGameTests {
         h.assertTrue(b.isRemoved() && target.getHealth() == 10 && h.getBlockState(block).is(Blocks.GLASS_PANE),
                 "Pane must stop shot before pig");
         h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void surfaceHitPreservesStoneAndReportsOnce(GameTestHelper h) {
+        var origin = new BlockPos(1, 1, 1);
+        h.setBlock(origin, Blocks.STONE);
+        h.setBlock(origin.above(), Blocks.STONE);
+        h.setBlock(origin.south(), Blocks.AIR);
+        Runnable states = () -> {
+            h.assertBlockPresent(Blocks.STONE, origin);
+            h.assertBlockPresent(Blocks.STONE, origin.above());
+            h.assertBlockPresent(Blocks.AIR, origin.south());
+        };
+        var center = Vec3.atCenterOf(h.absolutePos(origin));
+        var b = ball(h, center.add(0,0,1.2), new Vec3(0,0,-1.2));
+        var miss = ball(h,center.add(0,16,0),new Vec3(0,1.2,0));
+        var hits = new java.util.ArrayList<com.azhi.mushoku.magic.runtime.vfx.WaterImpact>();
+        java.util.function.Consumer<com.azhi.mushoku.magic.runtime.vfx.WaterImpact.Hit> observe =
+                event -> hits.add(event.impact);
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(com.azhi.mushoku.magic.runtime.vfx.WaterImpact.Hit.class, observe);
+        try {
+            b.tick();
+            for (int i = 0; i < 20; i++) miss.tick();
+        } finally {
+            bus.unregister(observe);
+        }
+        h.assertTrue(hits.size() == 1 && hits.getFirst().id().equals(b.getUUID())
+                && hits.getFirst().face() == net.minecraft.core.Direction.SOUTH
+                && hits.getFirst().point().distanceTo(center.add(0,0,.5)) < 1e-6, "Expected one south-face impact");
+        states.run();
+        h.runAfterDelay(20, () -> { states.run(); h.succeed(); });
     }
 
     @GameTest(template = "gametest_empty")

@@ -41,6 +41,10 @@ neoForge {
     runs {
         configureEach {
             gameDirectory = file("runs/$name")
+            if (providers.gradleProperty('vfxCapture').getOrElse('false') == 'true') {
+                systemProperty 'mushoku.vfx.capture', 'true'
+                systemProperty 'mushoku.vfx.captureDir', file('runs/capture').absolutePath
+            }
         }
         client { client() }
         server {
