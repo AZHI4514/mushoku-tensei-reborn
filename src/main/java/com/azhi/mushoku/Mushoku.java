@@ -4,6 +4,8 @@ import com.azhi.mushoku.magic.runtime.ChantPackets;
 import com.azhi.mushoku.magic.runtime.PlayerChants;
 import com.azhi.mushoku.magic.runtime.ManaCommands;
 import com.azhi.mushoku.magic.runtime.PlayerMana;
+import com.azhi.mushoku.magic.runtime.PlayerSpells;
+import com.azhi.mushoku.magic.runtime.SpellData;
 import com.azhi.mushoku.registry.ModEntities;
 import com.azhi.mushoku.registry.ModItems;
 import net.neoforged.bus.api.IEventBus;
@@ -18,6 +20,7 @@ public final class Mushoku {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.azhi.mushoku.config.VfxPreferences.SPEC);
         ModItems.ITEMS.register(modBus);
         ModEntities.TYPES.register(modBus);
+        NeoForge.EVENT_BUS.addListener(SpellData::register);
         modBus.addListener(ChantPackets::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.vfx.WaterImpact::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.vfx.VfxCapture::register);
@@ -25,6 +28,7 @@ public final class Mushoku {
         NeoForge.EVENT_BUS.addListener(PlayerChants::death);
         NeoForge.EVENT_BUS.addListener(PlayerChants::logout);
         NeoForge.EVENT_BUS.addListener(PlayerChants::dimensionChanged);
+        PlayerSpells.register(NeoForge.EVENT_BUS);
         PlayerMana.ATTACHMENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(PlayerMana::onLogin);
         NeoForge.EVENT_BUS.addListener(PlayerMana::onRespawn);

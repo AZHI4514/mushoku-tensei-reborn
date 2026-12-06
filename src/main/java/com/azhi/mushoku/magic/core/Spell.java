@@ -1,0 +1,12 @@
+package com.azhi.mushoku.magic.core;
+
+/** The ID is also the stable lexical sort key for spell selection. */
+public record Spell(String id, String name, School school, Rank rank, int mana, int chantTicks,
+                    int recoveryTicks, String activation, String effect) {
+    public static final String WATER = "mushoku_tensei_reborn:water_waterball";
+    public static final String WATER_EFFECT = "mushoku_tensei_reborn:water_ball";
+
+    public enum School { WATER, FIRE, WIND, EARTH, HEALING, DETOXIFICATION, DIVINE, BARRIER, SUMMONING }
+    public enum Rank { BEGINNER, INTERMEDIATE, ADVANCED, SAINT, KING, EMPEROR, GOD }
+    public record Cell(School school, Rank rank) {}
+}

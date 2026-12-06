@@ -1,14 +1,16 @@
 package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
-import com.azhi.mushoku.magic.core.Chant;
+import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.runtime.ChantPackets;
 import com.azhi.mushoku.magic.core.CastingPose;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -20,9 +22,13 @@ import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
+    private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final KeyMapping KEY = new KeyMapping("key.mushoku_tensei_reborn.chant",
             GLFW.GLFW_KEY_R, "key.categories.gameplay");
-    private record Motion(long since, boolean releasing, float initialWeight) {
+    private static final KeyMapping NEXT = new KeyMapping("key.mushoku_tensei_reborn.next_spell",
+            GLFW.GLFW_KEY_V, "key.categories.gameplay");
+    private record Motion(long since, boolean releasing, float initialWeight, ResourceLocation spell,
+                          ResourceLocation effect, int duration) {
         float weight(long tick, float partial) {
             float elapsed = tick - since + partial;
             return releasing ? CastingPose.lower(initialWeight, elapsed) : CastingPose.lift(elapsed);
@@ -42,6 +48,7 @@ public final class ClientChant {
             while (KEY.consumeClick()) {
                 // Discard presses queued in the previous world.
             }
+            while (NEXT.consumeClick()) { /* Discard presses queued in the previous world. */ }
             held = false;
         }
     }
@@ -54,11 +61,12 @@ public final class ClientChant {
         if (state.phase() == ChantPackets.Phase.CHANTING) {
             long start = level.getGameTime() - (state.totalTicks() - state.remainingTicks());
             CASTERS.compute(state.casterId(), (id, old) -> new Motion(
-                    old == null || old.releasing() ? start : Math.min(old.since(), start), false, 0));
+                    old == null || old.releasing() || !old.spell().equals(state.spell()) ? start : Math.min(old.since(), start),
+                    false, 0, state.spell(), state.effect(), state.totalTicks()));
         } else {
             long now = level.getGameTime();
             CASTERS.computeIfPresent(state.casterId(), (id, old) -> old.releasing() ? old
-                    : new Motion(now, true, old.weight(now, 0)));
+                    : new Motion(now, true, old.weight(now, 0), old.spell(), old.effect(), old.duration()));
         }
     }
 
@@ -68,17 +76,23 @@ public final class ClientChant {
         return motion == null ? 0 : motion.weight(level.getGameTime(), partial);
     }
 
+    public static double waterProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && WATER_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
     public static double progress(Player player, float partial) {
         if (player.level() != level || !player.isAlive()) return -1;
         var motion = CASTERS.get(player.getId());
         if (player == Minecraft.getInstance().player && !KEY.isDown()) return -1;
-        return motion == null || motion.releasing() ? -1 : Math.clamp((level.getGameTime()-motion.since()+partial) /
-                (double) Chant.DURATION_TICKS, 0, 1);
+        if (motion == null || motion.releasing()) return -1;
+        return Math.clamp((level.getGameTime() - motion.since() + partial) / motion.duration(), 0, 1);
     }
 
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(KEY);
+        event.register(NEXT);
     }
 
     @SubscribeEvent
@@ -96,6 +110,9 @@ public final class ClientChant {
         if (held && (!down || !mc.player.isAlive())) {
             PacketDistributor.sendToServer(new ChantPackets.Interrupt());
             held = false;
+        }
+        while (NEXT.consumeClick()) {
+            if (mc.screen == null && mc.player.isAlive()) PacketDistributor.sendToServer(new ChantPackets.Select(Optional.empty()));
         }
         if (mc.isPaused()) return;
         CASTERS.entrySet().removeIf(entry -> {

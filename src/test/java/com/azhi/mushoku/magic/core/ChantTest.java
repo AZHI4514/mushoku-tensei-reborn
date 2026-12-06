@@ -84,4 +84,16 @@ class ChantTest {
         assertEquals(NONE, chant.tick(100));
         start();
     }
+    @Test void usesTheLockedSpellTimingAndCost() {
+        var chant = new Chant(3, 2);
+        assertEquals(Chant.Result.INSUFFICIENT_MANA, chant.start(2, false, true));
+        assertEquals(Chant.Result.STARTED, chant.start(3, false, true));
+        assertEquals(Chant.Result.NONE, chant.tick(3));
+        assertEquals(Chant.Result.INTERRUPTED, chant.interrupt());
+        assertEquals(Chant.Result.NONE, chant.tick(3));
+        chant.start(3, false, true);
+        chant.tick(3);
+        assertEquals(Chant.Result.COMPLETED, chant.tick(3));
+        assertEquals(Chant.Result.NONE, chant.tick(3));
+    }
 }

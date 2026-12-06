@@ -1,0 +1,20 @@
+package com.azhi.mushoku.magic.runtime;
+
+import com.azhi.mushoku.magic.core.Spell;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
+import java.util.function.Predicate;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class SpellEffects {
+    private static final Map<String, Predicate<ServerPlayer>> EFFECTS = new ConcurrentHashMap<>();
+    static { register(Spell.WATER_EFFECT, WaterBallEntity::launch); }
+    private SpellEffects() {}
+
+    public static void register(String id, Predicate<ServerPlayer> effect) {
+        if (EFFECTS.putIfAbsent(id, effect) != null) throw new IllegalStateException("Duplicate spell effect " + id);
+    }
+
+    static boolean contains(String id) { return EFFECTS.containsKey(id); }
+    static boolean cast(Spell spell, ServerPlayer caster) { return EFFECTS.get(spell.effect()).test(caster); }
+}

@@ -89,7 +89,7 @@
 
 | id | 级 | 消耗 | 咏唱s | 效果 | 备注 |
 |---|---|---|---|---|---|
-| `water_waterball` | 初 |1|5s|命中伤害 6，飞行速度 0.9 格/tick，最大距离 24 格，命中后产生水花| 入门攻击术 |
+| `water_waterball` | 初 |1|5s|命中伤害 6，飞行速度 0.9 格/tick，最大距离 24 格，命中后产生水花| 徒手咏唱，完成后硬直 0 tick，2a 正式入门术 |
 | `water_waterarrow` | 初 | | | | |
 | `water_water_shield` | 初 | | | | |
 | `water_ice_smash` | 初 | | | | |
@@ -211,9 +211,11 @@
 
 | 类型 | 条目 | 说明 |
 |---|---|---|
-| `AttachmentType` | `mana` / `spell_skill` / `known_spells` | 魔力、熟练度、已习得集合 |
-| `Item` | `spell_book_*`（按属性分） | 切片 2 的法术习得媒介 |
+| `AttachmentType` | `mana` / `known_spells` | 魔力；已初始化的学习记录（同一附件保存每术 ID、原系别、次数及当前选择，一并继承） |
+| `Item` | `spell_book_water` | 水系入门书，指向法术 `mushoku_tensei_reborn:water_waterball`，执行效果 `mushoku_tensei_reborn:water_ball` 发射同名世界弹体 |
 | `NetworkPayload` | `start_chant`（C2S） / `interrupt_chant`（C2S） / `chant_state`（S2C） | 请求开始咏唱、请求中断、同步服务端咏唱状态 |
+| `Item` 标签 | `water_book_dye` | 水系入门书的合成染料，仅含原版淡蓝色染料 `minecraft:light_blue_dye` |
+| `NetworkPayload` | `select_spell`（C2S） | 循环或请求选定一门已学术，服务器向本人回显有效选择；`chant_state` 携带锁定术、效果和时长 |
 | `NetworkPayload` | `water_impact`（S2C）、`vfx_capture`（S2C）、`vfx_sample`（C2S） | 水弹权威命中通知、验收定帧请求、同轮客户端采样 |
 | `DamageType` | `water` / `fire` / `wind` / `earth` | 每属性一个 |
 | `ParticleType` | 每属性 1 个基础粒子 | 视觉语言基准 |
@@ -267,7 +269,7 @@
 
 ## 11. 待决问题（开给切片 spec）
 
-1. 水系入门书对应哪一种原版染料？后续开放中级及以上术时，各系各级的正式学习门槛是多少？（第 3、4 节）
+1. 开放中级及以上术时，各系各级的正式学习门槛是多少？（第 3、4 节）
 2. 混合魔术用窗口期合成还是独立条目？（第 6 节）
 3. 魔力自然回复方式（第 3 节）
 4. 魔杖的获取方式与加成由装备模块裁决

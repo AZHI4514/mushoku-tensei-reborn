@@ -9,6 +9,17 @@ public final class Chant {
         NONE, STARTED, INTERRUPTED, COMPLETED, INSUFFICIENT_MANA, INELIGIBLE
     }
 
+    private final int cost;
+    private final int duration;
+
+    public Chant() { this(COST, DURATION_TICKS); }
+
+    public Chant(int cost, int duration) {
+        if (cost <= 0 || duration <= 0) throw new IllegalArgumentException("Invalid chant cost or duration");
+        this.cost = cost;
+        this.duration = duration;
+    }
+
     // Zero means idle, including immediately after a terminal transition.
     private int remainingTicks;
 
@@ -19,8 +30,8 @@ public final class Chant {
     public Result start(int mana, boolean spectator, boolean alive) {
         if (remainingTicks > 0) return Result.NONE;
         if (spectator || !alive) return Result.INELIGIBLE;
-        if (mana < COST) return Result.INSUFFICIENT_MANA;
-        remainingTicks = DURATION_TICKS;
+        if (mana < cost) return Result.INSUFFICIENT_MANA;
+        remainingTicks = duration;
         return Result.STARTED;
     }
 
@@ -35,6 +46,6 @@ public final class Chant {
         if (remainingTicks == 0) return Result.NONE;
         remainingTicks--;
         if (remainingTicks > 0) return Result.NONE;
-        return mana >= COST ? Result.COMPLETED : Result.INSUFFICIENT_MANA;
+        return mana >= cost ? Result.COMPLETED : Result.INSUFFICIENT_MANA;
     }
 }

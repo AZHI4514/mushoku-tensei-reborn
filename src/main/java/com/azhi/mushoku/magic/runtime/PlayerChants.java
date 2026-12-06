@@ -7,7 +7,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.network.chat.Component;
+import com.azhi.mushoku.magic.core.Spell;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -18,25 +19,37 @@ import static com.azhi.mushoku.magic.runtime.ChantPackets.Phase;
 public final class PlayerChants {
     private static final Map<UUID, PlayerChants> ACTIVE = new HashMap<>();
     private final ServerPlayer owner;
-    private final Chant chant = new Chant();
+    private static final Map<UUID, Long> RECOVERY = new HashMap<>();
+    private final Spell spell;
+    private final Chant chant;
     private final Set<UUID> viewers = new HashSet<>();
 
-    private PlayerChants(ServerPlayer owner) {
+    private PlayerChants(ServerPlayer owner, Spell spell) {
         this.owner = owner;
+        this.spell = spell;
+        this.chant = new Chant(spell.mana(), spell.chantTicks());
     }
 
     static void start(ServerPlayer player) {
         if (ACTIVE.containsKey(player.getUUID())) return;
-        var session = new PlayerChants(player);
+        if (!player.isAlive() || player.isSpectator()) return;
+        if (player.serverLevel().getGameTime() < RECOVERY.getOrDefault(player.getUUID(), 0L)) {
+            PlayerSpells.message(player, "recovering");
+            return;
+        }
+        var progress = PlayerSpells.current(player);
+        var spell = SpellData.catalog().find(progress.selected());
+        if (!progress.knows(spell)) { PlayerSpells.message(player, "learn_first"); return; }
+        var session = new PlayerChants(player, spell);
         var result = session.chant.start(player.getData(PlayerMana.MANA), player.isSpectator(), player.isAlive());
         if (result == Chant.Result.INSUFFICIENT_MANA) insufficientMana(player);
         if (result != Chant.Result.STARTED) return;
         ACTIVE.put(player.getUUID(), session);
-        session.broadcast();
+        session.broadcast(true);
     }
 
     private static void insufficientMana(ServerPlayer player) {
-        player.displayClientMessage(Component.literal("魔力不足"), true);
+        PlayerSpells.message(player, "mana");
     }
 
     public static void tick(PlayerTickEvent.Post event) {
@@ -55,8 +68,12 @@ public final class PlayerChants {
         int mana = player.getData(PlayerMana.MANA);
         switch (session.chant.tick(mana)) {
             case COMPLETED -> {
-                PlayerMana.set(player, Mana.spend(mana, Chant.COST));
-                WaterBallEntity.launch(player);
+                if (!SpellEffects.cast(session.spell, player)) { session.finish(Phase.INTERRUPTED); return; }
+                PlayerMana.set(player, Mana.spend(mana, session.spell.mana()));
+                player.setData(PlayerSpells.KNOWN, player.getData(PlayerSpells.KNOWN).recordCast(session.spell));
+                if (session.spell.recoveryTicks() > 0) {
+                    RECOVERY.put(player.getUUID(), player.serverLevel().getGameTime() + session.spell.recoveryTicks());
+                }
                 session.finish(Phase.COMPLETED);
             }
             case INSUFFICIENT_MANA -> {
@@ -64,23 +81,23 @@ public final class PlayerChants {
                 session.finish(Phase.INTERRUPTED);
             }
             default -> {
-                if (session.chant.remainingTicks() % 20 == 0) session.broadcast();
+                session.broadcast(session.chant.remainingTicks() % 20 == 0);
             }
         }
     }
 
     private ChantPackets.State state(Phase phase) {
-        return new ChantPackets.State(owner.getId(), phase, Chant.DURATION_TICKS, chant.remainingTicks());
+        return new ChantPackets.State(owner.getId(), phase, ResourceLocation.parse(spell.id()),
+                ResourceLocation.parse(spell.effect()), spell.chantTicks(), chant.remainingTicks());
     }
 
-    private void broadcast() {
-        var snapshot = state(Phase.CHANTING);
+    private void broadcast(boolean refresh) {
         var nearby = new HashSet<UUID>();
+        var snapshot = state(Phase.CHANTING);
         for (var viewer : owner.serverLevel().players()) {
-            if (viewer.distanceToSqr(owner) <= 48 * 48) {
-                PacketDistributor.sendToPlayer(viewer, snapshot);
-                nearby.add(viewer.getUUID());
-            }
+            if (viewer.distanceToSqr(owner) > 48 * 48) continue;
+            nearby.add(viewer.getUUID());
+            if (refresh || !viewers.contains(viewer.getUUID())) PacketDistributor.sendToPlayer(viewer, snapshot);
         }
         viewers.removeAll(nearby);
         notifyViewers(Phase.INTERRUPTED);
@@ -101,6 +118,13 @@ public final class PlayerChants {
         notifyViewers(phase);
     }
 
+    static boolean active(ServerPlayer player) { return ACTIVE.containsKey(player.getUUID()); }
+
+    static void revalidate(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        if (session != null && !session.spell.equals(SpellData.catalog().find(session.spell.id()))) interrupt(player);
+    }
+
     static void interrupt(ServerPlayer player) {
         var session = ACTIVE.get(player.getUUID());
         if (session != null) {
@@ -114,7 +138,10 @@ public final class PlayerChants {
     }
 
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) interrupt(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            interrupt(player);
+            RECOVERY.remove(player.getUUID());
+        }
     }
 
     public static void dimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {

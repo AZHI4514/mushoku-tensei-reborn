@@ -56,10 +56,27 @@ neoForge {
                 systemProperty 'mushoku.vfx.captureDir', file('runs/capture').absolutePath
             }
         }
-        client { client() }
+        def spellTestContent = providers.gradleProperty('spellTestContent').getOrElse('false') == 'true'
+        client {
+            client()
+            if (spellTestContent) {
+                def user = providers.gradleProperty('spellTestUser').getOrElse('SpellA')
+                if (!(user ==~ /[a-zA-Z0-9_]{1,16}/)) throw new GradleException('Invalid spellTestUser')
+                loadedMods = [mods.withGameTests]
+                gameDirectory = file("runs/spell2a/$user")
+                programArguments.addAll '--username', user, '--uuid', UUID.nameUUIDFromBytes(("OfflinePlayer:" + user).getBytes('UTF-8')).toString()
+                if (providers.gradleProperty('spellTestAddress').isPresent()) {
+                    programArguments.addAll '--quickPlayMultiplayer', providers.gradleProperty('spellTestAddress').get()
+                }
+            }
+        }
         server {
             server()
             programArgument '--nogui'
+            if (spellTestContent) {
+                loadedMods = [mods.withGameTests]
+                gameDirectory = file('runs/spell2a/server')
+            }
         }
         gameTestServer {
             type = "gameTestServer"

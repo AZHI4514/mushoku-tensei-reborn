@@ -13,6 +13,7 @@ import argparse
 import json
 import re
 import sys
+from zipfile import ZipFile
 from pathlib import Path
 
 MOD_ID = "mushoku_tensei_reborn"
@@ -117,21 +118,68 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if ids:
             notes.append(f"对账 {len(ids)} 个注册物品")
 
-    # 8. 法术表 id 与 datapack 文件一致
-    magic = root / "docs/modules/magic.md"
+    # 8. 2a 的正式目录、学习入口和执行能力必须指向同一门术。
+    spell_id = f"{MOD_ID}:water_waterball"
+    effect = f"{MOD_ID}:water_ball"
+    book_id = f"{MOD_ID}:spell_book_water"
+    dye_tag = f"{MOD_ID}:water_book_dye"
     spell_dir = data / "spell"
-    if magic.is_file() and spell_dir.is_dir():
-        text = magic.read_text(encoding="utf-8", errors="ignore")
-        listed = set(re.findall(r"`([a-z_]+)`", text))
-        listed = {s for s in listed if "_" in s and not s.endswith(".md")}
-        files = {p.stem for p in spell_dir.glob("*.json")}
-        for s in sorted(listed & files or set()):
-            pass
-        missing = {s for s in files if s not in text}
-        for s in sorted(missing):
-            errors.append(f"datapack 法术 {s}.json 未在模块文档法术表登记")
-        if files:
-            notes.append(f"法术文件 {len(files)} 个与文档对账")
+    if {p.relative_to(spell_dir).as_posix() for p in spell_dir.rglob("*.json")} != {"water_waterball.json"}:
+        errors.append("2a 正式目录应只有水弹")
+
+    def resource(path: Path) -> dict:
+        try:
+            obj = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(obj, dict):
+                raise ValueError("expected JSON object")
+            return obj
+        except (OSError, ValueError) as exc:
+            errors.append(f"{path.relative_to(root)}: {exc}")
+            return {}
+
+    spell = resource(spell_dir / "water_waterball.json")
+    expected = dict(id=spell_id, name=f"spell.{MOD_ID}.water_waterball", school="water", rank="beginner",
+                    mana=1, chant_ticks=100, recovery_ticks=0, activation="chant", effect=effect)
+    for key, value in expected.items():
+        if type(spell.get(key)) is not type(value) or spell.get(key) != value:
+            errors.append(f"water_waterball.json 的 {key} 应为 {value}")
+    source = root / "src/main/java" / PKG
+    for path, references in [
+        (root / "docs/modules/magic.md", ["| `water_waterball` |", "`spell_book_water`", spell_id, effect]),
+        (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
+        (source / "registry/ModItems.java", ['registerItem("spell_book_water"', 'Spell.School.WATER, Spell.WATER)']),
+        (source / "magic/runtime/SpellEffects.java", ['register(Spell.WATER_EFFECT, WaterBallEntity::launch)']),
+    ]:
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        for ref in references:
+            if ref not in text:
+                errors.append(f"{path.relative_to(root)} 缺少对应引用 {ref}")
+    required_keys = {expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water"}
+    for kind, names in [("school", "water fire wind earth healing detoxification divine barrier summoning"),
+                        ("rank", "beginner intermediate advanced saint king emperor god")]:
+        required_keys.update(f"magic.{MOD_ID}.{kind}.{key}" for key in names.split())
+    required_keys.update(f"magic.{MOD_ID}.{key}" for key in
+                         "title learned already_known practice_needed unavailable learn_first chanting invalid_selection mana recovering".split())
+    for loc in ("en_us", "zh_cn"):
+        missing = required_keys.difference(resource(lang_dir / f"{loc}.json"))
+        if missing:
+            errors.append(f"{loc} 缺少魔术或书的语言键 {sorted(missing)}")
+    recipe = resource(data / "recipe/spell_book_water.json")
+    ingredients = recipe.get("ingredients", [])
+    if (recipe.get("type") != "minecraft:crafting_shapeless" or not isinstance(ingredients, list)
+            or len(ingredients) != 2 or {"item": "minecraft:book"} not in ingredients or {"tag": dye_tag} not in ingredients
+            or recipe.get("result") != {"id": book_id, "count": 1}):
+        errors.append("水系入门书无序配方应为原版书和一个水系染料，产出一本水弹书")
+    tag_path = Path("tags/item/water_book_dye.json")
+    water_dye = "minecraft:light_blue_dye"
+    if resource(data / tag_path).get("values") != [water_dye]:
+        errors.append(f"正式水系入门书的染料标签须只含 {water_dye}")
+    if (root / "src/gameTest/resources/data" / MOD_ID / tag_path).exists():
+        errors.append("合成 GameTest 应直接使用正式的水系染料标签")
+    module = root / "docs/modules/magic.md"
+    lines = module.read_text(encoding="utf-8").splitlines() if module.is_file() else []
+    if not any("| `water_book_dye` |" in line and f"`{water_dye}`" in line for line in lines):
+        errors.append(f"魔术模块 §8 须在 water_book_dye 条目登记 {water_dye}")
 
     # 9. 魔术 core 必须保持纯 Java，包含子包。
     core = root / "src/main/java" / PKG / "magic/core"
@@ -148,13 +196,43 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     return errors, notes
 
 
+def check_jar(root: Path, jar: Path) -> list[str]:
+    """Check the distributable itself, including isolation of the GameTest mod resources."""
+    errors = []
+    with ZipFile(jar) as archive:
+        names = set(archive.namelist())
+        prefix = f"data/{MOD_ID}/spell/"
+        if {n for n in names if n.startswith(prefix) and n.endswith(".json")} != {prefix + "water_waterball.json"}:
+            errors.append("正式 JAR 的可学法术目录与 2a 不符")
+        shipped = root / "src/main/resources"
+        for name in [f"data/{MOD_ID}/recipe/spell_book_water.json", f"data/{MOD_ID}/tags/item/water_book_dye.json",
+                     prefix + "water_waterball.json",
+                     f"assets/{MOD_ID}/models/item/spell_book_water.json", f"assets/{MOD_ID}/lang/zh_cn.json",
+                     f"assets/{MOD_ID}/lang/en_us.json"]:
+            if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
+                errors.append(f"正式 JAR 缺少或未更新 {name}")
+        tests = root / "src/gameTest"
+        test_resources = {p.relative_to(tests / "resources").as_posix() for p in (tests / "resources").rglob("*")
+                          if p.is_file() and not (shipped / p.relative_to(tests / "resources")).is_file()}
+        test_classes = {p.relative_to(tests / "java").with_suffix("").as_posix() for p in (tests / "java").rglob("*.java")}
+        for name in names:
+            if name in test_resources or name.removesuffix(".class").split("$")[0] in test_classes:
+                errors.append(f"测试内容混入正式 JAR: {name}")
+    return errors
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=".")
+    ap.add_argument("--jar", type=Path, help="同时检查 Gradle Wrapper 构建的正式 JAR")
     args = ap.parse_args()
     root = Path(args.root).resolve()
     print(f"契约检查 mod={MOD_ID} root={root}")
     errors, notes = check(root)
+    if args.jar:
+        errors.extend(check_jar(root, args.jar))
+        if not errors:
+            notes.append(f"正式 JAR 内容与测试隔离通过 {args.jar.name}")
     for n in notes:
         print(f"  [OK] {n}")
     if errors:

@@ -62,7 +62,7 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
         setDeltaMovement(packet.getXa(), packet.getYa(), packet.getZa());
     }
 
-    static void launch(ServerPlayer caster) {
+    static boolean launch(ServerPlayer caster) {
         ServerLevel level = caster.serverLevel();
         var ball = new WaterBallEntity(ModEntities.WATER_BALL.get(), level);
         Vec3 forward = caster.getLookAngle();
@@ -77,8 +77,9 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
         ball.setOwner(caster);
         ball.setPos(obstruction.getLocation());
         ball.setDeltaMovement(new Vec3(direction.x(), direction.y(), direction.z()).scale(WaterBallFlight.SPEED));
-        level.addFreshEntity(ball);
+        if (!level.addFreshEntity(ball)) return false;
         if (obstruction.getType() == HitResult.Type.BLOCK) ball.impact(level, obstruction);
+        return true;
     }
 
     @Override

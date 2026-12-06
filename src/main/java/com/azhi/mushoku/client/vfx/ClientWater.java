@@ -100,7 +100,7 @@ public final class ClientWater {
         if (local != previousLocalView) trails.values().forEach(ArrayDeque::clear);
         previousLocalView = local;
         for (var player : level.players()) {
-            double progress = ClientChant.progress(player,partial);
+            double progress = ClientChant.waterProgress(player,partial);
             if (progress<0) continue;
             Vec3 palm = player==mc.player && local ? FirstPersonCastEffects.projectedWorldPalm(event,partial)
                     : CastAnchor.hand(player,partial,ClientChant.weight(player,partial));
