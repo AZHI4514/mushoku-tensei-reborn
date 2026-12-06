@@ -8,7 +8,7 @@ class WaterBallFlightTest {
     @Test
     void startsWithFullRangeAndNormalStep() {
         assertEquals(24.0, WaterBallFlight.remainingDistance(0));
-        assertEquals(1.2, WaterBallFlight.nextStep(0));
+        assertEquals(0.9, WaterBallFlight.nextStep(0));
     }
 
     @Test
@@ -19,13 +19,17 @@ class WaterBallFlightTest {
     }
 
     @Test
-    void normalFlightUsesExactlyTwentySteps() {
+    void normalFlightUsesExactlyTwentySevenSteps() {
         double travelled = 0;
-        for (int tick = 1; tick <= 20; tick++) {
+        for (int tick = 1; tick <= 26; tick++) {
             double step = WaterBallFlight.nextStep(travelled);
-            assertTrue(step > 0 && step <= 1.2);
+            assertEquals(0.9, step);
             travelled += step;
         }
+        assertEquals(23.4, travelled, 1e-12);
+        double last = WaterBallFlight.nextStep(travelled);
+        assertEquals(0.6, last, 1e-12);
+        travelled += last;
         assertEquals(24.0, travelled, 1e-12);
         assertEquals(0.0, WaterBallFlight.nextStep(travelled));
     }

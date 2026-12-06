@@ -1,6 +1,10 @@
 package com.azhi.mushoku.client.vfx;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.Chant;
+import com.azhi.mushoku.registry.ModEntities;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.LevelRenderer;
 import com.azhi.mushoku.client.ClientChant;
 import com.azhi.mushoku.client.FirstPersonCastEffects;
 import com.azhi.mushoku.magic.core.vfx.ParticleBudget;
@@ -30,6 +34,7 @@ public final class ClientWater {
     private static final Map<UUID,Long> seen = new HashMap<>();
     private static final Map<WaterBallEntity,ArrayDeque<Vec3>> trails = new HashMap<>();
     private static int added, requested, clipped;
+    private static WaterBallEntity preview;
     private static boolean previousLocalView;
     private ClientWater() {}
 
@@ -65,6 +70,7 @@ public final class ClientWater {
     @SubscribeEvent public static void unload(LevelEvent.Unload e) {
         if (!e.getLevel().isClientSide()) return;
         pictures.clear(); seen.clear(); trails.clear();
+        preview = null;
         added = requested = clipped = 0;
         CaptureFrame.clear();
     }
@@ -99,12 +105,28 @@ public final class ClientWater {
             Vec3 palm = player==mc.player && local ? FirstPersonCastEffects.projectedWorldPalm(event,partial)
                     : CastAnchor.hand(player,partial,ClientChant.weight(player,partial));
             drawChant(canvas,palm,progress);
+            double scale = WaterShape.formationScale(progress * Chant.DURATION_TICKS);
+            if (scale > 0) {
+                // Finish queued water vertices before switching the shared buffer to GeckoLib.
+                buffers.endBatch(type);
+                if (preview == null) preview = new WaterBallEntity(ModEntities.WATER_BALL.get(), level);
+                preview.setPos(palm);
+                preview.setDeltaMovement(player.getViewVector(partial));
+                preview.tickCount = player.tickCount;
+                PoseStack pose = new PoseStack();
+                Vec3 relative = palm.subtract(event.getCamera().getPosition());
+                pose.translate(relative.x, relative.y, relative.z);
+                pose.scale((float)scale, (float)scale, (float)scale);
+                mc.getEntityRenderDispatcher().getRenderer(preview).render(preview, 0, partial, pose, buffers,
+                        LevelRenderer.getLightColor(level, player.blockPosition()));
+                canvas = new WaterCanvas(event.getCamera(), buffers.getBuffer(type));
+            }
         }
         for (var entry : trails.entrySet()) {
             var ball = entry.getKey();
             if (!ball.isRemoved() && !seen.containsKey(ball.getUUID())) {
-                Vec3 displayed = ball.tickCount==0 ? ball.position() : ball.getPosition(partial);
-                trail(canvas,entry.getValue(),displayed.add(FirstPersonCastEffects.offset(ball)));
+                Vec3 displayed = FirstPersonCastEffects.displayed(ball, partial);
+                trail(canvas,entry.getValue(),displayed);
                 if (entry.getValue().size() > 1) activeSurfaces++;
             }
         }
@@ -115,35 +137,47 @@ public final class ClientWater {
     }
 
     private static void drawChant(WaterCanvas c, Vec3 palm, double progress) {
-        double radius = WaterShape.chantRadius(progress);
-        c.drop(palm,.016,WaterCanvas.EDGE,.9);
-        for (int arc=0; arc<3; arc++) {
-            Vec3 previous=palm;
-            for (int i=0; i<=6; i++) {
-                double angle=progress*18 + arc*Math.TAU/3 + i*.18;
-                double r=radius*(1-i*.11);
-                Vec3 p=palm.add(c.right.scale(Math.cos(angle)*r)).add(c.up.scale(Math.sin(angle)*r));
-                if (i>0) c.line(previous,p,.004,WaterCanvas.WATER,.8);
-                previous=p;
+        double elapsed = progress * Chant.DURATION_TICKS;
+        for (int stream = 0; stream < WaterShape.streamCount(elapsed); stream++) {
+            double phase = WaterShape.streamPhase(stream, elapsed);
+            if (phase <= 0 || phase > 1) continue;
+            var point = WaterShape.streamPoint(stream, phase);
+            Vec3 head = palm.add(c.right.scale(point.x())).add(c.up.scale(point.y()));
+            Vec3 previous = head;
+            for (int i = 1; i <= 3; i++) {
+                point = WaterShape.streamPoint(stream, phase - i * 0.07);
+                Vec3 tail = palm.add(c.right.scale(point.x())).add(c.up.scale(point.y()));
+                c.line(previous, tail, 0.004, WaterCanvas.WATER, 0.72);
+                previous = tail;
             }
+            c.drop(head, 0.008, WaterCanvas.EDGE, 0.82);
         }
     }
 
     private static void trail(WaterCanvas c, ArrayDeque<Vec3> path, Vec3 head) {
-        if (path.isEmpty() || path.getFirst().distanceToSqr(head)>1e-6) path.addFirst(head);
-        double length=0;
-        Vec3 last=null;
-        for (var it=path.iterator(); it.hasNext();) {
-            Vec3 p=it.next();
-            if (length>=WaterShape.TRAIL_LENGTH) { it.remove(); continue; }
-            if (last!=null) {
-                double segment=last.distanceTo(p);
-                double used=Math.min(segment,WaterShape.TRAIL_LENGTH-length);
-                Vec3 end=last.lerp(p,used/segment);
-                c.line(last.lerp(end,.08),end,.037*(1-length/WaterShape.TRAIL_LENGTH),WaterCanvas.WATER,.65);
-                length+=used;
+        if (path.isEmpty() || path.getFirst().distanceToSqr(head) > 1e-6) path.addFirst(head);
+        // The cube has a 5.09117 model-unit edge; start the visible line at its back face.
+        double rear = 5.09117 / 32;
+        double along = -rear;
+        Vec3 last = path.getFirst();
+        var points = path.iterator();
+        points.next();
+        while (points.hasNext()) {
+            Vec3 next = points.next();
+            if (along >= WaterShape.TRAIL_LENGTH) {
+                points.remove();
+                continue;
             }
-            last=p;
+            double segment = last.distanceTo(next);
+            for (int dash = 0; dash < WaterShape.TRAIL_DASHES; dash++) {
+                double from = Math.max(along, WaterShape.dashStart(dash));
+                double to = Math.min(along + segment, WaterShape.dashEnd(dash));
+                if (from >= to) continue;
+                c.line(last.lerp(next, (from - along) / segment), last.lerp(next, (to - along) / segment),
+                        WaterShape.trailWidth(from), WaterCanvas.WATER, WaterShape.trailAlpha(from));
+            }
+            along += segment;
+            last = next;
         }
     }
 }

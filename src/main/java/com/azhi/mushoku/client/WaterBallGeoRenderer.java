@@ -32,7 +32,7 @@ public final class WaterBallGeoRenderer extends GeoEntityRenderer<WaterBallEntit
 
     @Override
     public Vec3 getRenderOffset(WaterBallEntity ball, float partial) {
-        return super.getRenderOffset(ball, partial).add(FirstPersonCastEffects.offset(ball));
+        return super.getRenderOffset(ball, partial).add(FirstPersonCastEffects.renderOffset(ball, partial));
     }
 
     @Override

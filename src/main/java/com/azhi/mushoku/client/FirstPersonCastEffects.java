@@ -1,6 +1,7 @@
 package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.WaterBallFlight;
 import com.azhi.mushoku.client.mixin.HandCameraAccess;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -24,9 +25,17 @@ public final class FirstPersonCastEffects {
     private static final Map<WaterBallEntity, Launch> launches = new HashMap<>();
 
     private static final class Launch {
+        final Vec3 origin;
+        boolean fromScreen;
         Vec3 initialOffset;
-        Vec3 offset = Vec3.ZERO;
-        double firstFrame;
+        Vec3 displayed;
+        double firstFrame = Double.NaN;
+
+        Launch(WaterBallEntity ball, boolean fromScreen) {
+            this.origin = ball.position();
+            this.displayed = origin;
+            this.fromScreen = fromScreen;
+        }
     }
 
     private FirstPersonCastEffects() {}
@@ -39,9 +48,8 @@ public final class FirstPersonCastEffects {
 
     @SubscribeEvent
     public static void joined(EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof WaterBallEntity ball && event.getLevel().isClientSide()
-                && localView() && ball.getOwner() == Minecraft.getInstance().player) {
-            launches.put(ball, new Launch());
+        if (event.getEntity() instanceof WaterBallEntity ball && event.getLevel().isClientSide()) {
+            launches.put(ball, new Launch(ball, localView() && ball.getOwner() == Minecraft.getInstance().player));
         }
     }
 
@@ -62,30 +70,26 @@ public final class FirstPersonCastEffects {
     @SubscribeEvent
     public static void beforeEntities(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
-        if (!localView()) {
-            clear();
-            return;
-        }
         if (launches.isEmpty()) return;
-        var mc = Minecraft.getInstance();
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(true);
-        Vec3 palm = projectedWorldPalm(event, partial);
-        double now = mc.level.getGameTime() + (double) partial;
-        launches.entrySet().removeIf(entry -> {
+        boolean local = localView();
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        for (var entry : launches.entrySet()) {
             var ball = entry.getKey();
             var launch = entry.getValue();
-            if (launch.initialOffset == null) {
-                // EntityRenderDispatcher interpolates from xOld/yOld/zOld (initialised on first draw).
-                var position = ball.tickCount == 0 ? ball.position() : new Vec3(
-                        Mth.lerp(partial, ball.xOld, ball.getX()), Mth.lerp(partial, ball.yOld, ball.getY()),
-                        Mth.lerp(partial, ball.zOld, ball.getZ()));
-                launch.initialOffset = palm.subtract(position);
-                launch.firstFrame = now;
+            double now = ball.tickCount + (double) partial;
+            if (Double.isNaN(launch.firstFrame)) launch.firstFrame = now;
+            double age = Math.max(0, now - launch.firstFrame);
+            Vec3 velocity = ball.getDeltaMovement();
+            double distance = Math.min(age * velocity.length(), WaterBallFlight.RANGE);
+            launch.displayed = launch.origin.add(velocity.normalize().scale(distance));
+            if (!local || age >= HANDOFF_TICKS) launch.fromScreen = false;
+            if (launch.fromScreen) {
+                if (launch.initialOffset == null)
+                    launch.initialOffset = projectedWorldPalm(event, partial).subtract(launch.origin);
+                double t = age / HANDOFF_TICKS;
+                launch.displayed = launch.displayed.add(launch.initialOffset.scale(1 - t * t * (3 - 2 * t)));
             }
-            double t = Mth.clamp((now - launch.firstFrame) / HANDOFF_TICKS, 0, 1);
-            launch.offset = launch.initialOffset.scale(1 - t * t * (3 - 2 * t));
-            return t >= 1;
-        });
+        }
     }
 
     public static Vec3 projectedWorldPalm(RenderLevelStageEvent event, float partial) {
@@ -104,11 +108,20 @@ public final class FirstPersonCastEffects {
     }
 
     static boolean presenting(WaterBallEntity ball) {
-        return launches.containsKey(ball);
+        var launch = launches.get(ball);
+        return launch != null && launch.fromScreen;
     }
 
-    public static Vec3 offset(WaterBallEntity ball) {
+    public static Vec3 displayed(WaterBallEntity ball, float partial) {
         var launch = launches.get(ball);
-        return launch == null ? Vec3.ZERO : launch.offset;
+        return launch == null ? ball.getPosition(partial) : launch.displayed;
+    }
+
+    static Vec3 renderOffset(WaterBallEntity ball, float partial) {
+        if (!launches.containsKey(ball)) return Vec3.ZERO;
+        Vec3 vanilla = ball.tickCount == 0 ? ball.position() : new Vec3(
+                Mth.lerp(partial, ball.xOld, ball.getX()), Mth.lerp(partial, ball.yOld, ball.getY()),
+                Mth.lerp(partial, ball.zOld, ball.getZ()));
+        return displayed(ball, partial).subtract(vanilla);
     }
 }

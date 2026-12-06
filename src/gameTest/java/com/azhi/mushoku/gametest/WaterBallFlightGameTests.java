@@ -1,6 +1,7 @@
 package com.azhi.mushoku.gametest;
 
 import com.azhi.mushoku.Mushoku;
+import static com.azhi.mushoku.magic.core.WaterBallFlight.SPEED;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import com.azhi.mushoku.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -52,9 +53,9 @@ public class WaterBallFlightGameTests {
     public static void bothEndpointsOutsidePane(GameTestHelper h) {
         var block = new BlockPos(1, 1, 1);
         h.setBlock(block, Blocks.GLASS_PANE);
-        Vec3 start = Vec3.atCenterOf(h.absolutePos(block)).add(-0.6, 0, 0);
-        var target = pig(h, start.add(1.25, -0.25, 0));
-        var b = ball(h, start, new Vec3(1.2, 0, 0));
+        Vec3 start = Vec3.atCenterOf(h.absolutePos(block)).add(-0.45, 0, 0);
+        var target = pig(h, start.add(1.1, -0.25, 0));
+        var b = ball(h, start, new Vec3(SPEED, 0, 0));
         b.tick();
         h.assertTrue(b.isRemoved() && target.getHealth() == 10 && h.getBlockState(block).is(Blocks.GLASS_PANE),
                 "Pane must stop shot before pig");
@@ -73,8 +74,8 @@ public class WaterBallFlightGameTests {
             h.assertBlockPresent(Blocks.AIR, origin.south());
         };
         var center = Vec3.atCenterOf(h.absolutePos(origin));
-        var b = ball(h, center.add(0,0,1.2), new Vec3(0,0,-1.2));
-        var miss = ball(h,center.add(0,16,0),new Vec3(0,1.2,0));
+        var b = ball(h, center.add(0,0,1.2), new Vec3(0,0,-SPEED));
+        var miss = ball(h,center.add(0,16,0),new Vec3(0,SPEED,0));
         var hits = new java.util.ArrayList<com.azhi.mushoku.magic.runtime.vfx.WaterImpact>();
         java.util.function.Consumer<com.azhi.mushoku.magic.runtime.vfx.WaterImpact.Hit> observe =
                 event -> hits.add(event.impact);
@@ -82,7 +83,7 @@ public class WaterBallFlightGameTests {
         bus.addListener(com.azhi.mushoku.magic.runtime.vfx.WaterImpact.Hit.class, observe);
         try {
             b.tick();
-            for (int i = 0; i < 20; i++) miss.tick();
+            for (int i = 0; i < 27; i++) miss.tick();
         } finally {
             bus.unregister(observe);
         }
@@ -98,8 +99,8 @@ public class WaterBallFlightGameTests {
         Vec3 origin = Vec3.atCenterOf(h.absolutePos(new BlockPos(1, 16, 1)));
         for (double distance : new double[] {23.99, 24, 24.01}) {
             var target = pig(h, origin.add(0, distance, 0));
-            var b = ball(h, origin, new Vec3(0, 1.2, 0));
-            for (int i = 0; i < 20 && !b.isRemoved(); i++) b.tick();
+            var b = ball(h, origin, new Vec3(0, SPEED, 0));
+            for (int i = 0; i < 27 && !b.isRemoved(); i++) b.tick();
             h.assertTrue(b.isRemoved() && target.getHealth() == (distance <= 24 ? 4 : 10),
                     "Distance " + distance + " health " + target.getHealth() + " delta " + b.position().subtract(origin) + " removed " + b.isRemoved());
             target.discard();
@@ -124,7 +125,7 @@ public class WaterBallFlightGameTests {
     @GameTest(template = "gametest_empty")
     public static void playerAttackLeavesFlightUnchanged(GameTestHelper h) {
         Vec3 origin = Vec3.atCenterOf(h.absolutePos(new BlockPos(1, 16, 1)));
-        Vec3 motion = new Vec3(0, 1.2, 0);
+        Vec3 motion = new Vec3(0, SPEED, 0);
         var projectile = ball(h, origin, motion);
         var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         player.setPos(origin);
@@ -139,9 +140,9 @@ public class WaterBallFlightGameTests {
     public static void ignoresOwnerAndOnlyHitsFirstTarget(GameTestHelper h) {
         Vec3 origin = Vec3.atCenterOf(h.absolutePos(new BlockPos(1, 16, 1)));
         var owner = pig(h, origin);
-        var first = pig(h, origin.add(0, 1, 0));
-        var second = pig(h, origin.add(0, 1.1, 0));
-        var b = ball(h, origin, new Vec3(0, 1.2, 0));
+        var first = pig(h, origin.add(0, 0.7, 0));
+        var second = pig(h, origin.add(0, 0.8, 0));
+        var b = ball(h, origin, new Vec3(0, SPEED, 0));
         b.setOwner(owner);
         b.tick();
         h.assertTrue(owner.getHealth() == 10 && first.getHealth() == 4 && second.getHealth() == 10

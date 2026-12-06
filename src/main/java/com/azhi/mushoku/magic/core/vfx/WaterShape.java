@@ -1,6 +1,7 @@
 package com.azhi.mushoku.magic.core.vfx;
 
 import com.azhi.mushoku.magic.core.CastGeometry.Vector;
+import com.azhi.mushoku.magic.core.Chant;
 import java.util.Random;
 
 /** Coordinates in blocks and simulation ticks. The normal points out of the struck face. */
@@ -49,7 +50,43 @@ public record WaterShape(Vector normal, Vector tangent, Vector across, Vector di
         return velocity.times(age).plus(new Vector(0, -0.009*age*age, 0));
     }
 
-    public static double chantRadius(double progress) {
-        return 0.11 - 0.075 * Math.clamp((progress - 0.5)*2, 0, 1);
+    public static final int FORMATION_TICKS = 20;
+    public static final int TRAIL_DASHES = 4;
+
+    public static double formationScale(double elapsed) {
+        double remaining = Chant.DURATION_TICKS - elapsed;
+        if (remaining > FORMATION_TICKS) return 0;
+        return 0.08 + 0.92 * Math.clamp(1 - remaining / FORMATION_TICKS, 0, 1);
+    }
+
+    public static int streamCount(double elapsed) {
+        return 2 + (int) (4 * Math.clamp(elapsed / Chant.DURATION_TICKS, 0, 1));
+    }
+
+    /** Staggered pulses spend part of each cycle off screen between streams. */
+    public static double streamPhase(int stream, double elapsed) {
+        return ((elapsed + stream * 7) % 18) / 13;
+    }
+
+    public static Vector streamPoint(int stream, double phase) {
+        double radius = 0.18 * (1 - Math.clamp(phase, 0, 1));
+        double angle = stream * 2.40 + phase * 0.9;
+        return new Vector(radius * Math.cos(angle), radius * Math.sin(angle), 0);
+    }
+
+    public static double dashStart(int dash) {
+        return dash * TRAIL_LENGTH / TRAIL_DASHES;
+    }
+
+    public static double dashEnd(int dash) {
+        return dashStart(dash + 1) - (0.015 + 0.022 * dash);
+    }
+
+    public static double trailWidth(double distance) {
+        return 0.025 * (1 - Math.clamp(distance / TRAIL_LENGTH, 0, 1));
+    }
+
+    public static double trailAlpha(double distance) {
+        return 0.64 * (1 - Math.clamp(distance / TRAIL_LENGTH, 0, 1));
     }
 }

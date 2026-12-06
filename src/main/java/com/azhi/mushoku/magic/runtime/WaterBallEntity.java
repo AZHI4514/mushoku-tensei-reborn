@@ -37,6 +37,7 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
     private static final ResourceKey<DamageType> WATER = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "water"));
     private double travelled;
+    private Vec3 flightOrigin;
     private int age;
 
     public WaterBallEntity(EntityType<? extends WaterBallEntity> type, Level level) {
@@ -91,8 +92,11 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
 
         double step = WaterBallFlight.nextStep(travelled);
         Vec3 start = position();
-        Vec3 motion = getDeltaMovement().normalize().scale(step);
-        Vec3 end = start.add(motion);
+        Vec3 direction = getDeltaMovement().normalize();
+        if (flightOrigin == null) flightOrigin = start.subtract(direction.scale(travelled));
+        double nextDistance = direction == Vec3.ZERO ? travelled : travelled + step;
+        // Measure from the launch point so rounding 26 intermediate positions cannot shorten the last ray.
+        Vec3 end = direction == Vec3.ZERO ? start : flightOrigin.add(direction.scale(nextDistance));
         HitResult hit = nearestHit(level, start, end, getOwner());
         if (hit.getType() != HitResult.Type.MISS) {
             impact(level, hit);
@@ -100,7 +104,7 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
         }
 
         setPos(end);
-        travelled += motion.length();
+        travelled = nextDistance;
         if (WaterBallFlight.remainingDistance(travelled) == 0) discard();
     }
 

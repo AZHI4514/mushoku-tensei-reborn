@@ -29,8 +29,35 @@ class WaterShapeTest {
         assertEquals(0,WaterShape.sheetAlpha(8));
         assertTrue(WaterShape.wetAlpha(8)>WaterShape.wetAlpha(14));
         assertEquals(0,WaterShape.wetAlpha(20));
-        assertEquals(WaterShape.chantRadius(0),WaterShape.chantRadius(.5));
-        assertTrue(WaterShape.chantRadius(.75)>WaterShape.chantRadius(1));
+    }
+
+    @Test void streamsMoveInwardAndMultiplyDuringChant() {
+        assertTrue(WaterShape.streamCount(10) < WaterShape.streamCount(90));
+        double first = WaterShape.streamPhase(0, 2);
+        double next = WaterShape.streamPhase(0, 3);
+        assertTrue(WaterShape.streamPoint(0, next).length() < WaterShape.streamPoint(0, first).length());
+        assertEquals(0, WaterShape.streamPoint(0, 1).length());
+        assertTrue(WaterShape.streamPhase(0, 16) > 1);
+    }
+
+    @Test void palmModelFormsDuringFinalTwentyTicks() {
+        assertEquals(0, WaterShape.formationScale(79));
+        assertTrue(WaterShape.formationScale(80) > 0);
+        assertTrue(WaterShape.formationScale(99) > WaterShape.formationScale(80));
+        assertEquals(1, WaterShape.formationScale(100));
+    }
+
+    @Test void trailFadesAndGapsWidenTowardsTail() {
+        double previousGap = 0;
+        for (int dash = 0; dash < WaterShape.TRAIL_DASHES; dash++) {
+            double start = WaterShape.dashStart(dash), end = WaterShape.dashEnd(dash);
+            double gap = WaterShape.dashStart(dash + 1) - end;
+            assertTrue(start < end && end <= 0.8);
+            assertTrue(gap > previousGap);
+            assertTrue(WaterShape.trailWidth(start) > WaterShape.trailWidth(end));
+            assertTrue(WaterShape.trailAlpha(start) > WaterShape.trailAlpha(end));
+            previousGap = gap;
+        }
     }
 
     @Test void deterministicDropsLeaveSurfaceAndFall() {

@@ -71,6 +71,7 @@ public final class ClientChant {
     public static double progress(Player player, float partial) {
         if (player.level() != level || !player.isAlive()) return -1;
         var motion = CASTERS.get(player.getId());
+        if (player == Minecraft.getInstance().player && !KEY.isDown()) return -1;
         return motion == null || motion.releasing() ? -1 : Math.clamp((level.getGameTime()-motion.since()+partial) /
                 (double) Chant.DURATION_TICKS, 0, 1);
     }
