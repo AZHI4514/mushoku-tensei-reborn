@@ -6,8 +6,10 @@ import com.azhi.mushoku.magic.runtime.ManaCommands;
 import com.azhi.mushoku.magic.runtime.PlayerMana;
 import com.azhi.mushoku.magic.runtime.PlayerSpells;
 import com.azhi.mushoku.magic.runtime.SpellData;
+import com.azhi.mushoku.magic.runtime.SpellUiPackets;
 import com.azhi.mushoku.registry.ModEntities;
 import com.azhi.mushoku.registry.ModItems;
+import com.azhi.mushoku.registry.ModCreativeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -19,9 +21,11 @@ public final class Mushoku {
     public Mushoku(IEventBus modBus, net.neoforged.fml.ModContainer container) {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.azhi.mushoku.config.VfxPreferences.SPEC);
         ModItems.ITEMS.register(modBus);
+        ModCreativeTabs.TABS.register(modBus);
         ModEntities.TYPES.register(modBus);
         NeoForge.EVENT_BUS.addListener(SpellData::register);
         modBus.addListener(ChantPackets::register);
+        modBus.addListener(SpellUiPackets::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.vfx.WaterImpact::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.vfx.VfxCapture::register);
         NeoForge.EVENT_BUS.addListener(PlayerChants::tick);

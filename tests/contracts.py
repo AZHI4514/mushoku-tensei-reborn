@@ -96,15 +96,18 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"模型解析失败 {m.name}: {e}")
             continue
         for ref in (body.get("textures") or {}).values():
-            if isinstance(ref, str) and ":" not in ref and not (tex / f"{ref}.png").is_file():
-                errors.append(f"{m.name} 贴图缺失: textures/{ref}.png")
+            if not isinstance(ref, str) or ref.startswith("#"):
+                continue
+            namespace, _, path = ref.partition(":")
+            if not path:
+                path, namespace = namespace, MOD_ID
+            if namespace == MOD_ID and not (tex / f"{path}.png").is_file():
+                errors.append(f"{m.name} 贴图缺失: textures/{path}.png")
 
     # 7. 注册 id ↔ 模型 / lang 对账
-    reg_src = root / "src/main/java" / PKG / "registry"
-    if reg_src.is_dir():
-        ids: set[str] = set()
-        for f in reg_src.glob("*.java"):
-            ids.update(re.findall(r'register\w*\(\s*"([a-z0-9_]+)"', f.read_text(encoding="utf-8")))
+    item_registry = root / "src/main/java" / PKG / "registry/ModItems.java"
+    if item_registry.is_file():
+        ids = set(re.findall(r'\bITEMS\.register\w*\(\s*"([a-z0-9_]+)"', item_registry.read_text(encoding="utf-8")))
         lang_all: dict[str, set[str]] = {}
         if lang_dir.is_dir():
             for lf in lang_dir.glob("*.json"):
@@ -118,14 +121,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if ids:
             notes.append(f"对账 {len(ids)} 个注册物品")
 
-    # 8. 2a 的正式目录、学习入口和执行能力必须指向同一门术。
+    # 8. 水术目录、教科书与执行能力对账。
     spell_id = f"{MOD_ID}:water_waterball"
     effect = f"{MOD_ID}:water_ball"
     book_id = f"{MOD_ID}:spell_book_water"
     dye_tag = f"{MOD_ID}:water_book_dye"
     spell_dir = data / "spell"
-    if {p.relative_to(spell_dir).as_posix() for p in spell_dir.rglob("*.json")} != {"water_waterball.json"}:
-        errors.append("2a 正式目录应只有水弹")
 
     def resource(path: Path) -> dict:
         try:
@@ -147,19 +148,30 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for path, references in [
         (root / "docs/modules/magic.md", ["| `water_waterball` |", "`spell_book_water`", spell_id, effect]),
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
-        (source / "registry/ModItems.java", ['registerItem("spell_book_water"', 'Spell.School.WATER, Spell.WATER)']),
+        (source / "registry/ModItems.java", ['registerItem("spell_book_water"', 'new SpellBook(properties, Spell.School.WATER)']),
         (source / "magic/runtime/SpellEffects.java", ['register(Spell.WATER_EFFECT, WaterBallEntity::launch)']),
     ]:
         text = path.read_text(encoding="utf-8") if path.is_file() else ""
         for ref in references:
             if ref not in text:
                 errors.append(f"{path.relative_to(root)} 缺少对应引用 {ref}")
-    required_keys = {expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water"}
+    model = resource(assets / "models/item/spell_book_water.json")
+    if model.get("textures", {}).get("layer0") != f"{MOD_ID}:item/spell_book_water":
+        errors.append("教科书模型应使用本模组的水属性封面")
+    required_keys = {expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
+    for definition in spell_dir.rglob("*.json"):
+        if isinstance(key := resource(definition).get("name"), str):
+            required_keys.add(key)
     for kind, names in [("school", "water fire wind earth healing detoxification divine barrier summoning"),
                         ("rank", "beginner intermediate advanced saint king emperor god")]:
         required_keys.update(f"magic.{MOD_ID}.{kind}.{key}" for key in names.split())
     required_keys.update(f"magic.{MOD_ID}.{key}" for key in
                          "title learned already_known practice_needed unavailable learn_first chanting invalid_selection mana recovering".split())
+    required_keys.add(f"key.{MOD_ID}.magic_panel")
+    ui_keys = ("empty_book catalog practice current none sync learn known unknown empty untitled count mana duration "
+               "cast_hint panel_hint unavailable wrong_book insufficient chanting school_rank previous next schools "
+               "total title selection").split()
+    required_keys.update(f"ui.{MOD_ID}.{key}" for key in ui_keys)
     for loc in ("en_us", "zh_cn"):
         missing = required_keys.difference(resource(lang_dir / f"{loc}.json"))
         if missing:
@@ -169,11 +181,11 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if (recipe.get("type") != "minecraft:crafting_shapeless" or not isinstance(ingredients, list)
             or len(ingredients) != 2 or {"item": "minecraft:book"} not in ingredients or {"tag": dye_tag} not in ingredients
             or recipe.get("result") != {"id": book_id, "count": 1}):
-        errors.append("水系入门书无序配方应为原版书和一个水系染料，产出一本水弹书")
+        errors.append("水属性魔术教科书无序配方应为原版书和一个水系染料，产出一本教科书")
     tag_path = Path("tags/item/water_book_dye.json")
     water_dye = "minecraft:light_blue_dye"
     if resource(data / tag_path).get("values") != [water_dye]:
-        errors.append(f"正式水系入门书的染料标签须只含 {water_dye}")
+        errors.append(f"正式水属性魔术教科书的染料标签须只含 {water_dye}")
     if (root / "src/gameTest/resources/data" / MOD_ID / tag_path).exists():
         errors.append("合成 GameTest 应直接使用正式的水系染料标签")
     module = root / "docs/modules/magic.md"
@@ -202,14 +214,19 @@ def check_jar(root: Path, jar: Path) -> list[str]:
     with ZipFile(jar) as archive:
         names = set(archive.namelist())
         prefix = f"data/{MOD_ID}/spell/"
-        if {n for n in names if n.startswith(prefix) and n.endswith(".json")} != {prefix + "water_waterball.json"}:
-            errors.append("正式 JAR 的可学法术目录与 2a 不符")
         shipped = root / "src/main/resources"
+        definitions = {p.relative_to(shipped).as_posix() for p in (shipped / prefix).rglob("*.json")}
+        if {n for n in names if n.startswith(prefix) and n.endswith(".json")} != definitions:
+            errors.append("正式 JAR 的法术目录与正式数据源不一致")
         for name in [f"data/{MOD_ID}/recipe/spell_book_water.json", f"data/{MOD_ID}/tags/item/water_book_dye.json",
-                     prefix + "water_waterball.json",
+                     *sorted(definitions),
                      f"assets/{MOD_ID}/models/item/spell_book_water.json", f"assets/{MOD_ID}/lang/zh_cn.json",
                      f"assets/{MOD_ID}/lang/en_us.json"]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
+                errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/bookmark", "gui/magic/schools", "item/spell_book_water"):
+            name = f"assets/{MOD_ID}/textures/{art}.png"
+            if name not in names or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         tests = root / "src/gameTest"
         test_resources = {p.relative_to(tests / "resources").as_posix() for p in (tests / "resources").rglob("*")

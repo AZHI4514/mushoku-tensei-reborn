@@ -39,7 +39,7 @@ public final class PlayerChants {
         }
         var progress = PlayerSpells.current(player);
         var spell = SpellData.catalog().find(progress.selected());
-        if (!progress.knows(spell)) { PlayerSpells.message(player, "learn_first"); return; }
+        if (!progress.knows(spell)) { PlayerSpells.promptForTextbook(player); return; }
         var session = new PlayerChants(player, spell);
         var result = session.chant.start(player.getData(PlayerMana.MANA), player.isSpectator(), player.isAlive());
         if (result == Chant.Result.INSUFFICIENT_MANA) insufficientMana(player);
@@ -71,6 +71,7 @@ public final class PlayerChants {
                 if (!SpellEffects.cast(session.spell, player)) { session.finish(Phase.INTERRUPTED); return; }
                 PlayerMana.set(player, Mana.spend(mana, session.spell.mana()));
                 player.setData(PlayerSpells.KNOWN, player.getData(PlayerSpells.KNOWN).recordCast(session.spell));
+                PlayerSpells.sync(player);
                 if (session.spell.recoveryTicks() > 0) {
                     RECOVERY.put(player.getUUID(), player.serverLevel().getGameTime() + session.spell.recoveryTicks());
                 }

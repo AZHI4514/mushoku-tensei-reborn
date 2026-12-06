@@ -89,6 +89,12 @@ public final class ClientChant {
         return Math.clamp((level.getGameTime() - motion.since() + partial) / motion.duration(), 0, 1);
     }
 
+    public static boolean mayOpenMagicScreen(Minecraft mc) {
+        if (mc.screen != null || mc.player == null || !mc.player.isAlive() || KEY.isDown() || held) return false;
+        var motion = CASTERS.get(mc.player.getId());
+        return motion == null || motion.releasing();
+    }
+
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(KEY);

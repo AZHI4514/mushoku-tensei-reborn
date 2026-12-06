@@ -17,7 +17,7 @@ public final class SpellTestContent {
 
     @SubscribeEvent public static void register(RegisterEvent event) {
         event.register(Registries.ITEM, helper -> {
-            helper.register(BOOK, new SpellBook(new Item.Properties(), Spell.School.WIND, WIND));
+            helper.register(BOOK, new SpellBook(new Item.Properties(), Spell.School.WIND));
             SpellEffects.register(WIND, caster -> {
                 var target = caster.getEyePosition().add(caster.getLookAngle().scale(2));
                 caster.serverLevel().sendParticles(ParticleTypes.GUST_EMITTER_SMALL, target.x, target.y, target.z, 1, 0, 0, 0, 0);

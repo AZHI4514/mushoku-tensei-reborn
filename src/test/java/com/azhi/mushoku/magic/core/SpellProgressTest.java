@@ -36,6 +36,33 @@ class SpellProgressTest {
         assertTrue(p.title(School.FIRE, catalog).isEmpty());
     }
 
+    @Test void personalViewUsesSchoolTotalsAndLiveDefinitions() {
+        var progress = SpellProgress.EMPTY.learn(a, catalog).learn(b, catalog).learn(c, catalog);
+        var first = SpellView.of(catalog, progress);
+        assertEquals(new SpellView.Practice(0, java.util.Optional.of(Rank.BEGINNER)), first.practice(School.WATER));
+        assertEquals(a.id(), first.selected().orElseThrow());
+        assertTrue(first.at(School.FIRE, Rank.BEGINNER).isEmpty());
+        assertFalse(first.find(high.id()).orElseThrow().learned());
+        assertEquals(9, first.schools().size());
+        progress = progress.recordCast(a).recordCast(b).recordCast(c).recordCast(c).recordCast(c);
+        var view = SpellView.of(catalog, progress);
+        assertEquals(2, view.practice(School.WATER).count());
+        assertEquals(3, view.practice(School.WIND).count());
+        var removed = SpellView.of(new SpellCatalog(List.of(c), Map.of()), progress);
+        assertEquals(2, removed.practice(School.WATER).count());
+        assertTrue(removed.practice(School.WATER).title().isEmpty());
+        assertTrue(removed.at(School.WATER, Rank.BEGINNER).isEmpty());
+        assertTrue(removed.find(c.id()).orElseThrow().learned());
+    }
+
+    @Test void textbookChaptersFollowSchoolRankAndIdAcrossReloads() {
+        var view = SpellView.of(new SpellCatalog(List.of(high, b, c, a), Map.of()), SpellProgress.EMPTY);
+        assertEquals(List.of(a.id(), b.id(), high.id()), view.inSchool(School.WATER).stream().map(SpellView.Entry::id).toList());
+        assertTrue(view.inSchool(School.FIRE).isEmpty());
+        var reloaded = SpellView.of(new SpellCatalog(List.of(c, high), Map.of()), SpellProgress.EMPTY);
+        assertEquals(List.of(high.id()), reloaded.inSchool(School.WATER).stream().map(SpellView.Entry::id).toList());
+    }
+
     @Test void stableSelectionAndDefinitionRecovery() {
         var empty = SpellProgress.EMPTY;
         assertNull(empty.next(catalog).selected());

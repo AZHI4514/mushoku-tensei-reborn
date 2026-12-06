@@ -1,0 +1,149 @@
+package com.azhi.mushoku.client.ui;
+
+import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.SpellView;
+import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.List;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.resources.ResourceLocation;
+
+abstract class PaperScreen extends Screen {
+    static final int INK = 0xff283c35, MUTED = 0xff526657, RULE = 0xffad9e7a, GREEN = 0xff375b50;
+    static final ResourceLocation PAPER = art("paper"), CUBE = art("water_cube"), BOOKMARK = art("bookmark"), ICONS = art("schools");
+    int left, top, w, h;
+    private record PaperTooltip(List<FormattedCharSequence> lines, ClientTooltipPositioner positioner) {}
+    private PaperTooltip tooltip;
+
+    PaperScreen(Component title) { super(title); }
+    private static ResourceLocation art(String name) {
+        return ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "textures/gui/magic/" + name + ".png");
+    }
+    void layout(int preferredWidth) {
+        w = Math.min(preferredWidth, width - 12);
+        h = Math.min(232, height - 14);
+        left = (width - w) / 2;
+        top = (height - h) / 2;
+    }
+    @Override public boolean isPauseScreen() { return false; }
+
+    void refresh() {
+        var focus = getFocused() instanceof AbstractWidget widget ? widget.getMessage() : null;
+        rebuildWidgets();
+        if (focus != null) children().stream().filter(e -> e instanceof AbstractWidget b && b.active && b.getMessage().equals(focus))
+                .findFirst().ifPresent(this::setFocused);
+    }
+
+    @Override public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
+        super.renderBackground(g, mx, my, partial);
+        g.fill(left + 2, top + 4, left + w + 3, top + h + 3, 0x880b1514);
+        g.fill(left, top, left+w, top+h, INK);
+        g.renderOutline(left+1, top+1, w-2, h-2, GREEN);
+        image(g, PAPER, left+5, top+5, w-10, h-10, 64, 32);
+        g.renderOutline(left+6, top+6, w-12, h-12, RULE);
+        paint(g);
+    }
+    abstract void paint(GuiGraphics g);
+
+    @Override public void setTooltipForNextRenderPass(List<FormattedCharSequence> lines, ClientTooltipPositioner positioner, boolean replace) {
+        if (replace || tooltip == null) tooltip = new PaperTooltip(lines, positioner);
+    }
+
+    @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        super.render(g, mouseX, mouseY, partial);
+        if (tooltip == null) return;
+        var tip = tooltip;
+        tooltip = null;
+        if (tip.lines().isEmpty()) return;
+        int textWidth = tip.lines().stream().mapToInt(font::width).max().orElse(0);
+        int textHeight = font.lineHeight * tip.lines().size();
+        var pos = tip.positioner().positionTooltip(width, height, mouseX, mouseY, textWidth, textHeight);
+        TooltipRenderUtil.renderTooltipBackground(g, pos.x(), pos.y(), textWidth, textHeight, 400);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        int y = pos.y();
+        for (var line : tip.lines()) {
+            g.drawString(font, line, pos.x(), y, 0xffffffff, false);
+            y += font.lineHeight;
+        }
+        g.pose().popPose();
+    }
+
+    /** Center short labels and scroll long ones inside their original widget bounds. */
+    static void drawLabel(GuiGraphics g, Font font, Component text, int left, int top, int right, int bottom, int color) {
+        int span = right - left;
+        if (span <= 0) return;
+        int overflow = font.width(text) - span;
+        int y = (top + bottom - font.lineHeight) / 2 + 1;
+        if (overflow <= 0) {
+            g.drawString(font, text, left - overflow / 2, y, color, false);
+            return;
+        }
+        double period = Math.max(overflow * 0.5, 3.0);
+        double phase = Util.getMillis() / 1000.0 * 2.0 * Math.PI / period;
+        int shift = (int) (overflow * (0.5 + 0.5 * Math.sin(Math.PI / 2 * Math.cos(phase))));
+        g.enableScissor(left, top, right, bottom);
+        g.drawString(font, text, left - shift, y, color, false);
+        g.disableScissor();
+    }
+
+
+    static void image(GuiGraphics g, ResourceLocation res, int x, int y, int w, int h, int tw, int th) {
+        RenderSystem.enableBlend();
+        g.blit(res, x, y, w, h, 0, 0, tw, th, tw, th);
+        RenderSystem.disableBlend();
+    }
+    static void icon(GuiGraphics g, int index, int x, int y, int size, int color) {
+        RenderSystem.enableBlend();
+        g.setColor((color>>16 & 255)/255f, (color>>8 & 255)/255f, (color & 255)/255f, 1);
+        g.blit(ICONS,x,y,size,size,index*16,0,16,16,144,16);
+        g.setColor(1,1,1,1);
+        RenderSystem.disableBlend();
+    }
+    void line(GuiGraphics g, Component text, int x, int y) { g.drawString(font,text,x,y,INK,false); }
+    void wrap(GuiGraphics g, Component text, int x, int y, int width) { g.drawWordWrap(font,text,x,y,width,INK); }
+    static String seconds(SpellView.Entry entry) {
+        return java.math.BigDecimal.valueOf(entry.chantTicks()).divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString();
+    }
+
+    PaperButton button(int x, int y, int width, int height, Component label, boolean selected, Runnable action) {
+        return addRenderableWidget(new PaperButton(x,y,width,height,label,selected,action));
+    }
+
+    static final class PaperButton extends Button {
+        final boolean selected;
+        int glyph = -1;
+        Component caption, shortLabel;
+        PaperButton(int x,int y,int width,int height,Component label,boolean selected,Runnable action) {
+            super(x,y,width,height,label,b -> action.run(),DEFAULT_NARRATION);
+            this.selected = selected;
+        }
+        @Override protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+            int x=getX(), y=getY(), w=getWidth(), h=getHeight();
+            int fg = selected ? 0xfff4ecd4 : INK;
+            var font = Minecraft.getInstance().font;
+            g.fill(x,y,x+w,y+h,selected ? GREEN : isHovered() && active ? 0xffddd7b8 : 0xffecdfbf);
+            g.renderOutline(x,y,w,h,selected ? INK : RULE);
+            if (isFocused()) g.renderOutline(x+2,y+2,w-4,h-4,selected ? 0xffffdf94 : 0xff476f93);
+            int inset = 3;
+            if (glyph >= 0) {
+                icon(g,glyph,x+4,y+(caption == null ? (h-12)/2 : 4),12,fg);
+                inset=18;
+            }
+            if (caption == null) drawLabel(g,font,shortLabel == null ? getMessage() : shortLabel,x+inset,y,x+w-3,y+h,fg);
+            else {
+                drawLabel(g,font,getMessage(),x+inset,y+1,x+w-3,y+18,fg);
+                drawLabel(g,font,caption,x+3,y+15,x+w-3,y+h-1,fg);
+            }
+        }
+    }
+}

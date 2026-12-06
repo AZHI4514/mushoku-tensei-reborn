@@ -1,12 +1,16 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.registry.ModItems;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellCatalog;
 import com.azhi.mushoku.magic.core.SpellProgress;
+import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.runtime.SpellUiPackets.Outcome;
+import net.minecraft.world.InteractionHand;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
@@ -36,6 +40,7 @@ public final class PlayerSpells {
         gameBus.addListener(PlayerSpells::loaded);
         gameBus.addListener(PlayerSpells::login);
         gameBus.addListener(PlayerSpells::reload);
+        gameBus.addListener(PlayerSpells::respawn);
     }
 
     /** NeoForge fires LoadFromFile after deserializing an existing player, including the integrated-server owner. */
@@ -46,15 +51,19 @@ public final class PlayerSpells {
     }
 
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) current(player);
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
+    }
+
+    public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) sync(player);
     }
 
     public static void reload(OnDatapackSyncEvent event) {
         // The individual login hook also fires before PlayerLoggedInEvent. Never initialize during file loading.
         if (event.getPlayer() != null) return;
         event.getPlayerList().getPlayers().forEach(player -> {
-            current(player);
             PlayerChants.revalidate(player);
+            sync(player);
         });
     }
 
@@ -65,36 +74,39 @@ public final class PlayerSpells {
         return current;
     }
 
-    static void read(ServerPlayer player, Spell.School school, String spellId) {
-        read(player, school, spellId, SpellData.catalog());
+    static void sync(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new SpellUiPackets.View(SpellView.of(SpellData.catalog(), current(player))));
     }
 
-    static void read(ServerPlayer player, Spell.School school, String spellId, SpellCatalog catalog) {
+    static Outcome learnFromBook(ServerPlayer player, InteractionHand hand, ResourceLocation requested) {
+        if (PlayerChants.active(player)) return Outcome.CHANTING;
+        if (!player.isAlive() || player.isSpectator()) return Outcome.UNAVAILABLE;
+        if (!(player.getItemInHand(hand).getItem() instanceof SpellBook book)) return Outcome.WRONG_BOOK;
+        return read(player, book.school(), requested.toString(), SpellData.catalog());
+    }
+
+    static Outcome read(ServerPlayer player, Spell.School school, String spellId, SpellCatalog catalog) {
         var spell = catalog.find(spellId);
-        if (spell == null || spell.school() != school) { message(player, "unavailable"); return; }
+        if (spell == null) return Outcome.UNAVAILABLE;
+        if (spell.school() != school) return Outcome.WRONG_BOOK;
         var progress = current(player);
-        var name = Component.translatable(spell.name());
-        switch (progress.eligibility(spell, catalog)) {
-            case ALREADY_KNOWN -> message(player, "already_known", name);
-            case INSUFFICIENT -> message(player, "practice_needed", label(school));
-            case UNAVAILABLE -> message(player, "unavailable");
+        return switch (progress.eligibility(spell, catalog)) {
+            case ALREADY_KNOWN -> Outcome.ALREADY_KNOWN;
+            case INSUFFICIENT -> Outcome.INSUFFICIENT;
+            case UNAVAILABLE -> Outcome.UNAVAILABLE;
             case CAN_LEARN -> {
-                var learned = progress.learn(spell, catalog);
-                player.setData(KNOWN, learned);
-                var highest = learned.title(school, catalog).orElseThrow();
-                var title = Component.translatable("magic.mushoku_tensei_reborn.title", label(school), label(highest));
-                message(player, "learned", name, title);
+                player.setData(KNOWN, progress.learn(spell, catalog));
+                yield Outcome.LEARNED;
             }
-        }
-    }
-
-    private static Component label(Enum<?> value) {
-        return Component.translatable("magic.mushoku_tensei_reborn." + value.getDeclaringClass().getSimpleName()
-                .toLowerCase(Locale.ROOT) + "." + value.name().toLowerCase(Locale.ROOT));
+        };
     }
 
     static void message(ServerPlayer player, String key, Object... args) {
         player.displayClientMessage(Component.translatable("magic.mushoku_tensei_reborn." + key, args), true);
+    }
+
+    static void promptForTextbook(ServerPlayer player) {
+        message(player, "learn_first", Component.keybind("key.use"), ModItems.WATER_BOOK.get().getDescription());
     }
 
     static void select(ServerPlayer player, Optional<ResourceLocation> requested) {
@@ -106,9 +118,12 @@ public final class PlayerSpells {
         else if (requested.isEmpty()) current = previous.next(catalog);
         else if (previous.knows(catalog.find(requested.get().toString()))) current = previous.select(requested.get().toString(), catalog);
         else reason = "invalid_selection";
-        if (previous != current) player.setData(KNOWN, current);
+        if (previous != current) {
+            player.setData(KNOWN, current);
+            sync(player);
+        }
         var selected = catalog.find(current.selected());
-        if (selected == null) message(player, "learn_first");
+        if (selected == null) promptForTextbook(player);
         else if (reason != null) message(player, reason, Component.translatable(selected.name()));
         else player.displayClientMessage(Component.translatable(selected.name()), true);
     }

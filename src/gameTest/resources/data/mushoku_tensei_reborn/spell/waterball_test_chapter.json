@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:waterball_test_chapter",
+  "name": "spell.mushoku_tensei_reborn.waterball_test_chapter",
+  "school": "water",
+  "rank": "beginner",
+  "mana": 1,
+  "chant_ticks": 100,
+  "recovery_ticks": 0,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:water_ball"
+}

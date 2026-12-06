@@ -3,6 +3,8 @@ package com.azhi.mushoku.client;
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.Mana;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.AttackIndicatorStatus;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -24,11 +26,34 @@ public final class ManaHud {
     private static void draw(GuiGraphics graphics, int value) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.options.hideGui) return;
-        int center = graphics.guiWidth() / 2;
-        int y = graphics.guiHeight() - Math.max(minecraft.gui.leftHeight, minecraft.gui.rightHeight) - 18;
-        int left = center - 50;
-        graphics.fill(left - 1, y - 1, left + 101, y + 4, 0xDC182338);
-        graphics.fill(left, y, left + 100 * value / Mana.MAX, y + 3, 0xFF59AFFF);
-        graphics.drawCenteredString(minecraft.font, value + " / " + Mana.MAX, center, y - 10, 0xFFFFFFFF);
+        var player = minecraft.player;
+        if (player == null || player.isSpectator()) return;
+        int right = graphics.guiWidth() / 2 + 91;
+        if (player.getMainArm() == HumanoidArm.LEFT && !player.getOffhandItem().isEmpty()) right += 29;
+        else if (player.getMainArm() == HumanoidArm.RIGHT && minecraft.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR
+                && player.getAttackStrengthScale(0) < 1) right += 24;
+        int left = right + 3;
+        int width = Math.min(85, graphics.guiWidth() - left - 2);
+        if (width < 3) return;
+        int bottom = graphics.guiHeight();
+        int top = bottom - 5;
+        graphics.fill(left, top, left + width, bottom, 0xff293f51);
+        graphics.fill(left + 1, top + 1, left + width - 1, bottom - 1, 0xff152935);
+        graphics.fill(left + 1, top + 1, left + 1 + (width-2)*value/Mana.MAX, bottom - 1, 0xff66b8ea);
+        var font = minecraft.font;
+        String label = value + " / " + Mana.MAX;
+        if (width >= font.width(label) + 12) {
+            int x = left + 3, y = top - 6;
+            graphics.fill(x-1,y-3,x+2,y+3,0xff99d4ef);
+            graphics.fill(x-3,y-1,x+4,y+1,0xff99d4ef);
+            graphics.drawString(font,label,x+8,top-10,0xffffffff, false);
+        } else {
+            label = value + "/" + Mana.MAX;
+            if (font.width(label) <= width) graphics.drawString(font,label,left,top-10,0xffffffff, false);
+            else {
+                graphics.drawString(font,String.valueOf(value),left,top-20,0xffffffff, false);
+                graphics.drawString(font,"/" + Mana.MAX,left,top-10,0xffffffff, false);
+            }
+        }
     }
 }

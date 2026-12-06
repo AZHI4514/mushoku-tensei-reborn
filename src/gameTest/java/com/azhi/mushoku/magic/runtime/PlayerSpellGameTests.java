@@ -4,6 +4,8 @@ import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellCatalog;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.registry.ModItems;
+import com.azhi.mushoku.registry.ModCreativeTabs;
+import net.minecraft.world.item.CreativeModeTab;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Map;
@@ -39,13 +41,79 @@ public class PlayerSpellGameTests {
         return player;
     }
 
-    private static void readBook(ServerPlayer player, ItemStack book) {
+    private static void readBook(ServerPlayer player, ItemStack book, String spell) {
         player.setItemInHand(InteractionHand.MAIN_HAND, book);
         player.gameMode.useItem(player, player.level(), book, InteractionHand.MAIN_HAND);
+        PlayerSpells.learnFromBook(player, InteractionHand.MAIN_HAND, ResourceLocation.parse(spell));
     }
 
     private static void advance(ServerPlayer player, int ticks) {
         for (int i = 0; i < ticks; i++) PlayerChants.tick(new PlayerTickEvent.Post(player));
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void textbookLearnsEachWaterChapterAndRejectsWind(GameTestHelper h) {
+        var reader = player(h);
+        var hand = InteractionHand.OFF_HAND;
+        reader.setItemInHand(hand, ModItems.WATER_BOOK.toStack());
+        var additional = ResourceLocation.parse("mushoku_tensei_reborn:waterball_test_chapter");
+        h.assertTrue(PlayerSpells.learnFromBook(reader, hand, additional) == SpellUiPackets.Outcome.LEARNED, "Second water chapter unavailable");
+        h.assertTrue(PlayerSpells.learnFromBook(reader, hand, ResourceLocation.parse(Spell.WATER)) == SpellUiPackets.Outcome.LEARNED, "Original chapter unavailable");
+        var progress = PlayerSpells.current(reader);
+        h.assertTrue(progress.known().size() == 2 && additional.toString().equals(progress.selected()), "Learning changed the selected chapter");
+        h.assertTrue(PlayerSpells.learnFromBook(reader, hand, ResourceLocation.parse(SpellTestContent.WIND)) == SpellUiPackets.Outcome.WRONG_BOOK, "Water textbook taught wind");
+        h.assertTrue(PlayerSpells.learnFromBook(reader, hand, ResourceLocation.parse("test:removed")) == SpellUiPackets.Outcome.UNAVAILABLE, "Accepted removed definition");
+        h.assertTrue(progress.equals(PlayerSpells.current(reader)), "Rejected request changed the reader's progress");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void creativeTabContainsRegisteredModItems(GameTestHelper h) {
+        var level = h.getLevel();
+        var tab = ModCreativeTabs.MAIN.get();
+        tab.buildContents(new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess()));
+        var displayed = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
+        h.assertTrue(tab.getIconItem().is(ModItems.WATER_BOOK.get()), "Creative tab icon");
+        h.assertTrue(displayed.size() == ModItems.ITEMS.getEntries().size()
+                && ModItems.ITEMS.getEntries().stream().allMatch(item -> displayed.contains(item.get())), "Creative tab contents");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void bookClickRechecksTheHeldBookAndReader(GameTestHelper h) {
+        var a = player(h);
+        var b = player(h);
+        var book = ModItems.WATER_BOOK.toStack();
+        var id = ResourceLocation.parse(Spell.WATER);
+        var hand = InteractionHand.OFF_HAND;
+        PlayerMana.set(a, 0);
+        a.setItemInHand(hand, book);
+        a.gameMode.useItem(a, a.level(), book, hand);
+        h.assertTrue(PlayerSpells.current(a).equals(SpellProgress.EMPTY), "Opening the reader learned a spell");
+        h.assertTrue(PlayerSpells.learnFromBook(a, InteractionHand.MAIN_HAND, id) == SpellUiPackets.Outcome.WRONG_BOOK, "Accepted wrong hand");
+        a.setItemInHand(hand, ItemStack.EMPTY);
+        h.assertTrue(PlayerSpells.learnFromBook(a, hand, id) == SpellUiPackets.Outcome.WRONG_BOOK, "Accepted a removed book");
+        a.setItemInHand(hand, book);
+        h.assertTrue(PlayerSpells.learnFromBook(a, hand, id) == SpellUiPackets.Outcome.LEARNED, "First click failed");
+        h.assertTrue(PlayerSpells.learnFromBook(a, hand, id) == SpellUiPackets.Outcome.ALREADY_KNOWN, "Duplicate learned twice");
+        h.assertTrue(a.getData(PlayerMana.MANA) == 0 && a.getItemInHand(hand) == book, "Learning cost mana or the book");
+        a.setItemInHand(hand, ItemStack.EMPTY);
+        b.setItemInHand(hand, book);
+        h.assertTrue(PlayerSpells.current(b).equals(SpellProgress.EMPTY), "Book transferred the owner's progress");
+        h.assertTrue(PlayerSpells.learnFromBook(b, hand, id) == SpellUiPackets.Outcome.LEARNED, "Second reader failed");
+        h.assertTrue(PlayerSpells.current(a).equals(SpellProgress.LEGACY) && PlayerSpells.current(b).equals(SpellProgress.LEGACY), "Unexpected practice or selection");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void personalViewPacketRoundTrip(GameTestHelper h) {
+        var sample = new SpellUiPackets.View(com.azhi.mushoku.magic.core.SpellView.of(SpellData.catalog(), SpellProgress.LEGACY));
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        try {
+            SpellUiPackets.View.CODEC.encode(buf, sample);
+            h.assertTrue(sample.equals(SpellUiPackets.View.CODEC.decode(buf)) && !buf.isReadable(), "Personal view wire round trip");
+        } finally { buf.release(); }
+        h.succeed();
     }
 
     @GameTest(template = "gametest_empty")
@@ -55,13 +123,13 @@ public class PlayerSpellGameTests {
         var book = ModItems.WATER_BOOK.toStack();
         PlayerChants.start(a);
         h.assertTrue(!PlayerChants.active(a), "Fresh player started a chant");
-        readBook(a, book);
-        readBook(a, book);
+        readBook(a, book, Spell.WATER);
+        readBook(a, book, Spell.WATER);
         a.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        readBook(b, book);
+        readBook(b, book, Spell.WATER);
         h.assertTrue(b.getMainHandItem() == book && book.getCount() == 1, "Book consumed or replaced");
         h.assertTrue(PlayerSpells.current(a).equals(SpellProgress.LEGACY) && PlayerSpells.current(b).equals(SpellProgress.LEGACY), "Independent learning failed");
-        readBook(a, new ItemStack(BuiltInRegistries.ITEM.get(SpellTestContent.BOOK)));
+        readBook(a, new ItemStack(BuiltInRegistries.ITEM.get(SpellTestContent.BOOK)), SpellTestContent.WIND);
         PlayerSpells.select(a, Optional.of(ResourceLocation.parse(SpellTestContent.WIND)));
         PlayerChants.start(a);
         PlayerSpells.select(a, Optional.empty());
@@ -128,7 +196,7 @@ public class PlayerSpellGameTests {
     @GameTest(template = "gametest_empty")
     public static void interruptedChantsNeverSettle(GameTestHelper h) {
         var p = player(h);
-        readBook(p, ModItems.WATER_BOOK.toStack());
+        readBook(p, ModItems.WATER_BOOK.toStack(), Spell.WATER);
         List<Runnable> endings = List.of(() -> PlayerChants.interrupt(p), () -> PlayerMana.set(p, 0),
                 () -> PlayerChants.death(new LivingDeathEvent(p, p.damageSources().generic())),
                 () -> PlayerChants.logout(new PlayerEvent.PlayerLoggedOutEvent(p)),
@@ -161,7 +229,7 @@ public class PlayerSpellGameTests {
         for (int i = 0; i < 6; i++) target.tick();
         target.setYRot(180); target.setYHeadRot(180);
         h.assertTrue(target.isBlocking(), "Shield not raised");
-        readBook(p, ModItems.WATER_BOOK.toStack());
+        readBook(p, ModItems.WATER_BOOK.toStack(), Spell.WATER);
         PlayerChants.start(p);
         advance(p, 101);
         var balls = h.getLevel().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(3), b -> b.getOwner() == p);
@@ -196,7 +264,7 @@ public class PlayerSpellGameTests {
     public static void hitMissAndWallEachSettleOnce(GameTestHelper h) {
         var p = player(h);
         var level = h.getLevel();
-        readBook(p, ModItems.WATER_BOOK.toStack());
+        readBook(p, ModItems.WATER_BOOK.toStack(), Spell.WATER);
         PlayerMana.set(p, 37);
         var origin = h.absolutePos(new BlockPos(1, 12, 1));
         for (int stage = 0; stage < 3; stage++) {

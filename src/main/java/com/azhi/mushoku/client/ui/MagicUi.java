@@ -1,0 +1,73 @@
+package com.azhi.mushoku.client.ui;
+
+import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.client.ClientChant;
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.runtime.SpellUiPackets;
+import com.azhi.mushoku.magic.runtime.SpellBook;
+import net.minecraft.core.registries.BuiltInRegistries;
+import java.util.Locale;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import org.lwjgl.glfw.GLFW;
+
+@EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
+public final class MagicUi {
+    static final KeyMapping PANEL = new KeyMapping("key.mushoku_tensei_reborn.magic_panel", GLFW.GLFW_KEY_K, "key.categories.gameplay");
+    static SpellView view;
+    static boolean practiceTab;
+    private static int request;
+
+    private MagicUi() {}
+
+    static Component text(String key, Object... args) { return Component.translatable("ui." + Mushoku.MOD_ID + "." + key, args); }
+    static Component label(Enum<?> value) {
+        return Component.translatable("magic." + Mushoku.MOD_ID + "." + value.getDeclaringClass().getSimpleName().toLowerCase(Locale.ROOT)
+                + "." + value.name().toLowerCase(Locale.ROOT));
+    }
+    static Component title(Spell.School school) {
+        return view.practice(school).title().map(rank -> (Component) Component.translatable("magic." + Mushoku.MOD_ID + ".title", label(school), label(rank)))
+                .orElseGet(() -> text("untitled"));
+    }
+    static int nextRequest() { return ++request; }
+
+    @SubscribeEvent public static void register(RegisterKeyMappingsEvent event) { event.register(PANEL); }
+
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        while (PANEL.consumeClick()) if (ClientChant.mayOpenMagicScreen(mc)) mc.setScreen(new MagicPanel());
+    }
+
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        view = null;
+        practiceTab = false;
+        while (PANEL.consumeClick()) { /* Discard inputs from this connection. */ }
+    }
+
+    @SubscribeEvent public static void receive(SpellUiPackets.Received event) {
+        var mc = Minecraft.getInstance();
+        switch (event.payload) {
+            case SpellUiPackets.View packet -> {
+                view = packet.data();
+                if (mc.screen instanceof PaperScreen screen) screen.refresh();
+            }
+            case SpellUiPackets.Open packet -> {
+                if (ClientChant.mayOpenMagicScreen(mc) && BuiltInRegistries.ITEM.get(packet.book()) instanceof SpellBook book) {
+                    mc.setScreen(new PrimerScreen(packet.hand(), book));
+                }
+            }
+            case SpellUiPackets.Result result -> {
+                if (mc.screen instanceof PrimerScreen reader) reader.receive(result);
+            }
+            default -> { }
+        }
+    }
+}
