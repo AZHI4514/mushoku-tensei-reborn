@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:water_cumulonimbus",
+  "name": "spell.mushoku_tensei_reborn.water_cumulonimbus",
+  "school": "water",
+  "rank": "saint",
+  "mana": 80,
+  "chant_ticks": 400,
+  "recovery_ticks": 100,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:cumulonimbus"
+}

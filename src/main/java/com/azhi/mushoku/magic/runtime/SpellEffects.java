@@ -8,7 +8,10 @@ import net.minecraft.server.level.ServerPlayer;
 
 public final class SpellEffects {
     private static final Map<String, Predicate<ServerPlayer>> EFFECTS = new ConcurrentHashMap<>();
-    static { register(Spell.WATER_EFFECT, WaterBallEntity::launch); }
+    static {
+        register(Spell.WATER_EFFECT, WaterBallEntity::launch);
+        register(Spell.STORM_EFFECT, CumulonimbusEntity::summon);
+    }
     private SpellEffects() {}
 
     public static void register(String id, Predicate<ServerPlayer> effect) {

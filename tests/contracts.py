@@ -25,6 +25,7 @@ JAVA_NON_CODE = re.compile(
     r"'(?:\\.|[^'\\])*'",
     re.DOTALL,
 )
+STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 GAME_PACKAGE = re.compile(r"(?<![\w$])net\s*\.\s*(minecraft|neoforged)\s*\.")
 
 
@@ -193,6 +194,48 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if not any("| `water_book_dye` |" in line and f"`{water_dye}`" in line for line in lines):
         errors.append(f"魔术模块 §8 须在 water_book_dye 条目登记 {water_dye}")
 
+    # 8b. 切片 2c：圣级水术「豪雷积雨云」、学习门槛与魔力上限。
+    storm_id = f"{MOD_ID}:water_cumulonimbus"
+    storm_effect = f"{MOD_ID}:cumulonimbus"
+    storm = resource(spell_dir / "water_cumulonimbus.json")
+    storm_expected = dict(id=storm_id, name=f"spell.{MOD_ID}.water_cumulonimbus", school="water", rank="saint",
+                          mana=80, chant_ticks=400, recovery_ticks=100, activation="chant", effect=storm_effect)
+    for key, value in storm_expected.items():
+        if type(storm.get(key)) is not type(value) or storm.get(key) != value:
+            errors.append(f"water_cumulonimbus.json 的 {key} 应为 {value}")
+    threshold = resource(data / "spell_threshold/water.json")
+    if threshold != {"saint": 100}:
+        errors.append("spell_threshold/water.json 应只含 saint: 100")
+    for path, references in [
+        (root / "docs/modules/magic.md", ["| `water_cumulonimbus` |", "`cumulonimbus`", "`mana_max`"]),
+        (source / "magic/core/Spell.java", [f'STORM = "{storm_id}"', f'STORM_EFFECT = "{storm_effect}"']),
+        (source / "magic/runtime/SpellEffects.java", ["register(Spell.STORM_EFFECT, CumulonimbusEntity::summon)"]),
+        (source / "registry/ModEntities.java", ['CUMULONIMBUS_ID = "cumulonimbus"']),
+        (source / "magic/runtime/PlayerMana.java", ['ATTACHMENTS.register("mana_max"', "copyOnDeath()"]),
+        (source / "magic/runtime/ManaCommands.java", ['Commands.literal("max")', 'Commands.literal("fill")']),
+        (source / "magic/runtime/SpellCommands.java", ['Commands.literal("spell")', 'Commands.literal("learn")', 'Commands.literal("all")']),
+        (source / "Mushoku.java", ["SpellCommands::register"]),
+    ]:
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        for ref in references:
+            if ref not in text:
+                errors.append(f"{path.relative_to(root)} 缺少 2c 引用 {ref}")
+    storm_keys = {f"spell.{MOD_ID}.water_cumulonimbus", f"ui.{MOD_ID}.flashing", f"commands.{MOD_ID}.mana",
+                  *(f"commands.{MOD_ID}.spell.{k}" for k in ("learned", "already", "all", "unknown")),
+                  f"entity.{MOD_ID}.cumulonimbus"}
+    storm_keys.update(f"vfx.{MOD_ID}.scene.storm_{s}" for s in "form flurry converge finale clear".split())
+    for loc in ("en_us", "zh_cn"):
+        missing = storm_keys.difference(resource(lang_dir / f"{loc}.json"))
+        if missing:
+            errors.append(f"{loc} 缺少 2c 语言键 {sorted(missing)}")
+    for art in STORM_ART:
+        if not (assets / "textures" / f"{art}.png").is_file():
+            errors.append(f"缺少 2c 贴图 textures/{art}.png")
+    for shader in ("shaders/core/cumulonimbus_cloud.json", "shaders/core/cumulonimbus_cloud.vsh",
+                   "shaders/core/cumulonimbus_cloud.fsh"):
+        if not (assets / shader).is_file():
+            errors.append(f"缺少 2c 着色器 {shader}")
+
     # 9. 魔术 core 必须保持纯 Java，包含子包。
     core = root / "src/main/java" / PKG / "magic/core"
     for source in sorted(core.rglob("*.java")):
@@ -219,12 +262,14 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         if {n for n in names if n.startswith(prefix) and n.endswith(".json")} != definitions:
             errors.append("正式 JAR 的法术目录与正式数据源不一致")
         for name in [f"data/{MOD_ID}/recipe/spell_book_water.json", f"data/{MOD_ID}/tags/item/water_book_dye.json",
+                     f"data/{MOD_ID}/spell_threshold/water.json",
                      *sorted(definitions),
                      f"assets/{MOD_ID}/models/item/spell_book_water.json", f"assets/{MOD_ID}/lang/zh_cn.json",
                      f"assets/{MOD_ID}/lang/en_us.json"]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
-        for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/bookmark", "gui/magic/schools", "item/spell_book_water"):
+        for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/bookmark", "gui/magic/schools", "item/spell_book_water",
+                    *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")

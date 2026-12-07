@@ -1,5 +1,6 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.Mana;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.CommandSourceStack;
@@ -28,11 +29,28 @@ public final class ManaCommands {
                                                     ServerPlayer player = EntityArgument.getPlayer(context, "player");
                                                     int value = IntegerArgumentType.getInteger(context, "value");
                                                     return report(context.getSource(), player, PlayerMana.set(player, value));
-                                                }))))));
+                                                }))))
+                        .then(Commands.literal("max")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("value", IntegerArgumentType.integer(Mana.MIN_CAP, Mana.MAX_CAP))
+                                                .executes(context -> {
+                                                    ServerPlayer player = EntityArgument.getPlayer(context, "player");
+                                                    PlayerMana.setCap(player, IntegerArgumentType.getInteger(context, "value"));
+                                                    return report(context.getSource(), player, player.getData(PlayerMana.MANA));
+                                                }))))
+                        .then(Commands.literal("fill")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(context -> {
+                                            ServerPlayer player = EntityArgument.getPlayer(context, "player");
+                                            return report(context.getSource(), player, PlayerMana.fill(player));
+                                        })))));
     }
 
     private static int report(CommandSourceStack source, ServerPlayer player, int value) {
-        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + ": " + value + " / " + Mana.MAX), false);
+        // Same text as before 2c for the default cap: "name: 37 / 100".
+        source.sendSuccess(() -> Component.translatableWithFallback("commands." + Mushoku.MOD_ID + ".mana",
+                player.getScoreboardName() + ": " + value + " / " + PlayerMana.cap(player),
+                player.getScoreboardName(), value, PlayerMana.cap(player)), false);
         return value;
     }
 }

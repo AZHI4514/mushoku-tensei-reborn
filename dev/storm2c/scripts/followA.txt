@@ -1,0 +1,32 @@
+# Follow-up A: replacement after the 100-tick recovery.
+waitjoin
+wait 40
+waitplayer StormB
+wait 100
+cmd execute in minecraft:overworld run tp StormB StormA
+wait 100
+cmd gamemode survival
+cmd mushoku mana fill @s
+look 0 4
+state start
+keydown r
+wait 405
+keyup r
+wait 5
+state first-cast
+wait 115
+cmd mushoku mana fill @s
+wait 5
+keydown r
+wait 405
+keyup r
+wait 5
+state second-cast-replaces
+wait 60
+state replaced-60
+wait 70
+state replaced-130
+waitage 700
+state end
+wait 900
+quit

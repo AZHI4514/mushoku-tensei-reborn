@@ -25,6 +25,11 @@ public final class CaptureFrame {
     @SubscribeEvent public static void request(VfxCapture.Requested e) {
         clear();
         ticket=e.ticket;
+        if (ticket.scene().storm()) {
+            // Storm scenes need no impact: the client storm's own clock decides when the frame is due.
+            tracking=true;
+            ClientStorm.resetMetrics();
+        }
     }
     static void clear() {
         ticket=null; tracking=ready=false; peak=stock=surfaces=requests=cut=age=0; nanos=0;
@@ -53,6 +58,12 @@ public final class CaptureFrame {
     }
 
     @SubscribeEvent public static void afterFrame(RenderFrameEvent.Post e) {
+        if (ticket!=null && tracking && ticket.scene().storm()) {
+            double stormAge=ClientStorm.age(ticket.id(),0);
+            if (stormAge<0) return;
+            age=(int)Math.floor(stormAge);
+            ready=age>=ticket.age();
+        }
         if (!ready) return;
         var mc=Minecraft.getInstance();
         String result;
@@ -66,7 +77,7 @@ public final class CaptureFrame {
                 result="scene="+ticket.scene().label()+" seed="+VfxCapture.SEED+" requestedAge="+ticket.age()
                         +" actualAge="+age+" window=I0..I"+age+" framePeak="+peak+" livePeak="+stock
                         +" requests="+requests+" clipped="+cut+" surfacePeak="+surfaces
-                        +" sampleMs="+nanos/1e6+" png="+dir.resolve(name);
+                        +" sampleMs="+nanos/1e6+(ticket.scene().storm() ? " "+ClientStorm.metrics() : "")+" png="+dir.resolve(name);
             } catch (IOException ex) { result="capture failed: "+ex.getMessage(); }
         }
         com.mojang.logging.LogUtils.getLogger().info("VFX capture {}", result);

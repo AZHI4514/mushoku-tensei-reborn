@@ -2,6 +2,7 @@
   "key.mushoku_tensei_reborn.chant": "咏唱",
   "item.mushoku_tensei_reborn.spell_book_water": "水属性魔术教科书",
   "spell.mushoku_tensei_reborn.water_waterball": "水弹",
+  "spell.mushoku_tensei_reborn.water_cumulonimbus": "豪雷积雨云",
   "key.mushoku_tensei_reborn.next_spell": "下一法术",
   "magic.mushoku_tensei_reborn.title": "%1$s属性%2$s魔术师",
   "magic.mushoku_tensei_reborn.learned": "已学会%1$s · %2$s",
@@ -57,5 +58,17 @@
   "ui.mushoku_tensei_reborn.title": "本系称号",
   "ui.mushoku_tensei_reborn.selection": "%1$s · %2$s",
   "ui.mushoku_tensei_reborn.empty_book": "本书尚未收录法术",
-  "itemGroup.mushoku_tensei_reborn.main": "无职转生"
+  "itemGroup.mushoku_tensei_reborn.main": "无职转生",
+  "ui.mushoku_tensei_reborn.flashing": "本术含强烈闪光",
+  "commands.mushoku_tensei_reborn.mana": "%1$s: %2$s / %3$s",
+  "entity.mushoku_tensei_reborn.cumulonimbus": "豪雷积雨云",
+  "vfx.mushoku_tensei_reborn.scene.storm_form": "积雨云 · 成云",
+  "vfx.mushoku_tensei_reborn.scene.storm_flurry": "积雨云 · 散雷",
+  "vfx.mushoku_tensei_reborn.scene.storm_converge": "积雨云 · 收束",
+  "vfx.mushoku_tensei_reborn.scene.storm_finale": "积雨云 · 豪雷",
+  "vfx.mushoku_tensei_reborn.scene.storm_clear": "积雨云 · 消散",
+  "commands.mushoku_tensei_reborn.spell.learned": "%1$s 学会了%2$s",
+  "commands.mushoku_tensei_reborn.spell.already": "%1$s 已经学会%2$s",
+  "commands.mushoku_tensei_reborn.spell.all": "%1$s 新学会了 %2$s 门术",
+  "commands.mushoku_tensei_reborn.spell.unknown": "没有这门术：%s"
 }

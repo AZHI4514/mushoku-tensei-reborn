@@ -20,6 +20,12 @@ public final class SpellCatalog {
         return id == null ? null : spells.get(id);
     }
 
+    /** Every live spell, by school, rank and ID. */
+    public List<Spell> all() {
+        return spells.values().stream().sorted(java.util.Comparator.comparing(Spell::school)
+                .thenComparing(Spell::rank).thenComparing(Spell::id)).toList();
+    }
+
     public List<Spell> at(Spell.School school, Spell.Rank rank) {
         return spells.values().stream().filter(s -> s.school() == school && s.rank() == rank)
                 .sorted(java.util.Comparator.comparing(Spell::id)).toList();

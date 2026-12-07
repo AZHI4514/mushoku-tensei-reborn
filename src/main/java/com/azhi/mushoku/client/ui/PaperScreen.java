@@ -19,7 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 
 abstract class PaperScreen extends Screen {
     static final int INK = 0xff283c35, MUTED = 0xff526657, RULE = 0xffad9e7a, GREEN = 0xff375b50;
-    static final ResourceLocation PAPER = art("paper"), CUBE = art("water_cube"), BOOKMARK = art("bookmark"), ICONS = art("schools");
+    static final ResourceLocation PAPER = art("paper"), CUBE = art("water_cube"), CUMULONIMBUS = art("cumulonimbus"), BOOKMARK = art("bookmark"), ICONS = art("schools");
     int left, top, w, h;
     private record PaperTooltip(List<FormattedCharSequence> lines, ClientTooltipPositioner positioner) {}
     private PaperTooltip tooltip;

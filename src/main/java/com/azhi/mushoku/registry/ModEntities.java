@@ -1,6 +1,7 @@
 package com.azhi.mushoku.registry;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -19,6 +20,18 @@ public final class ModEntities {
                     .updateInterval(1)
                     .sized(EntityType.SNOWBALL.getWidth(), EntityType.SNOWBALL.getHeight())
                     .build(Mushoku.MOD_ID + ":" + WATER_BALL_ID));
+
+    private static final String CUMULONIMBUS_ID = "cumulonimbus";
+    public static final DeferredHolder<EntityType<?>, EntityType<CumulonimbusEntity>> CUMULONIMBUS =
+            TYPES.register(CUMULONIMBUS_ID, () -> EntityType.Builder
+                    .<CumulonimbusEntity>of(CumulonimbusEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(8) // chunks: the cloud is seen from 128 blocks
+                    .updateInterval(20)
+                    .noSave()
+                    .noSummon()
+                    .fireImmune()
+                    .sized(0.5F, 0.5F)
+                    .build(Mushoku.MOD_ID + ":" + CUMULONIMBUS_ID));
 
     private ModEntities() {}
 }

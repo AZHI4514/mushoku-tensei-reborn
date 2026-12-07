@@ -1,0 +1,38 @@
+# Visual probe: one storm seen from far, then from under it.
+waitjoin
+wait 40
+cmd gamemode spectator
+cmd time set 6000
+cmd weather clear
+locatetp minecraft:savanna 110
+look 0 5
+wait 100
+cmd mushoku vfx capture storm_form 120
+cmd tp @s ~ ~ ~-60
+look 0 2
+waitstorm
+state spawned
+waitage 60
+snap p-far-060
+waitage 120
+snap p-far-120
+waitage 250
+snap p-far-250
+waitage 380
+snap p-far-380
+ground 0 90 3
+look 0 -28
+waitage 470
+snap p-under-470
+waitage 545
+snap p-under-545
+waitage 561
+snap p-under-561
+waitage 567
+snap p-under-567
+waitage 600
+snap p-under-600
+waitage 700
+snap p-under-700
+state end
+quit

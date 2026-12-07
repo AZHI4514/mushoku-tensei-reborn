@@ -23,6 +23,7 @@ public final class WaterBallGeoRenderer extends GeoEntityRenderer<WaterBallEntit
     @SubscribeEvent
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.WATER_BALL.get(), WaterBallGeoRenderer::new);
+        event.registerEntityRenderer(ModEntities.CUMULONIMBUS.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
     }
 
     @Override

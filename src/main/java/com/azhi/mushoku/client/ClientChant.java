@@ -23,6 +23,7 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
+    private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
     private static final KeyMapping KEY = new KeyMapping("key.mushoku_tensei_reborn.chant",
             GLFW.GLFW_KEY_R, "key.categories.gameplay");
     private static final KeyMapping NEXT = new KeyMapping("key.mushoku_tensei_reborn.next_spell",
@@ -79,6 +80,17 @@ public final class ClientChant {
     public static double waterProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && WATER_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double stormProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && STORM_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    /** Chant length in ticks of the caster's current chant, 0 when not chanting. */
+    public static int duration(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion == null ? 0 : motion.duration();
     }
 
     public static double progress(Player player, float partial) {

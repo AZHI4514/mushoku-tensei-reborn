@@ -1,0 +1,32 @@
+// Slice 2c acceptance harness. Development runs only; never part of the shipped jar.
+// Apply with:  ./gradlew.bat -I dev/storm2c/acceptance.gradle -Pstorm2c=true [-Pstorm2cUser=StormA -Pstorm2cScript=dev/storm2c/scripts/x.txt] runServer|runClient
+// Uses its own build directory and its own run directories under runs/storm2c, so the normal dev worlds are untouched.
+allprojects { project ->
+    if (providers.gradleProperty('storm2c').orNull != 'true') return
+    layout.buildDirectory.set(file('build/storm2c'))
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/storm2c/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Acceptance builds are for development runs only') } }
+        def user = providers.gradleProperty('storm2cUser').getOrElse('StormA')
+        if (!(user ==~ /[a-zA-Z0-9_]{1,16}/)) throw new GradleException('Invalid storm2cUser')
+        def script = providers.gradleProperty('storm2cScript').orNull
+        def capture = file('runs/capture/2c').absolutePath
+        neoForge.runs.client {
+            gameDirectory = file("runs/storm2c/$user")
+            systemProperty 'mushoku.vfx.capture', 'true'
+            systemProperty 'mushoku.vfx.captureDir', capture
+            systemProperty 'mushoku.storm2c.out', capture
+            if (script != null) systemProperty 'mushoku.storm2c.script', file(script).absolutePath
+            programArguments.addAll '--username', user, '--uuid',
+                    UUID.nameUUIDFromBytes(("OfflinePlayer:" + user).getBytes('UTF-8')).toString(),
+                    '--width', providers.gradleProperty('storm2cWidth').getOrElse('1280'),
+                    '--height', providers.gradleProperty('storm2cHeight').getOrElse('720'),
+                    '--quickPlayMultiplayer', 'localhost:25570'
+        }
+        neoForge.runs.server {
+            gameDirectory = file('runs/storm2c/server')
+            systemProperty 'mushoku.vfx.capture', 'true'
+            systemProperty 'mushoku.vfx.captureDir', capture
+        }
+    }
+}

@@ -1,0 +1,24 @@
+# B alone: thunderclap shockwave and the clearing capture.
+waitjoin
+wait 40
+cmd gamemode spectator
+cmd execute in minecraft:overworld run tp @s -175 120 -93
+wait 100
+ground 0 0 22
+look 0 8
+wait 60
+cmd mushoku vfx capture storm_clear 700
+waitstorm
+waitage 120
+snap 40-b-capture-view-120
+waitage 561
+snap 41-b-finale-561
+waitage 568
+snap 42-b-shockwave-568
+waitage 576
+snap 43-b-shockwave-576
+waitage 706
+cmd mushoku vfx report
+state capture-storm_clear
+wait 40
+quit

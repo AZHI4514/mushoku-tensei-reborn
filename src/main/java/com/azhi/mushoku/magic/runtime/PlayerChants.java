@@ -69,7 +69,7 @@ public final class PlayerChants {
         switch (session.chant.tick(mana)) {
             case COMPLETED -> {
                 if (!SpellEffects.cast(session.spell, player)) { session.finish(Phase.INTERRUPTED); return; }
-                PlayerMana.set(player, Mana.spend(mana, session.spell.mana()));
+                PlayerMana.set(player, Mana.spend(mana, session.spell.mana(), PlayerMana.cap(player)));
                 player.setData(PlayerSpells.KNOWN, player.getData(PlayerSpells.KNOWN).recordCast(session.spell));
                 PlayerSpells.sync(player);
                 if (session.spell.recoveryTicks() > 0) {

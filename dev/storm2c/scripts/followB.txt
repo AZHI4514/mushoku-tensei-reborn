@@ -1,0 +1,33 @@
+# Follow-up B: arcs seen from in front, shockwave, clearing capture.
+waitjoin
+wait 40
+cmd gamemode spectator
+waitstormchant
+cmd execute at StormA rotated as StormA run tp @s ^-0.4 ^0.1 ^2.2 facing entity StormA eyes
+wait 345
+snap 30-b-sees-arcs-front
+waitstorm
+wait 5
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-60 ~-6 ~ facing entity @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] feet
+waitstormchant
+wait 410
+state b-after-second
+wait 40
+snap 31-b-replacement
+ground 46 0 2
+look -90 -18
+waitage 575
+snap 32-b-shockwave-575
+waitage 700
+state b-done
+wait 100
+ground 0 0 22
+look 0 0
+wait 40
+cmd mushoku vfx capture storm_clear 700
+waitstorm
+waitage 706
+cmd mushoku vfx report
+state capture-storm_clear
+wait 40
+quit

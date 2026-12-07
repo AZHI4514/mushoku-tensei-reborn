@@ -54,6 +54,17 @@ public record SpellProgress(Map<String, Practice> known, String selected) {
         return new SpellProgress(entries, selected).reconcile(catalog);
     }
 
+    /**
+     * Administrator grant: learns a live spell without the practice threshold or a textbook. Already-known spells
+     * and IDs saved under another school are left as they are; practice starts at zero like a normal learn.
+     */
+    public SpellProgress grant(Spell spell, SpellCatalog catalog) {
+        if (spell == null || !spell.equals(catalog.find(spell.id())) || known.containsKey(spell.id())) return this;
+        var entries = new HashMap<>(known);
+        entries.put(spell.id(), new Practice(spell.school(), 0));
+        return new SpellProgress(entries, selected).reconcile(catalog);
+    }
+
     public SpellProgress recordCast(Spell spell) {
         if (!knows(spell)) return this;
         var entries = new HashMap<>(known);

@@ -2,6 +2,7 @@
   "key.mushoku_tensei_reborn.chant": "Chant",
   "item.mushoku_tensei_reborn.spell_book_water": "Water Magic Textbook",
   "spell.mushoku_tensei_reborn.water_waterball": "Water Ball",
+  "spell.mushoku_tensei_reborn.water_cumulonimbus": "Cumulonimbus",
   "key.mushoku_tensei_reborn.next_spell": "Next spell",
   "magic.mushoku_tensei_reborn.title": "%2$s %1$s Mage",
   "magic.mushoku_tensei_reborn.learned": "Learned %1$s · %2$s",
@@ -57,5 +58,17 @@
   "ui.mushoku_tensei_reborn.title": "School title",
   "ui.mushoku_tensei_reborn.selection": "%1$s · %2$s",
   "ui.mushoku_tensei_reborn.empty_book": "No spells recorded in this textbook",
-  "itemGroup.mushoku_tensei_reborn.main": "Mushoku Tensei"
+  "itemGroup.mushoku_tensei_reborn.main": "Mushoku Tensei",
+  "ui.mushoku_tensei_reborn.flashing": "Contains intense flashing light",
+  "commands.mushoku_tensei_reborn.mana": "%1$s: %2$s / %3$s",
+  "entity.mushoku_tensei_reborn.cumulonimbus": "Cumulonimbus",
+  "vfx.mushoku_tensei_reborn.scene.storm_form": "Cumulonimbus · Forming",
+  "vfx.mushoku_tensei_reborn.scene.storm_flurry": "Cumulonimbus · Flurry",
+  "vfx.mushoku_tensei_reborn.scene.storm_converge": "Cumulonimbus · Convergence",
+  "vfx.mushoku_tensei_reborn.scene.storm_finale": "Cumulonimbus · Thunderclap",
+  "vfx.mushoku_tensei_reborn.scene.storm_clear": "Cumulonimbus · Clearing",
+  "commands.mushoku_tensei_reborn.spell.learned": "%1$s learned %2$s",
+  "commands.mushoku_tensei_reborn.spell.already": "%1$s already knows %2$s",
+  "commands.mushoku_tensei_reborn.spell.all": "%1$s learned %2$s new spells",
+  "commands.mushoku_tensei_reborn.spell.unknown": "Unknown spell: %s"
 }

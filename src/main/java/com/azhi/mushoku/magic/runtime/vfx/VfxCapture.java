@@ -32,10 +32,13 @@ public final class VfxCapture {
     public static final long SEED = 4514;
     private static final Map<UUID, Round> rounds = new HashMap<>();
     public enum Scene {
-        WATER_WALL_FRONT(0), WATER_WALL_LEFT(-5), WATER_WALL_RIGHT(5), WATER_FLOOR(0);
+        WATER_WALL_FRONT(0), WATER_WALL_LEFT(-5), WATER_WALL_RIGHT(5), WATER_FLOOR(0),
+        // Slice 2c: the cumulonimbus at S+120, S+250, S+520, S+560 and S+700 by default (the tick argument is S+N).
+        STORM_FORM(0), STORM_FLURRY(0), STORM_CONVERGE(0), STORM_FINALE(0), STORM_CLEAR(0);
         final int lateral;
         Scene(int lateral) { this.lateral = lateral; }
         public String label() { return name().toLowerCase(Locale.ROOT); }
+        public boolean storm() { return name().startsWith("STORM_"); }
     }
 
     public record Ticket(UUID id, Scene scene, int age) implements CustomPacketPayload {
@@ -53,6 +56,7 @@ public final class VfxCapture {
     private static final class Round {
         final Ticket ticket;
         WaterImpact impact;
+        com.azhi.mushoku.magic.runtime.CumulonimbusEntity storm;
         String result = "缺测";
         Round(Ticket ticket) { this.ticket = ticket; }
     }
@@ -97,7 +101,11 @@ public final class VfxCapture {
         var report = Commands.literal("report").executes(ctx -> {
             var p = ctx.getSource().getPlayerOrException();
             var r = rounds.get(p.getUUID());
-            String text = r == null ? "No capture" : r.ticket + " client=" + p.getScoreboardName()
+            String text = r != null && r.storm != null ? r.ticket + " client=" + p.getScoreboardName()
+                    + " seed=" + SEED + " stormAge=" + (r.storm.isRemoved() ? "removed" : r.storm.ageTicks())
+                    + " vanillaBolts=" + r.storm.boltsSpawned() + " blockEdits=0 vanillaFireBlocks=" + r.storm.blocksSetOnFire()
+                    + " clientSample=" + r.result
+                    : r == null ? "No capture" : r.ticket + " client=" + p.getScoreboardName()
                     + " hit=" + (r.impact == null ? "缺测" : r.impact.face() == null ? "entity" : r.impact.face())
                     + (r.impact == null ? "" : " at="+r.impact.point()+" block="+r.impact.block()+" dir="+r.impact.direction())
                     + " blockEdits=0 blockPeak=0 editMs=0 clientSample=" + r.result;
@@ -110,6 +118,20 @@ public final class VfxCapture {
 
     private static void start(ServerPlayer p, Scene scene, int age) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var level = p.serverLevel();
+        if (scene.storm()) {
+            // The storm stands 44 blocks ahead of the player, who stays where they are as the fixed camera.
+            Vec3 ahead = p.getLookAngle().multiply(1, 0, 1);
+            ahead = ahead.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : ahead.normalize();
+            var storm = com.azhi.mushoku.magic.runtime.CumulonimbusEntity.summon(p, p.position().add(ahead.scale(44)), SEED);
+            if (storm == null) throw new com.mojang.brigadier.exceptions.SimpleCommandExceptionType(
+                    Component.literal("Could not summon the capture storm")).create();
+            var ticket = new Ticket(storm.getUUID(), scene, age);
+            var round = new Round(ticket);
+            round.storm = storm;
+            rounds.put(p.getUUID(), round);
+            PacketDistributor.sendToPlayer(p, ticket);
+            return;
+        }
         var targetBlock = scene == Scene.WATER_FLOOR ? new net.minecraft.core.BlockPos(201,139,204)
                 : new net.minecraft.core.BlockPos(201,141,200);
         if (!level.getBlockState(targetBlock).is(net.minecraft.world.level.block.Blocks.STONE)) {

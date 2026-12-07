@@ -1,0 +1,94 @@
+# Slice 2c acceptance, observer B (spectator) and the five capture scenes.
+waitjoin
+wait 40
+cmd gamemode spectator
+waitstormchant
+cmd execute at StormA run tp @s ^-1.5 ^0.3 ^3 facing entity StormA eyes
+wait 340
+snap 10-b-sees-arcs
+waitstorm
+wait 5
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-60 ~-6 ~ facing entity @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] feet
+waitage 120
+snap 11-b-side-120
+waitage 250
+snap 12-b-side-250
+waitage 380
+snap 13-b-side-380
+ground 46 0 2
+look -90 -18
+waitage 470
+snap 14-b-in-rain-470
+waitage 545
+snap 15-b-hush-545
+waitage 561
+snap 16-b-finale-561
+waitage 600
+snap 17-b-shockwave-600
+waitage 700
+snap 18-b-cleared-700
+state b-first-storm-done
+# the five fixed capture scenes (the storm stands 44 blocks ahead)
+wait 2600
+ground 0 0 22
+look 0 0
+wait 40
+cmd mushoku vfx capture storm_form 120
+waitstorm
+waitage 125
+cmd mushoku vfx report
+state capture-storm_form
+waitage 720
+wait 20
+cmd mushoku vfx capture storm_flurry 250
+waitstorm
+waitage 255
+cmd mushoku vfx report
+state capture-storm_flurry
+waitage 720
+wait 20
+cmd mushoku vfx capture storm_converge 520
+waitstorm
+waitage 525
+cmd mushoku vfx report
+state capture-storm_converge
+waitage 720
+wait 20
+cmd mushoku vfx capture storm_finale 560
+waitstorm
+waitage 565
+cmd mushoku vfx report
+state capture-storm_finale
+waitage 720
+wait 20
+cmd mushoku vfx capture storm_clear 700
+waitstorm
+waitage 705
+cmd mushoku vfx report
+state capture-storm_clear
+waitage 720
+wait 20
+# nether and end
+cmd execute in minecraft:the_nether run tp @s 0 70 0
+wait 100
+look 0 0
+cmd mushoku vfx capture storm_finale 560
+waitstorm
+waitage 250
+snap 20-b-nether-250
+waitage 565
+cmd mushoku vfx report
+state nether
+waitage 720
+cmd execute in minecraft:the_end run tp @s 60 75 0
+wait 100
+look 90 5
+cmd mushoku vfx capture storm_finale 560
+waitstorm
+waitage 250
+snap 21-b-end-250
+waitage 565
+cmd mushoku vfx report
+state end
+waitage 720
+quit

@@ -37,5 +37,6 @@ public final class Mushoku {
         NeoForge.EVENT_BUS.addListener(PlayerMana::onLogin);
         NeoForge.EVENT_BUS.addListener(PlayerMana::onRespawn);
         NeoForge.EVENT_BUS.addListener(ManaCommands::register);
+        NeoForge.EVENT_BUS.addListener(com.azhi.mushoku.magic.runtime.SpellCommands::register);
     }
 }
