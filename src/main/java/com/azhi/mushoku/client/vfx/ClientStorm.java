@@ -42,9 +42,8 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 /** Cloud geometry follows the chant clock. Strikes and decals use only confirmed server impacts. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientStorm {
-    static final int CORE = 0xf4f2ff, HALO = 0xb9a8ff, RAIN = 0xc6d6d4, WET = 0x152020, SHOCK = 0xcdd6ff;
+    static final int CORE = 0xf4f2ff, HALO = 0xb9a8ff, RAIN = 0xc6d6d4, SHOCK = 0xcdd6ff;
     static final int MAX_RAIN = 64, FULL_DETAIL = 2;
-    private static final int HEIGHT_ROWS_PER_TICK = 4;
     private static final Map<UUID, View> views = new LinkedHashMap<>();
     private static final Map<UUID, View> remnants = new LinkedHashMap<>();
     private static double shade, flash, fogRain;
@@ -67,9 +66,6 @@ public final class ClientStorm {
         final Map<Bolt, Vec3> feet = new HashMap<>();
         final Set<UUID> lightning = new HashSet<>();
         final Set<Bolt> shocked = new HashSet<>();
-        int[] heights;
-        int nextRow;
-        long heightsAt = Long.MIN_VALUE;
 
         View(CumulonimbusEntity e) {
             id = e.getUUID();
@@ -150,7 +146,6 @@ public final class ClientStorm {
         if (view == null) return;
         view.retiredAt = storm.retiredAt();
         view.activated = storm.level().getGameTime() - storm.ageTicks();
-        view.heights = null;
         view.shapes.clear();
         view.entity = null;
         if (!view.feet.isEmpty()) remnants.put(view.id, view);
@@ -284,7 +279,6 @@ public final class ClientStorm {
             var view = nearest.get(i);
             double age = view.age(level, partial);
             boolean full = i < FULL_DETAIL;
-            if (full) wetGround(buffers, level, view, age, cam);
             scorch(buffers, level, view, age, cam);
             var glows = new ArrayList<double[]>();
             if (age >= 0) {
@@ -341,32 +335,6 @@ public final class ClientStorm {
         for (var message : pending) for (var strike : message.batch().strikes())
             if (strike.lightning().equals(lightning.getUUID())) return true;
         return false;
-    }
-
-    // Refresh a few interleaved scan lines per tick. Unloaded columns stay invisible.
-    private static int[] heights(ClientLevel level, View view) {
-        long now = level.getGameTime();
-        if (view.heightsAt == now) return view.heights;
-        long start = System.nanoTime();
-        int r = (int) view.plan.params().radius(), size = 2 * r + 1;
-        if (view.heights == null) {
-            view.heights = new int[size * size];
-            java.util.Arrays.fill(view.heights, Integer.MIN_VALUE);
-        }
-        int ox = Mth.floor(view.cx), oz = Mth.floor(view.cz);
-        int rows = view.nextRow < size ? HEIGHT_ROWS_PER_TICK : 1;
-        for (int n = 0; n < rows; n++) {
-            int row = (view.nextRow++ * 17) % size;
-            for (int dx = -r; dx <= r; dx++) {
-                int x = ox + dx, z = oz + row - r;
-                view.heights[row * size + dx + r] = level.hasChunk(x >> 4, z >> 4)
-                        ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) : Integer.MIN_VALUE;
-            }
-        }
-        view.heightsAt = now;
-        peakHeightReads = Math.max(peakHeightReads, rows * size);
-        peakHeightNanos = Math.max(peakHeightNanos, System.nanoTime() - start);
-        return view.heights;
     }
 
     private static void box(VertexConsumer out, int rgb, double alpha) {
@@ -437,46 +405,6 @@ public final class ClientStorm {
         vertex(out, cam, x + fx + windX, top, z + fz + windZ, u, vTop, RAIN, alpha * 0.1);
         vertex(out, cam, x - fx + windX, top, z - fz + windZ, 0, vTop, RAIN, alpha * 0.1);
         rainStrips++;
-    }
-
-    private static void wetGround(MultiBufferSource.BufferSource buffers, ClientLevel level, View view, double age, Vec3 cam) {
-        double rain = view.plan.rain(age) * view.fade(age);
-        if (rain < 0.02) return;
-        var out = buffers.getBuffer(StormRenderTypes.WET);
-        int r = (int) view.plan.params().radius();
-        int size = 2 * r + 1;
-        int[] h = heights(level, view);
-        int ox = Mth.floor(view.cx), oz = Mth.floor(view.cz);
-        for (int dz = -r; dz <= r; dz++) {
-            int limit = (int) Math.sqrt(Math.max(0, r * r * 0.97 * 0.97 - dz * dz));
-            if (limit == 0) continue;
-            int solid = (int) Math.sqrt(Math.max(0, r * r * 0.75 * 0.75 - dz * dz));
-            int chunkEnd = -limit - 1;
-            for (int dx = -limit; dx <= limit; dx++) {
-                if (dx > chunkEnd) {
-                    chunkEnd = Math.min(limit, dx + 15 - ((ox + dx) & 15));
-                    if (!level.hasChunk((ox + dx) >> 4, (oz + dz) >> 4)) {
-                        dx = chunkEnd;
-                        continue;
-                    }
-                }
-                int y = h[(dz + r) * size + dx + r];
-                if (y == Integer.MIN_VALUE) continue;
-                double d = Math.sqrt(dx * dx + dz * dz) / r;
-                double a = 0.24 * rain * (1 - StormPlanCurves.smooth((d - 0.75) / 0.22));
-                double x0 = ox + dx, z0 = oz + dz, yy = y + 0.015;
-                // Contiguous flat blocks in the uniformly wet interior share one quad.
-                if (dx >= -solid) {
-                    while (dx < solid && dx < chunkEnd && h[(dz + r) * size + dx + r + 1] == y) dx++;
-                }
-                double x1 = ox + dx + 1;
-                vertex(out, cam, x0, yy, z0, WET, a);
-                vertex(out, cam, x0, yy, z0 + 1, WET, a);
-                vertex(out, cam, x1, yy, z0 + 1, WET, a);
-                vertex(out, cam, x1, yy, z0, WET, a);
-            }
-        }
-        buffers.endBatch(StormRenderTypes.WET);
     }
 
     private static void scorch(MultiBufferSource.BufferSource buffers, ClientLevel level, View view, double age, Vec3 cam) {
@@ -680,24 +608,27 @@ public final class ClientStorm {
         double radius = 2 + since * 1.15, band = 2.5 + since * 0.05;
         double alpha = 0.55 * (1 - since / 40);
         int n = 64;
-        int[] h = heights(level, view);
+        long started = System.nanoTime();
+        double first = ringHeight(level, impact, radius, 0, view.ground);
+        double y0 = first;
         for (int k = 0; k < n; k++) {
             double a0 = Math.PI * 2 * k / n, a1 = Math.PI * 2 * (k + 1) / n;
-            double y0 = cached(h, view, impact.x - view.cx + Math.cos(a0) * radius, impact.z - view.cz + Math.sin(a0) * radius) + 0.08;
-            double y1 = cached(h, view, impact.x - view.cx + Math.cos(a1) * radius, impact.z - view.cz + Math.sin(a1) * radius) + 0.08;
+            double y1 = k + 1 == n ? first : ringHeight(level, impact, radius, a1, view.ground);
             vertex(out, cam, impact.x + Math.cos(a0) * (radius - band), y0, impact.z + Math.sin(a0) * (radius - band), SHOCK, 0);
             vertex(out, cam, impact.x + Math.cos(a0) * radius, y0, impact.z + Math.sin(a0) * radius, SHOCK, alpha);
             vertex(out, cam, impact.x + Math.cos(a1) * radius, y1, impact.z + Math.sin(a1) * radius, SHOCK, alpha);
             vertex(out, cam, impact.x + Math.cos(a1) * (radius - band), y1, impact.z + Math.sin(a1) * (radius - band), SHOCK, 0);
+            y0 = y1;
         }
+        peakHeightReads = Math.max(peakHeightReads, n);
+        peakHeightNanos = Math.max(peakHeightNanos, System.nanoTime() - started);
     }
 
-    /** Surface height from the per-storm cache, offsets relative to the centre; outside it, the storm ground. */
-    private static double cached(int[] h, View view, double dx, double dz) {
-        int r = (int) view.plan.params().radius(), size = 2 * r + 1;
-        int ix = Mth.floor(view.cx + dx) - Mth.floor(view.cx) + r, iz = Mth.floor(view.cz + dz) - Mth.floor(view.cz) + r;
-        if (ix < 0 || iz < 0 || ix >= size || iz >= size || h[iz * size + ix] == Integer.MIN_VALUE) return view.ground;
-        return h[iz * size + ix];
+    // Only the moving shockwave needs terrain heights. Never paint the ground in scan lines.
+    private static double ringHeight(ClientLevel level, Vec3 impact, double radius, double angle, double fallback) {
+        int x = Mth.floor(impact.x + Math.cos(angle) * radius);
+        int z = Mth.floor(impact.z + Math.sin(angle) * radius);
+        return .08 + (level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) : fallback);
     }
 
     /** Small helpers shared with the curves in core. */

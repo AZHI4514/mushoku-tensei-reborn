@@ -1,0 +1,10 @@
+[
+  {"start": 0, "end": 50, "lead": "Grand", "stress": "spirit", "tail": "of water", "zh": "伟大的水之精灵"},
+  {"start": 50, "end": 100, "lead": "imperial", "stress": "prince of lightning", "tail": "", "zh": "雷之皇子"},
+  {"start": 100, "end": 150, "lead": "grant my", "stress": "wish", "tail": "", "zh": "允我所愿"},
+  {"start": 150, "end": 200, "lead": "bring about a", "stress": "savage blessing.", "tail": "", "zh": "降下狂暴的祝福。"},
+  {"start": 200, "end": 250, "lead": "Display your", "stress": "might", "tail": "to insignificant beings.", "zh": "向渺小者展示你的威能"},
+  {"start": 250, "end": 300, "lead": "your", "stress": "divine hammer", "tail": "on the anvil", "zh": "神锤击砧"},
+  {"start": 300, "end": 350, "lead": "Ah,", "stress": "Rain!", "tail": "Sweep all else away", "zh": "雨啊，冲刷一切"},
+  {"start": 350, "end": 400, "lead": "", "stress": "Cumulonimbus!", "tail": "", "zh": "豪雷积层云！"}
+]

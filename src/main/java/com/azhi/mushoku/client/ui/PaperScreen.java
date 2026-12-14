@@ -48,9 +48,12 @@ abstract class PaperScreen extends Screen {
         g.fill(left + 2, top + 4, left + w + 3, top + h + 3, 0x880b1514);
         g.fill(left, top, left+w, top+h, INK);
         g.renderOutline(left+1, top+1, w-2, h-2, GREEN);
-        image(g, PAPER, left+5, top+5, w-10, h-10, 64, 32);
+        drawPaper(g);
         g.renderOutline(left+6, top+6, w-12, h-12, RULE);
         paint(g);
+    }
+    void drawPaper(GuiGraphics g) {
+        image(g, PAPER, left+5, top+5, w-10, h-10, 64, 32);
     }
     abstract void paint(GuiGraphics g);
 

@@ -142,6 +142,16 @@ public final class StormDriver {
             }
             case "close" -> { if (mc.screen != null) mc.screen.onClose(); }
             case "hud" -> mc.options.hideGui = arg.equals("off");
+            case "view" -> mc.options.setCameraType(net.minecraft.client.CameraType.valueOf(arg));
+            case "hand" -> mc.options.mainHand().set(net.minecraft.world.entity.HumanoidArm.valueOf(arg));
+            case "gui" -> {
+                mc.options.guiScale().set(Integer.parseInt(arg));
+                mc.resizeDisplay();
+            }
+            case "waitwater" -> {
+                if (mc.level.players().stream().noneMatch(p -> p != mc.player
+                        && com.azhi.mushoku.client.ClientChant.waterProgress(p, 0) >= 0)) return;
+            }
             case "snap" -> pendingSnap = arg;
             case "state" -> log("STATE " + arg + " " + state());
             case "waitstorm" -> { if (newestStorm() == null) return; }

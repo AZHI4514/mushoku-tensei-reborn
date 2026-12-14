@@ -1,0 +1,35 @@
+waitjoin
+waitplayer StormB
+cmd tp @s 0.5 160 0.5 0 3
+cmd tp StormB 0.5 160 5.5 180 3
+cmd mushoku mana fill @s
+cmd clear @s
+wait 90
+keydown r
+wait 107
+keyup r
+wait 28
+cmd item replace entity @s weapon.mainhand with stick
+cmd item replace entity @s weapon.offhand with shield
+wait 15
+keydown r
+wait 97
+keyup r
+wait 12
+cmd clear @s
+wait 10
+keydown r
+wait 2
+keyup r
+keydown r
+wait 30
+keyup r
+wait 14
+gui 1
+keydown r
+wait 96
+keyup r
+wait 14
+gui 2
+wait 16
+quit

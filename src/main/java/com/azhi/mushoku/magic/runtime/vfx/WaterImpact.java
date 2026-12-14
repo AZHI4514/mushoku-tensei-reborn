@@ -59,7 +59,13 @@ public record WaterImpact(UUID id, ResourceLocation dimension, long tick, Vec3 p
 
     public static final class Hit extends Event {
         public final WaterImpact impact;
-        Hit(WaterImpact impact) { this.impact = impact; }
+        public final int edits;
+        public final long editNanos;
+        Hit(WaterImpact impact, int edits, long editNanos) {
+            this.impact = impact;
+            this.edits = edits;
+            this.editNanos = editNanos;
+        }
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -67,14 +73,14 @@ public record WaterImpact(UUID id, ResourceLocation dimension, long tick, Vec3 p
                 (packet, ctx) -> NeoForge.EVENT_BUS.post(new Received(packet)));
     }
 
-    public static void send(ServerLevel level, WaterBallEntity ball, HitResult hit) {
+    public static void send(ServerLevel level, WaterBallEntity ball, HitResult hit, int edits, long editNanos) {
         var blockHit = hit instanceof BlockHitResult b ? b : null;
         UUID id = ball.getUUID();
         Vec3 p = hit.getLocation();
         var message = new WaterImpact(id, level.dimension().location(), level.getGameTime(), p,
                 ball.getDeltaMovement().normalize(), VfxCapture.seed(id),
                 blockHit == null ? null : blockHit.getBlockPos().immutable(), blockHit == null ? null : blockHit.getDirection());
-        NeoForge.EVENT_BUS.post(new Hit(message));
+        NeoForge.EVENT_BUS.post(new Hit(message, edits, editNanos));
         PacketDistributor.sendToPlayersNear(level,null,p.x,p.y,p.z,64,message);
     }
 }

@@ -1,0 +1,28 @@
+allprojects { project ->
+    layout.buildDirectory.set(file('build/chant2e'))
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/storm2c/java'))
+        sourceSets.main.java.srcDir(file('dev/chant2e/java'))
+        sourceSets.main.java.srcDir(file('dev/storm2d/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Development runs only') } }
+        def user = providers.gradleProperty('viewer').getOrElse('StormA')
+        def run = providers.gradleProperty('take').getOrElse('before')
+        assert user in ['StormA','StormB'] && run ==~ /[a-zA-Z0-9_-]+/
+        def capture = file("runs/capture/2e/$run").absolutePath
+        neoForge.runs.client {
+            gameDirectory = file("runs/chant2e/$user")
+            systemProperty 'mushoku.vfx.capture', 'true'
+            systemProperty 'mushoku.vfx.captureDir', capture
+            systemProperty 'mushoku.storm2c.out', capture
+            systemProperty 'mushoku.storm2c.script', file("dev/chant2e/${providers.gradleProperty('scene').getOrElse('base')}-${user}.txt").absolutePath
+            systemProperty 'chant.ffmpeg', System.getenv('CHANT_FFMPEG') ?: 'ffmpeg'
+            programArguments.addAll '--username', user, '--uuid', UUID.nameUUIDFromBytes(("OfflinePlayer:" + user).getBytes('UTF-8')).toString(),
+                '--width', run.startsWith('fps') ? '640' : '960', '--height', run.startsWith('fps') ? '480' : '540', '--quickPlayMultiplayer', '127.0.0.1:25572'
+        }
+        neoForge.runs.server {
+            gameDirectory = file('runs/chant2e/server')
+            systemProperty 'mushoku.vfx.capture', 'true'
+            systemProperty 'mushoku.vfx.captureDir', capture
+        }
+    }
+}

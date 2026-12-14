@@ -15,6 +15,10 @@ final class MagicPanel extends PaperScreen {
     private String expanded;
 
     MagicPanel() { super(text("catalog")); }
+    @Override void drawPaper(GuiGraphics g) {
+        // Leave the right-hand corner ornament to the primer.
+        g.blit(PAPER, left+5, top+5, w-10, h-10, 0, 0, 40, 32, 64, 32);
+    }
     private int sidebar() { return Math.clamp(w / 4, 74, 105); }
     private int detailX() { return left+sidebar()+18; }
     private int gridWidth() { return (w-30)*3/5; }
@@ -112,9 +116,9 @@ final class MagicPanel extends PaperScreen {
         if (!entry.id().equals(expanded)) return;
         g.renderOutline(x,top+106,right-x,h-120,RULE);
         int column=x+8;
-        if (entry.id().equals(Spell.WATER)) {
+        if (entry.id().equals(Spell.WATER) || entry.id().equals(Spell.STORM)) {
             int size=Math.min(64,(right-x)/4);
-            image(g,CUBE,column,top+119,size,size,96,96);
+            image(g,entry.id().equals(Spell.STORM) ? CUMULONIMBUS : CUBE,column,top+119,size,size,96,96);
             column+=size+7;
         }
         int available=right-column-5;

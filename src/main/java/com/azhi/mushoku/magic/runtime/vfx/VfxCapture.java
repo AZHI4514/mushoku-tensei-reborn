@@ -56,6 +56,8 @@ public final class VfxCapture {
     private static final class Round {
         final Ticket ticket;
         WaterImpact impact;
+        int edits;
+        long editNanos;
         com.azhi.mushoku.magic.runtime.CumulonimbusEntity storm;
         String result = "缺测";
         Round(Ticket ticket) { this.ticket = ticket; }
@@ -85,7 +87,11 @@ public final class VfxCapture {
     }
     @SubscribeEvent public static void hit(WaterImpact.Hit event) {
         if (ENABLED) rounds.values().stream().filter(r -> r.ticket.id().equals(event.impact.id()))
-                .forEach(r -> r.impact = event.impact);
+                .forEach(r -> {
+                    r.impact = event.impact;
+                    r.edits = event.edits;
+                    r.editNanos = event.editNanos;
+                });
     }
     @SubscribeEvent public static void leave(PlayerEvent.PlayerLoggedOutEvent e) { rounds.remove(e.getEntity().getUUID()); }
     @SubscribeEvent public static void stop(ServerStoppedEvent e) { rounds.clear(); }
@@ -108,7 +114,8 @@ public final class VfxCapture {
                     : r == null ? "No capture" : r.ticket + " client=" + p.getScoreboardName()
                     + " hit=" + (r.impact == null ? "缺测" : r.impact.face() == null ? "entity" : r.impact.face())
                     + (r.impact == null ? "" : " at="+r.impact.point()+" block="+r.impact.block()+" dir="+r.impact.direction())
-                    + " blockEdits=0 blockPeak=0 editMs=0 clientSample=" + r.result;
+                    + " blockEdits=" + r.edits + " blockPeak=" + r.edits + " editMs=" + r.editNanos / 1e6
+                    + " clientSample=" + r.result;
             ctx.getSource().sendSuccess(() -> Component.literal(text),false);
             return 1;
         });

@@ -39,6 +39,7 @@ public final class ClientWater {
     private ClientWater() {}
 
     static int live() { return pictures.values().stream().mapToInt(p -> p.drops.size()).sum(); }
+    static int addedThisFrame() { return added; }
 
     /**
      * Shares 1h's per-frame particle budget with other effects (the cumulonimbus shockwave). Returns how many of the
@@ -117,7 +118,7 @@ public final class ClientWater {
             if (storm>=0) {
                 // 豪雷积雨云 reuses the palm inflow; white-violet arcs crackle round the palm in the last 40 ticks.
                 Vec3 palm = player==mc.player && local ? FirstPersonCastEffects.projectedWorldPalm(event,partial)
-                        : CastAnchor.hand(player,partial,ClientChant.weight(player,partial));
+                        : CastAnchor.hand(player,partial,ClientChant.pose(player,partial));
                 drawChant(canvas,palm,storm);
                 double remaining = (1-storm) * ClientChant.duration(player);
                 if (remaining <= 40) arcs(canvas,palm,level.getGameTime(),player.getId());
@@ -126,7 +127,7 @@ public final class ClientWater {
             double progress = ClientChant.waterProgress(player,partial);
             if (progress<0) continue;
             Vec3 palm = player==mc.player && local ? FirstPersonCastEffects.projectedWorldPalm(event,partial)
-                    : CastAnchor.hand(player,partial,ClientChant.weight(player,partial));
+                    : CastAnchor.hand(player,partial,ClientChant.pose(player,partial));
             drawChant(canvas,palm,progress);
             double scale = WaterShape.formationScale(progress * Chant.DURATION_TICKS);
             if (scale > 0) {

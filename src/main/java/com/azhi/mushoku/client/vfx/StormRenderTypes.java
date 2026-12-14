@@ -125,7 +125,7 @@ public final class StormRenderTypes extends RenderType {
                     .createCompositeState(false));
     }
 
-    /** Textured translucent sheets: rain curtains, wet ground and scorch marks. */
+    /** Textured translucent sheets: rain curtains and scorch marks. */
     static final Function<ResourceLocation, RenderType> SHEET = Util.memoize(texture -> create(
             "mushoku_cumulonimbus_sheet", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1 << 18, false, false,
             CompositeState.builder()
@@ -146,17 +146,6 @@ public final class StormRenderTypes extends RenderType {
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
                     .setDepthTestState(LEQUAL_DEPTH_TEST)
-                    .createCompositeState(false));
-
-    /** Untextured translucent decal on the ground: the wet patch under the rain. */
-    static final RenderType WET = create("mushoku_cumulonimbus_wet", DefaultVertexFormat.POSITION_COLOR,
-            VertexFormat.Mode.QUADS, 1 << 18, false, false, CompositeState.builder()
-                    .setShaderState(POSITION_COLOR_SHADER)
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                    .setCullState(NO_CULL)
-                    .setWriteMaskState(COLOR_WRITE)
-                    .setDepthTestState(LEQUAL_DEPTH_TEST)
-                    .setLayeringState(VIEW_OFFSET_Z_LAYERING)
                     .createCompositeState(false));
 
     /** Screen-filling darkening under the storm: drawn on a small box round the camera, ignoring depth. */

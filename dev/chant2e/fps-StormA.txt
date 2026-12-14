@@ -1,0 +1,21 @@
+waitjoin
+cmd tp @s 0.5 160 0.5 0 3
+cmd mushoku mana fill @s
+cmd clear @s
+wait 64
+state ready
+keydown r
+wait 110
+keyup r
+wait 8
+keydown v
+keyup v
+wait 10
+keydown r
+wait 410
+keyup r
+wait 12
+keydown v
+keyup v
+wait 12
+quit

@@ -1,0 +1,17 @@
+waitjoin
+cmd gamemode survival
+cmd mushoku spell learn @s water_waterball
+cmd mushoku mana fill @s
+waitplayer StormA
+wait 95
+hand LEFT
+keydown r
+wait 58
+keyup r
+hand RIGHT
+wait 38
+keydown r
+wait 80
+keyup r
+wait 660
+quit

@@ -1,0 +1,45 @@
+package com.azhi.mushoku.client;
+
+import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.ChantText;
+import com.azhi.mushoku.magic.core.Spell;
+import com.google.gson.Gson;
+import com.mojang.logging.LogUtils;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+
+@EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
+public final class ChantResources {
+    private static Map<ResourceLocation, ChantText> chants = Map.of();
+    private ChantResources() {}
+
+    static ChantText lookup(ResourceLocation spell) { return spell == null ? null : chants.get(spell); }
+
+    @SubscribeEvent public static void register(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
+            var loaded = new HashMap<ResourceLocation, ChantText>();
+            var gson = new Gson();
+            for (String id : List.of(Spell.WATER, Spell.STORM)) {
+                var spell = ResourceLocation.parse(id);
+                var path = spell.withPath("chant/" + spell.getPath() + ".json");
+                try (var reader = manager.openAsReader(path)) {
+                    var text = new ChantText(List.of(gson.fromJson(reader, ChantText.Line[].class)));
+                    boolean water = id.equals(Spell.WATER);
+                    if (text.lines().size() != (water ? 3 : 8) || text.lines().getLast().end() != (water ? 100 : 400))
+                        throw new IllegalArgumentException("Incomplete chant");
+                    loaded.put(spell, text);
+                } catch (Exception error) {
+                    LogUtils.getLogger().error("Cannot display chant {}", path, error);
+                }
+            }
+            chants = Map.copyOf(loaded);
+        });
+    }
+}

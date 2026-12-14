@@ -1,0 +1,59 @@
+waitjoin
+waitplayer StormB
+cmd gamerule sendCommandFeedback false
+cmd gamerule doDaylightCycle false
+cmd gamerule doWeatherCycle false
+cmd weather clear
+cmd time set noon
+cmd gamemode creative
+cmd tp @s 0.5 160 0.5 0 3
+wait 140
+cmd fill -12 159 -12 12 159 44 stone
+cmd tp @s 0.5 160 0.5 0 3
+cmd gamemode survival
+cmd clear @s
+cmd mushoku spell learn @s water_waterball
+cmd mushoku spell learn @s all
+cmd mushoku mana fill @s
+cmd tp StormB -2.5 160 3.5 -135 7
+wait 70
+state ready
+keydown r
+wait 110
+keyup r
+wait 12
+cmd item replace entity @s weapon.mainhand with stick
+cmd item replace entity @s weapon.offhand with shield
+keydown r
+wait 34
+keydown w
+wait 8
+keyup w
+keyup r
+wait 12
+cmd tp @s 0.5 160 0.69 0 3
+cmd fill -1 160 1 1 162 1 stone
+keydown r
+wait 108
+keyup r
+cmd fill -1 160 1 1 162 1 air
+cmd clear @s
+cmd tp @s 0.5 160 0.5 0 3
+keydown v
+keyup v
+wait 22
+state storm
+keydown r
+wait 64
+keyup r
+wait 130
+keydown r
+wait 405
+keyup r
+state cast
+wait 705
+keydown v
+keyup v
+wait 12
+quit
+

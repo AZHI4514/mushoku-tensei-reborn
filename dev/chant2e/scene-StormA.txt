@@ -1,0 +1,115 @@
+waitjoin
+waitplayer StormB
+cmd tp @s 0.5 160 0.5 0 3
+cmd fill -4 159 45 4 159 54 stone
+cmd clear @s
+cmd mushoku mana fill @s
+cmd gamerule doImmediateRespawn true
+cmd spawnpoint @s 0 160 0
+cmd tp StormB 0.5 160 5.5 180 3
+wait 55
+keydown r
+wait 2
+keyup r
+keydown r
+wait 29
+keyup r
+wait 7
+keydown r
+wait 94
+keyup r
+wait 9
+cmd item replace entity @s weapon.mainhand with stick
+cmd item replace entity @s weapon.offhand with shield
+keydown r
+wait 15
+view THIRD_PERSON_FRONT
+wait 20
+cmd item replace entity @s weapon.mainhand with bow
+wait 10
+view THIRD_PERSON_BACK
+wait 10
+cmd item replace entity @s weapon.mainhand with stone
+wait 10
+view FIRST_PERSON
+wait 9
+hud off
+wait 6
+hud on
+wait 25
+keyup r
+wait 12
+cmd clear @s
+hand LEFT
+keydown r
+wait 9
+keydown w
+keydown left.control
+wait 6
+keydown space
+wait 5
+keyup space
+keyup left.control
+look 20 8
+wait 8
+keyup w
+keydown left.shift
+wait 12
+keyup left.shift
+keyup r
+hand RIGHT
+wait 10
+cmd tp @s 0.5 160 0.5 0 3
+cmd tp StormB 0.5 160 5.5 180 3
+wait 10
+keydown v
+keyup v
+wait 10
+keydown r
+wait 23
+cmd tp StormB 0.5 160 47.5 180 1
+wait 24
+cmd tp StormB 0.5 160 48.5 180 1
+wait 24
+cmd tp StormB 0.5 160 49.5 180 1
+wait 24
+cmd tp StormB 0.5 160 6.5 180 6
+wait 24
+cmd fill -2 160 3 2 163 3 stone
+wait 20
+cmd fill -2 160 3 2 163 3 air
+wait 20
+cmd tp StormB 0.5 160 6.5 132 4
+wait 16
+cmd tp StormB -2.5 160 -3.5 -35 6
+wait 18
+cmd tp StormB 0.5 160 6.5 180 6
+wait 14
+keyup r
+wait 15
+keydown v
+keyup v
+wait 12
+cmd mushoku mana set @s 0
+wait 6
+keydown r
+wait 10
+keyup r
+cmd mushoku mana fill @s
+wait 15
+keydown r
+wait 16
+cmd kill @s
+wait 34
+keyup r
+wait 25
+keydown r
+wait 16
+cmd execute in minecraft:the_nether run tp @s 0 170 0
+wait 40
+keyup r
+cmd execute in minecraft:overworld run tp @s 0.5 160 0.5 0 3
+wait 40
+keydown r
+wait 30
+quit

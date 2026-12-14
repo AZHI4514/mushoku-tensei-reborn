@@ -20,8 +20,14 @@ public final class CastGeometry {
 
     /** Right palm relative to the feet, following the vanilla model's Y-X arm rotations. */
     public static Vector palmOffset(double bodyYaw, float weight, float restingPitch, boolean crouching) {
-        double pitch = rightArmPitch(weight, restingPitch);
-        double turn = RIGHT_TURN * weight;
+        return palm(bodyYaw, rightArmPitch(weight, restingPitch), RIGHT_TURN * weight, crouching);
+    }
+
+    public static Vector palmOffset(double bodyYaw, CastingPose.Pose pose, float rest, boolean crouching) {
+        return palm(bodyYaw, pose.pitch(rest), pose.turn(), crouching);
+    }
+
+    private static Vector palm(double bodyYaw, double pitch, double turn, boolean crouching) {
         double z = 10 * Math.sin(pitch);
         double modelX = -5 - Math.cos(turn) + z * Math.sin(turn);
         double modelZ = Math.sin(turn) + z * Math.cos(turn);

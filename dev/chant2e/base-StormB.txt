@@ -1,0 +1,5 @@
+waitjoin
+cmd gamemode spectator
+waitplayer StormA
+wait 1960
+quit

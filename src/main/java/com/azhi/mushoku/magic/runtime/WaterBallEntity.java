@@ -5,6 +5,7 @@ import com.azhi.mushoku.magic.core.WaterBallFlight;
 import com.azhi.mushoku.magic.core.CastGeometry;
 import com.azhi.mushoku.registry.ModEntities;
 import com.azhi.mushoku.magic.runtime.vfx.WaterImpact;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
@@ -18,12 +19,18 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -72,8 +79,7 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
         Vec3 target = ball.nearestHit(level, eye, end, caster).getLocation();
         var direction = CastGeometry.aim(CastAnchor.vector(forward), CastAnchor.vector(target.subtract(hand)),
                 eye.distanceTo(target));
-        var obstruction = level.clip(new ClipContext(eye, hand,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        var obstruction = level.clip(waterRay(eye, hand, caster));
         ball.setOwner(caster);
         ball.setPos(obstruction.getLocation());
         ball.setDeltaMovement(new Vec3(direction.x(), direction.y(), direction.z()).scale(WaterBallFlight.SPEED));
@@ -109,9 +115,24 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
         if (WaterBallFlight.remainingDistance(travelled) == 0) discard();
     }
 
+    private static BlockState quenched(BlockState state) {
+        if (state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE)) return Blocks.AIR.defaultBlockState();
+        if (state.is(Blocks.LAVA) && state.getFluidState().isSource()) return Blocks.OBSIDIAN.defaultBlockState();
+        return null;
+    }
+
+    // These two targets lack solid collision. Keep ordinary water and flowing lava transparent.
+    private static ClipContext waterRay(Vec3 start, Vec3 end, Entity source) {
+        return new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source) {
+            @Override public VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
+                if (quenched(state) == null) return super.getBlockShape(state, level, pos);
+                return state.is(Blocks.LAVA) ? state.getFluidState().getShape(level, pos) : Shapes.block();
+            }
+        };
+    }
+
     private HitResult nearestHit(ServerLevel level, Vec3 start, Vec3 end, Entity excluded) {
-        HitResult nearest = level.clip(new ClipContext(start, end,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+        HitResult nearest = level.clip(waterRay(start, end, this));
         double limit = nearest.getType() == HitResult.Type.MISS
                 ? Double.POSITIVE_INFINITY : start.distanceToSqr(nearest.getLocation());
         // Pad only the broad phase so targets touching the endpoint are considered.
@@ -131,8 +152,19 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
     }
 
     private void impact(ServerLevel level, HitResult hit) {
+        int edits = 0;
+        long editNanos = 0;
         if (hit instanceof EntityHitResult entityHit) onHitEntity(entityHit);
-        WaterImpact.send(level, this, hit);
+        else if (hit instanceof BlockHitResult block && !level.dimension().equals(Level.NETHER)) {
+            var pos = block.getBlockPos();
+            var replacement = quenched(level.getBlockState(pos));
+            if (replacement != null) {
+                long started = System.nanoTime();
+                if (level.setBlockAndUpdate(pos, replacement)) edits = 1;
+                editNanos = System.nanoTime() - started;
+            }
+        }
+        WaterImpact.send(level, this, hit, edits, editNanos);
         discard();
     }
 

@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -201,6 +202,7 @@ public class PlayerSpellGameTests {
                 () -> PlayerChants.death(new LivingDeathEvent(p, p.damageSources().generic())),
                 () -> PlayerChants.logout(new PlayerEvent.PlayerLoggedOutEvent(p)),
                 () -> PlayerChants.dimensionChanged(new PlayerEvent.PlayerChangedDimensionEvent(p, p.level().dimension(), net.minecraft.world.level.Level.NETHER)));
+        p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
         for (var end : endings) {
             PlayerMana.set(p, 37);
             PlayerChants.start(p);
@@ -279,8 +281,14 @@ public class PlayerSpellGameTests {
                 p.setPos(p.position().add(0, 0, 0.45));
                 level.setBlockAndUpdate(origin.above().south(), Blocks.STONE.defaultBlockState());
             }
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            var release = CastAnchor.hand(p, 1, 1);
             PlayerChants.start(p);
-            advance(p, 99);
+            advance(p, 95);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+            p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
+            advance(p, 4);
+            h.assertTrue(release.equals(CastAnchor.hand(p, 1, 1)), "Held items moved the origin");
             h.assertTrue(p.getData(PlayerMana.MANA) == 37 - stage, "Early debit");
             advance(p, 2);
             var balls = level.getEntitiesOfClass(WaterBallEntity.class, new AABB(origin).inflate(3), b -> b.getOwner() == p);

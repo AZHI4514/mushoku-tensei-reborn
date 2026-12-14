@@ -4,12 +4,16 @@ import com.azhi.mushoku.Mushoku;
 import static com.azhi.mushoku.magic.core.WaterBallFlight.SPEED;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import com.azhi.mushoku.registry.ModEntities;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -18,11 +22,76 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class WaterBallFlightGameTests {
     private static WaterBallEntity ball(GameTestHelper h, Vec3 origin, Vec3 motion) {
-        var b = ModEntities.WATER_BALL.get().create(h.getLevel());
+        return ball(h.getLevel(), origin, motion);
+    }
+
+    private static WaterBallEntity ball(ServerLevel level, Vec3 origin, Vec3 motion) {
+        var b = ModEntities.WATER_BALL.get().create(level);
         b.setPos(origin);
         b.setDeltaMovement(motion);
-        h.getLevel().addFreshEntity(b);
+        level.addFreshEntity(b);
         return b;
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void quenchOnlyTheFirstCell(GameTestHelper h) {
+        var target = new BlockPos(1, 1, 1);
+        var start = Vec3.atCenterOf(h.absolutePos(target)).add(-1, 0, 0);
+        for (var fire : List.of(Blocks.FIRE, Blocks.SOUL_FIRE)) {
+            h.setBlock(target.below(), fire == Blocks.FIRE ? Blocks.NETHERRACK : Blocks.SOUL_SOIL);
+            h.setBlock(target, fire);
+            h.setBlock(target.east(), Blocks.LAVA);
+            var shot = ball(h, start, new Vec3(SPEED, 0, 0));
+            shot.tick();
+            h.assertTrue(shot.isRemoved(), "Fire should stop the shot");
+            h.assertBlockPresent(Blocks.AIR, target);
+            h.assertBlockPresent(Blocks.LAVA, target.east());
+        }
+        h.setBlock(target, Blocks.LAVA);
+        var shot = ball(h, start, new Vec3(SPEED, 0, 0));
+        shot.tick();
+        h.assertTrue(shot.isRemoved(), "Source should stop the shot");
+        h.assertBlockPresent(Blocks.OBSIDIAN, target);
+        h.assertBlockPresent(Blocks.LAVA, target.east());
+        h.setBlock(target.east(), Blocks.AIR);
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void flowingLavaAndWaterDoNotStopShots(GameTestHelper h) {
+        var target = new BlockPos(1, 1, 1);
+        var start = Vec3.atCenterOf(h.absolutePos(target)).add(-1, 0, 0);
+        for (var state : List.of(Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 1),
+                Blocks.WATER.defaultBlockState())) {
+            h.setBlock(target, state);
+            var shot = ball(h, start, new Vec3(SPEED, 0, 0));
+            shot.tick();
+            h.assertTrue(!shot.isRemoved() && h.getBlockState(target) == state, "Unexpected fluid interaction");
+            shot.discard();
+        }
+        h.setBlock(target, Blocks.AIR);
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void netherStopsShotWithoutQuenching(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        var pos = new BlockPos(8, nether.getMaxBuildHeight() - 4, 8);
+        var original = nether.getBlockState(pos);
+        var support = nether.getBlockState(pos.below());
+        try {
+            nether.setBlockAndUpdate(pos.below(), Blocks.NETHERRACK.defaultBlockState());
+            for (var block : List.of(Blocks.FIRE, Blocks.LAVA)) {
+                nether.setBlockAndUpdate(pos, block.defaultBlockState());
+                var shot = ball(nether, Vec3.atCenterOf(pos).add(-1, 0, 0), new Vec3(SPEED, 0, 0));
+                shot.tick();
+                h.assertTrue(shot.isRemoved() && nether.getBlockState(pos).is(block), "Nether impact on " + block);
+            }
+        } finally {
+            nether.setBlockAndUpdate(pos, original);
+            nether.setBlockAndUpdate(pos.below(), support);
+        }
+        h.succeed();
     }
 
     private static Pig pig(GameTestHelper h, Vec3 pos) {

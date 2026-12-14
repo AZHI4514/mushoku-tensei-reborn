@@ -1,0 +1,21 @@
+waitjoin
+cmd gamemode survival
+cmd mushoku spell learn @s water_waterball
+cmd mushoku mana fill @s
+cmd clear @s
+waitplayer StormA
+waitwater
+keydown r
+wait 107
+keyup r
+wait 15
+hand LEFT
+cmd item replace entity @s weapon.mainhand with stick
+cmd item replace entity @s weapon.offhand with bow
+waitwater
+keydown r
+wait 91
+keyup r
+hand RIGHT
+wait 205
+quit

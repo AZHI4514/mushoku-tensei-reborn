@@ -29,6 +29,24 @@ STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorc
 GAME_PACKAGE = re.compile(r"(?<![\w$])net\s*\.\s*(minecraft|neoforged)\s*\.")
 
 
+def validate_chant(rows, duration: int, count: int):
+    if not isinstance(rows, list) or len(rows) != count:
+        raise ValueError(f"应有 {count} 组双语咒文")
+    end = 0
+    for i, row in enumerate(rows, 1):
+        if (not isinstance(row, dict) or type(row.get("start")) is not int
+                or type(row.get("end")) is not int or row["start"] != end
+                or not end < row["end"] <= duration):
+            raise ValueError(f"第 {i} 组时间有空缺、重叠或越界")
+        end = row["end"]
+        if not all(isinstance(row.get(k), str) for k in ("lead", "stress", "tail", "zh")):
+            raise ValueError(f"第 {i} 组缺少词段")
+        if not re.search("[a-zA-Z]", row["stress"]) or not re.search("[一-鿿]", row["zh"]):
+            raise ValueError(f"第 {i} 组缺英文重读或中文")
+    if end != duration:
+        raise ValueError("咒文未覆盖咏唱全程")
+
+
 def check(root: Path) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     notes: list[str] = []
@@ -140,6 +158,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             return {}
 
     spell = resource(spell_dir / "water_waterball.json")
+    for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8)):
+        chant = assets / "chant" / f"{name}.json"
+        try:
+            validate_chant(json.loads(chant.read_text(encoding="utf-8")), duration, count)
+        except (OSError, ValueError) as exc:
+            errors.append(f"chant/{name}.json: {exc}")
+        else:
+            notes.append(f"{name} 双语咏唱 {count} 组，覆盖 {duration} tick")
     expected = dict(id=spell_id, name=f"spell.{MOD_ID}.water_waterball", school="water", rank="beginner",
                     mana=1, chant_ticks=100, recovery_ticks=0, activation="chant", effect=effect)
     for key, value in expected.items():
@@ -272,6 +298,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for name in [f"data/{MOD_ID}/recipe/spell_book_water.json", f"data/{MOD_ID}/tags/item/water_book_dye.json",
                      f"data/{MOD_ID}/spell_threshold/water.json",
                      *sorted(definitions),
+                     f"assets/{MOD_ID}/chant/water_waterball.json",
+                     f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
                      f"assets/{MOD_ID}/models/item/spell_book_water.json", f"assets/{MOD_ID}/lang/zh_cn.json",
                      f"assets/{MOD_ID}/lang/en_us.json"]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
