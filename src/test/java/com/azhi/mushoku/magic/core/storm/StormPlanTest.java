@@ -8,6 +8,26 @@ import static org.junit.jupiter.api.Assertions.*;
 class StormPlanTest {
     final StormParams p = StormParams.DEFAULT;
 
+    @Test void rainFallsAtConstantSpeedAcrossGusts() {
+        var plan = new StormPlan(4514, p);
+        for (int age : new int[]{-1, 0, 80, 660, 680})
+            assertEquals(0, plan.rain(age));
+        assertEquals(0.5, plan.rain(100));
+        assertEquals(0, plan.rainFall(80));
+        for (int age = 80; age < 660; age++)
+            assertEquals(0.4, plan.rainFall(age + 0.5) - plan.rainFall(age), 1e-9);
+    }
+
+    @Test void horizontalSprayAcceleratesContinuously() {
+        for (int age = 80; age < 660; age++) {
+            var wind = StormWind.at(4514, age);
+            var next = StormWind.at(4514, age + .001);
+            assertEquals(1, Math.hypot(wind.x(), wind.z()), 1e-9);
+            assertTrue(wind.speed() > 0);
+            assertEquals(wind.speed(), (next.travel() - wind.travel()) * 20000, .001);
+        }
+    }
+
     @Test void sameSeedSamePlanDifferentSeedDifferentPlan() {
         assertEquals(StormPlan.bolts(4514, p), StormPlan.bolts(4514, p));
         assertNotEquals(StormPlan.bolts(4514, p), StormPlan.bolts(4515, p));

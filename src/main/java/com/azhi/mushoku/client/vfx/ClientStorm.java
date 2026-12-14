@@ -4,6 +4,7 @@ import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.storm.Bolt;
 import com.azhi.mushoku.magic.core.storm.BoltShape;
 import com.azhi.mushoku.magic.core.storm.StormPlan;
+import com.azhi.mushoku.magic.core.storm.StormWind;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
 import com.azhi.mushoku.magic.runtime.StormStrikes;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -42,12 +43,12 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 /** Cloud geometry follows the chant clock. Strikes and decals use only confirmed server impacts. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientStorm {
-    static final int CORE = 0xf4f2ff, HALO = 0xb9a8ff, RAIN = 0xc6d6d4, SHOCK = 0xcdd6ff;
-    static final int MAX_RAIN = 64, FULL_DETAIL = 2;
+    static final int CORE = 0xf4f2ff, HALO = 0xb9a8ff, SHOCK = 0xcdd6ff;
+    static final int FULL_DETAIL = 2;
     private static final Map<UUID, View> views = new LinkedHashMap<>();
     private static final Map<UUID, View> remnants = new LinkedHashMap<>();
     private static double shade, flash, fogRain;
-    private static int volumePasses, rainStrips, visibleBolts, peakCloud, peakRain, peakBolts;
+    private static int volumePasses, weatherPasses, visibleBolts, peakCloud, peakWeather, peakBolts;
     private static int peakHeightReads, peakParticles;
     private static long peakHeightNanos;
     private static long frameNanos, peakNanos, tickNanos, peakTickNanos;
@@ -57,6 +58,7 @@ public final class ClientStorm {
     /** Client copy of one storm. Survives the entity's removal while its scorch marks are still fading. */
     static final class View {
         final UUID id;
+        final StormSurface surface = new StormSurface();
         CumulonimbusEntity entity;
         final StormPlan plan;
         final double cx, cz, base, wall, top, ground;
@@ -147,6 +149,7 @@ public final class ClientStorm {
         view.retiredAt = storm.retiredAt();
         view.activated = storm.level().getGameTime() - storm.ageTicks();
         view.shapes.clear();
+        view.surface.close();
         view.entity = null;
         if (!view.feet.isEmpty()) remnants.put(view.id, view);
     }
@@ -154,6 +157,7 @@ public final class ClientStorm {
     @SubscribeEvent public static void unload(LevelEvent.Unload event) {
         if (event.getLevel().isClientSide()) {
             pending.clear();
+            views.values().forEach(view -> view.surface.close());
             views.clear();
             remnants.clear();
             StormRenderTypes.releaseVolume();
@@ -254,7 +258,7 @@ public final class ClientStorm {
             return;
         }
         long start = System.nanoTime();
-        volumePasses = rainStrips = visibleBolts = 0;
+        volumePasses = weatherPasses = visibleBolts = 0;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
@@ -285,11 +289,15 @@ public final class ClientStorm {
                 boltsAndGlows(view, age, glows);
                 newFlash = Math.max(newFlash, flashOf(view, age, cam));
             }
-            StormRenderTypes.cloud(buffers, view, partial, cam, glows, full);
+            var wind = StormWind.at(view.entity.seed(), age - view.plan.params().rainStart());
+            double rain = view.plan.rain(age) * view.fade(age);
+            StormRenderTypes.cloud(buffers, view, partial, cam, glows, full, wind, rain);
             volumePasses++;
             if (age < 0) continue;
-            if (full) rain(buffers.getBuffer(StormRenderTypes.SHEET.apply(StormRenderTypes.RAIN_TEXTURE)), level, view, age, cam);
-            buffers.endBatch(StormRenderTypes.SHEET.apply(StormRenderTypes.RAIN_TEXTURE));
+            if (rain > 0) {
+                StormRenderTypes.precipitation(view, cam, age, rain, wind);
+                weatherPasses++;
+            }
             // Channels last so the additive glow lies over the cloud and rain round it.
             drawBolts(buffers.getBuffer(StormRenderTypes.GLOW), level, view, age, cam, full);
             shockwave(buffers.getBuffer(StormRenderTypes.GLOW), level, view, age, cam);
@@ -302,14 +310,14 @@ public final class ClientStorm {
         fogRain = newFogRain;
         frameNanos = System.nanoTime() - start;
         peakCloud = Math.max(peakCloud, volumePasses);
-        peakRain = Math.max(peakRain, rainStrips);
+        peakWeather = Math.max(peakWeather, weatherPasses);
         peakBolts = Math.max(peakBolts, visibleBolts);
         peakNanos = Math.max(peakNanos, frameNanos);
     }
 
     /** Metrics for the capture report since the last reset. */
     public static String metrics() {
-        return "storms=" + views.size() + " remnants=" + remnants.size() + " volumePassPeak=" + peakCloud + " rainStripPeak=" + peakRain
+        return "storms=" + views.size() + " remnants=" + remnants.size() + " volumePassPeak=" + peakCloud + " weatherPassPeak=" + peakWeather
                 + StormRenderTypes.volumeMetrics() + " boltPeak=" + peakBolts + " boltLast=" + visibleBolts
                 + " heightReadsPeak=" + peakHeightReads + " heightMsPeak=" + peakHeightNanos / 1e6 + " shockParticlesPeak=" + peakParticles
                 + " stormMsPeak=" + peakNanos / 1e6 + " stormMsLast=" + frameNanos / 1e6
@@ -317,7 +325,7 @@ public final class ClientStorm {
     }
 
     public static void resetMetrics() {
-        peakCloud = peakRain = peakBolts = peakHeightReads = peakParticles = 0;
+        peakCloud = peakWeather = peakBolts = peakHeightReads = peakParticles = 0;
         peakNanos = peakTickNanos = peakHeightNanos = 0;
     }
 
@@ -356,55 +364,6 @@ public final class ClientStorm {
     private static void vertex(VertexConsumer out, Vec3 cam, double x, double y, double z, double u, double v, int rgb, double alpha) {
         out.addVertex((float) (x - cam.x), (float) (y - cam.y), (float) (z - cam.z)).setUv((float) u, (float) v)
                 .setColor(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, (int) (Math.clamp(alpha, 0, 1) * 255));
-    }
-
-    // -- Rain curtains under the deck, denser towards the middle, plus a few round a camera standing under it. --
-
-    private static void rain(VertexConsumer out, ClientLevel level, View view, double age, Vec3 cam) {
-        double rain = view.plan.rain(age) * view.fade(age);
-        if (rain < 0.02) return;
-        var p = view.plan.params();
-        int count = (int) Math.round((MAX_RAIN - 12) * rain);
-        var random = new SplittableRandom(view.plan.bolts().getFirst().seed() ^ 0x7A1L);
-        double scroll = age * 0.09;
-        for (int i = 0; i < count; i++) {
-            double r = p.radius() * 0.88 * random.nextDouble(), angle = random.nextDouble() * Math.PI * 2;
-            double width = 6 + random.nextDouble() * 6;
-            curtain(out, level, cam, view, view.cx + Math.cos(angle) * r, view.cz + Math.sin(angle) * r, width, scroll + i * 0.31, 0.45 * rain);
-        }
-        double inside = Math.hypot(cam.x - view.cx, cam.z - view.cz);
-        if (inside < p.radius() * 0.9) {
-            int cell = 7;
-            int gx = Mth.floor(cam.x / cell), gz = Mth.floor(cam.z / cell);
-            int near = 0;
-            for (int dx = -2; dx <= 2 && near < 12; dx++)
-                for (int dz = -2; dz <= 2 && near < 12; dz++) {
-                    var cellRandom = new SplittableRandom((gx + dx) * 73856093L ^ (gz + dz) * 19349663L);
-                    double x = (gx + dx + cellRandom.nextDouble()) * cell, z = (gz + dz + cellRandom.nextDouble()) * cell;
-                    double d = Math.hypot(x - cam.x, z - cam.z);
-                    if (d < 3 || d > 15 || Math.hypot(x - view.cx, z - view.cz) > p.radius() * 0.95) continue;
-                    curtain(out, level, cam, view, x, z, 3 + cellRandom.nextDouble() * 3, scroll * 1.6 + near * 0.21, 0.4 * rain);
-                    near++;
-                }
-        }
-    }
-
-    private static void curtain(VertexConsumer out, ClientLevel level, Vec3 cam, View view, double x, double z, double width, double v0, double alpha) {
-        int bx = Mth.floor(x), bz = Mth.floor(z);
-        double ground = level.hasChunk(bx >> 4, bz >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz) : view.ground;
-        double top = view.base - 0.5;
-        if (top <= ground + 1) return;
-        double fx = cam.z - z, fz = -(cam.x - x);
-        double len = Math.max(1e-6, Math.hypot(fx, fz));
-        fx = fx / len * width / 2;
-        fz = fz / len * width / 2;
-        double windX = 1.8, windZ = 0.9; // the curtain leans: its top is upwind of its foot
-        double vTop = -v0, vBottom = vTop + (top - ground) / 22.0, u = width / 9.0;
-        vertex(out, cam, x - fx, ground, z - fz, 0, vBottom, RAIN, alpha);
-        vertex(out, cam, x + fx, ground, z + fz, u, vBottom, RAIN, alpha);
-        vertex(out, cam, x + fx + windX, top, z + fz + windZ, u, vTop, RAIN, alpha * 0.1);
-        vertex(out, cam, x - fx + windX, top, z - fz + windZ, 0, vTop, RAIN, alpha * 0.1);
-        rainStrips++;
     }
 
     private static void scorch(MultiBufferSource.BufferSource buffers, ClientLevel level, View view, double age, Vec3 cam) {
@@ -624,7 +583,7 @@ public final class ClientStorm {
         peakHeightNanos = Math.max(peakHeightNanos, System.nanoTime() - started);
     }
 
-    // Only the moving shockwave needs terrain heights. Never paint the ground in scan lines.
+    // Sample just the shockwave rim. Never paint the ground in scan lines.
     private static double ringHeight(ClientLevel level, Vec3 impact, double radius, double angle, double fallback) {
         int x = Mth.floor(impact.x + Math.cos(angle) * radius);
         int z = Mth.floor(impact.z + Math.sin(angle) * radius);

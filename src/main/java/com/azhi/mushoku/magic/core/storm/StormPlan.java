@@ -133,6 +133,11 @@ public final class StormPlan {
         return smooth((age - params.rainStart()) / 40.0) * (1 - smooth((age - params.finale()) / 100.0));
     }
 
+    /** Downward displacement in blocks from the onset of rain, independent of gusts. */
+    public double rainFall(double age) {
+        return Math.max(0, age - params.rainStart()) * 0.8;
+    }
+
     /** Sky and fog darkening under the storm, deepest in the hush before the thunderclap. */
     public double darkness(double age) {
         if (age < 0 || age >= params.clearEnd()) return 0;

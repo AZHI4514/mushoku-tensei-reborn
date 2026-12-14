@@ -1,7 +1,12 @@
 package com.azhi.mushoku.client.vfx;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.storm.StormWind;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -25,10 +30,11 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class StormRenderTypes extends RenderType {
     static final ResourceLocation CLOUD_TEXTURE = texture("cloud");
-    static final ResourceLocation RAIN_TEXTURE = texture("rain");
     static final ResourceLocation SCORCH_TEXTURE = texture("scorch");
     private static ShaderInstance cloudShader;
     private static TextureTarget volume;
+    private static ShaderInstance weatherShader;
+    private static VertexBuffer cells;
     private static final int FULL_STEPS = 36, DISTANT_STEPS = 18;
 
     private StormRenderTypes() {
@@ -44,11 +50,16 @@ public final class StormRenderTypes extends RenderType {
         event.registerShader(new ShaderInstance(event.getResourceProvider(),
                 ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "cumulonimbus_cloud"), DefaultVertexFormat.POSITION),
                 shader -> cloudShader = shader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "storm_weather"), DefaultVertexFormat.POSITION),
+                shader -> weatherShader = shader);
     }
 
     static void releaseVolume() {
         if (volume != null) volume.destroyBuffers();
         volume = null;
+        if (cells != null) cells.close();
+        cells = null;
     }
 
     static String volumeMetrics() {
@@ -58,7 +69,7 @@ public final class StormRenderTypes extends RenderType {
 
     /** Integrate the soft cloud at reduced resolution, leaving all other effects at native resolution. */
     static void cloud(MultiBufferSource.BufferSource buffers, ClientStorm.View v, float partial, Vec3 camera,
-                      List<double[]> lights, boolean full) {
+                      List<double[]> lights, boolean full, StormWind wind, double rain) {
         var main = Minecraft.getInstance().getMainRenderTarget();
         int width = Math.max(1, (main.width + 3) / 4), height = Math.max(1, (main.height + 3) / 4);
         if (volume == null || volume.width != width || volume.height != height) {
@@ -69,6 +80,17 @@ public final class StormRenderTypes extends RenderType {
         }
         var shader = cloudShader;
         shader.setSampler("SceneDepth", main.getDepthTextureId());
+        // Warm the roof map before rain begins, including when the observer joins mid-storm.
+        if (v.entity.active()) v.surface.refresh(Minecraft.getInstance().level, v, camera);
+        if (rain > 0) {
+            shader.setSampler("Surface", v.surface.texture());
+            shader.safeGetUniform("WeatherBounds").set((float) v.plan.params().radius(), v.surface.baseHeight(),
+                    (float) (v.ground - v.base), full ? 32f : 16f);
+            shader.safeGetUniform("Wind").set((float)wind.x(), (float)wind.z(), (float)wind.travel(), (float)rain);
+        } else {
+            shader.setSampler("Surface", main.getDepthTextureId());
+            shader.safeGetUniform("Wind").set(0f, 0f, 0f, 0f);
+        }
         var cloud = v.entity.cloud(partial);
         float spread = (float)cloud.spread();
         float elapsed = v.entity.level().getGameTime() - v.entity.born() + partial;
@@ -98,6 +120,7 @@ public final class StormRenderTypes extends RenderType {
         }
         // The depth texture is no longer sampled while its framebuffer is bound for writing.
         shader.setSampler("SceneDepth", volume.getColorTextureId());
+        shader.setSampler("Surface", volume.getColorTextureId());
         shader.safeGetUniform("CloudMotion").set(0f, 0f, 0f, 1f);
         quad(buffers.getBuffer(COMPOSITE));
         buffers.endBatch(COMPOSITE);
@@ -125,7 +148,58 @@ public final class StormRenderTypes extends RenderType {
                     .createCompositeState(false));
     }
 
-    /** Textured translucent sheets: rain curtains and scorch marks. */
+    private static final RenderType WEATHER = create("mushoku_storm_weather", DefaultVertexFormat.POSITION,
+            VertexFormat.Mode.QUADS, 1024, false, false, CompositeState.builder()
+                    .setShaderState(new ShaderStateShard(() -> weatherShader))
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setCullState(NO_CULL)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .createCompositeState(false));
+
+    /** Immutable cell offsets for eight overlapping distance levels. One quad per sample. */
+    private static VertexBuffer weatherCells() {
+        var mesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
+        try (var bytes = new ByteBufferBuilder(8 * 16 * 16 * 16 * 4 * 12)) {
+            var builder = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+            for (int lod = 0; lod < 8; lod++)
+                for (int x = -8; x < 8; x++)
+                    for (int y = -8; y < 8; y++)
+                        for (int z = -8; z < 8; z++)
+                            for (int corner = 0; corner < 4; corner++)
+                                builder.addVertex(x, y, z + lod * 16);
+            mesh.bind();
+            mesh.upload(builder.buildOrThrow());
+        } finally {
+            VertexBuffer.unbind();
+        }
+        return mesh;
+    }
+
+    static void precipitation(ClientStorm.View v, Vec3 camera, double age, double rain, StormWind wind) {
+        if (cells == null) cells = weatherCells();
+        var shader = weatherShader;
+        shader.setSampler("Surface", v.surface.texture());
+        shader.safeGetUniform("Center").set((float)(v.cx - camera.x), (float)(v.base - camera.y),
+                (float)(v.cz - camera.z), (float)v.plan.params().radius());
+        shader.safeGetUniform("Weather").set(v.surface.baseHeight(), (float)(v.ground - v.base),
+                (float)rain, (float)(v.entity.seed() & 65535));
+        WEATHER.setupRenderState();
+        cells.bind();
+        try {
+            // Vertical rain has its own clock. The second draw only advects horizontal spray.
+            var motion = shader.safeGetUniform("Motion");
+            motion.set(0f, 0f, (float)v.plan.rainFall(age), 0f);
+            cells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
+            motion.set((float)wind.x(), (float)wind.z(), (float)wind.travel(), (float)wind.speed());
+            cells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
+        } finally {
+            VertexBuffer.unbind();
+            WEATHER.clearRenderState();
+        }
+    }
+
+    /** Translucent scorch marks. */
     static final Function<ResourceLocation, RenderType> SHEET = Util.memoize(texture -> create(
             "mushoku_cumulonimbus_sheet", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1 << 18, false, false,
             CompositeState.builder()
