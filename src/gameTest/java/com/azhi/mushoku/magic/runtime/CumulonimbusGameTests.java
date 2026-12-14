@@ -40,20 +40,28 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Slice 2d L3. Every storm test runs in its own batch: a 128-block storm would strike neighbouring tests. */
+/** Slice 2d L3. Every storm test runs in its own batch: a 128-block strike radius would strike neighbouring tests. */
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
 public class CumulonimbusGameTests {
     private static final ResourceKey<DamageType> WATER = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.parse("mushoku_tensei_reborn:water"));
-    private static final int RADIUS = (int) StormParams.DEFAULT.radius() + 2;
+    private static final int RADIUS = (int) StormParams.DEFAULT.targetRadius() + 2;
 
     /**
      * GameTests run concurrently on one grid, so each storm test gets its own site far from the grid (and from
-     * the other storm sites) where a 128-block storm cannot reach another test.
+     * the other storm sites) where a 128-block strike radius cannot reach another test.
      */
     private static Vec3 site(GameTestHelper h, int slot) {
         return h.absoluteVec(new Vec3(1.5, 1, 1.5)).add(3000 + 400 * slot, 0, 0);
+    }
+
+    private static AABB cloudColumn(ServerPlayer caster) {
+        var level = caster.serverLevel();
+        var pos = caster.blockPosition();
+        double reach = StormParams.DEFAULT.range() + 16;
+        return new AABB(pos.getX() - reach, level.getMinBuildHeight(), pos.getZ() - reach,
+                pos.getX() + reach + 1, level.getMaxBuildHeight(), pos.getZ() + reach + 1);
     }
 
     /** Keeps the storm's chunks entity-ticking for the whole test and releases them at the end. */
@@ -98,6 +106,8 @@ public class CumulonimbusGameTests {
         level.addNewPlayer(caster);
         var storm = CumulonimbusEntity.summon(caster, target, 4514);
         h.assertTrue(storm != null && !storm.shouldBeSaved(), "Storm not spawned or would be saved");
+        h.assertTrue(storm.getY() == 184 && storm.base() == 184 && storm.wall() == 164 && storm.top() == 224,
+                "Incorrect storm geometry above the flat test world");
         var bolts = storm.plan().bolts();
         var first = bolts.getFirst();
         Vec3 golemAt = Vec3.atBottomCenterOf(storm.foot(first));
@@ -127,8 +137,8 @@ public class CumulonimbusGameTests {
             h.assertTrue(storm.strikes().getFirst().foot().equals(BlockPos.containing(golemAt)), "First bolt missed golem");
             var source = golem.getLastDamageSource();
             h.assertTrue(source != null && source.is(WATER) && source.getEntity() == caster, "Wrong damage source: " + source);
-            h.assertTrue(golem.getHealth() <= golem.getMaxHealth() - 20 + 0.01 && golem.getHealth() >= golem.getMaxHealth() - 22,
-                    "Bolt total damage was not 20: " + golem.getHealth());
+            h.assertTrue(golem.getHealth() <= golem.getMaxHealth() - 40 + 0.01 && golem.getHealth() >= golem.getMaxHealth() - 42,
+                    "Bolt total damage was not 40: " + golem.getHealth());
             h.assertTrue(creeper.isPowered(), "Creeper not charged");
             h.assertTrue(!level.getEntitiesOfClass(Mob.class, new AABB(BlockPos.containing(pigAt)).inflate(2),
                     m -> m.getType() == EntityType.ZOMBIFIED_PIGLIN).isEmpty(), "Pig did not become a zombified piglin");
@@ -313,19 +323,30 @@ public class CumulonimbusGameTests {
         h.assertTrue(progress.title(Spell.School.WATER, SpellData.catalog()).orElseThrow() == Spell.Rank.SAINT, "Title not raised to saint");
         PlayerSpells.select(reader, Optional.of(storm));
         PlayerMana.set(reader, 100);
-        reader.setXRot(60);
+        reader.setYRot(0);
+        reader.setXRot(0);
+        var obstacle = BlockPos.containing(reader.getEyePosition()).south(96);
+        var original = h.getLevel().getBlockState(obstacle);
+        try {
+            h.getLevel().setBlockAndUpdate(obstacle, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            h.assertTrue(CumulonimbusEntity.aim(reader).z == obstacle.getZ(), "Aim passed through a wall at 96 blocks");
+        } finally {
+            h.getLevel().setBlockAndUpdate(obstacle, original);
+        }
         PlayerChants.start(reader);
         h.assertTrue(PlayerChants.active(reader), "Chant did not start");
-        var forming = h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class, new AABB(reader.blockPosition()).inflate(80, 128, 80));
+        var forming = h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class, cloudColumn(reader));
         h.assertTrue(forming.size() == 1 && !forming.getFirst().active(), "Missing cloud at chant start");
         var fixed = forming.getFirst().position();
+        h.assertTrue(fixed.y == 184, "Chant did not start at Y=184");
+        h.assertTrue(fixed.z == reader.getZ() + 128, "Unobstructed aim did not reach 128 blocks");
         reader.setYRot(180);
         reader.setXRot(-10);
         reader.setPos(reader.position().add(12, 0, 0));
         for (int i = 0; i < 399; i++) PlayerChants.tick(new PlayerTickEvent.Post(reader));
         h.assertTrue(PlayerChants.active(reader) && reader.getData(PlayerMana.MANA) == 100, "Finished before 400 ticks");
         PlayerChants.tick(new PlayerTickEvent.Post(reader));
-        var clouds = h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class, new AABB(reader.blockPosition()).inflate(80, 128, 80));
+        var clouds = h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class, cloudColumn(reader));
         h.assertTrue(clouds.size() == 1, "Expected one cloud, found " + clouds.size());
         h.assertTrue(clouds.getFirst() == forming.getFirst() && clouds.getFirst().active()
                 && clouds.getFirst().position().equals(fixed), "Activation re-aimed or replaced the forming cloud");
@@ -350,7 +371,7 @@ public class CumulonimbusGameTests {
                 new SpellProgress.Practice(Spell.School.WATER, 0)), Spell.STORM));
         PlayerMana.set(caster, 79);
         PlayerChants.start(caster);
-        var box = new AABB(caster.blockPosition()).inflate(80, 128, 80);
+        var box = cloudColumn(caster);
         h.assertTrue(!PlayerChants.active(caster) && level.getEntitiesOfClass(CumulonimbusEntity.class, box).isEmpty(), "Rejected cast left a cloud");
         var old = CumulonimbusEntity.summon(caster, at, 99);
         for (int elapsed : new int[]{1, 200, 399, 400}) {

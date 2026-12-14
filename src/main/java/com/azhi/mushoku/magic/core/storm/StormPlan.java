@@ -33,7 +33,7 @@ public final class StormPlan {
     public static List<Bolt> bolts(long seed, StormParams p) {
         var random = new SplittableRandom(seed);
         var out = new ArrayList<Bolt>(p.totalBolts());
-        double r = p.radius();
+        double r = p.targetRadius();
         // Scattered single bolts, the gaps shrinking about fourfold.
         for (int tick : accelerating(p.flurryBolts(), p.flurryStart(), p.flurryEnd())) {
             double[] point = disc(random, r * 0.95);

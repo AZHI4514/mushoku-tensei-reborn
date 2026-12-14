@@ -107,7 +107,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
             for (int dz = -r; dz <= r; dz += step)
                 if (dx * dx + dz * dz <= r * r && level.hasChunkAt(new BlockPos(x + dx, 0, z + dz)))
                     highest = Math.max(highest, surface(level, x + dx, z + dz));
-        var h = StormGeometry.heights(ground, highest, level.getMaxBuildHeight(), p);
+        var h = StormGeometry.heights(ground, highest, level.getMaxBuildHeight(), level.dimension() == Level.OVERWORLD, p);
         var storm = new CumulonimbusEntity(ModEntities.CUMULONIMBUS.get(), level);
         storm.setPos(x + 0.5, h.base(), z + 0.5);
         storm.ground = ground;
@@ -232,7 +232,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     }
 
     private List<StormTargets.Candidate> candidates(ServerLevel level, ServerPlayer caster) {
-        double r = plan.params().radius();
+        double r = plan.params().targetRadius();
         var bounds = new AABB(getX()-r, level.getMinBuildHeight(), getZ()-r, getX()+r, level.getMaxBuildHeight(), getZ()+r);
         var result = new ArrayList<StormTargets.Candidate>();
         for (var mob : level.getEntitiesOfClass(LivingEntity.class, bounds, LivingEntity::isAlive)) {
@@ -280,7 +280,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     /** Finds the closest loaded surface whose vanilla lightning hitbox does not intersect the caster. */
     private BlockPos safeFoot(BlockPos preferred, ServerPlayer caster) {
         if (preferred == null || safeFromCaster(preferred, caster)) return preferred;
-        double radius = plan.params().radius();
+        double radius = plan.params().targetRadius();
         BlockPos best = null;
         int bestSquared = Integer.MAX_VALUE;
         // Scan square perimeters until no unseen column can be nearer, even at a chunk edge.

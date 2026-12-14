@@ -14,12 +14,13 @@ class StormPlanTest {
     }
 
     @Test void settledParameters() {
-        assertEquals(128, p.radius());
-        assertEquals(64, p.range());
+        assertEquals(256, p.radius());
+        assertEquals(128, p.targetRadius());
+        assertEquals(128, p.range());
         assertEquals(11, p.wallRadius());
         assertEquals(100, p.flurryStart());
         assertEquals(560, p.finale());
-        assertEquals(20f, p.damage());
+        assertEquals(40f, p.damage());
         assertEquals(680, p.clearEnd());
         assertEquals(61, p.totalBolts());
     }
@@ -35,7 +36,7 @@ class StormPlanTest {
             assertEquals(8, count(bolts, Bolt.Kind.RING));
             assertEquals(1, count(bolts, Bolt.Kind.FINALE));
             for (var bolt : bolts) {
-                assertTrue(bolt.distance() <= p.radius(), "outside the deck: " + bolt);
+                assertTrue(bolt.distance() <= p.targetRadius(), "outside the target area: " + bolt);
                 assertTrue(bolt.restrikes() >= 0 && bolt.restrikes() <= 3);
             }
             bolts.stream().filter(b -> b.kind() == Bolt.Kind.FLURRY)

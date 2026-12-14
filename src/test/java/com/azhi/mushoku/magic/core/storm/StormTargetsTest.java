@@ -13,7 +13,7 @@ class StormTargetsTest {
     private final Bolt bolt = new Bolt(100, 0, 0, Bolt.Kind.FLURRY, 4514, 0);
 
     @Test void checksExactHorizontalPositionBeforeRounding() {
-        double radius = StormParams.DEFAULT.radius();
+        double radius = StormParams.DEFAULT.targetRadius();
         assertFalse(new Candidate(owner, 0, 0).eligible(owner, radius));
         assertTrue(new Candidate(near.id(), -64, 64).eligible(owner, radius));
         assertTrue(new Candidate(near.id(), -128, 0).eligible(owner, radius));
