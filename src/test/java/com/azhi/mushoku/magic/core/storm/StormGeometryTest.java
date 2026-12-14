@@ -20,6 +20,13 @@ class StormGeometryTest {
         assertEquals(126, h.top());
     }
 
+    @Test void outerRidgeLiftsTheDeckOnlyUpToTheCeiling() {
+        // The runtime samples the entire 64-block disc, including a ridge higher than the old top.
+        var ridge = StormGeometry.heights(64, 140, 320, p);
+        assertEquals(new StormGeometry.Heights(146, 136, 166), ridge);
+        assertEquals(new StormGeometry.Heights(296, 286, 316), StormGeometry.heights(64, 315, 320, p));
+    }
+
     @Test void buildLimitCapsTheTop() {
         var h = StormGeometry.heights(300, 300, 320, p);
         assertEquals(316, h.top());

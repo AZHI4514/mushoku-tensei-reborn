@@ -1,0 +1,68 @@
+# Follow-up to caster.txt in the isolated test world. A has both spells, waterball selected.
+waitjoin
+wait 40
+cmd gamemode survival
+cmd tp @s -174.5 119 -141.5 0 2.1
+cmd mushoku mana fill @s
+cmd item replace entity @s weapon.mainhand with mushoku_tensei_reborn:spell_book_water
+wait 30
+use
+waitscreen
+wait 10
+click 下一页
+wait 10
+snap storm-book
+close
+wait 10
+keydown v
+wait 2
+keyup v
+wait 15
+state recast-ready
+waitplayer StormB
+wait 50
+look 0 2.1
+wait 5
+keydown r
+wait 36
+keyup r
+wait 5
+keydown r
+wait 40
+keyup r
+wait 12
+state two-fading
+wait 135
+keydown r
+wait 195
+look -40 -15
+wait 23
+keyup r
+wait 145
+state cancelled-clear
+look 0 2.1
+wait 8
+keydown r
+wait 50
+look 100 -6
+keydown w
+wait 12
+keyup w
+wait 180
+look -6 -24
+wait 120
+snap recast-hand
+wait 45
+keyup r
+state recast-committed
+waitage 160
+cmd summon minecraft:lightning_bolt -172.5 119 -96.5
+waitage 300
+state recast-active
+wait 420
+state recast-after
+wait 740
+state recast-finished
+cmd stop
+wait 35
+quit

@@ -1,0 +1,33 @@
+waitjoin
+cmd gamemode spectator
+cmd tp @s -320.5 143 -97.5 -90 0
+hud off
+waitplayer StormA
+waitstorm
+wait 230
+state safety-fade
+wait 140
+waitstorm
+wait 280
+snap safety-outside
+waitage 5
+cmd tp @s -143.5 128 -97.5 -90 12
+waitage 98
+snap safety-before
+waitage 104
+snap safety-mix
+waitage 210
+cmd tp @s -250.5 142 -97.5 -90 -5
+waitage 315
+cmd tp @s -208.5 125 -97.5 -90 -28
+waitage 470
+cmd tp @s -193.5 125 -97.5 -90 10
+waitage 539
+snap safety-centre
+waitage 567
+snap safety-finale
+waitage 700
+state safety-clear
+waitage 1282
+state safety-end
+quit

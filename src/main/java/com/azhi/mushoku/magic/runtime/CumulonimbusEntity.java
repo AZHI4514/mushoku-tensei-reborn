@@ -5,8 +5,13 @@ import com.azhi.mushoku.magic.core.storm.Bolt;
 import com.azhi.mushoku.magic.core.storm.StormGeometry;
 import com.azhi.mushoku.magic.core.storm.StormParams;
 import com.azhi.mushoku.magic.core.storm.StormPlan;
+import com.azhi.mushoku.magic.core.storm.StormTargets;
+import com.azhi.mushoku.magic.runtime.StormStrikes.Strike;
 import com.azhi.mushoku.registry.ModEntities;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -27,6 +32,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -38,11 +45,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
 import net.neoforged.neoforge.event.entity.EntityStruckByLightningEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
-/**
- * The cloud of 豪雷积雨云. Never saved: it plays its 34-second timeline and removes itself. Every client replays the
- * same {@link StormPlan} from the seed in the spawn data; the server only settles the strikes.
- */
+/** One fixed, unsaved cloud. Only a successful chant starts its independent strike clock. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
 public final class CumulonimbusEntity extends Entity implements IEntityWithComplexSpawn {
     /** Marks vanilla lightning summoned by a cumulonimbus so the caster can be spared from it. */
@@ -53,18 +58,27 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
             ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "water"));
     private static final EntityDataAccessor<Integer> RETIRED_AT =
             SynchedEntityData.defineId(CumulonimbusEntity.class, EntityDataSerializers.INT);
-    /** The newest cloud of each caster, so a new cast can replace the old one. */
+    private static final long UNSET = Long.MIN_VALUE;
+    private static final EntityDataAccessor<Long> ACTIVATED =
+            SynchedEntityData.defineId(CumulonimbusEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> CANCELLED =
+            SynchedEntityData.defineId(CumulonimbusEntity.class, EntityDataSerializers.LONG);
+    /** Only successfully activated storms can replace one another. */
     private static final Map<UUID, CumulonimbusEntity> NEWEST = new HashMap<>();
 
     private StormPlan plan;
     private long seed;
     private long born;
+    private int chantTicks;
+    private final StormTargets targets = new StormTargets();
+    private final Map<Integer, Strike> strikes = new LinkedHashMap<>();
+    private final Map<Integer, List<Strike>> pendingDamage = new HashMap<>();
     private double ground, base, wall, top;
     private UUID owner;
     /** The caster object at cast time; used when that player is not (or no longer) in the player list. */
     private java.lang.ref.WeakReference<ServerPlayer> casterRef = new java.lang.ref.WeakReference<>(null);
     private int ownerId = -1;
-    private final java.util.List<LightningBolt> spawned = new java.util.ArrayList<>();
+    private final List<LightningBolt> spawned = new ArrayList<>();
 
     public CumulonimbusEntity(EntityType<? extends CumulonimbusEntity> type, Level level) {
         super(type, level);
@@ -72,13 +86,17 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         setNoGravity(true);
     }
 
-    /** The spell effect {@code mushoku_tensei_reborn:cumulonimbus}. */
-    static boolean summon(ServerPlayer caster) {
-        return summon(caster, aim(caster), caster.serverLevel().random.nextLong()) != null;
+    static CumulonimbusEntity begin(ServerPlayer caster, int chantTicks) {
+        return createCloud(caster, aim(caster), caster.serverLevel().random.nextLong(), chantTicks);
     }
 
     /** Spawns a cloud centred over {@code target}'s column. Visible to tests and the capture command. */
     public static CumulonimbusEntity summon(ServerPlayer caster, Vec3 target, long seed) {
+        var storm = createCloud(caster, target, seed, 0);
+        return storm != null && storm.activate(caster) ? storm : null;
+    }
+
+    private static CumulonimbusEntity createCloud(ServerPlayer caster, Vec3 target, long seed, int chantTicks) {
         var level = caster.serverLevel();
         var p = StormParams.DEFAULT;
         int x = Mth.floor(target.x), z = Mth.floor(target.z);
@@ -98,15 +116,24 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         storm.top = h.top();
         storm.seed = seed;
         storm.born = level.getGameTime();
+        storm.chantTicks = chantTicks;
         storm.owner = caster.getUUID();
         storm.ownerId = caster.getId();
         storm.casterRef = new java.lang.ref.WeakReference<>(caster);
         storm.plan = new StormPlan(seed, p);
-        var previous = NEWEST.get(caster.getUUID());
-        if (!level.addFreshEntity(storm)) return null;
+        return level.addFreshEntity(storm) ? storm : null;
+    }
+
+    boolean activate(ServerPlayer player) {
+        if (isRemoved() || player.level() != level() || !owner.equals(player.getUUID()) || active() || cancelled()) return false;
+        entityData.set(ACTIVATED, level().getGameTime());
+        var previous = NEWEST.put(owner, this);
         if (previous != null && !previous.isRemoved()) previous.retire();
-        NEWEST.put(caster.getUUID(), storm);
-        return storm;
+        return true;
+    }
+
+    void cancelFormation() {
+        if (!isRemoved() && !active() && !cancelled()) entityData.set(CANCELLED, level().getGameTime());
     }
 
     /** First block along the look within range, else the range end; the storm stands over that column. */
@@ -126,6 +153,8 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(RETIRED_AT, -1);
+        builder.define(ACTIVATED, UNSET);
+        builder.define(CANCELLED, UNSET);
     }
 
     public StormPlan plan() { return plan; }
@@ -144,12 +173,21 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     /** Blocks the vanilla lightning set on fire (the only block changes; the mod itself writes none). */
     public int blocksSetOnFire() { return spawned.stream().mapToInt(LightningBolt::getBlocksSetOnFire).sum(); }
 
-    /** Age in ticks since S+0, computed from the shared game clock so late-joining clients stay in step. */
-    public double age(float partial) {
-        return level().getGameTime() - born + (double) partial;
+    public boolean active() { return entityData.get(ACTIVATED) != UNSET; }
+    public boolean cancelled() { return entityData.get(CANCELLED) != UNSET; }
+    public long born() { return born; }
+    public long cancelledAt() { return entityData.get(CANCELLED); }
+    public int ageTicks() { return active() ? (int)(level().getGameTime() - entityData.get(ACTIVATED)) : -1; }
+    public double age(float partial) { return active() ? ageTicks() + (double)partial : -1; }
+
+    public StormPlan.Cloud cloud(float partial) {
+        if (active()) return plan.active(age(partial), retiredAt());
+        double now = level().getGameTime() + (double)partial;
+        double end = cancelled() ? cancelledAt() : now;
+        return plan.forming(end - born, Math.max(1, chantTicks), now - end);
     }
 
-    public int ageTicks() { return (int) (level().getGameTime() - born); }
+    public List<Strike> strikes() { return List.copyOf(strikes.values()); }
 
     /** Stops striking now and breaks up over the normal clearing time. */
     public void retire() {
@@ -168,33 +206,114 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
             discard();
             return;
         }
+        if (!active()) {
+            if (cancelled() && level.getGameTime() - cancelledAt() >= plan.params().cancelTicks()) discard();
+            return;
+        }
         int age = ageTicks();
-        int retired = retiredAt();
-        if (retired < 0 || age < retired) for (Bolt bolt : plan.at(age)) strike(level, bolt);
-        int settled = age - DAMAGE_DELAY;
-        if (settled >= 0 && (retired < 0 || settled < retired)) for (Bolt bolt : plan.at(settled)) damage(level, bolt);
+        if (retiredAt() < 0 && age <= plan.params().finale()) {
+            var due = plan.at(age);
+            if (!due.isEmpty()) strikeBatch(level, due, age);
+        }
+        var settled = pendingDamage.remove(age);
+        if (settled != null) for (var strike : settled) damage(level, strike);
         if (age >= endTick()) discard();
     }
 
-    /** The column a bolt lands on: the top of the motion-blocking heightmap under its offset. */
+    /** Seeded fallback column. Never load a chunk to find a landing site. */
     public BlockPos foot(Bolt bolt) {
-        int x = Mth.floor(getX() + bolt.dx()), z = Mth.floor(getZ() + bolt.dz());
-        return level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z));
+        return surfaceAt(getX() + bolt.dx(), getZ() + bolt.dz());
     }
 
-    private void strike(ServerLevel level, Bolt bolt) {
-        var foot = foot(bolt);
-        if (!level.isLoaded(foot)) return;
-        var lightning = EntityType.LIGHTNING_BOLT.create(level);
-        if (lightning == null) return;
-        lightning.moveTo(Vec3.atBottomCenterOf(foot));
-        lightning.addTag(BOLT_TAG);
-        if (caster(level) instanceof ServerPlayer player) lightning.setCause(player);
-        if (level.addFreshEntity(lightning)) spawned.add(lightning);
+    private BlockPos surfaceAt(double x, double z) {
+        var column = BlockPos.containing(x, 0, z);
+        if (!level().hasChunkAt(column)) return null;
+        return level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
     }
 
-    private void damage(ServerLevel level, Bolt bolt) {
-        var foot = foot(bolt);
+    private List<StormTargets.Candidate> candidates(ServerLevel level, ServerPlayer caster) {
+        double r = plan.params().radius();
+        var bounds = new AABB(getX()-r, level.getMinBuildHeight(), getZ()-r, getX()+r, level.getMaxBuildHeight(), getZ()+r);
+        var result = new ArrayList<StormTargets.Candidate>();
+        for (var mob : level.getEntitiesOfClass(LivingEntity.class, bounds, LivingEntity::isAlive)) {
+            var candidate = new StormTargets.Candidate(mob.getUUID(), mob.getX()-getX(), mob.getZ()-getZ());
+            if (!candidate.eligible(owner, r) || mob.isSpectator() || mob instanceof ArmorStand || !mob.isAttackable()) continue;
+            if (mob instanceof Player player && (player.isCreative() || !level.getServer().isPvpAllowed()
+                    || (caster != null && !player.canHarmPlayer(caster)))) continue;
+            var groundPos = surfaceAt(mob.getX(), mob.getZ());
+            if (groundPos == null || mob.getBoundingBox().maxY <= groundPos.getY() || mob.getY() >= groundPos.getY() + 6) continue;
+            if (!safeFromCaster(groundPos, caster)) continue;
+            result.add(candidate);
+        }
+        return result;
+    }
+
+    private void strikeBatch(ServerLevel level, List<Bolt> due, int age) {
+        var caster = caster(level);
+        var choices = candidates(level, caster);
+        var batch = new ArrayList<Strike>();
+        for (Bolt bolt : due) {
+            var choice = targets.choose(bolt, choices);
+            var proposed = choice.isEmpty() ? foot(bolt) : surfaceAt(getX()+choice.get().dx(), getZ()+choice.get().dz());
+            var foot = safeFoot(proposed, caster);
+            if (foot == null || !level.isLoaded(foot)) continue;
+            var lightning = EntityType.LIGHTNING_BOLT.create(level);
+            if (lightning == null) continue;
+            lightning.moveTo(Vec3.atBottomCenterOf(foot));
+            lightning.addTag(BOLT_TAG);
+            lightning.addTag(BOLT_TAG + "." + owner);
+            if (caster != null) lightning.setCause(caster);
+            if (!level.addFreshEntity(lightning)) continue;
+            spawned.add(lightning);
+            choice.ifPresent(targets::record);
+            int index = plan.bolts().indexOf(bolt);
+            var strike = new Strike(index, foot, lightning.getUUID());
+            strikes.put(index, strike);
+            batch.add(strike);
+        }
+        if (batch.isEmpty()) return;
+        pendingDamage.put(age + DAMAGE_DELAY, batch);
+        PacketDistributor.sendToPlayersTrackingEntity(this,
+                new StormStrikes(level.dimension().location(), getUUID(), age, batch));
+    }
+
+    /** Finds the closest loaded surface whose vanilla lightning hitbox does not intersect the caster. */
+    private BlockPos safeFoot(BlockPos preferred, ServerPlayer caster) {
+        if (preferred == null || safeFromCaster(preferred, caster)) return preferred;
+        double radius = plan.params().radius();
+        BlockPos best = null;
+        int bestSquared = Integer.MAX_VALUE;
+        // Scan square perimeters until no unseen column can be nearer, even at a chunk edge.
+        for (int ring = 1; ring <= 2 * radius && ring * ring < bestSquared; ring++) {
+            for (int dx = -ring; dx <= ring; dx++) {
+                int step = Math.abs(dx) == ring ? 1 : 2 * ring;
+                for (int dz = -ring; dz <= ring; dz += step) {
+                    int squared = dx * dx + dz * dz;
+                    if (squared >= bestSquared) continue;
+                    int x = preferred.getX() + dx, z = preferred.getZ() + dz;
+                    double rx = x + 0.5 - getX(), rz = z + 0.5 - getZ();
+                    if (rx * rx + rz * rz > radius * radius) continue;
+                    var candidate = surfaceAt(x, z);
+                    if (candidate == null || !safeFromCaster(candidate, caster)) continue;
+                    best = candidate;
+                    bestSquared = squared;
+                }
+            }
+        }
+        return best;
+    }
+
+    private static boolean safeFromCaster(BlockPos foot, ServerPlayer caster) {
+        if (caster == null) return true;
+        // LightningBolt.tick measures from the bolt's exact position, not the whole block.
+        Vec3 at = Vec3.atBottomCenterOf(foot);
+        var hitArea = new AABB(at.x - 3, at.y - 3, at.z - 3, at.x + 3, at.y + 9, at.z + 3);
+        return !hitArea.intersects(caster.getBoundingBox());
+    }
+
+    private void damage(ServerLevel level, Strike strike) {
+        var bolt = plan.bolts().get(strike.index());
+        var foot = strike.foot();
         if (!level.isLoaded(foot)) return;
         double reach = bolt.kind() == Bolt.Kind.FINALE ? plan.params().finaleRadius() : plan.params().hitRadius();
         Vec3 at = Vec3.atBottomCenterOf(foot);
@@ -209,20 +328,20 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         }
     }
 
-    private Entity caster(ServerLevel level) {
+    private ServerPlayer caster(ServerLevel level) {
         if (owner == null) return null;
         var online = level.getServer().getPlayerList().getPlayer(owner);
-        if (online != null) return online;
+        if (online != null) return online.level() == level ? online : null;
         var original = casterRef.get();
-        return original != null && !original.isRemoved() && !original.hasDisconnected() ? original : null;
+        return original != null && original.level() == level && !original.isRemoved() && !original.hasDisconnected() ? original : null;
     }
 
     /** The caster is never struck by their own storm's vanilla lightning. */
     @SubscribeEvent
     public static void spareCaster(EntityStruckByLightningEvent event) {
         var lightning = event.getLightning();
-        if (lightning.getTags().contains(BOLT_TAG) && lightning.getCause() != null
-                && lightning.getCause() == event.getEntity()) event.setCanceled(true);
+        if (lightning.getTags().contains(BOLT_TAG) && (lightning.getCause() == event.getEntity()
+                || lightning.getTags().contains(BOLT_TAG + "." + event.getEntity().getUUID()))) event.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -248,6 +367,8 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         buf.writeDouble(wall);
         buf.writeDouble(top);
         buf.writeVarInt(ownerId);
+        buf.writeVarInt(chantTicks);
+        buf.writeCollection(strikes.values(), (out, strike) -> strike.write(out));
     }
 
     @Override public void readSpawnData(RegistryFriendlyByteBuf buf) {
@@ -258,6 +379,8 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         wall = buf.readDouble();
         top = buf.readDouble();
         ownerId = buf.readVarInt();
+        chantTicks = buf.readVarInt();
+        for (var strike : buf.readList(Strike::read)) strikes.put(strike.index(), strike);
         plan = new StormPlan(seed, StormParams.DEFAULT);
     }
 }

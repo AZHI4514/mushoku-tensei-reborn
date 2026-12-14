@@ -1,0 +1,40 @@
+waitjoin
+wait 40
+cmd gamemode spectator
+cmd gamerule doDaylightCycle false
+cmd gamerule doWeatherCycle false
+cmd gamerule doFireTick false
+cmd time set 6000
+cmd weather clear
+cmd tp @s -174.5 108 -141.5 0 0
+wait 100
+hud off
+cmd mushoku vfx capture storm_form 120
+waitstorm
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-104 ~-18 ~ -90 -10
+waitage 120
+snap volume-side
+waitage 150
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-82 ~-5 ~ -90 0
+wait 8
+snap volume-level-low
+keydown space
+keydown d
+wait 3
+snap volume-level-mid
+wait 4
+snap volume-level-high
+keyup space
+keyup d
+waitage 246
+snap volume-flurry
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-24 ~-19 ~ -90 -30
+waitage 300
+snap volume-under
+waitage 380
+snap volume-wave
+cmd mushoku vfx report
+wait 10
+cmd stop
+wait 30
+quit

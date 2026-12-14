@@ -2,12 +2,12 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Chant;
 import com.azhi.mushoku.magic.core.Mana;
+import com.azhi.mushoku.magic.core.Spell;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import com.azhi.mushoku.magic.core.Spell;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -22,6 +22,7 @@ public final class PlayerChants {
     private static final Map<UUID, Long> RECOVERY = new HashMap<>();
     private final Spell spell;
     private final Chant chant;
+    private CumulonimbusEntity formingCloud;
     private final Set<UUID> viewers = new HashSet<>();
 
     private PlayerChants(ServerPlayer owner, Spell spell) {
@@ -44,6 +45,10 @@ public final class PlayerChants {
         var result = session.chant.start(player.getData(PlayerMana.MANA), player.isSpectator(), player.isAlive());
         if (result == Chant.Result.INSUFFICIENT_MANA) insufficientMana(player);
         if (result != Chant.Result.STARTED) return;
+        if (Spell.STORM_EFFECT.equals(spell.effect())) {
+            session.formingCloud = CumulonimbusEntity.begin(player, spell.chantTicks());
+            if (session.formingCloud == null) return;
+        }
         ACTIVE.put(player.getUUID(), session);
         session.broadcast(true);
     }
@@ -60,7 +65,7 @@ public final class PlayerChants {
             session.finish(Phase.INTERRUPTED);
             return;
         }
-        if (!player.isAlive() || player.isSpectator()) {
+        if (!player.isAlive() || player.isSpectator() || (session.formingCloud != null && session.formingCloud.isRemoved())) {
             interrupt(player);
             return;
         }
@@ -115,8 +120,15 @@ public final class PlayerChants {
     }
 
     private void finish(Phase phase) {
+        if (formingCloud != null && phase == Phase.INTERRUPTED) formingCloud.cancelFormation();
         ACTIVE.remove(owner.getUUID(), this);
         notifyViewers(phase);
+    }
+
+    static boolean activateStorm(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        return session != null && session.owner == player && session.formingCloud != null
+                && session.formingCloud.activate(player);
     }
 
     static boolean active(ServerPlayer player) { return ACTIVE.containsKey(player.getUUID()); }

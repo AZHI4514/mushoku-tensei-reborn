@@ -1,0 +1,30 @@
+# Use -PstormMix=true on the isolated server. Fixed seed, view both channels above the same platform.
+waitjoin
+cmd gamemode spectator
+cmd tp @s -174.5 155 -141.5 0 0
+cmd forceload add -175 -98
+wait 65
+hud off
+cmd mushoku vfx capture storm_finale 560
+waitstorm
+cmd tp @s -204.5 126 -97.5 -90 -16
+waitage 150
+cmd tp @s -440 136 -97.5 -90 0
+wait 65
+state mix-away
+cmd tp @s -204.5 126 -97.5 -90 -16
+wait 55
+state mix-return
+waitage 555
+snap mix-before
+waitage 562
+snap mix-impact
+waitage 570
+snap mix-after
+waitage 703
+cmd mushoku vfx report
+cmd forceload remove -175 -98
+wait 60
+cmd stop
+wait 40
+quit

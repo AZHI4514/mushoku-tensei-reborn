@@ -10,7 +10,7 @@ public final class SpellEffects {
     private static final Map<String, Predicate<ServerPlayer>> EFFECTS = new ConcurrentHashMap<>();
     static {
         register(Spell.WATER_EFFECT, WaterBallEntity::launch);
-        register(Spell.STORM_EFFECT, CumulonimbusEntity::summon);
+        register(Spell.STORM_EFFECT, PlayerChants::activateStorm);
     }
     private SpellEffects() {}
 

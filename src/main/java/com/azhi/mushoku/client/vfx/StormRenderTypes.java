@@ -1,15 +1,21 @@
 package com.azhi.mushoku.client.vfx;
 
 import com.azhi.mushoku.Mushoku;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.io.IOException;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -22,6 +28,8 @@ public final class StormRenderTypes extends RenderType {
     static final ResourceLocation RAIN_TEXTURE = texture("rain");
     static final ResourceLocation SCORCH_TEXTURE = texture("scorch");
     private static ShaderInstance cloudShader;
+    private static TextureTarget volume;
+    private static final int FULL_STEPS = 36, DISTANT_STEPS = 18;
 
     private StormRenderTypes() {
         super("mushoku_storm_unused", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 0, false, false, () -> {}, () -> {});
@@ -34,20 +42,88 @@ public final class StormRenderTypes extends RenderType {
     @SubscribeEvent
     public static void shaders(RegisterShadersEvent event) throws IOException {
         event.registerShader(new ShaderInstance(event.getResourceProvider(),
-                ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "cumulonimbus_cloud"), DefaultVertexFormat.POSITION_TEX_COLOR),
+                ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "cumulonimbus_cloud"), DefaultVertexFormat.POSITION),
                 shader -> cloudShader = shader);
     }
 
-    /** Noise-thresholded cloud slices: translucent, both faces, no depth writes. */
-    static final RenderType CLOUD = create("mushoku_cumulonimbus_cloud", DefaultVertexFormat.POSITION_TEX_COLOR,
-            VertexFormat.Mode.QUADS, 1 << 20, false, false, CompositeState.builder()
+    static void releaseVolume() {
+        if (volume != null) volume.destroyBuffers();
+        volume = null;
+    }
+
+    static String volumeMetrics() {
+        return " volume=" + (volume == null ? "off" : volume.width + "x" + volume.height)
+                + " maxSteps=" + FULL_STEPS + "/" + DISTANT_STEPS;
+    }
+
+    /** Integrate the soft cloud at reduced resolution, leaving all other effects at native resolution. */
+    static void cloud(MultiBufferSource.BufferSource buffers, ClientStorm.View v, float partial, Vec3 camera,
+                      List<double[]> lights, boolean full) {
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        int width = Math.max(1, (main.width + 3) / 4), height = Math.max(1, (main.height + 3) / 4);
+        if (volume == null || volume.width != width || volume.height != height) {
+            releaseVolume();
+            volume = new TextureTarget(width, height, false, Minecraft.ON_OSX);
+            volume.setFilterMode(org.lwjgl.opengl.GL11.GL_LINEAR);
+            volume.setClearColor(0, 0, 0, 0);
+        }
+        var shader = cloudShader;
+        shader.setSampler("SceneDepth", main.getDepthTextureId());
+        var cloud = v.entity.cloud(partial);
+        float spread = (float)cloud.spread();
+        float elapsed = v.entity.level().getGameTime() - v.entity.born() + partial;
+        shader.safeGetUniform("CloudCenter").set((float) (v.cx - camera.x), (float) (v.base - camera.y),
+                (float) (v.cz - camera.z), (float) v.plan.params().radius() * spread);
+        shader.safeGetUniform("CloudShape").set((float) (v.top - v.base) * spread,
+                (float) ((v.base - v.wall) * cloud.wallDrop()), (float) cloud.opacity(), full ? FULL_STEPS : DISTANT_STEPS);
+        shader.safeGetUniform("CloudMotion").set(elapsed / 20f, (float)(v.entity.seed() & 4095) / 4096f,
+                v.plan.hush(v.entity.age(partial)) ? 0.7f : 1f, 0f);
+        lights.sort((a, b) -> Double.compare(b[3], a[3]));
+        for (int i = 0; i < 4; i++) {
+            var uniform = shader.safeGetUniform("Light" + i);
+            if (i >= lights.size()) uniform.set(0f, 0f, 0f, 0f);
+            else {
+                var light = lights.get(i);
+                uniform.set((float) (light[0] - v.cx), (float) (light[1] - v.base), (float) (light[2] - v.cz), (float) light[3]);
+            }
+        }
+        volume.clear(Minecraft.ON_OSX);
+        volume.bindWrite(true);
+        try {
+            quad(buffers.getBuffer(CLOUD));
+            buffers.endBatch(CLOUD);
+        } finally {
+            var weather = Minecraft.getInstance().levelRenderer.getWeatherTarget();
+            (weather == null ? main : weather).bindWrite(true);
+        }
+        // The depth texture is no longer sampled while its framebuffer is bound for writing.
+        shader.setSampler("SceneDepth", volume.getColorTextureId());
+        shader.safeGetUniform("CloudMotion").set(0f, 0f, 0f, 1f);
+        quad(buffers.getBuffer(COMPOSITE));
+        buffers.endBatch(COMPOSITE);
+    }
+
+    private static void quad(VertexConsumer out) {
+        out.addVertex(-1, -1, 0);
+        out.addVertex(1, -1, 0);
+        out.addVertex(1, 1, 0);
+        out.addVertex(-1, 1, 0);
+    }
+
+    /** A single quad integrates only the portion of each ray inside the cloud and in front of terrain. */
+    private static final RenderType CLOUD = volumePass("mushoku_cumulonimbus_cloud", false);
+    private static final RenderType COMPOSITE = volumePass("mushoku_cumulonimbus_composite", true);
+
+    private static RenderType volumePass(String name, boolean composite) {
+        return create(name, DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 1024, false, false, CompositeState.builder()
                     .setShaderState(new ShaderStateShard(() -> cloudShader))
                     .setTextureState(new TextureStateShard(CLOUD_TEXTURE, true, false))
-                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setTransparencyState(composite ? TRANSLUCENT_TRANSPARENCY : NO_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
-                    .setDepthTestState(LEQUAL_DEPTH_TEST)
+                    .setDepthTestState(NO_DEPTH_TEST)
                     .createCompositeState(false));
+    }
 
     /** Textured translucent sheets: rain curtains, wet ground and scorch marks. */
     static final Function<ResourceLocation, RenderType> SHEET = Util.memoize(texture -> create(

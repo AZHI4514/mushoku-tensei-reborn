@@ -207,19 +207,20 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if threshold != {"saint": 100}:
         errors.append("spell_threshold/water.json 应只含 saint: 100")
     for path, references in [
-        (root / "docs/modules/magic.md", ["| `water_cumulonimbus` |", "`cumulonimbus`", "`mana_max`"]),
+        (root / "docs/modules/magic.md", ["| `water_cumulonimbus` |", "`cumulonimbus`", "`mana_max`", "`storm_strikes`"]),
         (source / "magic/core/Spell.java", [f'STORM = "{storm_id}"', f'STORM_EFFECT = "{storm_effect}"']),
-        (source / "magic/runtime/SpellEffects.java", ["register(Spell.STORM_EFFECT, CumulonimbusEntity::summon)"]),
+        (source / "magic/runtime/SpellEffects.java", ["register(Spell.STORM_EFFECT, PlayerChants::activateStorm)"]),
+        (source / "magic/runtime/StormStrikes.java", ['"storm_strikes"']),
         (source / "registry/ModEntities.java", ['CUMULONIMBUS_ID = "cumulonimbus"']),
         (source / "magic/runtime/PlayerMana.java", ['ATTACHMENTS.register("mana_max"', "copyOnDeath()"]),
         (source / "magic/runtime/ManaCommands.java", ['Commands.literal("max")', 'Commands.literal("fill")']),
         (source / "magic/runtime/SpellCommands.java", ['Commands.literal("spell")', 'Commands.literal("learn")', 'Commands.literal("all")']),
-        (source / "Mushoku.java", ["SpellCommands::register"]),
+        (source / "Mushoku.java", ["SpellCommands::register", "StormStrikes::register"]),
     ]:
         text = path.read_text(encoding="utf-8") if path.is_file() else ""
         for ref in references:
             if ref not in text:
-                errors.append(f"{path.relative_to(root)} 缺少 2c 引用 {ref}")
+                errors.append(f"{path.relative_to(root)} 缺少豪雷积雨云引用 {ref}")
     storm_keys = {f"spell.{MOD_ID}.water_cumulonimbus", f"ui.{MOD_ID}.flashing", f"commands.{MOD_ID}.mana",
                   *(f"commands.{MOD_ID}.spell.{k}" for k in ("learned", "already", "all", "unknown")),
                   f"entity.{MOD_ID}.cumulonimbus"}
@@ -235,6 +236,13 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                    "shaders/core/cumulonimbus_cloud.fsh"):
         if not (assets / shader).is_file():
             errors.append(f"缺少 2c 着色器 {shader}")
+    cloud = resource(assets / "shaders/core/cumulonimbus_cloud.json")
+    for group, required in (("samplers", {"Sampler0", "SceneDepth"}),
+                            ("uniforms", {"ModelViewMat", "ProjMat", "CloudCenter", "CloudShape", "CloudMotion",
+                                          "Light0", "Light1", "Light2", "Light3"})):
+        missing = required.difference(entry["name"] for entry in cloud.get(group, []))
+        if missing:
+            errors.append(f"体积云着色器缺少 {group} {sorted(missing)}")
 
     # 9. 魔术 core 必须保持纯 Java，包含子包。
     core = root / "src/main/java" / PKG / "magic/core"
@@ -273,6 +281,12 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for suffix in ("json", "vsh", "fsh"):
+            name = f"assets/{MOD_ID}/shaders/core/cumulonimbus_cloud.{suffix}"
+            if name not in names or archive.read(name) != (shipped / name).read_bytes():
+                errors.append(f"正式 JAR 缺少或未更新 {name}")
+        if any(name.startswith(f"{PKG}/dev/") for name in names):
+            errors.append("开发验收驱动混入正式 JAR")
         tests = root / "src/gameTest"
         test_resources = {p.relative_to(tests / "resources").as_posix() for p in (tests / "resources").rglob("*")
                           if p.is_file() and not (shipped / p.relative_to(tests / "resources")).is_file()}

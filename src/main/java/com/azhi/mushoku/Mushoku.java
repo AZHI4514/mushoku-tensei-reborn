@@ -25,6 +25,7 @@ public final class Mushoku {
         ModEntities.TYPES.register(modBus);
         NeoForge.EVENT_BUS.addListener(SpellData::register);
         modBus.addListener(ChantPackets::register);
+        modBus.addListener(com.azhi.mushoku.magic.runtime.StormStrikes::register);
         modBus.addListener(SpellUiPackets::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.vfx.WaterImpact::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.vfx.VfxCapture::register);

@@ -1,0 +1,44 @@
+waitjoin
+cmd gamemode spectator
+cmd tp @s -244.5 126 -97.5 -90 -8
+hud off
+waitplayer StormA
+waitstorm
+wait 80
+state rapid-release
+wait 175
+waitstorm
+wait 190
+snap recast-form
+wait 140
+waitstorm
+wait 160
+cmd tp @s -240.5 124 -97.5 -90 -8
+wait 110
+snap recast-cloud
+waitage 112
+cmd tp @s -420 130 -97.5 -90 0
+wait 45
+state out-of-range
+cmd tp @s -199 125 -98 -90 10
+wait 24
+state tracked-again
+snap retrack-ground
+cmd tp @s -178 122 -101 -45 26
+wait 20
+snap scorch
+cmd tp @s -157.5 151 -141.5 0 0
+wait 22
+cmd mushoku vfx capture storm_finale 565
+wait 20
+cmd tp @s -231.5 125 -97.5 -90 -10
+wait 52
+state double-cloud
+snap double-cloud
+wait 240
+state overlap-finale
+wait 320
+cmd mushoku vfx report
+wait 200
+state retrack-after
+quit

@@ -1,15 +1,12 @@
 package com.azhi.mushoku.magic.core.storm;
 
-/**
- * Every tuned number of the cumulonimbus in one place. Ticks are counted from S+0, the tick the cloud is born.
- * Values are the 2c spec's settled numbers (AZHI, 2026-12-07) and its accepted defaults.
- */
-public record StormParams(double radius, int formEnd, int rainStart, int flurryStart, int flurryEnd, int waveEnd,
+/** Storm ticks count from successful activation, independently of the preceding chant. */
+public record StormParams(double radius, int cancelTicks, int rainStart, int flurryStart, int flurryEnd, int waveEnd,
                           int convergeEnd, int finale, int clearEnd, int scorchEnd,
                           int flurryBolts, int waveBolts, int convergeBolts, int ringBolts,
                           float damage, double hitRadius, double finaleRadius, double wallRadius,
                           double baseHeight, double wallHeight, double topHeight, double clearance, double range) {
-    public static final StormParams DEFAULT = new StormParams(32, 120, 80, 100, 300, 460, 540, 560, 680, 1280,
+    public static final StormParams DEFAULT = new StormParams(128, 120, 80, 100, 300, 460, 540, 560, 680, 1280,
             12, 30, 10, 8, 20f, 1.5, 4, 11, 28, 18, 48, 6, 64);
 
     public StormParams {

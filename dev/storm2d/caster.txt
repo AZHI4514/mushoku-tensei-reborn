@@ -1,0 +1,82 @@
+waitjoin
+wait 30
+waitplayer StormB
+cmd gamemode creative
+cmd tp @s -174.5 121 -141.5 0 0
+wait 65
+cmd fill -181 118 -148 -168 118 -136 minecraft:stone
+cmd fill -177 118 -101 -172 118 -94 minecraft:stone
+cmd fill -121 118 -101 -116 118 -94 minecraft:stone
+cmd summon minecraft:iron_golem -118.5 119 -97.5 {NoAI:1b,Invulnerable:1b}
+cmd tp @s -174.5 119 -141.5 0 2.1
+cmd gamemode survival
+cmd effect give @s minecraft:resistance infinite 4 true
+cmd effect give @s minecraft:fire_resistance infinite 0 true
+cmd mushoku spell learn @s water_cumulonimbus
+cmd mushoku mana fill @s
+wait 30
+state before
+look 0 2.1
+wait 5
+keydown r
+wait 100
+look 88 -12
+keydown w
+wait 11
+keyup w
+wait 92
+keyup r
+wait 9
+state cancelled
+wait 133
+state fade-end
+cmd tp @s -174.5 119 -141.5 0 2.1
+wait 20
+keydown r
+wait 60
+look 90 -14
+keydown w
+wait 14
+keyup w
+wait 35
+look -6 -26
+wait 250
+snap casting-hand
+wait 50
+keyup r
+state committed
+waitage 220
+cmd summon minecraft:lightning_bolt ~5 ~ ~10
+waitage 370
+cmd tp @e[type=minecraft:iron_golem,sort=nearest,limit=1] -172.5 119 -96.5
+waitage 580
+state after-finale
+waitage 700
+state cleared
+cmd mushoku spell learn @s water_waterball
+cmd mushoku mana set @s 37
+wait 10
+keydown v
+wait 2
+keyup v
+wait 12
+look 0 70
+snap hud-37
+keydown r
+wait 105
+keyup r
+wait 10
+snap hud-36
+state ball
+keydown k
+wait 3
+keyup k
+wait 5
+snap catalog
+close
+waitage 1290
+state done
+wait 60
+cmd stop
+wait 30
+quit

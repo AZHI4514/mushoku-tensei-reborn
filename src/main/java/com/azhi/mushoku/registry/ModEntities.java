@@ -25,7 +25,7 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<CumulonimbusEntity>> CUMULONIMBUS =
             TYPES.register(CUMULONIMBUS_ID, () -> EntityType.Builder
                     .<CumulonimbusEntity>of(CumulonimbusEntity::new, MobCategory.MISC)
-                    .clientTrackingRange(8) // chunks: the cloud is seen from 128 blocks
+                    .clientTrackingRange(16) // chunks: covers the 128-block cloud radius plus its full diameter
                     .updateInterval(20)
                     .noSave()
                     .noSummon()

@@ -1,0 +1,46 @@
+# StormA has the storm selected in the isolated acceptance world.
+waitjoin
+waitplayer StormB
+cmd gamemode survival
+cmd tp @s -174.5 119 -141.5 0 2.1
+cmd mushoku mana fill @s
+cmd fill -182 118 -105 -167 118 -90 minecraft:stone
+cmd tp @e[type=minecraft:iron_golem,sort=nearest,limit=1] -118.5 119 -97.5
+wait 60
+look 0 2.1
+wait 5
+keydown r
+wait 100
+look 90 -12
+keydown w
+wait 10
+keyup w
+wait 90
+keyup r
+wait 135
+cmd tp @s -174.5 119 -141.5 0 2.1
+wait 35
+keydown r
+wait 100
+look -15 -25
+wait 274
+snap safety-hand
+wait 40
+keyup r
+state safety-launch
+waitage 250
+cmd tp @e[type=minecraft:iron_golem,sort=nearest,limit=1] -172.5 119 -96.5
+waitage 475
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~ 119 ~ 90 -24
+waitage 540
+state safety-centre
+waitage 571
+snap safety-impact
+waitage 700
+state safety-clear
+waitage 1290
+state safety-end
+wait 45
+cmd stop
+wait 40
+quit

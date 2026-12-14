@@ -14,7 +14,11 @@ class StormPlanTest {
     }
 
     @Test void settledParameters() {
-        assertEquals(32, p.radius());
+        assertEquals(128, p.radius());
+        assertEquals(64, p.range());
+        assertEquals(11, p.wallRadius());
+        assertEquals(100, p.flurryStart());
+        assertEquals(560, p.finale());
         assertEquals(20f, p.damage());
         assertEquals(680, p.clearEnd());
         assertEquals(61, p.totalBolts());
@@ -86,10 +90,10 @@ class StormPlanTest {
     @Test void curvesStayInRangeAndEndAtZero() {
         var plan = new StormPlan(4514, p);
         for (int age = -10; age < 1400; age++) {
-            for (double v : new double[] {plan.spread(age), plan.wallDrop(age), plan.rain(age), plan.darkness(age), plan.dissolve(age)})
+            for (double v : new double[] {plan.spread(age), plan.active(age, -1).wallDrop(), plan.rain(age), plan.darkness(age), plan.dissolve(age)})
                 assertTrue(v >= 0 && v <= 1, "age " + age + " value " + v);
         }
-        assertEquals(0, plan.spread(0));
+        assertEquals(1, plan.spread(0));
         assertEquals(1, plan.spread(120), 1e-9);
         assertEquals(0, plan.rain(79));
         assertTrue(plan.rain(200) > 0.99);
@@ -97,13 +101,34 @@ class StormPlanTest {
         assertEquals(1, plan.spread(560), 1e-9);
         for (int age : new int[] {680, 700, 2000}) {
             assertEquals(0, plan.spread(age));
-            assertEquals(0, plan.wallDrop(age));
+            assertEquals(0, plan.active(age, -1).wallDrop());
             assertEquals(0, plan.rain(age));
             assertEquals(0, plan.darkness(age));
         }
         assertEquals(1, plan.dissolve(680), 1e-9);
         assertTrue(plan.scorch(10, 700) > 0.9);
         assertEquals(0, plan.scorch(10, 1280));
+    }
+
+    @Test void formingCloudContinuesIntoTheStormOrFadesFromItsActualSize() {
+        var plan = new StormPlan(4514, p);
+        assertEquals(120, p.cancelTicks());
+        assertTrue(plan.forming(0, 400, 0).spread() > 0);
+        assertEquals(plan.active(0, -1), plan.forming(400, 400, 0));
+        assertEquals(plan.forming(399, 400, 0).spread(), plan.spread(0), 0.0001);
+        for (int stop : new int[]{1, 200, 399}) {
+            var last = plan.forming(stop, 400, 0);
+            for (int x = 1; x <= 120; x++) {
+                var now = plan.forming(stop, 400, x);
+                assertTrue(now.spread() <= last.spread() && now.wallDrop() <= last.wallDrop());
+                assertTrue(now.opacity() <= last.opacity() && now.darkness() <= last.darkness());
+                last = now;
+            }
+            assertEquals(new StormPlan.Cloud(0, 0, 0, 0), last);
+        }
+        assertEquals(0, plan.rain(-1));
+        assertEquals(0, plan.rain(80));
+        assertEquals(100, plan.bolts().getFirst().tick());
     }
 
     @Test void damageReach() {

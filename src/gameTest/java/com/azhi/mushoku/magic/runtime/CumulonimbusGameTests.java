@@ -2,7 +2,6 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
-import com.azhi.mushoku.magic.core.storm.Bolt;
 import com.azhi.mushoku.magic.core.storm.StormParams;
 import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
@@ -29,18 +28,19 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Slice 2c L3. Every storm test runs in its own batch: a 32-block storm would strike neighbouring tests. */
+/** Slice 2d L3. Every storm test runs in its own batch: a 128-block storm would strike neighbouring tests. */
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
 public class CumulonimbusGameTests {
@@ -50,7 +50,7 @@ public class CumulonimbusGameTests {
 
     /**
      * GameTests run concurrently on one grid, so each storm test gets its own site far from the grid (and from
-     * the other storm sites) where a 32-block storm cannot reach another test.
+     * the other storm sites) where a 128-block storm cannot reach another test.
      */
     private static Vec3 site(GameTestHelper h, int slot) {
         return h.absoluteVec(new Vec3(1.5, 1, 1.5)).add(3000 + 400 * slot, 0, 0);
@@ -76,19 +76,6 @@ public class CumulonimbusGameTests {
         return mob;
     }
 
-    /** Bolts of the plan far enough apart that each one's effects can be told apart. */
-    private static List<Bolt> spread(List<Bolt> bolts, int count, double gap) {
-        var picked = new ArrayList<Bolt>();
-        for (var bolt : bolts) {
-            if (bolt.kind() != Bolt.Kind.FLURRY && bolt.kind() != Bolt.Kind.WAVE) continue;
-            if (bolt.distance() > 26) continue;
-            if (picked.stream().allMatch(b -> Math.hypot(b.dx() - bolt.dx(), b.dz() - bolt.dz()) > gap)
-                    && picked.stream().noneMatch(b -> Math.abs(b.tick() - bolt.tick()) < 4)) picked.add(bolt);
-            if (picked.size() == count) break;
-        }
-        return picked;
-    }
-
     private static Map<BlockPos, BlockState> snapshot(ServerLevel level, BlockPos center) {
         var states = new HashMap<BlockPos, BlockState>();
         for (var pos : BlockPos.betweenClosed(center.offset(-RADIUS, -3, -RADIUS), center.offset(RADIUS, 8, RADIUS)))
@@ -112,18 +99,15 @@ public class CumulonimbusGameTests {
         var storm = CumulonimbusEntity.summon(caster, target, 4514);
         h.assertTrue(storm != null && !storm.shouldBeSaved(), "Storm not spawned or would be saved");
         var bolts = storm.plan().bolts();
-        var stage = spread(bolts, 5, 9);
-        h.assertTrue(stage.size() == 5, "Plan lacks five separate early bolts");
-        Vec3 golemAt = Vec3.atBottomCenterOf(storm.foot(stage.get(0)));
+        var first = bolts.getFirst();
+        Vec3 golemAt = Vec3.atBottomCenterOf(storm.foot(first));
         var golem = spawn(level, EntityType.IRON_GOLEM, golemAt);
-        // 2.5 blocks out: inside vanilla lightning's reach (3), outside the spell's 1.5.
-        var creeper = spawn(level, EntityType.CREEPER, Vec3.atBottomCenterOf(storm.foot(stage.get(1))).add(2.5, 0, 0));
-        Vec3 pigAt = Vec3.atBottomCenterOf(storm.foot(stage.get(2))).add(2.5, 0, 0);
+        // The golem is closest to the seed. Its neighbours are inside vanilla reach but outside water damage.
+        var creeper = spawn(level, EntityType.CREEPER, golemAt.add(2.5, 0, 0));
+        Vec3 pigAt = golemAt.add(-2.5, 0, 0);
         spawn(level, EntityType.PIG, pigAt);
-        Vec3 villagerAt = Vec3.atBottomCenterOf(storm.foot(stage.get(3))).add(2.5, 0, 0);
+        Vec3 villagerAt = golemAt.add(0, 0, 2.5);
         spawn(level, EntityType.VILLAGER, villagerAt);
-        Vec3 casterAt = Vec3.atBottomCenterOf(storm.foot(stage.get(4)));
-        caster.teleportTo(level, casterAt.x, casterAt.y, casterAt.z, 0, 0);
         var before = snapshot(level, BlockPos.containing(target.x, storm.ground(), target.z));
 
         // Every scheduled tick brings exactly its bolts as tagged vanilla lightning caused by the caster.
@@ -139,19 +123,18 @@ public class CumulonimbusGameTests {
                 }
             }
         });
-        h.runAtTickTime(start + stage.get(0).tick() + CumulonimbusEntity.DAMAGE_DELAY + 2, () -> {
+        h.runAtTickTime(start + first.tick() + CumulonimbusEntity.DAMAGE_DELAY + 2, () -> {
+            h.assertTrue(storm.strikes().getFirst().foot().equals(BlockPos.containing(golemAt)), "First bolt missed golem");
             var source = golem.getLastDamageSource();
-            h.assertTrue(source != null && source.is(WATER) && source.getEntity() == caster, "Golem not hit by water damage from the caster: " + source);
+            h.assertTrue(source != null && source.is(WATER) && source.getEntity() == caster, "Wrong damage source: " + source);
             h.assertTrue(golem.getHealth() <= golem.getMaxHealth() - 20 + 0.01 && golem.getHealth() >= golem.getMaxHealth() - 22,
                     "Bolt total damage was not 20: " + golem.getHealth());
+            h.assertTrue(creeper.isPowered(), "Creeper not charged");
+            h.assertTrue(!level.getEntitiesOfClass(Mob.class, new AABB(BlockPos.containing(pigAt)).inflate(2),
+                    m -> m.getType() == EntityType.ZOMBIFIED_PIGLIN).isEmpty(), "Pig did not become a zombified piglin");
+            h.assertTrue(!level.getEntitiesOfClass(Mob.class, new AABB(BlockPos.containing(villagerAt)).inflate(2),
+                    m -> m.getType() == EntityType.WITCH).isEmpty(), "Villager did not become a witch");
         });
-        h.runAtTickTime(start + stage.get(1).tick() + 4, () -> h.assertTrue(creeper.isPowered(), "Creeper not charged"));
-        h.runAtTickTime(start + stage.get(2).tick() + 4, () -> h.assertTrue(
-                !level.getEntitiesOfClass(Mob.class, new AABB(BlockPos.containing(pigAt)).inflate(2), m -> m.getType() == EntityType.ZOMBIFIED_PIGLIN).isEmpty(),
-                "Pig did not become a zombified piglin"));
-        h.runAtTickTime(start + stage.get(3).tick() + 4, () -> h.assertTrue(
-                !level.getEntitiesOfClass(Mob.class, new AABB(BlockPos.containing(villagerAt)).inflate(2), m -> m.getType() == EntityType.WITCH).isEmpty(),
-                "Villager did not become a witch"));
         var probe = EntityType.LIGHTNING_BOLT.create(level);
         probe.addTag(CumulonimbusEntity.BOLT_TAG);
         probe.setCause(caster);
@@ -160,7 +143,7 @@ public class CumulonimbusGameTests {
         var bystander = new net.neoforged.neoforge.event.entity.EntityStruckByLightningEvent(golem, probe);
         CumulonimbusEntity.spareCaster(bystander);
         h.assertTrue(struck.isCanceled() && !bystander.isCanceled(), "Caster exemption is wrong");
-        h.runAtTickTime(start + stage.get(4).tick() + 4, () -> h.assertTrue(
+        h.runAtTickTime(start + StormParams.DEFAULT.finale() + 4, () -> h.assertTrue(
                 caster.getHealth() == caster.getMaxHealth() && !caster.isOnFire(), "The caster was hurt by their own storm"));
         h.runAtTickTime(start + StormParams.DEFAULT.clearEnd() + 3, () -> {
             try {
@@ -231,20 +214,38 @@ public class CumulonimbusGameTests {
         });
     }
 
-    @GameTest(template = "gametest_empty", batch = "cumulonimbus_dimensions")
+    @GameTest(template = "gametest_empty", batch = "cumulonimbus_dimensions", timeoutTicks = 220)
     public static void netherAndEndBothSummon(GameTestHelper h) {
         var server = h.getLevel().getServer();
+        var clouds = new ArrayList<CumulonimbusEntity>();
+        var releases = new ArrayList<Runnable>();
         for (var key : List.of(Level.NETHER, Level.END)) {
             var level = server.getLevel(key);
             h.assertTrue(level != null, "Missing dimension " + key);
             var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormDim"));
             caster.setPos(0.5, 70, 0.5);
+            if (level.setChunkForced(0, 0, true)) releases.add(() -> level.setChunkForced(0, 0, false));
             var storm = CumulonimbusEntity.summon(caster, new Vec3(0.5, 70, 0.5), 7);
             h.assertTrue(storm != null && storm.top() <= level.getMaxBuildHeight() - 4 && storm.base() > storm.ground(),
                     "Bad cloud in " + key.location());
-            storm.discard();
+            clouds.add(storm);
+            var first = storm.plan().bolts().getFirst();
+            int x = (int) Math.floor(storm.getX() + first.dx()) >> 4;
+            int z = (int) Math.floor(storm.getZ() + first.dz()) >> 4;
+            if (level.setChunkForced(x, z, true)) releases.add(() -> level.setChunkForced(x, z, false));
         }
-        h.succeed();
+        h.runAtTickTime(h.getTick() + 106, () -> {
+            try {
+                for (var storm : clouds) {
+                    h.assertTrue(storm.strikes().size() == 1 && storm.strikes().getFirst().foot().equals(storm.foot(storm.plan().bolts().getFirst())),
+                            "First lightning missed the dimension surface in " + storm.level().dimension());
+                }
+                h.succeed();
+            } finally {
+                clouds.forEach(Entity::discard);
+                releases.forEach(Runnable::run);
+            }
+        });
     }
 
     @GameTest(template = "gametest_empty", batch = "cumulonimbus_replace", timeoutTicks = 600)
@@ -254,7 +255,7 @@ public class CumulonimbusGameTests {
         boolean fireTick = level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK);
         level.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(false, server);
         Vec3 first = site(h, 2);
-        Vec3 second = first.add(90, 0, 0);
+        Vec3 second = first.add(320, 0, 0);
         var releaseFirst = forceLoad(level, first);
         var releaseSecond = forceLoad(level, second);
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormTwice"));
@@ -315,15 +316,171 @@ public class CumulonimbusGameTests {
         reader.setXRot(60);
         PlayerChants.start(reader);
         h.assertTrue(PlayerChants.active(reader), "Chant did not start");
+        var forming = h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class, new AABB(reader.blockPosition()).inflate(80, 128, 80));
+        h.assertTrue(forming.size() == 1 && !forming.getFirst().active(), "Missing cloud at chant start");
+        var fixed = forming.getFirst().position();
+        reader.setYRot(180);
+        reader.setXRot(-10);
+        reader.setPos(reader.position().add(12, 0, 0));
         for (int i = 0; i < 399; i++) PlayerChants.tick(new PlayerTickEvent.Post(reader));
         h.assertTrue(PlayerChants.active(reader) && reader.getData(PlayerMana.MANA) == 100, "Finished before 400 ticks");
         PlayerChants.tick(new PlayerTickEvent.Post(reader));
         var clouds = h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class, new AABB(reader.blockPosition()).inflate(80, 128, 80));
         h.assertTrue(clouds.size() == 1, "Expected one cloud, found " + clouds.size());
+        h.assertTrue(clouds.getFirst() == forming.getFirst() && clouds.getFirst().active()
+                && clouds.getFirst().position().equals(fixed), "Activation re-aimed or replaced the forming cloud");
+        PlayerChants.interrupt(reader);
+        h.assertTrue(!clouds.getFirst().cancelled(), "Late release cancelled a completed cast");
         h.assertTrue(reader.getData(PlayerMana.MANA) == 20, "Mana after the cast: " + reader.getData(PlayerMana.MANA));
         h.assertTrue(PlayerSpells.current(reader).practice(Spell.School.WATER) == 101, "Practice not recorded once");
         clouds.forEach(Entity::discard);
         release.run();
         h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "storm2d_cancel", timeoutTicks = 1100)
+    public static void releaseNeverStartsTheStorm(GameTestHelper h) {
+        var level = h.getLevel();
+        Vec3 at = site(h, 4);
+        var release = forceLoad(level, at);
+        var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormCancel"));
+        caster.setPos(at);
+        caster.setXRot(80);
+        caster.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.STORM,
+                new SpellProgress.Practice(Spell.School.WATER, 0)), Spell.STORM));
+        PlayerMana.set(caster, 79);
+        PlayerChants.start(caster);
+        var box = new AABB(caster.blockPosition()).inflate(80, 128, 80);
+        h.assertTrue(!PlayerChants.active(caster) && level.getEntitiesOfClass(CumulonimbusEntity.class, box).isEmpty(), "Rejected cast left a cloud");
+        var old = CumulonimbusEntity.summon(caster, at, 99);
+        for (int elapsed : new int[]{1, 200, 399, 400}) {
+            PlayerMana.set(caster, 100);
+            PlayerChants.start(caster);
+            h.assertTrue(PlayerChants.active(caster), "Cancel left recovery or blocked next cast");
+            if (elapsed == 400) PlayerMana.set(caster, 79);
+            for (int tick = 0; tick < elapsed; tick++) PlayerChants.tick(new PlayerTickEvent.Post(caster));
+            PlayerChants.interrupt(caster);
+            h.assertTrue(old.retiredAt() < 0 && caster.getData(PlayerMana.MANA) == (elapsed == 400 ? 79 : 100), "Cancelled cast charged mana or retired old cloud");
+        }
+        List<Runnable> interruptions = List.of(
+                () -> PlayerChants.death(new LivingDeathEvent(caster, caster.damageSources().generic())),
+                () -> PlayerChants.logout(new PlayerEvent.PlayerLoggedOutEvent(caster)),
+                () -> PlayerChants.dimensionChanged(new PlayerEvent.PlayerChangedDimensionEvent(caster, Level.OVERWORLD, Level.NETHER)));
+        for (var interruption : interruptions) {
+            PlayerMana.set(caster, 100);
+            PlayerChants.start(caster);
+            h.assertTrue(PlayerChants.active(caster), "Could not restart after interruption");
+            interruption.run();
+            h.assertTrue(!PlayerChants.active(caster) && caster.getData(PlayerMana.MANA) == 100 && old.retiredAt() < 0,
+                    "Interrupted chant replaced the old storm, stayed active or consumed mana");
+        }
+        old.discard();
+        var cancelled = level.getEntitiesOfClass(CumulonimbusEntity.class, box);
+        h.assertTrue(cancelled.size() == 4 + interruptions.size() && cancelled.stream().allMatch(CumulonimbusEntity::cancelled), "Missing fading clouds");
+        h.assertTrue(PlayerSpells.current(caster).practice(Spell.School.WATER) == 0, "Interruption granted practice");
+        int start = (int) h.getTick();
+        h.runAtTickTime(start + 60, () -> h.assertTrue(cancelled.stream().allMatch(c -> !c.isRemoved() && c.cloud(0).opacity() > 0), "Fade cut short"));
+        h.runAtTickTime(start + 122, () -> h.assertTrue(cancelled.stream().allMatch(Entity::isRemoved), "Expired cloud remains"));
+        h.runAtTickTime(start + 970, () -> {
+            release.run();
+            h.assertTrue(cancelled.stream().noneMatch(c -> c.active() || c.boltsSpawned() != 0), "A cancelled cloud fired");
+            h.succeed();
+        });
+    }
+
+    private static AABB vanillaHitBox(BlockPos column) {
+        return AABB.ofSize(Vec3.atBottomCenterOf(column).add(0, 3, 0), 6, 12, 6);
+    }
+
+    @GameTest(template = "gametest_empty", batch = "storm2d_fallback", timeoutTicks = 650)
+    public static void emptyStormKeepsAllSeededColumnsAndCleansCopper(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = site(h, 6);
+        var release = forceLoad(level, at);
+        var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormEmpty"));
+        caster.setPos(at);
+        level.addNewPlayer(caster);
+        var rules = level.getGameRules();
+        boolean fire = rules.getBoolean(GameRules.RULE_DOFIRETICK);
+        rules.getRule(GameRules.RULE_DOFIRETICK).set(false, level.getServer());
+        var cloud = CumulonimbusEntity.summon(caster, at, 4514);
+        var expected = cloud.plan().bolts().stream().map(cloud::foot).toList();
+        var center = expected.getLast();
+        caster.setPos(Vec3.atBottomCenterOf(center));
+        var observed = new HashSet<LightningBolt>();
+        h.onEachTick(() -> observed.addAll(level.getEntitiesOfClass(LightningBolt.class,
+                new AABB(center).inflate(RADIUS, 64, RADIUS), b -> b.getCause() == caster)));
+        var copper = expected.getFirst().below();
+        var original = level.getBlockState(copper);
+        level.setBlockAndUpdate(copper, net.minecraft.world.level.block.Blocks.OXIDIZED_COPPER.defaultBlockState());
+        h.runAtTickTime(h.getTick() + 567, () -> {
+            try {
+                var strikes = cloud.strikes();
+                h.assertTrue(strikes.size() == 61, "Empty sky lost scheduled bolts: " + strikes.size());
+                for (var strike : strikes) {
+                    var safe = !vanillaHitBox(expected.get(strike.index())).intersects(caster.getBoundingBox());
+                    if (safe) h.assertTrue(strike.foot().equals(expected.get(strike.index())), "Safe fallback moved for #" + strike.index());
+                }
+                h.assertTrue(strikes.stream().noneMatch(strike ->
+                                vanillaHitBox(strike.foot()).intersects(caster.getBoundingBox())),
+                        "An empty-field bolt struck the caster");
+                h.assertTrue(observed.size() == 61 && observed.stream().flatMap(LightningBolt::getHitEntities)
+                                .noneMatch(e -> e.getUUID().equals(caster.getUUID())),
+                        "Caster appeared in a vanilla bolt's hit list, observed " + observed.size() + " bolts");
+                h.assertTrue(strikes.getLast().foot().distSqr(center) == 16,
+                        "Finale did not use a nearest safe column: " + strikes.getLast());
+                h.assertTrue(level.getBlockState(copper).is(net.minecraft.world.level.block.Blocks.COPPER_BLOCK),
+                        "Vanilla lightning did not clean copper");
+                h.succeed();
+            } finally {
+                cloud.discard();
+                level.setBlockAndUpdate(copper, original);
+                level.removePlayerImmediately(caster, Entity.RemovalReason.DISCARDED);
+                rules.getRule(GameRules.RULE_DOFIRETICK).set(fire, level.getServer());
+                release.run();
+            }
+        });
+    }
+
+    @GameTest(template = "gametest_empty", batch = "storm2d_lock", timeoutTicks = 700)
+    public static void edgeTargetMovesButFinaleStaysCentred(GameTestHelper h) {
+        var level = h.getLevel();
+        var center = site(h, 5);
+        var release = forceLoad(level, center);
+        var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormEdge"));
+        caster.setPos(center);
+        var cloud = CumulonimbusEntity.summon(caster, center, 4514);
+        var floor = BlockPos.containing(cloud.getX(), cloud.ground(), cloud.getZ());
+        var point = Vec3.atBottomCenterOf(floor);
+        var mob = spawn(level, EntityType.IRON_GOLEM, point.add(120, 0, 0));
+        mob.setInvulnerable(true);
+        caster.setPos(point.add(3.5, 0, 0));
+        var outside = spawn(level, EntityType.IRON_GOLEM, point.add(91, 0, 91));
+        var high = spawn(level, EntityType.BAT, point.add(5, 12, 0));
+        high.setNoGravity(true);
+        var roof = floor.offset(-16, 3, 0);
+        var original = level.getBlockState(roof);
+        level.setBlockAndUpdate(roof, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        var inside = spawn(level, EntityType.COW, point.add(-16, 0, 0));
+        int start = (int) h.getTick();
+        h.runAtTickTime(start + 104, () -> {
+            h.assertTrue(cloud.strikes().size() == 1 && cloud.strikes().getFirst().foot().equals(floor.offset(120,0,0)), "Single outer target was missed: " + cloud.strikes());
+            mob.setPos(point.add(-128, 0, 0));
+        });
+        h.runAtTickTime(start + 565, () -> {
+            try {
+                var hits = cloud.strikes();
+                h.assertTrue(hits.size() == 61, "Missing strikes: " + hits.size());
+                for (int i = 1; i < 60; i++) h.assertTrue(hits.get(i).index() == i && hits.get(i).foot().equals(floor.offset(-128,0,0)), "Wrong target for #" + i + " at " + hits.get(i));
+                h.assertTrue(hits.getLast().index() == 60 && hits.getLast().foot().equals(floor),
+                        "Finale moved despite a safe centre: " + hits.getLast());
+                h.assertTrue(hits.stream().map(StormStrikes.Strike::lightning).distinct().count() == 61, "Duplicate vanilla identity");
+                h.succeed();
+            } finally {
+                for (var entity : List.of(mob, outside, high, inside, cloud)) entity.discard();
+                level.setBlockAndUpdate(roof, original);
+                release.run();
+            }
+        });
     }
 }

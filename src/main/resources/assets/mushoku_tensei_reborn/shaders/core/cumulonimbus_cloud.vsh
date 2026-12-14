@@ -1,19 +1,15 @@
 #version 150
-
 in vec3 Position;
-in vec2 UV0;
-in vec4 Color;
-
 uniform mat4 ModelViewMat;
 uniform mat4 ProjMat;
-
-out vec2 texCoord0;
-out vec4 vertexColor;
-out float vertexDistance;
+out vec2 uv;
+out vec4 nearPoint;
+out vec4 farPoint;
 
 void main() {
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    texCoord0 = UV0;
-    vertexColor = Color;
-    vertexDistance = length(Position);
+    uv = Position.xy * 0.5 + 0.5;
+    gl_Position = vec4(Position.xy, 0.0, 1.0);
+    mat4 world = inverse(ProjMat * ModelViewMat);
+    nearPoint = world * vec4(Position.xy, -1.0, 1.0);
+    farPoint = world * vec4(Position.xy, 1.0, 1.0);
 }

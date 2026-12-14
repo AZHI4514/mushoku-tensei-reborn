@@ -6,8 +6,7 @@ import java.util.List;
 import java.util.SplittableRandom;
 
 /**
- * The deterministic schedule of a cumulonimbus. The server and every client build the same plan from the same
- * seed, so no per-bolt packets are needed.
+ * The seed fixes timing, shape and fallback positions. Only the server resolves actual landing sites.
  */
 public final class StormPlan {
     private final StormParams params;
@@ -108,16 +107,25 @@ public final class StormPlan {
         return x * x * (3 - 2 * x);
     }
 
-    /** How far the deck has spread out from its seed. */
-    public double spread(double age) {
-        if (age < 0 || age >= params.clearEnd()) return 0;
-        return smooth(age / params.formEnd()) * (1 - dissolve(age));
+    /** Growth stops at cancellation. A cloud without a successful cast never has a storm age. */
+    public record Cloud(double spread, double wallDrop, double opacity, double darkness) {}
+
+    public Cloud forming(double elapsed, int duration, double sinceCancel) {
+        double progress = Math.clamp(elapsed / duration, 0, 1);
+        double fade = 1 - smooth(sinceCancel / params.cancelTicks());
+        double width = (0.12 + 0.88 * smooth(progress)) * fade;
+        double wall = smooth((progress - 0.25) / 0.75) * fade;
+        return new Cloud(width, wall, width * fade, 0.7 * width);
     }
 
-    /** How far the wall cloud hangs down under the deck. */
-    public double wallDrop(double age) {
-        if (age < 0 || age >= params.clearEnd()) return 0;
-        return smooth((age - params.formEnd() * 0.33) / (params.formEnd() * 0.67)) * (1 - dissolve(age));
+    public Cloud active(double age, int retiredAt) {
+        double fade = retireFade(age, retiredAt);
+        double spread = spread(age) * fade;
+        return new Cloud(spread, spread, spread, darkness(age) * fade);
+    }
+
+    public double spread(double age) {
+        return age < 0 ? 0 : 1 - dissolve(age);
     }
 
     public double rain(double age) {

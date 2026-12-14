@@ -1,0 +1,33 @@
+waitjoin
+wait 40
+cmd gamemode spectator
+cmd tp @s -174.5 155 -141.5 0 0
+wait 90
+hud off
+cmd mushoku vfx capture storm_finale 560
+waitstorm
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-104 ~-18 ~ -90 -10
+waitage 120
+snap opt-side
+waitage 160
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-82 ~-4 ~ -90 0
+wait 10
+keydown space
+keydown d
+wait 7
+snap opt-level
+wait 8
+keyup space
+keyup d
+waitage 210
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-24 ~-19 ~ -90 -30
+waitage 250
+snap opt-under
+waitage 310
+cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-75 ~-14 ~ -90 4
+waitage 700
+cmd mushoku vfx report
+state done
+waitage 1282
+state after
+quit
