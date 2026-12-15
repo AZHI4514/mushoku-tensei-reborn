@@ -108,7 +108,13 @@ public final class StormPlan {
     }
 
     /** Growth stops at cancellation. A cloud without a successful cast never has a storm age. */
-    public record Cloud(double spread, double wallDrop, double opacity, double darkness) {}
+    public record Cloud(double spread, double wallDrop, double opacity, double darkness) {
+        /** The deck, vapour and horizontal spray share the same moving edge. */
+        public double radius(StormParams params) { return params.radius() * spread; }
+
+        /** Keep fine spray visible even through the small, translucent initial cloud. */
+        public double windStrength() { return Math.sqrt(opacity); }
+    }
 
     public Cloud forming(double elapsed, int duration, double sinceCancel) {
         double progress = Math.clamp(elapsed / duration, 0, 1);

@@ -2,8 +2,8 @@
 uniform sampler2D Sampler0;
 uniform sampler2D SceneDepth;
 uniform sampler2D Surface;
-uniform vec4 WeatherBounds; // radius, base above minimum Y, fallback ground, step budget
-uniform vec4 Wind;       // horizontal direction, integrated travel, rain strength
+uniform vec4 WeatherBounds; // fixed surface map radius, base above minimum Y, fallback ground, step budget
+uniform vec4 Wind;       // deck, billow and trail sampling angles, vapour strength
 uniform vec4 CloudCenter; // base relative to camera, horizontal radius
 uniform vec4 CloudShape;  // deck height, wall drop, coverage, step budget
 uniform vec4 CloudMotion; // seconds since formation, seed, sky lighting
@@ -26,11 +26,16 @@ float glow(vec4 light, vec3 p) {
     return light.w * max(0.0, 1.0 - dot(d,d) / 560.0);
 }
 
+mat2 rotation(float angle) {
+    float c = cos(angle), s = sin(angle);
+    return mat2(c, s, -s, c);
+}
+
 // Intersect the whole cylinder before sampling. A quadratic distribution keeps detail near
 // the eye but continues all the way to the far wall, even when viewed from above or outside.
 float mist(vec3 origin, vec3 dir, float limit) {
     if (Wind.w < 0.001) return 0.0;
-    float radius = WeatherBounds.x;
+    float radius = CloudCenter.w;
     float a = max(1e-8, dot(dir.xz, dir.xz));
     float b = dot(origin.xz, dir.xz);
     float disc = b*b - a*(dot(origin.xz,origin.xz) - radius*radius);
@@ -44,7 +49,9 @@ float mist(vec3 origin, vec3 dir, float limit) {
     if (end <= start) return 0.0;
     float mass = 0.0;
     float jitter = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711056,0.00583715))));
-    vec2 crosswind = vec2(-Wind.y, Wind.x);
+    // Two co-rotating layers. The larger billows lag behind the finer wind trails.
+    mat2 slow = rotation(Wind.y);
+    mat2 fast = rotation(Wind.z);
     float scale = (end-start) / (WeatherBounds.w * WeatherBounds.w);
     for (int i = 0; i < 32; ++i) {
         float k = float(i);
@@ -52,18 +59,21 @@ float mist(vec3 origin, vec3 dir, float limit) {
         float stepLen = (2.0*k+1.0) * scale;
         float t = start + k*k*scale + stepLen * jitter;
         vec3 p = origin + t * dir;
-        ivec2 column = ivec2(floor(p.xz + radius + 0.5));
+        ivec2 column = ivec2(floor(p.xz + WeatherBounds.x + 0.5));
         vec2 encoded = texelFetch(Surface, column, 0).rg;
         float h = dot(encoded, vec2(255.0, 65280.0));
         float ground = h < 0.5 ? WeatherBounds.z : h - 1.0 - WeatherBounds.y;
         float y = p.y - ground;
         if (y < 0.0) continue;
-        float rim = smoothstep(0.0, 4.0, radius - length(p.xz));
-        vec2 q = vec2(dot(p.xz, Wind.xy), dot(p.xz, crosswind));
-        // Sample intersecting sections of the noise volume so no view aligns with an extruded sheet.
-        vec3 billow = vec3(q.x - Wind.z * 0.51, p.y, q.y) * vec3(0.008, 0.026, 0.015);
+        float r = length(p.xz);
+        float rim = smoothstep(0.0, 4.0, radius - r);
+        // Bend the noise into trailing spirals in world space, independent of the growing rim.
+        vec2 q = rotation(-1.15 * log(1.0 + r * 0.06)) * p.xz;
+        vec2 broad = slow * q;
+        vec3 billow = vec3(broad.x, p.y, broad.y) * vec3(0.008, 0.026, 0.015);
         float swell = field(billow);
-        vec3 trail = vec3(q.x - Wind.z * 0.86, p.y + 3.0*swell, q.y + 5.0*swell);
+        vec2 detail = fast * q;
+        vec3 trail = vec3(detail.x, p.y + 3.0*swell, detail.y + 5.0*swell);
         float fine = field(trail * vec3(0.024,0.11,0.05));
         float plume = smoothstep(0.38,0.75, swell * 0.64 + fine * 0.36);
         float spray = 1.0 - smoothstep(0.2, 1.6 + 5.0 * swell, y);
@@ -90,8 +100,7 @@ vec4 deck(vec3 origin, vec3 dir, float limit) {
     float jitter = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711056,0.00583715))));
     float t = start + jitter * stepSize;
     float time = CloudMotion.x;
-    float turn = time * 0.041;
-    mat2 rot = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
+    mat2 rot = rotation(Wind.x);
     float trans = 1.0;
     vec3 light = vec3(0.0);
     for (int i=0; i<48; ++i, t+=stepSize) {

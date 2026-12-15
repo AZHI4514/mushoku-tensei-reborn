@@ -8,6 +8,40 @@ import static org.junit.jupiter.api.Assertions.*;
 class StormPlanTest {
     final StormParams p = StormParams.DEFAULT;
 
+    @Test void windAndVapourGrowWithTheDeckBeforeRainAndStrikes() {
+        var plan = new StormPlan(4514, p);
+        var start = plan.forming(0, 400, 0);
+        assertEquals(30.72, start.radius(p), 1e-9);
+        assertTrue(start.windStrength() > 0);
+        var half = plan.forming(200, 400, 0);
+        assertEquals(143.36, half.radius(p), 1e-9);
+        assertTrue(half.windStrength() > start.windStrength());
+        assertTrue(plan.forming(200.5, 400, 0).radius(p) > half.radius(p));
+        assertEquals(plan.forming(400, 400, 0), plan.active(0, -1));
+        for (int age = 0; age <= p.rainStart(); age++) {
+            var cloud = plan.active(age, -1);
+            assertEquals(p.radius(), cloud.radius(p));
+            assertEquals(1, cloud.windStrength());
+            assertEquals(0, plan.rain(age));
+            assertTrue(plan.at(age).isEmpty());
+        }
+        assertTrue(plan.rain(81) > 0);
+        assertFalse(plan.at(100).isEmpty());
+    }
+
+    @Test void windAndVapourRecedeFromTheInterruptedFootprint() {
+        var plan = new StormPlan(4514, p);
+        var interrupted = plan.forming(200, 400, 0);
+        var fading = plan.forming(200, 400, 60);
+        assertEquals(interrupted.radius(p) / 2, fading.radius(p), 1e-9);
+        assertTrue(fading.windStrength() > 0 && fading.windStrength() < interrupted.windStrength());
+        var gone = plan.forming(200, 400, p.cancelTicks());
+        assertEquals(0, gone.radius(p));
+        assertEquals(0, gone.windStrength());
+        assertEquals(0, plan.rain(-1));
+        assertTrue(plan.at(-1).isEmpty());
+    }
+
     @Test void rainFallsAtConstantSpeedAcrossGusts() {
         var plan = new StormPlan(4514, p);
         for (int age : new int[]{-1, 0, 80, 660, 680})
@@ -18,13 +52,19 @@ class StormPlanTest {
             assertEquals(0.4, plan.rainFall(age + 0.5) - plan.rainFall(age), 1e-9);
     }
 
-    @Test void horizontalSprayAcceleratesContinuously() {
-        for (int age = 80; age < 660; age++) {
-            var wind = StormWind.at(4514, age);
-            var next = StormWind.at(4514, age + .001);
-            assertEquals(1, Math.hypot(wind.x(), wind.z()), 1e-9);
-            assertTrue(wind.speed() > 0);
-            assertEquals(wind.speed(), (next.travel() - wind.travel()) * 20000, .001);
+    @Test void gustsAndBothVapourLayersKeepTheDeckDirectionAcrossActivation() {
+        for (long seed : new long[]{0, 4514, -1, 2048}) {
+            for (int tick = 0; tick <= 400 + p.clearEnd(); tick++) {
+                var wind = StormWind.at(seed, tick);
+                var next = StormWind.at(seed, tick + .001);
+                assertEquals(tick / 20.0 * .041, wind.deckTurn(), 1e-9);
+                assertTrue(next.deckTurn() > wind.deckTurn());
+                assertTrue(next.billowTurn() > wind.billowTurn());
+                assertTrue(next.trailTurn() > wind.trailTurn());
+                assertTrue(next.windTurn() > wind.windTurn());
+                assertEquals(wind.speed(), (next.travel() - wind.travel()) * 20000, .001);
+                assertEquals(wind.speed(), (next.windTurn() - wind.windTurn()) * 20000 * 80, .001);
+            }
         }
     }
 

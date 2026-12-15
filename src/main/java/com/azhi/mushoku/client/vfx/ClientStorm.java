@@ -289,15 +289,17 @@ public final class ClientStorm {
                 boltsAndGlows(view, age, glows);
                 newFlash = Math.max(newFlash, flashOf(view, age, cam));
             }
-            var wind = StormWind.at(view.entity.seed(), age - view.plan.params().rainStart());
+            var cloud = view.entity.cloud(partial);
+            double elapsed = level.getGameTime() - view.entity.born() + (double) partial;
+            var wind = StormWind.at(view.entity.seed(), elapsed);
             double rain = view.plan.rain(age) * view.fade(age);
-            StormRenderTypes.cloud(buffers, view, partial, cam, glows, full, wind, rain);
+            StormRenderTypes.cloud(buffers, view, cam, glows, full, cloud, elapsed, age, wind);
             volumePasses++;
-            if (age < 0) continue;
-            if (rain > 0) {
-                StormRenderTypes.precipitation(view, cam, age, rain, wind);
+            if (cloud.windStrength() > 0 || rain > 0) {
+                StormRenderTypes.weather(view, cam, cloud, wind, age, rain);
                 weatherPasses++;
             }
+            if (age < 0) continue;
             // Channels last so the additive glow lies over the cloud and rain round it.
             drawBolts(buffers.getBuffer(StormRenderTypes.GLOW), level, view, age, cam, full);
             shockwave(buffers.getBuffer(StormRenderTypes.GLOW), level, view, age, cam);

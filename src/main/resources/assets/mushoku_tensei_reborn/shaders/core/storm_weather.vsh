@@ -4,7 +4,7 @@ uniform mat4 ModelViewMat, ProjMat;
 uniform sampler2D Surface;
 uniform vec4 Center;  // cloud base relative to eye, radius
 uniform vec4 Weather; // base above world minimum, fallback ground, intensity, seed
-uniform vec4 Motion;  // horizontal unit vector, travel, speed (zero for vertical rain)
+uniform vec4 Motion;  // cosine and sine of sampling angle, travel, speed (zero for vertical rain)
 out vec2 uv;
 out vec4 tint;
 
@@ -15,7 +15,8 @@ vec3 scatter(vec3 cell) {
 }
 
 float ground(vec2 xz) {
-    ivec2 ij = ivec2(floor(xz + Center.w + 0.5));
+    // The height map stays centred on the locked column while the spray expands.
+    ivec2 ij = ivec2(floor(xz + 0.5)) + textureSize(Surface, 0) / 2;
     vec2 h = texelFetch(Surface, ij, 0).rg;
     float encoded = dot(h, vec2(255.0, 65280.0));
     return encoded < 0.5 ? Weather.y : encoded - 1.0 - Weather.x;
@@ -26,11 +27,17 @@ void main() {
     bool spray = Motion.w > 0.0;
     float lod = floor((Position.z + 8.0) / 16.0);
     float spacing = (spray ? 2.4 : 1.25) * exp2(lod);
-    vec3 travel = spray ? vec3(Motion.x, 0, Motion.y) * Motion.z : vec3(0, -Motion.z, 0);
-    // Only the set of cells to visit depends on the camera. Their contents are fixed to the cloud.
-    vec3 cell = floor((-Center.xyz - travel) / spacing) + Position - vec3(0, 0, lod * 16.0);
+    // Find nearby cells in the rotating grid, then transform their centres back to world space.
+    // Rain keeps its own vertical grid and never receives the horizontal rotation.
+    mat2 rotation = mat2(Motion.x, Motion.y, -Motion.y, Motion.x);
+    vec3 observer = -Center.xyz;
+    if (spray) observer.xz = rotation * observer.xz;
+    else observer.y += Motion.z;
+    vec3 cell = floor(observer / spacing) + Position - vec3(0, 0, lod * 16.0);
     vec3 r = scatter(cell + vec3(Weather.w, lod * 137.0, spray ? 79.0 : 11.0));
-    vec3 p = (cell + r) * spacing + travel;
+    vec3 p = (cell + r) * spacing;
+    if (spray) p.xz = transpose(rotation) * p.xz;
+    else p.y -= Motion.z;
     if (p.y >= 0.0 || dot(p.xz, p.xz) >= Center.w * Center.w) return;
     vec3 eye = p + Center.xyz;
     float d = length(eye);
@@ -45,7 +52,10 @@ void main() {
     if (spray) {
         float gust = smoothstep(5.0, 21.0, Motion.w);
         float span = (0.45 + 0.9 * gust) * (0.5 + r.y) * (1.0 + 0.033 * d);
-        tail = vec3(-Motion.x, 0.055 * sin(cell.x + Motion.z * 0.23), -Motion.y) * span;
+        // The tail ends at an earlier point on this orbit. Limit its angle near the eye.
+        float arc = min(0.45, span / max(0.01, length(p.xz)));
+        vec2 previous = cos(arc) * p.xz + sin(arc) * vec2(-p.z, p.x);
+        tail = vec3(previous.x - p.x, 0.055 * sin(cell.x + Motion.z * 0.23) * span, previous.y - p.z);
         vec3 tip = p + tail;
         if (tip.y >= 0.0 || length(tip.xz) >= Center.w || tip.y <= ground(tip.xz)) return;
         width = 0.015 + 0.0038 * d;
