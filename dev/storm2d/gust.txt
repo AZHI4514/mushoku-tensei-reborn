@@ -1,0 +1,39 @@
+waitjoin
+wait 30
+cmd gamemode spectator
+cmd tp @s -174.5 145 -141.5 0 0
+wait 90
+ground 0 0 1
+wait 12
+look 0 0
+hud off
+snap gust-before
+cmd mushoku vfx capture storm_form 120
+waitstorm
+waitage 38
+snap gust-near
+waitage 60
+snap gust-sweep
+waitage 115
+snap gust-rain
+cmd tp @s -248.5 161 -97.5 -90 32
+waitage 170
+snap gust-above
+cmd tp @s -454.5 158 -97.5 -90 18
+wait 85
+snap gust-outside
+cmd tp @s -298.5 145 -97.5 -90 0
+wait 55
+ground 0 0 2
+wait 10
+snap gust-far-ground
+cmd tp @s -174.5 145 -141.5 0 0
+wait 55
+ground 0 0 1
+wait 15
+snap gust-return
+waitage 695
+snap gust-clear
+cmd stop
+wait 30
+quit

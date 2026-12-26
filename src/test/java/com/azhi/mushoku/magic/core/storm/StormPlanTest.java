@@ -64,7 +64,23 @@ class StormPlanTest {
             assertEquals(0.4, plan.rainFall(age + 0.5) - plan.rainFall(age), 1e-9);
     }
 
-    @Test void completedStormCarriesFastGustVapourBeforeRainStarts() {
+    @Test void vapourExpandsContinuouslyBeforeLeavesCanLift() {
+        var plan = new StormPlan(4514, p);
+        var previous = plan.forming(0, 400, 0);
+        assertTrue(previous.windStrength() > 0);
+        for (int tick = 1; tick <= 400; tick++) {
+            var cloud = plan.forming(tick, 400, 0);
+            assertTrue(cloud.radius(p) > previous.radius(p));
+            assertTrue(cloud.windStrength() > previous.windStrength());
+            assertEquals(0, plan.gust(tick - 400.5));
+            previous = cloud;
+        }
+        assertEquals(previous, plan.active(0, -1));
+        assertEquals(0, plan.active(p.clearEnd(), -1).windStrength());
+        assertEquals(0, plan.active(200 + plan.retireTicks(), 200).windStrength());
+    }
+
+    @Test void completedStormLiftsLeavesBeforeRainStarts() {
         var plan = new StormPlan(4514, p);
         assertEquals(0, plan.gust(-0.01));
         assertEquals(1, plan.gust(0));
@@ -72,6 +88,22 @@ class StormPlanTest {
         assertEquals(1, plan.gust(p.finale()));
         assertEquals(0.5, plan.gust((p.finale() + p.clearEnd()) / 2.0));
         assertEquals(0, plan.gust(p.clearEnd()));
+    }
+
+    @Test void groundFlowTranslatesWithoutTurningWithTheDeck() {
+        assertEquals(0, StormWind.heading(0));
+        assertEquals(Math.PI / 2, StormWind.heading(1024));
+        for (long seed : new long[]{0, 4514, -1, 2048}) {
+            double heading = StormWind.heading(seed);
+            assertEquals(heading, StormWind.heading(seed + 4096));
+            var previous = StormWind.at(seed, 399);
+            for (int tick = 400; tick <= 400 + p.clearEnd(); tick++) {
+                var wind = StormWind.at(seed, tick);
+                assertEquals(heading, wind.windTurn() - wind.travel() / 80, 1e-9);
+                assertTrue(wind.travel() > previous.travel());
+                previous = wind;
+            }
+        }
     }
 
     @Test void gustsAndBothVapourLayersKeepTheDeckDirectionAcrossActivation() {

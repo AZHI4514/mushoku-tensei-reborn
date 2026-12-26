@@ -35,7 +35,8 @@ public final class StormRenderTypes extends RenderType {
     private static TextureTarget volume;
     private static ShaderInstance weatherShader;
     private static ShaderInstance gustShader;
-    private static VertexBuffer rainCells, gustCells;
+    private static VertexBuffer rainCells, leafCells;
+    private static final int LEAF_GRID = 48;
     private static final int FULL_STEPS = 36, DISTANT_STEPS = 18;
 
     private StormRenderTypes() {
@@ -63,8 +64,8 @@ public final class StormRenderTypes extends RenderType {
         if (volume != null) volume.destroyBuffers();
         volume = null;
         if (rainCells != null) rainCells.close();
-        if (gustCells != null) gustCells.close();
-        rainCells = gustCells = null;
+        if (leafCells != null) leafCells.close();
+        rainCells = leafCells = null;
     }
 
     static String volumeMetrics() {
@@ -72,9 +73,9 @@ public final class StormRenderTypes extends RenderType {
                 + " maxSteps=" + FULL_STEPS + "/" + DISTANT_STEPS;
     }
 
-    /** Integrate the soft cloud at reduced resolution, leaving all other effects at native resolution. */
+    /** Integrate the deck and the vapour beneath it against the same scene depth. */
     static void cloud(MultiBufferSource.BufferSource buffers, ClientStorm.View v, Vec3 camera,
-                      double intensity, boolean full, StormPlan.Cloud cloud, double elapsed, double age, StormWind wind) {
+                      double intensity, boolean full, StormPlan.Cloud cloud, double elapsed, double age, StormWind wind, double vapour) {
         var main = Minecraft.getInstance().getMainRenderTarget();
         int width = Math.max(1, (main.width + 3) / 4), height = Math.max(1, (main.height + 3) / 4);
         if (volume == null || volume.width != width || volume.height != height) {
@@ -84,6 +85,7 @@ public final class StormRenderTypes extends RenderType {
             volume.setClearColor(0, 0, 0, 0);
         }
         var shader = cloudShader;
+        windFlow(shader, v, wind, vapour);
         shader.setSampler("SceneDepth", main.getDepthTextureId());
         shader.safeGetUniform("Wind").set((float)wind.deckTurn(), (float)wind.billowTurn(),
                 (float)wind.trailTurn(), (float)cloud.windStrength());
@@ -186,19 +188,32 @@ public final class StormRenderTypes extends RenderType {
         }
     }
 
-    static void gust(ClientStorm.View v, Vec3 camera, double intensity, StormWind wind) {
-        if (gustCells == null) gustCells = weatherCells(32, 1, 1);
+    private static void windFlow(ShaderInstance shader, ClientStorm.View v, StormWind wind, double intensity) {
+        // Far or nearly faded clouds may not have allocated a surface texture.
+        boolean active = intensity > 0.002;
+        shader.setSampler("Surface", active ? v.surface.texture() : 0);
+        shader.safeGetUniform("Ground").set(v.surface.baseHeight(), (float) (v.ground - v.base));
+        double heading = StormWind.heading(v.state.seed());
+        shader.safeGetUniform("Gust").set(active ? (float) intensity : 0f, (float) wind.travel(),
+                (float) Math.cos(heading), (float) -Math.sin(heading));
+    }
+
+    static void leaves(ClientStorm.View v, Vec3 camera, double intensity, StormWind wind) {
+        if (leafCells == null) leafCells = weatherCells(LEAF_GRID, 1, 1);
+        float density = switch (Minecraft.getInstance().options.particles().get()) {
+            case ALL -> 1.0f;
+            case DECREASED -> 0.55f;
+            case MINIMAL -> 0.25f;
+        };
         var shader = gustShader;
-        shader.setSampler("Surface", v.surface.texture());
+        windFlow(shader, v, wind, intensity);
         shader.safeGetUniform("Center").set((float) (v.cx - camera.x), (float) (v.base - camera.y),
                 (float) (v.cz - camera.z), (float) v.plan.params().radius());
-        shader.safeGetUniform("BaseHeight").set(v.surface.baseHeight());
-        shader.safeGetUniform("Gust").set((float) intensity, (float) (v.state.seed() & 65535),
-                (float) wind.travel(), (float) wind.windTurn());
         GUST.setupRenderState();
-        gustCells.bind();
         try {
-            gustCells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
+            shader.safeGetUniform("Layer").set((float) LEAF_GRID, density);
+            leafCells.bind();
+            leafCells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
         } finally {
             VertexBuffer.unbind();
             GUST.clearRenderState();

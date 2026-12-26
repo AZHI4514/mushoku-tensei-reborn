@@ -1,6 +1,9 @@
 #version 150
 uniform sampler2D Sampler0;
 uniform sampler2D SceneDepth;
+uniform sampler2D Surface;
+uniform vec2 Ground; // cloud base above build minimum, fallback surface relative to cloud
+uniform vec4 Gust;   // intensity, travelled distance, unit heading in XZ
 uniform vec4 Wind;
 uniform vec4 CloudCenter; // base relative to camera, horizontal radius
 uniform vec4 CloudShape;  // deck height, wall drop, coverage, step budget
@@ -80,6 +83,109 @@ vec4 deck(vec3 origin, vec3 dir, float limit) {
     return vec4(light, 1.0-trans);
 }
 
+float ground(vec2 xz) {
+    ivec2 ij = ivec2(floor(xz + 0.5)) + textureSize(Surface, 0) / 2;
+    vec2 h = texelFetch(Surface, ij, 0).rg;
+    float encoded = dot(h, vec2(255.0, 65280.0));
+    return encoded < 0.5 ? Ground.y : encoded - 1.0 - Ground.x;
+}
+
+// The same moving coordinates carry both the surface folds and the taller, softer sweeps.
+vec2 flowAt(vec2 xz) {
+    vec2 wind = Gust.zw;
+    return vec2(dot(xz, wind) - Gust.y, dot(xz, vec2(-wind.y, wind.x)));
+}
+
+float groundVapour(vec2 xz, float height) {
+    vec2 flow = flowAt(xz);
+    float swell = textureLod(Sampler0, flow * vec2(0.012, 0.042) + CloudMotion.y, 0.0).r;
+    flow.y += 1.6 * swell;
+    flow.x -= 0.85 * height;
+    float fold = textureLod(Sampler0, flow * vec2(0.026, 0.084)
+                           + vec2(0.004 * Gust.y, 0.07 * height), 0.0).r;
+    float crest = 0.24 + 1.12 * swell + 0.55 * fold;
+    float wisp = textureLod(Sampler0, flow * vec2(0.052, 0.115)
+                           + vec2(-0.009 * Gust.y, 0.36 * (height - crest)), 0.0).r;
+    float body = 1.0 - smoothstep(0.0, crest + 1.25, height);
+    float sweep = 1.0 - smoothstep(0.0, 0.45 + 0.54 * fold, abs(height - crest));
+    return body * (0.06 + 0.26 * fold)
+         + sweep * (0.09 + 1.30 * smoothstep(0.12, 0.90, wisp)) * (0.40 + 0.60 * swell);
+}
+
+// Sample the thin surface layer separately so long, steep rays cannot step over it.
+float groundMist(vec3 origin, vec3 dir, float start, float end) {
+    if (dir.y < -0.001) start = max(start, end + 6.0 / dir.y);
+    end = min(end, start + min(64.0, 6.0 / max(0.001, abs(dir.y))));
+    if (end <= start) return 0.0;
+
+    float depth = 0.0;
+    // Spend more samples near the camera on level views and near the ground from above.
+    float overhead = smoothstep(2.0, 6.0, (start - end) * dir.y);
+    float bias = mix(0.82, -0.6, overhead);
+    const int steps = 20;
+    for (int i = 0; i < steps; ++i) {
+        float u = (float(i) + 0.5) / float(steps);
+        float t = mix(start, end, u + bias * u * (u - 1.0));
+        vec3 p = origin + dir * t;
+        if (p.y >= 0.0) continue;
+        float height = p.y - ground(p.xz);
+        if (height <= 0.0 || height >= 4.0) continue;
+        float edge = smoothstep(0.0, 14.0, CloudCenter.w - length(p.xz));
+        float weight = (1.0 + bias * (2.0 * u - 1.0)) * (end - start) / float(steps);
+        // Leave the space immediately around the eye clear. From above, empty air
+        // before the ground layer should not attenuate the sweep at the hit.
+        float fade = smoothstep(0.45, 2.25, t) * exp(-0.082 * (1.0 - overhead) * (t - start));
+        depth += weight * edge * fade * groundVapour(p.xz, height);
+    }
+    return 0.54 * (1.0 - exp(-0.21 * depth));
+}
+
+// Cloud-relative Y is zero at the local deck base, regardless of dimension or terrain.
+// Broad folds drift with the surface wind and shear gently as they rise.
+float airMist(vec3 origin, vec3 dir, float start, float end) {
+    float depth = 0.0;
+    const int steps = 16;
+    float stride = (end - start) / float(steps);
+    for (int i = 0; i < steps; ++i) {
+        float t = start + (float(i) + 0.5) * stride;
+        vec3 p = origin + dir * t;
+        float height = p.y - ground(p.xz);
+        if (height <= 0.0) continue;
+        float edge = 1.0 - smoothstep(0.82, 1.0, length(p.xz) / CloudCenter.w);
+        float lift = smoothstep(0.35, 4.5, height) * smoothstep(0.0, 3.0, -p.y);
+        vec2 flow = flowAt(p.xz);
+        float rise = p.y - 0.19 * Gust.y;
+        vec2 sheet = flow * vec2(0.0038, 0.010) + rise * vec2(-0.004, 0.006);
+        float swell = textureLod(Sampler0, sheet + CloudMotion.y, 0.0).r;
+        vec2 fold = flow * vec2(0.008, 0.016) + vec2(0.002, 0.022) * rise;
+        float detail = textureLod(Sampler0, fold + 0.32 * swell, 0.0).r;
+        float density = smoothstep(0.18, 0.84, 0.62 * swell + 0.38 * detail);
+        depth += edge * lift * (0.10 + 0.90 * density) * exp(-0.008 * (t - start));
+    }
+    // A forming cloud has a short path through the mist and a bright sky behind it.
+    // Compensate for that short path without increasing the mature storm's opacity.
+    float extinction = 0.013 * clamp(112.0 / CloudCenter.w, 1.0, 3.5);
+    return 0.34 * (1.0 - exp(-extinction * stride * depth));
+}
+
+float mist(vec3 origin, vec3 dir, float limit) {
+    float radius = CloudCenter.w;
+    if (Gust.x <= 0.0 || radius < 0.05) return 0.0;
+    float a = max(dot(dir.xz, dir.xz), 0.000001);
+    float b = dot(origin.xz, dir.xz);
+    float disc = b*b - a * (dot(origin.xz, origin.xz) - radius*radius);
+    if (disc <= 0.0) return 0.0;
+    float start = max(0.0, (-b - sqrt(disc)) / a);
+    float end = min(limit, (-b + sqrt(disc)) / a);
+    if (dir.y > 0.0) end = min(end, -origin.y / dir.y);
+    else if (dir.y < 0.0) start = max(start, -origin.y / dir.y);
+    else if (origin.y >= 0.0) return 0.0;
+    if (end <= start) return 0.0;
+    float low = groundMist(origin, dir, start, end);
+    float high = airMist(origin, dir, start, end);
+    return Gust.x * (low + high * (1.0 - low));
+}
+
 void main() {
     if (CloudMotion.w > 0.5) {
         vec4 integrated = texture(SceneDepth, uv);
@@ -90,7 +196,20 @@ void main() {
     vec3 nearPos = nearPoint.xyz / nearPoint.w;
     vec3 origin = nearPos - CloudCenter.xyz;
     vec3 dir = normalize(farPoint.xyz * nearPoint.w - nearPoint.xyz * farPoint.w);
-    vec4 hit = mix(nearPoint, farPoint, texture(SceneDepth, uv).r);
+    float sceneDepth = texture(SceneDepth, uv).r;
+    vec4 hit = mix(nearPoint, farPoint, sceneDepth);
     float limit = length(hit.xyz / hit.w - nearPos);
-    fragColor = deck(origin, dir, limit);
+    // Beyond loaded terrain use the same locked surface as the height map.
+    float mistLimit = limit;
+    if (sceneDepth >= 1.0 && dir.y < -0.001 && origin.y > Ground.y)
+        mistLimit = min(limit, (Ground.y - origin.y) / dir.y);
+    float haze = mist(origin, dir, mistLimit);
+    vec3 sunlit = vec3(0.88, 0.94, 0.97);
+    vec3 overcast = vec3(0.68, 0.75, 0.78);
+    vec3 colour = mix(sunlit, overcast, smoothstep(0.12, 0.75, CloudShape.z)) * CloudMotion.z;
+    vec4 cloud = deck(origin, dir, limit);
+    vec4 vapour = vec4(colour, 1.0) * haze;
+    // From above, the deck occludes the vapour beneath it.
+    fragColor = origin.y > 0.0 ? cloud + (1.0 - cloud.a) * vapour
+                               : vapour + (1.0 - haze) * cloud;
 }

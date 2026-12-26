@@ -2,7 +2,7 @@
     "vertex": "mushoku_tensei_reborn:cumulonimbus_cloud",
     "fragment": "mushoku_tensei_reborn:cumulonimbus_cloud",
     "samplers": [
-        { "name": "Sampler0" }, { "name": "SceneDepth" }
+        { "name": "Sampler0" }, { "name": "SceneDepth" }, { "name": "Surface" }
     ],
     "uniforms": [
         { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0 ] },
@@ -11,6 +11,8 @@
         { "name": "CloudShape", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "CloudMotion", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "Wind", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
-        { "name": "Finale", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] }
+        { "name": "Finale", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
+        { "name": "Gust", "type": "float", "count": 4, "values": [ 0, 0, 1, 0 ] },
+        { "name": "Ground", "type": "float", "count": 2, "values": [ 0, 0 ] }
     ]
 }

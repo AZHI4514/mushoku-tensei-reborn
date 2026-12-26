@@ -49,7 +49,7 @@ public final class StormPlan {
         /** The deck and vapour share the same moving edge; wind is shown by their motion. */
         public double radius(StormParams params) { return params.radius() * spread; }
 
-        /** Motion strength used by the cloud shader while the formation is translucent. */
+        /** Shared by the turning deck and the wind-blown vapour from the first frame. */
         public double windStrength() { return Math.sqrt(opacity); }
     }
 
@@ -76,7 +76,7 @@ public final class StormPlan {
         return smooth((age - params.rainStart()) / 40.0) * (1 - smooth((age - params.finale()) / 100.0));
     }
 
-    /** Wind-blown vapour begins as soon as a completed chant activates the cloud. */
+    /** Loose leaves lift only on activation. Vapour follows Cloud.windStrength() during formation too. */
     public double gust(double age) {
         return spread(age);
     }

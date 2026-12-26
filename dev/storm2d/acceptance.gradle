@@ -17,6 +17,7 @@ allprojects { project ->
             systemProperty 'mushoku.vfx.capture', 'true'
             systemProperty 'mushoku.vfx.captureDir', capture
             systemProperty 'mushoku.storm2c.out', capture
+            systemProperty 'mushoku.storm2d.record', providers.gradleProperty('stormRecord').getOrElse('false')
             if (script != null) systemProperty 'mushoku.storm2c.script', file(script).absolutePath
             programArguments.addAll '--username', user, '--uuid',
                     UUID.nameUUIDFromBytes(("OfflinePlayer:" + user).getBytes('UTF-8')).toString(),

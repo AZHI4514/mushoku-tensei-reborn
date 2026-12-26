@@ -26,6 +26,7 @@ import org.lwjgl.opengl.GL33;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class StormEvidence {
     private static final Path OUT = Path.of(System.getProperty("mushoku.storm2c.out", "capture"));
+    private static final boolean RECORD = Boolean.getBoolean("mushoku.storm2d.record");
     private static final Set<Integer> STILLS = Set.of(0, 1, 5, 60, 80, 100, 120, 200, 250, 300, 375, 399, 520, 545, 560, 561, 562, 565, 570, 675, 700, 1280);
     private static long lastTick = -1, lastFrame, activated = -1, cancelled = -1;
     private static String id = "empty";
@@ -108,7 +109,12 @@ public final class StormEvidence {
                 + " " + ClientStorm.metrics());
         boolean sequence = mc.getUser().getName().equals("StormB") && (phase.startsWith("C") && age % 8 == 0
                 || phase.startsWith("X") && age <= 120 && age % 4 == 0 || phase.startsWith("S") && age < 680 && age % 10 == 0);
-        if (!sequence && !STILLS.contains(age) && !captureImpact) return;
+        boolean recording = RECORD && switch (phase.charAt(0)) {
+            case 'C' -> true;
+            case 'X' -> age < 120;
+            default -> age < 680;
+        };
+        if (!sequence && !STILLS.contains(age) && !captureImpact && !recording) return;
         var path = OUT.resolve(mc.getUser().getName()+"-"+id+"-"+phase+(captureImpact ? "-received" : "")+".png");
         captureImpact = false;
         var image = Screenshot.takeScreenshot(mc.getMainRenderTarget());

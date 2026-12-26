@@ -27,9 +27,10 @@ JAVA_NON_CODE = re.compile(
 )
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 STORM_SHADERS = {
-    "cumulonimbus_cloud": ({"Sampler0", "SceneDepth"}, {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale"}),
+    "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
+                           {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "Gust", "Ground"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
-    "storm_gust": ({"Surface"}, {"Center", "Gust", "BaseHeight"}),
+    "storm_gust": ({"Surface"}, {"Center", "Gust", "Ground", "Layer"}),
 }
 GAME_PACKAGE = re.compile(r"(?<![\w$])net\s*\.\s*(minecraft|neoforged)\s*\.")
 
@@ -228,14 +229,24 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"缺少 2c 贴图 textures/{art}.png")
     for shader, (samplers, uniforms) in STORM_SHADERS.items():
         folder = assets / "shaders/core"
+        declared = {"samplers": set(), "uniforms": set()}
         for suffix in ("vsh", "fsh"):
-            if not (folder / f"{shader}.{suffix}").is_file():
+            stage = folder / f"{shader}.{suffix}"
+            if not stage.is_file():
                 errors.append(f"缺少着色器 {shader}.{suffix}")
+                continue
+            code = JAVA_NON_CODE.sub(" ", stage.read_text(encoding="utf-8"))
+            for kind, names in re.findall(r"\buniform\s+(\w+)\s+([^;]+);", code):
+                group = "samplers" if kind.startswith("sampler") else "uniforms"
+                declared[group].update(name.strip() for name in names.split(","))
         program = resource(folder / f"{shader}.json")
         for group, required in (("samplers", samplers), ("uniforms", uniforms | {"ModelViewMat", "ProjMat"})):
-            missing = required.difference(entry["name"] for entry in program.get(group, []))
+            exported = {entry["name"] for entry in program.get(group, [])}
+            missing = required - exported
             if missing:
                 errors.append(f"着色器 {shader} 缺少 {group} {sorted(missing)}")
+            if exported != declared[group]:
+                errors.append(f"着色器 {shader} 的 JSON 与 GLSL 声明不一致 {group} {sorted(exported ^ declared[group])}")
 
     # 9. 魔术 core 必须保持纯 Java，包含子包。
     core = root / "src/main/java" / PKG / "magic/core"
