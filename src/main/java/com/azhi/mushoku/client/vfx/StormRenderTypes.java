@@ -34,7 +34,8 @@ public final class StormRenderTypes extends RenderType {
     private static ShaderInstance cloudShader;
     private static TextureTarget volume;
     private static ShaderInstance weatherShader;
-    private static VertexBuffer cells;
+    private static ShaderInstance gustShader;
+    private static VertexBuffer rainCells, gustCells;
     private static final int FULL_STEPS = 36, DISTANT_STEPS = 18;
 
     private StormRenderTypes() {
@@ -53,13 +54,17 @@ public final class StormRenderTypes extends RenderType {
         event.registerShader(new ShaderInstance(event.getResourceProvider(),
                 ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "storm_weather"), DefaultVertexFormat.POSITION),
                 shader -> weatherShader = shader);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "storm_gust"), DefaultVertexFormat.POSITION),
+                shader -> gustShader = shader);
     }
 
     static void releaseVolume() {
         if (volume != null) volume.destroyBuffers();
         volume = null;
-        if (cells != null) cells.close();
-        cells = null;
+        if (rainCells != null) rainCells.close();
+        if (gustCells != null) gustCells.close();
+        rainCells = gustCells = null;
     }
 
     static String volumeMetrics() {
@@ -129,26 +134,31 @@ public final class StormRenderTypes extends RenderType {
                     .createCompositeState(false));
     }
 
-    private static final RenderType WEATHER = create("mushoku_storm_weather", DefaultVertexFormat.POSITION,
+    private static final RenderType WEATHER = weatherPass("mushoku_storm_weather", new ShaderStateShard(() -> weatherShader));
+    private static final RenderType GUST = weatherPass("mushoku_storm_gust", new ShaderStateShard(() -> gustShader));
+
+    private static RenderType weatherPass(String name, ShaderStateShard shader) {
+        return create(name, DefaultVertexFormat.POSITION,
             VertexFormat.Mode.QUADS, 1024, false, false, CompositeState.builder()
-                    .setShaderState(new ShaderStateShard(() -> weatherShader))
+                    .setShaderState(shader)
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
                     .setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE)
                     .setDepthTestState(LEQUAL_DEPTH_TEST)
                     .createCompositeState(false));
 
-    /** Immutable cell offsets for eight overlapping distance levels. One quad per sample. */
-    private static VertexBuffer weatherCells() {
+    }
+
+    private static VertexBuffer weatherCells(int width, int layers, int levels) {
         var mesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        try (var bytes = new ByteBufferBuilder(8 * 16 * 16 * 16 * 4 * 12)) {
+        try (var bytes = new ByteBufferBuilder(levels * width * width * layers * 4 * 12)) {
             var builder = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-            for (int lod = 0; lod < 8; lod++)
-                for (int x = -8; x < 8; x++)
-                    for (int y = -8; y < 8; y++)
-                        for (int z = -8; z < 8; z++)
+            for (int lod = 0; lod < levels; lod++)
+                for (int column = 0; column < width; column++)
+                    for (int layer = 0; layer < layers; layer++)
+                        for (int row = 0; row < width; row++)
                             for (int corner = 0; corner < 4; corner++)
-                                builder.addVertex(x, y, z + lod * 16);
+                                builder.addVertex(column - width / 2, layer - layers / 2, row - width / 2 + lod * width);
             mesh.bind();
             mesh.upload(builder.buildOrThrow());
         } finally {
@@ -158,22 +168,40 @@ public final class StormRenderTypes extends RenderType {
     }
 
     static void weather(ClientStorm.View v, Vec3 camera, double age, double rain) {
-        if (cells == null) cells = weatherCells();
-        v.surface.refresh(Minecraft.getInstance().level, v, camera);
+        if (rainCells == null) rainCells = weatherCells(16, 16, 8);
         var shader = weatherShader;
         shader.setSampler("Surface", v.surface.texture());
         WEATHER.setupRenderState();
-        cells.bind();
+        rainCells.bind();
         try {
             shader.safeGetUniform("RainFall").set((float)v.plan.rainFall(age));
             shader.safeGetUniform("Center").set((float)(v.cx - camera.x), (float)(v.base - camera.y),
                     (float)(v.cz - camera.z), (float)v.plan.params().radius());
             shader.safeGetUniform("Weather").set(v.surface.baseHeight(), (float)(v.ground - v.base),
                     (float)rain, (float)(v.state.seed() & 65535));
-            cells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
+            rainCells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
         } finally {
             VertexBuffer.unbind();
             WEATHER.clearRenderState();
+        }
+    }
+
+    static void gust(ClientStorm.View v, Vec3 camera, double intensity, StormWind wind) {
+        if (gustCells == null) gustCells = weatherCells(32, 1, 1);
+        var shader = gustShader;
+        shader.setSampler("Surface", v.surface.texture());
+        shader.safeGetUniform("Center").set((float) (v.cx - camera.x), (float) (v.base - camera.y),
+                (float) (v.cz - camera.z), (float) v.plan.params().radius());
+        shader.safeGetUniform("BaseHeight").set(v.surface.baseHeight());
+        shader.safeGetUniform("Gust").set((float) intensity, (float) (v.state.seed() & 65535),
+                (float) wind.travel(), (float) wind.windTurn());
+        GUST.setupRenderState();
+        gustCells.bind();
+        try {
+            gustCells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
+        } finally {
+            VertexBuffer.unbind();
+            GUST.clearRenderState();
         }
     }
 

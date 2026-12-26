@@ -29,6 +29,7 @@ STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorc
 STORM_SHADERS = {
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth"}, {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
+    "storm_gust": ({"Surface"}, {"Center", "Gust", "BaseHeight"}),
 }
 GAME_PACKAGE = re.compile(r"(?<![\w$])net\s*\.\s*(minecraft|neoforged)\s*\.")
 

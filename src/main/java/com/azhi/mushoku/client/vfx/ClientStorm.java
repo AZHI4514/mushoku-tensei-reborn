@@ -17,15 +17,19 @@ import java.util.SplittableRandom;
 import java.util.UUID;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.particle.TerrainParticle;
 import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -45,8 +49,9 @@ public final class ClientStorm {
     private static final Map<UUID, View> views = new LinkedHashMap<>();
     private static final Map<UUID, View> remnants = new LinkedHashMap<>();
     private static double shade, fogRain;
-    private static int volumePasses, weatherPasses, visibleBolts, peakCloud, peakWeather, peakBolts;
+    private static int volumePasses, weatherPasses, gustPasses, visibleBolts, peakCloud, peakWeather, peakGust, peakBolts;
     private static int peakHeightReads, peakParticles;
+    private static int gustParticlesLast, peakGustParticles;
     private static long peakHeightNanos;
     private static long frameNanos, peakNanos, tickNanos, peakTickNanos;
 
@@ -145,6 +150,7 @@ public final class ClientStorm {
         var level = mc.level;
         if (level == null || mc.isPaused()) return;
         long start = System.nanoTime();
+        gustParticlesLast = 0;
         pending.removeIf(message -> level.getGameTime() >= message.expires());
         remnants.values().removeIf(v -> v.age(level, 0) >= v.plan.params().scorchEnd());
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
@@ -168,9 +174,52 @@ public final class ClientStorm {
                 level.playLocalSound(cam.x, cam.y, cam.z, SoundEvents.WEATHER_RAIN, SoundSource.WEATHER,
                         (float) (0.35 * rain), 0.9f, false);
             }
+            gustParticles(level, view, age, cam);
         }
+        peakGustParticles = Math.max(peakGustParticles, gustParticlesLast);
         tickNanos = System.nanoTime() - start;
         peakTickNanos = Math.max(peakTickNanos, tickNanos);
+    }
+
+    private static void gustParticles(ClientLevel level, View view, double age, Vec3 cam) {
+        double gust = view.plan.gust(age) * view.fade(age);
+        double radius = view.plan.params().radius();
+        if (gust <= 0.05 || Math.hypot(cam.x - view.cx, cam.z - view.cz) >= radius) return;
+        var client = Minecraft.getInstance();
+        var particles = client.options.particles().get();
+        if (particles == ParticleStatus.MINIMAL) return;
+        int accepted = ClientWater.budget((int) Math.ceil((particles == ParticleStatus.ALL ? 6 : 2) * gust));
+        if (accepted == 0) return;
+        var random = new SplittableRandom(view.state.seed() ^ level.getGameTime() * 0x9E3779B97F4A7C15L);
+        var wind = StormWind.at(view.state.seed(), level.getGameTime() - view.state.born());
+        double windX = Math.cos(wind.windTurn());
+        double windZ = -Math.sin(wind.windTurn());
+        for (int index = 0; index < accepted; index++) {
+            double angle = random.nextDouble(Math.PI * 2);
+            double distance = random.nextDouble(3, 12);
+            double startX = cam.x + Math.cos(angle) * distance - windX * 5;
+            double startZ = cam.z + Math.sin(angle) * distance - windZ * 5;
+            int lifetime = random.nextInt(12, 19);
+            double speed = wind.speed() * random.nextDouble(0.045, 0.07);
+            if (Math.hypot(startX - view.cx, startZ - view.cz) >= radius
+                    || Math.hypot(startX + windX * speed * lifetime - view.cx,
+                                  startZ + windZ * speed * lifetime - view.cz) >= radius) continue;
+            int blockX = Mth.floor(startX), blockZ = Mth.floor(startZ);
+            if (!level.hasChunk(blockX >> 4, blockZ >> 4)) continue;
+            int surfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING, blockX, blockZ);
+            if (Math.abs(surfaceY - cam.y) > 24 || surfaceY >= view.base) continue;
+            BlockPos surfacePos = new BlockPos(blockX, surfaceY - 1, blockZ);
+            var surface = level.getBlockState(surfacePos);
+            var debris = surface.is(BlockTags.LEAVES) ? surface
+                    : random.nextBoolean() ? Blocks.OAK_LEAVES.defaultBlockState() : Blocks.SHORT_GRASS.defaultBlockState();
+            var particle = new TerrainParticle(level, startX, surfaceY + random.nextDouble(0.3, 2.1), startZ,
+                    0, 0, 0, debris, surfacePos);
+            particle.setParticleSpeed(windX * speed, random.nextDouble(0.16, 0.36), windZ * speed);
+            particle.setLifetime(lifetime);
+            particle.scale(2.4f);
+            client.particleEngine.add(particle);
+            gustParticlesLast++;
+        }
     }
 
     private static void impactEffects(ClientLevel level, View view) {
@@ -243,7 +292,7 @@ public final class ClientStorm {
             return;
         }
         long start = System.nanoTime();
-        volumePasses = weatherPasses = visibleBolts = 0;
+        volumePasses = weatherPasses = gustPasses = visibleBolts = 0;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
@@ -273,9 +322,17 @@ public final class ClientStorm {
             var cloud = view.state.cloud(view.plan, level.getGameTime(), partial);
             double elapsed = level.getGameTime() - view.state.born() + (double) partial;
             var wind = StormWind.at(view.state.seed(), elapsed);
-            double rain = view.plan.rain(age) * view.fade(age) * view.visibility(cam);
+            double visibility = view.fade(age) * view.visibility(cam);
+            double gust = view.plan.gust(age) * visibility;
+            double rain = view.plan.rain(age) * visibility;
             StormRenderTypes.cloud(buffers, view, cam, intensity, full, cloud, elapsed, age, wind);
             volumePasses++;
+            boolean drawGust = gust > 0.002 && Math.hypot(cam.x - view.cx, cam.z - view.cz) < view.plan.params().radius() + 28;
+            if (drawGust || rain > 0) view.surface.refresh(level, view, cam);
+            if (drawGust) {
+                StormRenderTypes.gust(view, cam, gust, wind);
+                gustPasses++;
+            }
             if (rain > 0) {
                 StormRenderTypes.weather(view, cam, age, rain);
                 weatherPasses++;
@@ -292,6 +349,7 @@ public final class ClientStorm {
         frameNanos = System.nanoTime() - start;
         peakCloud = Math.max(peakCloud, volumePasses);
         peakWeather = Math.max(peakWeather, weatherPasses);
+        peakGust = Math.max(peakGust, gustPasses);
         peakBolts = Math.max(peakBolts, visibleBolts);
         peakNanos = Math.max(peakNanos, frameNanos);
     }
@@ -299,6 +357,7 @@ public final class ClientStorm {
     /** Metrics for the capture report since the last reset. */
     public static String metrics() {
         return "storms=" + views.size() + " remnants=" + remnants.size() + " volumePassPeak=" + peakCloud + " weatherPassPeak=" + peakWeather
+                + " gustPassPeak=" + peakGust + " gustParticles=" + gustParticlesLast + "/" + peakGustParticles
                 + StormRenderTypes.volumeMetrics() + " boltPeak=" + peakBolts + " boltLast=" + visibleBolts
                 + " heightReadsPeak=" + peakHeightReads + " heightMsPeak=" + peakHeightNanos / 1e6 + " shockParticlesPeak=" + peakParticles
                 + " stormMsPeak=" + peakNanos / 1e6 + " stormMsLast=" + frameNanos / 1e6
@@ -306,7 +365,8 @@ public final class ClientStorm {
     }
 
     public static void resetMetrics() {
-        peakCloud = peakWeather = peakBolts = peakHeightReads = peakParticles = 0;
+        peakCloud = peakWeather = peakGust = peakBolts = peakHeightReads = peakParticles = peakGustParticles = 0;
+        gustParticlesLast = 0;
         peakNanos = peakTickNanos = peakHeightNanos = 0;
     }
 

@@ -76,6 +76,11 @@ public final class StormPlan {
         return smooth((age - params.rainStart()) / 40.0) * (1 - smooth((age - params.finale()) / 100.0));
     }
 
+    /** Wind-blown vapour begins as soon as a completed chant activates the cloud. */
+    public double gust(double age) {
+        return spread(age);
+    }
+
     /** Downward displacement in blocks from the onset of rain, independent of gusts. */
     public double rainFall(double age) {
         return Math.max(0, age - params.rainStart()) * 0.8;

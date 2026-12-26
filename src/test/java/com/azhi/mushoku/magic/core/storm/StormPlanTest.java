@@ -64,6 +64,16 @@ class StormPlanTest {
             assertEquals(0.4, plan.rainFall(age + 0.5) - plan.rainFall(age), 1e-9);
     }
 
+    @Test void completedStormCarriesFastGustVapourBeforeRainStarts() {
+        var plan = new StormPlan(4514, p);
+        assertEquals(0, plan.gust(-0.01));
+        assertEquals(1, plan.gust(0));
+        assertEquals(1, plan.gust(p.rainStart() - 1));
+        assertEquals(1, plan.gust(p.finale()));
+        assertEquals(0.5, plan.gust((p.finale() + p.clearEnd()) / 2.0));
+        assertEquals(0, plan.gust(p.clearEnd()));
+    }
+
     @Test void gustsAndBothVapourLayersKeepTheDeckDirectionAcrossActivation() {
         for (long seed : new long[]{0, 4514, -1, 2048}) {
             for (int tick = 0; tick <= 400 + p.clearEnd(); tick++) {

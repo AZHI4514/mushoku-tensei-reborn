@@ -15,6 +15,10 @@ cmd effect give @s minecraft:fire_resistance infinite 0 true
 cmd mushoku spell learn @s water_cumulonimbus
 cmd mushoku mana fill @s
 wait 30
+keydown v
+wait 2
+keyup v
+wait 5
 state before
 look 0 2.1
 wait 5

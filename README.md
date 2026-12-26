@@ -12,7 +12,7 @@ Minecraft 1.21.1 / NeoForge 21.1.267 / Java 21。构建时使用仓库里的 Gra
 
 ## 开发与验证
 
-Windows 下运行 `./gradlew.bat runClient` 试玩。`./gradlew.bat build` 编译、运行单元测试并写入 `build/libs/`；另用 `./gradlew.bat runGameTestServer` 运行服务端场景，用 `python tests/contracts.py` 核对资源。
+Windows 下运行 `./gradlew.bat runClient` 试玩；它使用当前工作区的 `build/classes` 和 `build/resources`，需要先关闭旧客户端再重新启动。外部启动器要使用最近一次 `./gradlew.bat build` 生成的 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，不要继续引用旧 `mods` 目录里的副本。`./gradlew.bat build` 编译、运行单元测试并写入 `build/libs/`；另用 `./gradlew.bat runGameTestServer` 运行服务端场景，用 `python tests/contracts.py` 核对资源。
 
 | 改动对象 | 入口 |
 | --- | --- |
