@@ -3,9 +3,23 @@
 ## 当前
 
 - 分支｜本轮从 `main@dd1f1c8` 的未提交近地风雾版本继续，开工已有 16 个文件未暂存、`dev/storm2d/gust.txt` 已暂存。
+- 本轮｜按 Orbital Laser / Hurricane 参考增强豪雷视觉：咏唱期加入弱凝结雨幕，云体增加软眼墙与砧状外缘，水汽覆盖地表至云底，成熟阶段加入分层雨帘与高空植被碎片。
 - 当前｜正式包仅有水系初级「水弹」和水系圣级「豪雷积雨云」；九系七级是目录，不是 63 门已实现法术。
 - 当前｜水汽从地表一直延伸至云底，起手即随云出现、扩大或消散。草叶、垂直降雨和末雷时序不变。最新 39 秒实机预览在本机 `runs/capture/2d/storm-vapour-growth.mp4`。
-- 下一步｜本轮交付验证完成，正式包已重建，工作区未提交。若复核起手与取消，可分别查看预览开头与 31 秒处。
+- 已验｜真实隔离客户端验收已完成，StormA 旁观端与 StormB 施法端均在 RTX 5060 Laptop / OpenGL 4.6 上跑完起手、咏唱、雨帘、风雾植被、末雷和散场；证据在 `runs/capture/2d/acceptance-20261226/`。
+- 下一步｜本轮交付验证完成，正式包已重建，工作区未提交。用户个人存档、其他显卡和外部光影包仍未复测。
+
+## RTX 5060 真实客户端验收｜2026-12-26
+
+- 已跑｜隔离专用服 `127.0.0.1:25571`、1280×720、Java 21；先启动旁观端再启动施法端，UUID `f1cfb215-8fc5-4bef-87de-74da6b385ed4` 完整走完一轮真实咏唱。
+- 显卡｜StormA 与 StormB 启动日志均报告 `NVIDIA GeForce RTX 5060 Laptop GPU`、OpenGL 4.6.0 NVIDIA 610.47。
+- 起手｜旁观帧覆盖 C0/C1/C5/C60/C80/C100/C120/C200/C250/C300/C375/C399，所有关键帧 `volumePassPeak=1`、`weatherPassPeak=1`、`gustPassPeak=1`。
+- 雨帘与植被｜S1/S5/S60/S80/S120/S200/S300/S375/S399/S520/S545 均有三条自定义通道提交，S80 以后进入正式雨势，风雾/草叶通道持续提交。
+- 末雷｜S560/S561/S562/S565/S570 均有 `boltPeak=1`、`boltLast=1`；客户端收到唯一 `HITS`，`age=560`、`index=0`，`heightReadsPeak=64`、`shockParticlesPeak=28`。
+- 散场｜S675/S700/S1280 已取帧，S700 后 `volume=off`，旁观端 `storms=0`、`remnants=1`；两客户端和测试服正常退出。
+- 编译｜日志没有 `cumulonimbus_cloud`、`storm_weather` 或 `storm_gust` 的 shader compile/link 错误；唯一 ShaderInstance 警告是无关的原版 `rendertype_entity_translucent_emissive` Sampler2。
+- 性能｜最终轮 StormA/StormB 的 `stormMsLast` 分别为中位数 0.2395/0.2425 ms、P95 0.3847/0.3872 ms；这是风暴绘制段耗时，不是整帧耗时。
+- 取证｜`acceptance-20261226/README.txt`、两份筛选帧日志、51 张 1280×720 PNG 和三份启动日志留存；首轮旁观端启动较慢错过风暴，已停止并以旁观端预热后的第二轮作为最终证据。
 
 ## 豪雷水汽同步成云｜2026-12-26
 

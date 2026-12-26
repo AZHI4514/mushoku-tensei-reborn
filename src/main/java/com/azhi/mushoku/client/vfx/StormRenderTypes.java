@@ -36,7 +36,7 @@ public final class StormRenderTypes extends RenderType {
     private static ShaderInstance weatherShader;
     private static ShaderInstance gustShader;
     private static VertexBuffer rainCells, leafCells;
-    private static final int LEAF_GRID = 48;
+    private static final int LEAF_GRID = 48, LEAF_LAYERS = 6;
     private static final int FULL_STEPS = 36, DISTANT_STEPS = 18;
 
     private StormRenderTypes() {
@@ -169,7 +169,7 @@ public final class StormRenderTypes extends RenderType {
         return mesh;
     }
 
-    static void weather(ClientStorm.View v, Vec3 camera, double age, double rain) {
+    static void weather(ClientStorm.View v, Vec3 camera, double age, double rain, StormWind wind) {
         if (rainCells == null) rainCells = weatherCells(16, 16, 8);
         var shader = weatherShader;
         shader.setSampler("Surface", v.surface.texture());
@@ -180,7 +180,7 @@ public final class StormRenderTypes extends RenderType {
             shader.safeGetUniform("Center").set((float)(v.cx - camera.x), (float)(v.base - camera.y),
                     (float)(v.cz - camera.z), (float)v.plan.params().radius());
             shader.safeGetUniform("Weather").set(v.surface.baseHeight(), (float)(v.ground - v.base),
-                    (float)rain, (float)(v.state.seed() & 65535));
+                    (float)rain, (float)(v.state.seed() & 65535) + (float)wind.travel());
             rainCells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
         } finally {
             VertexBuffer.unbind();
@@ -198,8 +198,8 @@ public final class StormRenderTypes extends RenderType {
                 (float) Math.cos(heading), (float) -Math.sin(heading));
     }
 
-    static void leaves(ClientStorm.View v, Vec3 camera, double intensity, StormWind wind) {
-        if (leafCells == null) leafCells = weatherCells(LEAF_GRID, 1, 1);
+    static void leaves(ClientStorm.View v, Vec3 camera, double intensity, StormWind wind, boolean forming) {
+        if (leafCells == null) leafCells = weatherCells(LEAF_GRID, LEAF_LAYERS, 2);
         float density = switch (Minecraft.getInstance().options.particles().get()) {
             case ALL -> 1.0f;
             case DECREASED -> 0.55f;
@@ -211,7 +211,7 @@ public final class StormRenderTypes extends RenderType {
                 (float) (v.cz - camera.z), (float) v.plan.params().radius());
         GUST.setupRenderState();
         try {
-            shader.safeGetUniform("Layer").set((float) LEAF_GRID, density);
+            shader.safeGetUniform("Layer").set((float) LEAF_GRID, density, (float) LEAF_LAYERS, forming ? 1f : 0f);
             leafCells.bind();
             leafCells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
         } finally {

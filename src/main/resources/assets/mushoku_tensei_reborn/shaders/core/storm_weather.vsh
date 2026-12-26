@@ -41,11 +41,18 @@ void main() {
                * (1.0 - smoothstep(5.0, 7.0, level));
     if (fade < 0.001 || p.y <= ground(p.xz)) return;
 
-    // Wind is expressed by the moving cloud volume, never by sideways rain particles.
+    // The rain follows the same broad drift as the cloud. Far layers lean more and
+    // form broken curtains, while close drops stay readable as individual streaks.
     float exterior = 1.0 + smoothstep(0.0, 0.25 * Center.w, length(Center.xz) - Center.w);
-    vec3 tail = vec3(0, min(-p.y, (0.12 + 0.24 * r.x) * (1.0 + 0.042 * d) * exterior), 0);
+    float heading = Weather.w * 0.00017;
+    vec2 wind = vec2(cos(heading), -sin(heading));
+    float lean = (0.12 + 0.24 * r.x) * (1.0 + 0.042 * d) * exterior;
+    vec2 sheet = wind * (RainFall * (0.14 + 0.06 * lod) + r.y * (0.8 + 0.35 * lod));
+    p.xz += sheet;
+    vec3 tail = vec3(wind * lean, -min(-p.y, (0.12 + 0.24 * r.x) * (1.0 + 0.042 * d) * exterior));
     float width = (0.005 + 0.00155 * d) * exterior;
-    float opacity = (0.32 + r.z * 0.18) / (1.0 + d * 0.022 / exterior);
+    float curtain = 0.68 + 0.32 * smoothstep(0.18, 0.82, sin((cell.x + cell.z) * 0.37 + RainFall * 0.045) * 0.5 + 0.5);
+    float opacity = curtain * (0.32 + r.z * 0.18) / (1.0 + d * 0.022 / exterior);
     vec3 side = cross(tail, eye);
     if (dot(side, side) < 0.000001) return;
     int corner = gl_VertexID & 3;

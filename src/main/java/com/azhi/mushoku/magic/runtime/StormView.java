@@ -16,12 +16,18 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, double base, double wall, double top,
                         long seed, long born, int chantTicks, long activated, long cancelled, int retiredAt,
                         long expiresAt, List<StormStrikes.Strike> strikes) implements CustomPacketPayload {
-    static final long UNSET = Long.MIN_VALUE;
+    public static final long UNSET = Long.MIN_VALUE;
     public static final Type<StormView> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "storm_view"));
     static final StreamCodec<RegistryFriendlyByteBuf, StormView> CODEC = StreamCodec.ofMember(StormView::write, StormView::read);
 
     public double age(long now, float partial) {
         return activated == UNSET ? -1 : now - activated + (double) partial;
+    }
+
+    public boolean forming() { return activated == UNSET; }
+
+    public double formationAge(long now, float partial) {
+        return forming() ? now - born + (double) partial : -1;
     }
 
     public StormPlan.Cloud cloud(StormPlan plan, long now, float partial) {

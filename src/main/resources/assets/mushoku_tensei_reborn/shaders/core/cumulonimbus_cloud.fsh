@@ -54,6 +54,10 @@ vec4 deck(vec3 origin, vec3 dir, float limit) {
         float r = distanceFromEye / radius;
         if (r > 1.0) continue;
         float core = exp(-r*r*10.5);
+        // Leave a soft eye and build a denser eyewall around it, as the storm
+        // grows from a harmless forming deck into a rotating supercell.
+        float eyeClear = smoothstep(0.035, 0.20, r);
+        float wall = exp(-pow((r - 0.24) / 0.18, 2.0));
         float squeeze = 1.0 + 0.24 * Finale.x;
         float reach = distanceFromEye * squeeze;
         float twist = Wind.x + 0.52 * Finale.x * core - 1.45 * log(1.0 + 0.055 * reach);
@@ -68,13 +72,19 @@ vec4 deck(vec3 origin, vec3 dir, float limit) {
         float bottom = -CloudShape.y * core + 3.5*r*r - n*7.0;
         float top = CloudShape.x * (0.86 - 0.28*r*r + n*0.35);
         float h = (p.y-bottom) / max(0.1,top-bottom);
+        float anvil = smoothstep(0.44, 0.90, r) * smoothstep(0.80, 0.48, h);
+        top += CloudShape.x * 0.18 * anvil;
+        h = (p.y-bottom) / max(0.1,top-bottom);
         float rim = 0.91 + n*0.23 - 0.36*(h-0.62)*(h-0.62);
         float envelope = min(min(h, 1.0-h), (rim-r)*1.8);
         float density = smoothstep(-0.065, 0.19, envelope + n*0.16) * (1.0 - smoothstep(0.86, 1.0, r));
+        density *= mix(0.34 + 0.36 * wall, 1.0, eyeClear);
+        density += wall * smoothstep(0.18, 0.55, h) * 0.08;
         if (density < 0.001) continue;
         float absorb = 1.0 - exp(-density * stepSize * (0.22 + 0.24*broad) * CloudShape.z);
         float sun = clamp(0.12 + 0.70*h - 0.30*n - 0.075*arms + 0.11*r - 0.08*core, 0.0, 1.0);
-        vec3 tint = mix(vec3(0.09,0.12,0.17), vec3(0.64,0.69,0.74), sun) * CloudMotion.z;
+        vec3 tint = mix(vec3(0.055,0.075,0.10), vec3(0.52,0.58,0.64), sun) * CloudMotion.z;
+        tint += vec3(0.035, 0.055, 0.09) * wall * (1.0 - h);
         vec3 offset = p + vec3(0.0, CloudShape.y, 0.0);
         tint += vec3(0.39,0.36,0.55) * min(1.35, Finale.y * max(0.0, 1.0 - dot(offset, offset) / 1156.0));
         light += trans * absorb * tint;
@@ -144,15 +154,17 @@ float groundMist(vec3 origin, vec3 dir, float start, float end) {
 // Broad folds drift with the surface wind and shear gently as they rise.
 float airMist(vec3 origin, vec3 dir, float start, float end) {
     float depth = 0.0;
-    const int steps = 16;
+    const int steps = 24;
     float stride = (end - start) / float(steps);
     for (int i = 0; i < steps; ++i) {
         float t = start + (float(i) + 0.5) * stride;
         vec3 p = origin + dir * t;
-        float height = p.y - ground(p.xz);
-        if (height <= 0.0) continue;
-        float edge = 1.0 - smoothstep(0.82, 1.0, length(p.xz) / CloudCenter.w);
-        float lift = smoothstep(0.35, 4.5, height) * smoothstep(0.0, 3.0, -p.y);
+        float groundY = ground(p.xz);
+        float height = p.y - groundY;
+        float column = max(-groundY, 8.0);
+        if (height <= 0.35 || height >= column - 0.5) continue;
+        float h = clamp(height / column, 0.0, 1.0);
+        float edge = 1.0 - smoothstep(0.78, 1.0, length(p.xz) / CloudCenter.w);
         vec2 flow = flowAt(p.xz);
         float rise = p.y - 0.19 * Gust.y;
         vec2 sheet = flow * vec2(0.0038, 0.010) + rise * vec2(-0.004, 0.006);
@@ -160,12 +172,13 @@ float airMist(vec3 origin, vec3 dir, float start, float end) {
         vec2 fold = flow * vec2(0.008, 0.016) + vec2(0.002, 0.022) * rise;
         float detail = textureLod(Sampler0, fold + 0.32 * swell, 0.0).r;
         float density = smoothstep(0.18, 0.84, 0.62 * swell + 0.38 * detail);
-        depth += edge * lift * (0.10 + 0.90 * density) * exp(-0.008 * (t - start));
+        float sheetBand = 0.35 + 0.65 * exp(-pow((h - (0.18 + 0.58 * swell)) / 0.22, 2.0));
+        float lift = smoothstep(0.02, 0.16, h) * (1.0 - smoothstep(0.84, 1.0, h));
+        depth += edge * lift * sheetBand * (0.06 + 0.72 * density) * exp(-0.006 * (t - start));
     }
-    // A forming cloud has a short path through the mist and a bright sky behind it.
-    // Compensate for that short path without increasing the mature storm's opacity.
-    float extinction = 0.013 * clamp(112.0 / CloudCenter.w, 1.0, 3.5);
-    return 0.34 * (1.0 - exp(-extinction * stride * depth));
+    // The formation path is short and bright, so compensate gently at small radii.
+    float extinction = 0.010 * clamp(112.0 / CloudCenter.w, 1.0, 3.5);
+    return 0.40 * (1.0 - exp(-extinction * stride * depth));
 }
 
 float mist(vec3 origin, vec3 dir, float limit) {

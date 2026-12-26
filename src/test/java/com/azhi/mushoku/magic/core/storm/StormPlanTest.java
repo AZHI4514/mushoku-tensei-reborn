@@ -64,6 +64,18 @@ class StormPlanTest {
             assertEquals(0.4, plan.rainFall(age + 0.5) - plan.rainFall(age), 1e-9);
     }
 
+    @Test void formingCondensationIsSmallAndFadesOnCancel() {
+        var plan = new StormPlan(4514, p);
+        double first = plan.formingRain(0, 400, 0);
+        double middle = plan.formingRain(200, 400, 0);
+        double end = plan.formingRain(400, 400, 0);
+        assertTrue(first > 0 && first < 0.03);
+        assertTrue(first < middle && middle < end);
+        assertTrue(plan.formingRain(200, 400, p.cancelTicks()) < 1e-9);
+        assertEquals(0, plan.rain(0));
+        assertEquals(0, plan.rain(p.rainStart()));
+    }
+
     @Test void vapourExpandsContinuouslyBeforeLeavesCanLift() {
         var plan = new StormPlan(4514, p);
         var previous = plan.forming(0, 400, 0);

@@ -76,6 +76,15 @@ public final class StormPlan {
         return smooth((age - params.rainStart()) / 40.0) * (1 - smooth((age - params.finale()) / 100.0));
     }
 
+    /** A small condensation curtain during the chant. This is visual moisture only and never changes the rain schedule. */
+    public double formingRain(double elapsed, int duration, double sinceCancel) {
+        if (duration <= 0) return 0;
+        double progress = Math.clamp(elapsed / duration, 0, 1);
+        double fade = 1 - smooth(sinceCancel / params.cancelTicks());
+        double gather = smooth((progress - 0.08) / 0.92);
+        return fade * (0.018 + 0.075 * gather);
+    }
+
     /** Loose leaves lift only on activation. Vapour follows Cloud.windStrength() during formation too. */
     public double gust(double age) {
         return spread(age);

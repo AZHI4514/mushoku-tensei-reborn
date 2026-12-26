@@ -255,8 +255,14 @@ public final class ClientStorm {
             double age = view.age(level, partial);
             double fade = view.fade(age);
             double proximity = view.visibility(cam);
-            newShade = Math.max(newShade, view.state.cloud(view.plan, level.getGameTime(), partial).darkness() * proximity);
-            newFogRain = Math.max(newFogRain, view.plan.rain(age) * fade * proximity * 0.75);
+            var cloud = view.state.cloud(view.plan, level.getGameTime(), partial);
+            newShade = Math.max(newShade, cloud.darkness() * proximity);
+            double condensation = view.state.forming()
+                    ? view.plan.formingRain(view.state.formationAge(level.getGameTime(), partial), view.state.chantTicks(),
+                            view.state.cancelled() == StormView.UNSET ? 0 : level.getGameTime() - view.state.cancelled())
+                    : view.plan.rain(age) * fade;
+            newFogRain = Math.max(newFogRain, Math.max(condensation, cloud.windStrength() * (view.state.forming() ? 0.12 : 0))
+                    * proximity * 0.75);
         }
         // Darken the world under the storm before the storm itself is drawn on top.
         if (newShade > 0.002) box(buffers.getBuffer(StormRenderTypes.SHADE), 0x000000, 0.55 * newShade);
@@ -274,21 +280,28 @@ public final class ClientStorm {
             double elapsed = level.getGameTime() - view.state.born() + (double) partial;
             var wind = StormWind.at(view.state.seed(), elapsed);
             // The column grows and recedes with the deck, even during an interrupted chant.
-            // Only airborne leaves and rain require a successful cast.
+            // A forming storm gets a restrained condensation curtain and a few lifted blades before activation.
             double proximity = view.visibility(cam);
             double vapour = cloud.windStrength() * proximity;
             double visibility = view.fade(age) * proximity;
-            double gust = view.plan.gust(age) * visibility;
-            double rain = view.plan.rain(age) * visibility;
+            boolean forming = view.state.forming();
+            double cancelAge = view.state.cancelled() == StormView.UNSET ? 0
+                    : level.getGameTime() - view.state.cancelled() + partial;
+            double gust = (forming
+                    ? 0.16 * cloud.windStrength() * (1 - 0.35 * Math.min(cancelAge / view.plan.params().cancelTicks(), 1))
+                    : view.plan.gust(age) * visibility);
+            double rain = (forming
+                    ? view.plan.formingRain(view.state.formationAge(level.getGameTime(), partial), view.state.chantTicks(), cancelAge)
+                    : view.plan.rain(age) * visibility);
             if (vapour > 0.002 || gust > 0.002 || rain > 0) view.surface.refresh(level, view, cam);
             StormRenderTypes.cloud(buffers, view, cam, intensity, full, cloud, elapsed, age, wind, vapour);
             volumePasses++;
             if (gust > 0.002) {
-                StormRenderTypes.leaves(view, cam, gust, wind);
+                StormRenderTypes.leaves(view, cam, gust, wind, forming);
                 gustPasses++;
             }
             if (rain > 0) {
-                StormRenderTypes.weather(view, cam, age, rain);
+                StormRenderTypes.weather(view, cam, forming ? 0 : age, rain, wind);
                 weatherPasses++;
             }
             if (!view.landed(age) || age >= view.plan.finale().tick() + 40) continue;

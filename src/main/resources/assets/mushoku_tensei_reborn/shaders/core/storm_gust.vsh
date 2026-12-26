@@ -4,7 +4,8 @@ uniform mat4 ModelViewMat, ProjMat;
 uniform sampler2D Surface;
 uniform vec4 Center; // cloud base relative to eye, radius
 uniform vec4 Gust;   // intensity, travelled distance, unit heading in XZ
-uniform vec2 Ground, Layer; // height encoding and fallback, grid width and particle fraction
+uniform vec2 Ground; // height encoding and fallback
+uniform vec4 Layer;  // grid width, density, vertical layer count, forming flag
 out vec2 uv;
 flat out vec4 tint;
 flat out float bend;
@@ -34,37 +35,48 @@ float contour(vec2 xz) {
 
 void main() {
     gl_Position = vec4(0, 0, 2, 1);
-    vec2 wind = Gust.zw;
+    vec2 wind = normalize(Gust.zw + vec2(0.0001));
     vec2 side = vec2(-wind.y, wind.x);
-    vec3 seed = scatter(vec3(Position.xz, dot(wind, vec2(29.0, 41.0))));
-    if (seed.z > Layer.y) return;
+    float halfLayers = floor(Layer.z * 0.5);
+    float loft = max(0.0, Position.y + halfLayers);
+    // The chant only lifts a few grass blades. The mature storm carries fragments into the air.
+    if (Layer.w > 0.5 && loft > 0.5) return;
+    vec3 seed = scatter(vec3(Position.xz + vec2(Position.y * 13.0, Position.y * -7.0),
+                              dot(wind, vec2(29.0, 41.0)) + loft * 17.0));
+    float density = Layer.y * mix(1.0, 0.42, smoothstep(0.0, max(1.0, Layer.z - 1.0), loft));
+    if (seed.z > density) return;
 
-    // Move the entire jittered lattice together. A blade cannot overtake its neighbours.
-    // Wrap at the far edges of the square, outside the visible circular footprint.
     float diameter = 2.0 * Center.w;
     vec2 start = (Position.xz + 0.5 + (seed.xy - 0.5) * 0.60) * (diameter / Layer.x);
-    float phase = Gust.y * 0.42 + seed.y * 6.283;
-    vec2 drift = wind * Gust.y + side * (0.62 * sin(phase));
+    float phase = Gust.y * (0.42 + 0.08 * loft) + seed.y * 6.283 + loft * 1.7;
+    vec2 drift = wind * Gust.y * (0.78 + 0.08 * loft) + side * (0.62 * sin(phase));
     vec2 xz = mod(start + drift + Center.w, diameter) - Center.w;
     float margin = Center.w - length(xz);
+    float reach = mix(30.0, 150.0, smoothstep(0.0, max(1.0, Layer.z - 1.0), loft));
     vec2 offset = Center.xz + xz;
-    const float reach = 28.0;
     if (margin <= 0.25 || dot(offset, offset) >= reach * reach) return;
 
     float floorY = ground(ivec2(floor(xz + 0.5)));
     float skip = 0.5 + 0.5 * sin(phase + 0.48 * sin(phase * 1.7));
     float height = contour(xz) + 0.16 + (0.32 + 0.46 * seed.x) * skip * skip;
+    if (loft > 0.5) {
+        float orbit = 0.7 * sin(phase * 0.43 + seed.x * 6.0) + 0.35 * cos(phase * 0.91 + seed.z * 4.0);
+        xz += side * orbit * (1.0 + loft * 0.55);
+        height = contour(xz) + 1.1 + loft * (4.2 + 2.0 * seed.x)
+               + 3.5 * sin(phase * 0.7 + seed.y * 5.0);
+    }
     float clearance = height - floorY;
-    if (height >= -0.2 || clearance <= 0.0 || clearance >= 1.4) return;
+    if (loft <= 0.5 && (height >= -0.2 || clearance <= 0.0 || clearance >= 1.4)) return;
     vec3 eye = Center.xyz + vec3(xz.x, height, xz.y);
     float dist = length(eye);
-    float opacity = Gust.x * smoothstep(0.25, 6.0, margin)
-                  * smoothstep(0.0, 0.15, clearance) * (1.0 - smoothstep(0.98, 1.4, clearance))
-                  * smoothstep(2.2, 4.2, dist) * (1.0 - smoothstep(14.0, reach, dist));
-    if (opacity < 0.01) return;
+    float fade = smoothstep(0.25, 6.0, margin) * smoothstep(2.2, 4.2, dist);
+    if (loft <= 0.5) fade *= smoothstep(0.0, 0.15, clearance) * (1.0 - smoothstep(0.98, 1.4, clearance));
+    else fade *= smoothstep(8.0, 30.0, margin) * (1.0 - smoothstep(reach * 0.82, reach, length(offset)));
+    float opacity = Gust.x * fade * mix(1.0, 0.42, smoothstep(0.0, max(1.0, Layer.z - 1.0), loft));
+    if (opacity < 0.008) return;
 
-    // A pointed, slightly folded blade rolls around its long axis in world space.
-    float roll = phase * (1.2 + 0.42 * seed.x);
+    // A pointed, folded blade or leaf fragment rolls around its long axis in world space.
+    float roll = phase * (1.2 + 0.42 * seed.x) + loft * 0.9;
     float yaw = 0.72 * sin(phase * 0.71) + seed.x - 0.5;
     vec2 along = wind * cos(yaw) + side * sin(yaw);
     vec3 spine = normalize(vec3(along.x, 0.32 * cos(phase), along.y));
@@ -72,10 +84,13 @@ void main() {
     vec3 wing = across * cos(roll) + cross(spine, across) * sin(roll);
     int corner = gl_VertexID & 3;
     uv = vec2(corner < 2 ? -1.0 : 1.0, corner == 1 || corner == 2 ? 1.0 : -1.0);
-    float size = min(0.11 + 0.055 * seed.y, 0.041 * dist);
-    vec3 point = eye + size * (spine * uv.y + wing * uv.x * 0.36);
-    bend = 0.52 * (seed.x - 0.5);
-    vec3 colour = mix(vec3(0.20, 0.31, 0.085), vec3(0.56, 0.65, 0.22), seed.y);
+    float size = loft <= 0.5 ? min(0.11 + 0.055 * seed.y, 0.041 * dist)
+                            : min(0.16 + 0.10 * seed.y + 0.06 * loft, 0.08 * max(dist, 2.0));
+    vec3 point = eye + size * (spine * uv.y + wing * uv.x * (loft <= 0.5 ? 0.36 : 0.54));
+    bend = 0.52 * (seed.x - 0.5) * (loft <= 0.5 ? 1.0 : 1.8);
+    vec3 colour = loft <= 0.5
+            ? mix(vec3(0.20, 0.31, 0.085), vec3(0.56, 0.65, 0.22), seed.y)
+            : mix(vec3(0.18, 0.24, 0.08), vec3(0.40, 0.48, 0.16), seed.y);
     tint = vec4(colour * (0.94 + 0.12 * sin(roll)), opacity);
     gl_Position = ProjMat * ModelViewMat * vec4(point, 1.0);
 }
