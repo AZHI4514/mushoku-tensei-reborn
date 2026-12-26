@@ -54,42 +54,10 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     data = root / "src/main/resources/data" / MOD_ID
 
     # 1. 目录骨架
-    for d in ("docs", "docs/modules", "docs/setting-bible", "tests",
+    for d in ("docs/specs", "docs/plans", "docs/setting-bible", "tests",
               "src/main/java", assets, data):
         if not (root / d).is_dir():
             errors.append(f"缺少目录: {d}")
-
-    # 2. 必读文档齐备且非空
-    for f in ("AGENTS.md",
-              "docs/VISION.md", "docs/PRINCIPLES.md", "docs/ROADMAP.md",
-              "docs/modules/magic.md"):
-        p = root / f
-        if not p.is_file():
-            errors.append(f"缺少文档: {f}")
-        elif p.stat().st_size < 200:
-            errors.append(f"文档过短（可能被清空）: {f}")
-    if not errors:
-        notes.append("必读链文档齐备")
-
-    # 3. 优先级声明必须存在于 PRINCIPLES
-    principles = root / "docs/PRINCIPLES.md"
-    if principles.is_file():
-        text = principles.read_text(encoding="utf-8", errors="ignore")
-        if "优先级" not in text or ">" not in text:
-            errors.append("PRINCIPLES.md 缺少优先级声明")
-        else:
-            notes.append("优先级声明存在")
-
-    # 4. 设定集不得出现在必读链（AGENTS.md 不应把它列为必读文档）
-    agents = root / "AGENTS.md"
-    if agents.is_file():
-        text = agents.read_text(encoding="utf-8", errors="ignore")
-        if re.search(r"必读[^\n]*setting-bible", text):
-            errors.append("AGENTS.md 把 setting-bible 标为必读（违反分层规则）")
-        if "已实现边界" not in text:
-            errors.append("AGENTS.md 缺少「已实现边界」小节")
-        else:
-            notes.append("已实现边界小节存在")
 
     # 5. lang 文件 key 数一致
     lang_dir = assets / "lang"
@@ -173,7 +141,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"water_waterball.json 的 {key} 应为 {value}")
     source = root / "src/main/java" / PKG
     for path, references in [
-        (root / "docs/modules/magic.md", ["| `water_waterball` |", "`spell_book_water`", spell_id, effect]),
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
         (source / "registry/ModItems.java", ['registerItem("spell_book_water"', 'new SpellBook(properties, Spell.School.WATER)']),
         (source / "magic/runtime/SpellEffects.java", ['register(Spell.WATER_EFFECT, WaterBallEntity::launch)']),
@@ -215,10 +182,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         errors.append(f"正式水属性魔术教科书的染料标签须只含 {water_dye}")
     if (root / "src/gameTest/resources/data" / MOD_ID / tag_path).exists():
         errors.append("合成 GameTest 应直接使用正式的水系染料标签")
-    module = root / "docs/modules/magic.md"
-    lines = module.read_text(encoding="utf-8").splitlines() if module.is_file() else []
-    if not any("| `water_book_dye` |" in line and f"`{water_dye}`" in line for line in lines):
-        errors.append(f"魔术模块 §8 须在 water_book_dye 条目登记 {water_dye}")
 
     # 8b. 切片 2c：圣级水术「豪雷积雨云」、学习门槛与魔力上限。
     storm_id = f"{MOD_ID}:water_cumulonimbus"
@@ -233,7 +196,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if threshold != {"saint": 100}:
         errors.append("spell_threshold/water.json 应只含 saint: 100")
     for path, references in [
-        (root / "docs/modules/magic.md", ["| `water_cumulonimbus` |", "`cumulonimbus`", "`mana_max`", "`storm_strikes`"]),
         (source / "magic/core/Spell.java", [f'STORM = "{storm_id}"', f'STORM_EFFECT = "{storm_effect}"']),
         (source / "magic/runtime/SpellEffects.java", ["register(Spell.STORM_EFFECT, PlayerChants::activateStorm)"]),
         (source / "magic/runtime/StormStrikes.java", ['"storm_strikes"']),

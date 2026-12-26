@@ -51,6 +51,40 @@ class CastingPoseTest {
         }
     }
 
+    @Test void stanceAndEquipmentCannotOverrideTheHoldOrTheLaunch() {
+        for (int duration : new int[]{100, 400}) {
+            for (double age = 5; age <= duration; age += .25) {
+                var pose = CastingPose.chant(age, duration, duration == 100);
+                assertEquals(1, pose.lift());
+                assertEquals(pose.pitch(-3.1f), pose.pitch(1.5f));
+                var standing = CastGeometry.palmOffset(36, pose, -2.4f, false);
+                var crouched = CastGeometry.palmOffset(36, pose, .9f, true);
+                assertEquals(standing.x(), crouched.x());
+                assertEquals(standing.z(), crouched.z());
+                assertTrue(standing.y() > crouched.y());
+            }
+        }
+        var water = CastingPose.chant(100, 100, true);
+        var storm = CastingPose.chant(400, 400, false);
+        assertTrue(storm.pitch(0) < water.pitch(0) - .8);
+        assertTrue(storm.leftPitch() < water.leftPitch() - 1);
+    }
+
+    @Test void earlyCompletionPacketBlendsFromTheDisplayedFrameRatherThanSnappingToLaunch() {
+        for (int duration : new int[]{100, 400}) {
+            boolean water = duration == 100;
+            var launch = CastingPose.chant(duration, duration, water);
+            double age = duration - 2.75;
+            var current = CastingPose.chant(age, duration, water);
+            var hand = CastingPose.Handoff.capture(CastingPose.chant(age - .001, duration, water), current, .001);
+            assertEquals(current, hand.followThrough(0, launch));
+            assertEquals(current.coil(), hand.followThrough(.0001, launch).coil(), .0001);
+            assertTrue(hand.followThrough(5, launch).lift() > 0);
+            assertEquals(CastingPose.Pose.REST, hand.followThrough(10, launch));
+            assertEquals(CastingPose.Pose.REST, hand.residual(5));
+        }
+    }
+
     @Test void reachesOriginalPalmForBothStancesAndScales() {
         var pose = CastingPose.chant(100,100,true);
         for (double yaw : new double[]{0,45,180,-135}) for (boolean crouch : new boolean[]{true,false}) {
@@ -81,6 +115,8 @@ class CastingPoseTest {
                 assertEquals(0,jump.sway()/dt,.0001);
                 assertEquals(0,jump.left()/dt,.0001);
                 assertEquals(0,jump.reach()/dt,.0001);
+                assertEquals(0,jump.coil()/dt,.0001);
+                assertEquals(0,jump.sky()/dt,.0001);
                 assertEquals(0,(jump.pitch(0))/dt,.0001);
                 assertEquals(0,(jump.turn())/dt,.0001);
             }

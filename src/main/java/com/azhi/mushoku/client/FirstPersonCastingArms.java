@@ -2,6 +2,7 @@ package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.CastGeometry;
+import com.azhi.mushoku.magic.core.CastingPose.Pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -34,13 +35,15 @@ public final class FirstPersonCastingArms {
         var mc = Minecraft.getInstance();
         var player = mc.player;
         float partial = event.getPartialTick();
-        if (player == null || ClientChant.weight(player, partial) <= 0) return;
+        if (player == null) return;
+        Pose motion = ClientChant.pose(player, partial);
+        float weight = (float) motion.lift();
+        if (weight <= 0) return;
         event.setCanceled(true);
         PoseStack pose = event.getPoseStack();
         // Vanilla may select either or both hands. Draw the pair once per hand pass.
         if (lastPass == pose) return;
         lastPass = pose;
-        float weight = ClientChant.weight(player, partial);
         Matrix4f idle = weight < 1 ? new Matrix4f(pose.last().pose()) : null;
         var renderer = (PlayerRenderer) mc.getEntityRenderDispatcher().<AbstractClientPlayer>getRenderer(player);
         var model = renderer.getModel();
@@ -52,23 +55,24 @@ public final class FirstPersonCastingArms {
         float lagPitch = player.getViewXRot(partial) - Mth.lerp(partial, player.xBobO, player.xBob);
         pose.mulPose(Axis.YP.rotationDegrees(-lagYaw * 0.1f));
         pose.mulPose(Axis.XP.rotationDegrees(-lagPitch * 0.1f));
-        Vector3f target = cameraPalm(player, partial);
+        pose.pushPose();
+        Vector3f target = cameraPalm(motion);
         Vector3f palm = modelPalm(model, player, false);
         pose.translate(target.x, target.y, target.z);
         float scale = (float) CastGeometry.PLAYER_MODEL_SCALE * 0.68f;
         pose.scale(-scale, -scale, scale);
         // Pitch in camera space, keeping the shoulder end below the viewport at both ends.
-        float angle = Mth.lerp(weight, -45, -25);
+        float angle = (float) (-45 + 15 * weight - 9 * motion.coil() + 12 * motion.reach() - 7 * motion.sky());
         pose.mulPose(Axis.XP.rotation(angle * Mth.DEG_TO_RAD - Mth.HALF_PI - model.rightArm.xRot));
         pose.translate(-palm.x, -palm.y, -palm.z);
         drawHand(event, player, model, HumanoidArm.RIGHT, idle, weight);
-        // The low hand briefly rises from the left edge instead of swinging about the right wrist.
         pose.popPose();
-        pose.pushPose();
-        float pulse = (float)ClientChant.pose(player, partial).left();
-        pose.translate(-.32f, -.54f + .10f * weight + .14f * pulse, -.60f);
+        pose.translate(-.43 + .105 * weight + .11 * motion.left() - .08 * motion.reach(),
+                -.57 + .255 * weight + .225 * motion.left() + .155 * motion.sky() - .015 * motion.sway(),
+                -.61 - .06 * motion.left() + .045 * motion.coil());
         pose.scale(-scale, -scale, scale);
-        pose.mulPose(Axis.XP.rotation(-30 * Mth.DEG_TO_RAD - Mth.HALF_PI - model.leftArm.xRot));
+        float guide = (float) (-31 - 8 * motion.left() - 10 * motion.sky());
+        pose.mulPose(Axis.XP.rotation(guide * Mth.DEG_TO_RAD - Mth.HALF_PI - model.leftArm.xRot));
         Vector3f left = modelPalm(model, player, true);
         pose.translate(-left.x, -left.y, -left.z);
         drawHand(event, player, model, HumanoidArm.LEFT, idle, weight);
@@ -76,13 +80,15 @@ public final class FirstPersonCastingArms {
     }
 
     static Vector3f cameraPalm(AbstractClientPlayer player, float partial) {
-        // Camera-space grip for the hand pass. Both endpoints lie in front of the near plane
-        // throughout lift and release, so even an immediate launch has a visible origin.
-        var pose = ClientChant.pose(player, partial);
-        float up = (float)pose.lift(), reach = (float)pose.reach(), sway = (float)pose.sway();
-        return new Vector3f(.388f - .228f * up - .03f * reach + .022f * sway,
-                -.243f + .093f * up - .10f * reach + .014f * sway,
-                -.60f + .045f * (float)pose.left() + .016f * sway);
+        return cameraPalm(ClientChant.pose(player, partial));
+    }
+
+    private static Vector3f cameraPalm(Pose pose) {
+        return new Vector3f((float) (.388 - .22 * pose.lift() + .105 * pose.coil() - .042 * pose.reach()
+                        + .018 * pose.sway() + .094 * pose.sky()),
+                (float) (-.243 + .047 * pose.lift() + .082 * pose.coil() + .024 * pose.sway()
+                        + .19 * pose.sky() + .036 * pose.reach()),
+                (float) (-.60 + .068 * pose.coil() - .165 * pose.reach() - .054 * pose.sky()));
     }
 
     private static Vector3f modelPalm(PlayerModel<?> model, AbstractClientPlayer player, boolean left) {
@@ -113,6 +119,7 @@ public final class FirstPersonCastingArms {
         pose.mulPose(Axis.XP.rotationDegrees(-90));
         pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.translate((left ? -1 : 1) / 16.0, 0.125, -0.625);
+        pose.scale(.72f, .72f, .72f);
         var context = left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
         if (idle != null) {
             var item = Minecraft.getInstance().getItemRenderer().getModel(stack, player.level(), player, player.getId());

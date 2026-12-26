@@ -5,6 +5,7 @@ import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.runtime.ChantPackets;
 import com.azhi.mushoku.magic.core.CastingPose;
 import com.azhi.mushoku.magic.core.ChantClock;
+import com.azhi.mushoku.magic.core.ChantText;
 import com.azhi.mushoku.magic.core.CastingPose.Handoff;
 import com.azhi.mushoku.magic.core.CastingPose.Pose;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
@@ -36,7 +37,11 @@ public final class ClientChant {
                           Handoff transition, double since, ChantPackets.Phase phase) {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
         Pose pose(double now) {
-            if (releasing()) return transition.residual(now - since);
+            if (phase == ChantPackets.Phase.INTERRUPTED) return transition.residual(now - since);
+            if (phase == ChantPackets.Phase.COMPLETED) {
+                var target = CastingPose.chant(clock.duration(), clock.duration(), WATER_EFFECT.equals(effect));
+                return transition.followThrough(now - since, target);
+            }
             double age = clock.elapsed(now);
             Pose base = CastingPose.chant(age, clock.duration(), WATER_EFFECT.equals(effect));
             return age >= CastingPose.TRANSITION_TICKS ? base : base.add(transition.residual(age), 1);
@@ -46,15 +51,13 @@ public final class ClientChant {
         }
         Motion finish(double now, ChantPackets.Phase result) {
             if (releasing()) return this;
-            Handoff handoff = result == ChantPackets.Phase.COMPLETED
-                    ? new Handoff(CastingPose.chant(clock.duration(), clock.duration(), WATER_EFFECT.equals(effect)), Pose.REST)
-                    : capture(now);
-            return new Motion(clock, spell, effect, handoff, now, result);
+            return new Motion(clock, spell, effect, capture(now), now, result);
         }
     }
 
     private static final Map<Integer, Motion> CASTERS = new HashMap<>();
     private static ClientLevel level;
+    private static long animationTick;
     private static boolean held;
 
     private ClientChant() {}
@@ -62,6 +65,7 @@ public final class ClientChant {
     private static void useLevel(ClientLevel current) {
         if (level != current) {
             level = current;
+            animationTick = 0;
             CASTERS.clear();
             while (KEY.consumeClick()) {
                 // Discard presses queued in the previous world.
@@ -76,7 +80,7 @@ public final class ClientChant {
         var state = event.state;
         useLevel(Minecraft.getInstance().level);
         if (level == null) return;
-        long tick = level.getGameTime();
+        long tick = animationTick;
         double now = tick + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         if (state.phase() != ChantPackets.Phase.CHANTING) {
             CASTERS.computeIfPresent(state.casterId(), (id, old) -> old.finish(now, state.phase()));
@@ -90,10 +94,10 @@ public final class ClientChant {
                         old.transition, old.since, old.phase);
             }
             // A late observer samples the current pose directly, without replaying the lift.
-            boolean restart = old != null && state.remainingTicks() == state.totalTicks();
+            boolean restart = state.remainingTicks() == state.totalTicks();
             var clock = restart ? ChantClock.restart(state.totalTicks(), now)
                     : new ChantClock(state.totalTicks(), state.remainingTicks(), tick);
-            return new Motion(clock, state.spell(), state.effect(), restart ? old.capture(now) : Handoff.IDLE,
+            return new Motion(clock, state.spell(), state.effect(), restart && old != null ? old.capture(now) : Handoff.IDLE,
                     restart ? now : tick, state.phase());
         });
     }
@@ -105,16 +109,22 @@ public final class ClientChant {
     public static Pose pose(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion == null || player.level() != level || !player.isAlive() ? Pose.REST
-                : motion.pose(level.getGameTime() + (double)partial);
+                : motion.pose(animationTick + (double) partial);
     }
 
     public static float weight(Player player, float partial) {
         return (float)pose(player, partial).lift();
     }
 
-    public static ResourceLocation spell(Player player) {
+    static ChantText.Reading reading(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
-        return motion == null || motion.releasing() ? null : motion.spell;
+        if (motion == null || player.level() != level || !player.isAlive()) return null;
+        var text = ChantResources.lookup(motion.spell);
+        if (text == null) return null;
+        double now = animationTick + (double) partial;
+        double sampleAt = motion.releasing() ? motion.since : now;
+        return text.read(motion.clock.elapsed(sampleAt), motion.clock.duration(), now - sampleAt,
+                STORM_EFFECT.equals(motion.effect));
     }
 
     public static double waterProgress(Player player, float partial) {
@@ -138,7 +148,7 @@ public final class ClientChant {
         var motion = CASTERS.get(player.getId());
         if (player == Minecraft.getInstance().player && !KEY.isDown()) return -1;
         if (motion == null || motion.releasing()) return -1;
-        return motion.clock.elapsed(level.getGameTime() + (double)partial) / motion.clock.duration();
+        return motion.clock.elapsed(animationTick + (double) partial) / motion.clock.duration();
     }
 
     public static boolean mayOpenMagicScreen(Minecraft mc) {
@@ -158,6 +168,7 @@ public final class ClientChant {
         Minecraft mc = Minecraft.getInstance();
         useLevel(mc.level);
         if (level == null || mc.player == null) return;
+        if (!mc.isPaused() && level.tickRateManager().runsNormally()) animationTick++;
         boolean down = KEY.isDown() && mc.screen == null;
         while (KEY.consumeClick()) {
             if (down && !held && mc.player.isAlive()) {
@@ -167,7 +178,7 @@ public final class ClientChant {
         }
         if (held && (!down || !mc.player.isAlive())) {
             PacketDistributor.sendToServer(new ChantPackets.Interrupt());
-            CASTERS.computeIfPresent(mc.player.getId(), (id, old) -> old.finish(level.getGameTime(), ChantPackets.Phase.INTERRUPTED));
+            CASTERS.computeIfPresent(mc.player.getId(), (id, old) -> old.finish(animationTick, ChantPackets.Phase.INTERRUPTED));
             held = false;
         }
         while (NEXT.consumeClick()) {
@@ -177,7 +188,8 @@ public final class ClientChant {
         CASTERS.entrySet().removeIf(entry -> {
             if (!(level.getEntity(entry.getKey()) instanceof Player caster) || !caster.isAlive()) return true;
             var motion = entry.getValue();
-            return motion.releasing() && level.getGameTime() - motion.since >= CastingPose.TRANSITION_TICKS;
+            return motion.releasing() && animationTick - motion.since >=
+                    Math.max(CastingPose.FOLLOW_THROUGH_TICKS, ChantText.FADE_TICKS);
         });
     }
 }

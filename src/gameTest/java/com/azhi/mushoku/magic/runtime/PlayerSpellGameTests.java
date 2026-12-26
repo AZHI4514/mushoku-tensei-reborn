@@ -195,6 +195,29 @@ public class PlayerSpellGameTests {
     }
 
     @GameTest(template = "gametest_empty")
+    public static void movingAndSwappingBothHandsKeepsOneContinuousCast(GameTestHelper h) {
+        var caster = player(h);
+        readBook(caster, ModItems.WATER_BOOK.toStack(), Spell.WATER);
+        PlayerMana.set(caster, 37);
+        PlayerChants.start(caster);
+        for (int tick = 0; tick < 100; tick++) {
+            boolean airborne = tick % 20 < 9;
+            caster.setOnGround(!airborne);
+            caster.setSprinting(tick < 45);
+            caster.setShiftKeyDown(tick >= 45 && tick < 80);
+            caster.setDeltaMovement(.16, airborne ? .42 - .09 * (tick % 20) : 0, 0);
+            caster.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tick < 50 ? Items.BOW : Items.SHIELD));
+            caster.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(tick < 50 ? Items.SHIELD : Items.CROSSBOW));
+            h.assertTrue(PlayerChants.active(caster) && caster.getData(PlayerMana.MANA) == 37, "Lost cast at " + tick);
+            advance(caster, 1);
+        }
+        advance(caster, 10);
+        h.assertTrue(!PlayerChants.active(caster) && caster.getData(PlayerMana.MANA) == 36
+                && PlayerSpells.current(caster).practice(Spell.School.WATER) == 1, "Cast did not settle once");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
     public static void interruptedChantsNeverSettle(GameTestHelper h) {
         var p = player(h);
         readBook(p, ModItems.WATER_BOOK.toStack(), Spell.WATER);

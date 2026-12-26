@@ -1,48 +1,22 @@
-# mushoku_tensei_reborn — 项目初始化包
+# Mushoku Tensei Reborn · 施法动作重制
 
-《无职转生》主题 Minecraft NeoForge mod。第一模块：魔术系统。
+Minecraft 1.21.1 / NeoForge 21.1.267 / Java 21。构建时使用仓库里的 Gradle Wrapper，游戏端需要 GeckoLib 4.7.7。
 
-切片 0 提供 Gradle 构建、模组入口和空物品注册表。
+## 试玩
 
-## 文件清单
+1. 用书和淡蓝色染料合成水属性魔术教科书，右键学习水弹。测试世界里也可以使用 `/mushoku spell learn @s water_waterball`，再用 `/mushoku spell learn @s water_cumulonimbus` 学习雷术。
+2. 默认按 `V` 换术，按住 `R` 施法。起手时左臂引导、右肩回收；水弹收束后前送，豪雷积雨云则抬臂引雷。提前松键撤势，不消耗魔力。施法完成后即使继续按住也会收势，下一次按键才会再次施法。
+3. 用 `F5` 检查正背面动作，尝试疾跑、起跳、落地、潜行和交换主副手。第一人称的符文沿掌边升起；第三人称和旁观者看到的是在世界里绕身上浮的符文。咒文随施法进度展开，结束后淡出。
 
-```
-AGENTS.md                  入口：技术栈、命令、已实现边界、禁止事项、切片顺序
-docs/VISION.md             宪法·愿景（核心命题 + 差异化 + 玩家节奏）
-docs/PRINCIPLES.md         宪法·9 条裁决原则 + 优先级声明
-docs/HOW-TO-WORK.md         人类操作手册（怎么指挥 AI，你必读）
-docs/ROADMAP.md            模块顺序 + 设定→模块映射 + 切片路线 + 明确不做
-docs/modules/magic.md      魔术模块：接口/等级矩阵/法术表/混合图/状态机/待决问题
-docs/setting-bible/        原作设定原文（7 份，**不进必读链**）
-tests/contracts.py         契约脚本（文档齐备/优先级/注册对账/法术对账）
-docs/specs/ docs/plans/    各切片的规格和实施计划
-```
+## 开发与验证
 
-## 设定是怎么切分的
+Windows 下运行 `./gradlew.bat runClient` 试玩。`./gradlew.bat build` 编译、运行单元测试并写入 `build/libs/`；另用 `./gradlew.bat runGameTestServer` 运行服务端场景，用 `python tests/contracts.py` 核对资源。
 
-七份设定没有直接塞进项目，而是按「这层文档该放什么」分流：
+| 改动对象 | 入口 |
+| --- | --- |
+| 施法开始、打断、成功与扣魔 | `magic/runtime/PlayerChants.java` |
+| 客户端同步、手势与发射位置 | `client/ClientChant.java`、`magic/core/CastingPose.java`、`magic/core/CastGeometry.java` |
+| 人物与第一人称手臂 | `client/CastingArms.java`、`client/FirstPersonCastingArms.java` |
+| 浮文与符文轨迹 | `client/ChantOverlay.java`、`magic/core/ChantText.java`、`assets/mushoku_tensei_reborn/chant/` |
 
-- **魔术设定 + 其他设定（魔力/咏唱部分）** → 提炼进 `docs/modules/magic.md`，
-  并区分了【固】设定固定 /【决】本模块决策 /【待】未定。
-- **装备、剑术、种族、魔物、地图** → 各自归入 ROADMAP 的后续模块，
-  现在只登记映射关系，不建文档（没文档就写代码 = 违反优先级）。
-- **七份原文** → `docs/setting-bible/` 存档。不进必读链，AI 不会把它
-  当需求读。要查「原作怎么写」时才翻。
-
-这就是「设定集 ≠ 模块文档」的落地：设定是资料，模块文档是可执行决策。
-
-## 本地开发
-
-使用 Temurin JDK 21，在仓库根目录运行以下命令。
-
-~~~powershell
-.\gradlew.bat build
-python tests/contracts.py
-~~~
-
-其他系统使用 ./gradlew。构建产物位于 build/libs。使用 runClient、runServer 或 runData 启动开发客户端、无头服务端或数据生成器。
-
-## 还没定的（都有标记，不用现在决定）
-
-`docs/modules/magic.md` 第 10 节列了 6 个待决问题，每条由对应切片的
-spec 裁决后回写模块文档。现在不需要答案。
+Java 路径相对于 `src/main/java/com/azhi/mushoku/`，资源路径相对于 `src/main/resources/`。`docs/specs/`、`docs/plans/` 和 `docs/setting-bible/` 保留历史记录与设定资料。

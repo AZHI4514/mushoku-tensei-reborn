@@ -17,7 +17,7 @@ abstract class PlayerModelMixin {
                                     float yaw, float pitch, CallbackInfo info) {
         if (!(entity instanceof AbstractClientPlayer player)) return;
         float partial = Math.clamp(age - player.tickCount, 0, 1);
-        float weight = ClientChant.weight(player, partial);
-        if (weight > 0) CastingArms.apply((PlayerModel<?>)(Object)this, player, partial, weight);
+        var pose = ClientChant.pose(player, partial);
+        if (pose.lift() > 0) CastingArms.apply((PlayerModel<?>)(Object)this, player, pose);
     }
 }

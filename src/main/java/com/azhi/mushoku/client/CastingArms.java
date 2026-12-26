@@ -1,6 +1,6 @@
 package com.azhi.mushoku.client;
 
-import com.azhi.mushoku.magic.runtime.CastAnchor;
+import com.azhi.mushoku.magic.core.CastingPose.Pose;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.resources.PlayerSkin;
@@ -9,23 +9,30 @@ import net.minecraft.util.Mth;
 public final class CastingArms {
     private CastingArms() {}
 
-    public static void apply(PlayerModel<?> model, AbstractClientPlayer player, float partial, float weight) {
+    public static void apply(PlayerModel<?> model, AbstractClientPlayer player, Pose pose) {
         var right = model.rightArm;
         var left = model.leftArm;
-        var pose = ClientChant.pose(player, partial);
-        float rest = CastAnchor.restingPitch(player, partial);
-        // Only the handoff includes the incoming vanilla pose. During the chant it has zero influence.
-        right.xRot = pose.pitch(rest) + (1 - weight) * Mth.wrapDegrees((right.xRot-rest) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD;
-        right.yRot = pose.turn() + (1 - weight) * right.yRot;
-        right.zRot *= 1 - weight;
-        // Slim arms have their palm centre half a model unit closer to the shoulder.
-        boolean slim = player.getSkin().model() == PlayerSkin.Model.SLIM;
-        float correction = slim ? -0.5f : 0;
-        right.setPos(-5 + correction * Mth.cos(right.yRot), player.isCrouching() ? 5.2f : 2,
-                -correction * Mth.sin(right.yRot));
-        left.xRot = Mth.lerp(weight, left.xRot, -.16f) - (float)pose.left() * .9f;
-        left.yRot = Mth.lerp(weight, left.yRot, .11f);
-        left.zRot = Mth.lerp(weight, left.zRot, -.06f);
+        float weight = (float) pose.lift();
+        float vanilla = 1 - weight;
+        float twist = pose.twist();
+        model.body.yRot = vanilla * model.body.yRot + twist;
+        model.body.xRot += pose.lean();
+        model.jacket.copyFrom(model.body);
+        model.head.xRot += (float) (.075 * pose.coil() - .17 * pose.sky());
+        model.hat.copyFrom(model.head);
+        right.xRot = pose.pitch(right.xRot);
+        right.yRot = pose.turn() + vanilla * right.yRot;
+        right.zRot *= vanilla;
+        left.xRot = pose.leftPitch() + vanilla * left.xRot;
+        left.yRot = pose.leftTurn() + vanilla * left.yRot;
+        left.zRot = pose.leftRoll() + vanilla * left.zRot;
+        float inset = player.getSkin().model() == PlayerSkin.Model.SLIM ? -.5f * weight : 0;
+        float side = 5 * Mth.cos(twist);
+        float depth = 5 * Mth.sin(twist);
+        right.x = -side + vanilla * (right.x + 5) + inset * Mth.cos(right.yRot);
+        right.z = depth + vanilla * right.z - inset * Mth.sin(right.yRot);
+        left.x = side + vanilla * (left.x - 5);
+        left.z = -depth + vanilla * left.z;
         model.rightSleeve.copyFrom(right);
         model.leftSleeve.copyFrom(left);
     }
