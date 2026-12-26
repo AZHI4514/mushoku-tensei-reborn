@@ -1,0 +1,40 @@
+# AGENTS · AI 开工入口
+
+**新会话第一句话：先读 NOTES.md、RULES.md、HANDOFF.md，再核对工作区，接着做第一项待办。**
+
+## 每次开工
+
+1. 读 [NOTES.md](NOTES.md)：已完成什么、卡在哪里、下一步是什么。先看「当前」，不要把远期方向当任务。
+2. 读 [RULES.md](RULES.md)：已拍板的规矩、工程边界、注册清单、法术表与本分支改判。已经定过的事不重复问。
+3. 读 [HANDOFF.md](HANDOFF.md)：最近一次交接的状态、改动、待办和坑。用户有新任务时以新任务为准。
+4. 运行 `git status --short --branch`，按需看 `git diff`、`git diff --cached` 和未跟踪文件。分清既有改动与本次范围，不覆盖用户工作。
+
+## 开工后怎么记
+
+| 触发 | 当场动作 |
+| --- | --- |
+| 做完一个小功能点 | 更新 `NOTES.md`，一行一条，写结果；同步卡点与下一步。 |
+| 用户纠正、拍板或改判 | 立即更新 `RULES.md`，注明范围、依据和被替代的旧决定；不要等收尾。 |
+| 验证结束 | 在 `NOTES.md` 区分已实现、已验证、失败和未验，不拿旧结果报新进度。 |
+| 变迟钝、重复提问或混淆新旧决定 | 停下，更新两账，按四栏重写 `HANDOFF.md`，再开新会话；不能代开时提供首句和交接入口。 |
+
+## 按需查阅
+
+| 要找什么 | 去哪里 |
+| --- | --- |
+| 试玩、学习法术、按键与开发入口 | [README.md](README.md) |
+| 方向、优先级、协作方式、技术栈、魔术设计与验收规矩 | [RULES.md](RULES.md)；功能边界、待裁决和模块路线看 [NOTES.md](NOTES.md) |
+| 当前任务的验收条件和执行顺序 | [规格目录](docs/specs/) 与 [计划目录](docs/plans/) 中与任务同名的文件；按任务选，不按日期盲选。交付后的单次历史文档不改、不整批读入。 |
+| 最近一次豪雷重做 | [单末雷规格](docs/specs/2026-12-26-slice-2e-cumulonimbus-redesign.md)；与旧版冲突看 `RULES.md` 的「本分支改判」。 |
+| 原作资料 | [设定存档](docs/setting-bible/)：魔术、其他、装备、剑术、种族、魔物、地图；只读，非需求。 |
+| `main` 旧长期文档原文 | 本地 `git show 756ef58:路径`；路径见 `RULES.md`「来源与裁决」。无需切换分支，本分支不依赖已删除的旧文件。 |
+| 版本、注册与存档 | [构建](build.gradle)、[模组入口](src/main/java/com/azhi/mushoku/Mushoku.java)、[注册](src/main/java/com/azhi/mushoku/registry/)、`magic/runtime/PlayerMana.java` 和 `PlayerSpells.java` |
+| 法术、施法和表现 | [纯逻辑](src/main/java/com/azhi/mushoku/magic/core/)、[游戏适配](src/main/java/com/azhi/mushoku/magic/runtime/)、[客户端](src/main/java/com/azhi/mushoku/client/)、[数据](src/main/resources/data/mushoku_tensei_reborn/)、[美术与语言](src/main/resources/assets/mushoku_tensei_reborn/) |
+| 验证和取证 | [契约](tests/contracts.py)、[单测](src/test/)、[GameTest](src/gameTest/)、[开发驱动](dev/)；本机日志 `runs/<运行名>/logs/latest.log`。 |
+
+## 常用命令
+
+- Windows 用 `.\gradlew.bat`，其他系统用 `./gradlew`；以下是 Wrapper 的任务名，不用系统 Gradle。
+- 日常 `test`；交付 `build` 和独立的 `runGameTestServer`，后者不包含在 `build` 中。正式包在 `build/libs/`。
+- 契约 `python tests/contracts.py`；核对成品时加 `--jar build/libs/<实际文件名>.jar`。
+- 试玩 `runClient`；专用服 `runServer`；数据生成 `runData`。已具备本机依赖时可加 `--offline`。

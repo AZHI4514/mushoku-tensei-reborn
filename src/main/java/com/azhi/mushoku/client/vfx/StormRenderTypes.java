@@ -12,7 +12,6 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.io.IOException;
-import java.util.List;
 import java.util.function.Function;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -70,7 +69,7 @@ public final class StormRenderTypes extends RenderType {
 
     /** Integrate the soft cloud at reduced resolution, leaving all other effects at native resolution. */
     static void cloud(MultiBufferSource.BufferSource buffers, ClientStorm.View v, Vec3 camera,
-                      List<double[]> lights, boolean full, StormPlan.Cloud cloud, double elapsed, double age, StormWind wind) {
+                      double intensity, boolean full, StormPlan.Cloud cloud, double elapsed, double age, StormWind wind) {
         var main = Minecraft.getInstance().getMainRenderTarget();
         int width = Math.max(1, (main.width + 3) / 4), height = Math.max(1, (main.height + 3) / 4);
         if (volume == null || volume.width != width || volume.height != height) {
@@ -81,28 +80,17 @@ public final class StormRenderTypes extends RenderType {
         }
         var shader = cloudShader;
         shader.setSampler("SceneDepth", main.getDepthTextureId());
-        v.surface.refresh(Minecraft.getInstance().level, v, camera);
-        shader.setSampler("Surface", v.surface.texture());
-        shader.safeGetUniform("WeatherBounds").set((float) v.plan.params().radius(), v.surface.baseHeight(),
-                (float) (v.ground - v.base), full ? 32f : 16f);
         shader.safeGetUniform("Wind").set((float)wind.deckTurn(), (float)wind.billowTurn(),
                 (float)wind.trailTurn(), (float)cloud.windStrength());
         float spread = (float)cloud.spread();
         shader.safeGetUniform("CloudCenter").set((float) (v.cx - camera.x), (float) (v.base - camera.y),
                 (float) (v.cz - camera.z), (float) cloud.radius(v.plan.params()));
         shader.safeGetUniform("CloudShape").set((float) (v.top - v.base) * spread,
-                (float) ((v.base - v.wall) * cloud.wallDrop()), (float) cloud.opacity(), full ? FULL_STEPS : DISTANT_STEPS);
-        shader.safeGetUniform("CloudMotion").set((float)elapsed / 20f, (float)(v.entity.seed() & 4095) / 4096f,
-                v.plan.hush(age) ? 0.7f : 1f, 0f);
-        lights.sort((a, b) -> Double.compare(b[3], a[3]));
-        for (int i = 0; i < 4; i++) {
-            var uniform = shader.safeGetUniform("Light" + i);
-            if (i >= lights.size()) uniform.set(0f, 0f, 0f, 0f);
-            else {
-                var light = lights.get(i);
-                uniform.set((float) (light[0] - v.cx), (float) (light[1] - v.base), (float) (light[2] - v.cz), (float) light[3]);
-            }
-        }
+                (float) ((v.base - v.wall) * cloud.wallDrop()), (float) (cloud.opacity() * v.visibility(camera)), full ? FULL_STEPS : DISTANT_STEPS);
+        float convergence = v.state.retiredAt() < 0 ? (float) v.plan.convergence(age) : 0f;
+        shader.safeGetUniform("CloudMotion").set((float)elapsed / 20f, (float)(v.state.seed() & 4095) / 4096f,
+                v.plan.hush(age) ? 1f - 0.3f * convergence : 1f, 0f);
+        shader.safeGetUniform("Finale").set(convergence, (float) (intensity * v.plan.finale().kind().strength));
         volume.clear(Minecraft.ON_OSX);
         volume.bindWrite(true);
         try {
@@ -114,7 +102,6 @@ public final class StormRenderTypes extends RenderType {
         }
         // The depth texture is no longer sampled while its framebuffer is bound for writing.
         shader.setSampler("SceneDepth", volume.getColorTextureId());
-        shader.setSampler("Surface", volume.getColorTextureId());
         shader.safeGetUniform("CloudMotion").set(0f, 0f, 0f, 1f);
         quad(buffers.getBuffer(COMPOSITE));
         buffers.endBatch(COMPOSITE);
@@ -170,34 +157,24 @@ public final class StormRenderTypes extends RenderType {
         return mesh;
     }
 
-    static void weather(ClientStorm.View v, Vec3 camera, StormPlan.Cloud cloud, StormWind wind, double age, double rain) {
+    static void weather(ClientStorm.View v, Vec3 camera, double age, double rain) {
         if (cells == null) cells = weatherCells();
+        v.surface.refresh(Minecraft.getInstance().level, v, camera);
         var shader = weatherShader;
         shader.setSampler("Surface", v.surface.texture());
         WEATHER.setupRenderState();
         cells.bind();
         try {
-            if (rain > 0) {
-                shader.safeGetUniform("Motion").set(0f, 0f, (float)v.plan.rainFall(age), 0f);
-                drawWeather(shader, v, camera, v.plan.params().radius(), rain);
-            }
-            if (cloud.windStrength() > 0) {
-                shader.safeGetUniform("Motion").set((float)Math.cos(wind.windTurn()), (float)Math.sin(wind.windTurn()),
-                        (float)wind.travel(), (float)wind.speed());
-                drawWeather(shader, v, camera, cloud.radius(v.plan.params()), cloud.windStrength());
-            }
+            shader.safeGetUniform("RainFall").set((float)v.plan.rainFall(age));
+            shader.safeGetUniform("Center").set((float)(v.cx - camera.x), (float)(v.base - camera.y),
+                    (float)(v.cz - camera.z), (float)v.plan.params().radius());
+            shader.safeGetUniform("Weather").set(v.surface.baseHeight(), (float)(v.ground - v.base),
+                    (float)rain, (float)(v.state.seed() & 65535));
+            cells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
         } finally {
             VertexBuffer.unbind();
             WEATHER.clearRenderState();
         }
-    }
-
-    private static void drawWeather(ShaderInstance shader, ClientStorm.View v, Vec3 camera, double radius, double strength) {
-        shader.safeGetUniform("Center").set((float)(v.cx - camera.x), (float)(v.base - camera.y),
-                (float)(v.cz - camera.z), (float)radius);
-        shader.safeGetUniform("Weather").set(v.surface.baseHeight(), (float)(v.ground - v.base),
-                (float)strength, (float)(v.entity.seed() & 65535));
-        cells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
     }
 
     /** Translucent scorch marks. */

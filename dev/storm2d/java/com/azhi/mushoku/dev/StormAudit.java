@@ -20,7 +20,7 @@ public final class StormAudit {
         if (age == storm.plan().params().finale() + 1)
             LogUtils.getLogger().info("STORM_AUDIT {} {} {}", storm.getUUID(), storm.position(), storm.strikes());
         if (!Boolean.getBoolean("mushoku.storm2d.mix")
-                || (age != storm.plan().params().flurryStart() && age != storm.plan().params().finale())) return;
+                || age != storm.plan().params().finale()) return;
         var strikes = storm.strikes();
         if (strikes.isEmpty() || storm.plan().bolts().get(strikes.getLast().index()).tick() != age) return;
         var ordinary = EntityType.LIGHTNING_BOLT.create(level);

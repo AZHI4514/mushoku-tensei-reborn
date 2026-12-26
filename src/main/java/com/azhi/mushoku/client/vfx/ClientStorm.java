@@ -1,21 +1,18 @@
 package com.azhi.mushoku.client.vfx;
 
 import com.azhi.mushoku.Mushoku;
-import com.azhi.mushoku.magic.core.storm.Bolt;
 import com.azhi.mushoku.magic.core.storm.BoltShape;
+import com.azhi.mushoku.magic.core.storm.StormParams;
 import com.azhi.mushoku.magic.core.storm.StormPlan;
 import com.azhi.mushoku.magic.core.storm.StormWind;
-import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
 import com.azhi.mushoku.magic.runtime.StormStrikes;
+import com.azhi.mushoku.magic.runtime.StormView;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import net.minecraft.client.Camera;
@@ -28,6 +25,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -36,18 +34,17 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
-/** Cloud geometry follows the chant clock. Strikes and decals use only confirmed server impacts. */
+/** Cloud geometry follows the chant clock; the only lightning visual is the confirmed finale impact. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientStorm {
     static final int CORE = 0xf4f2ff, HALO = 0xb9a8ff, SHOCK = 0xcdd6ff;
     static final int FULL_DETAIL = 2;
     private static final Map<UUID, View> views = new LinkedHashMap<>();
     private static final Map<UUID, View> remnants = new LinkedHashMap<>();
-    private static double shade, flash, fogRain;
+    private static double shade, fogRain;
     private static int volumePasses, weatherPasses, visibleBolts, peakCloud, peakWeather, peakBolts;
     private static int peakHeightReads, peakParticles;
     private static long peakHeightNanos;
@@ -59,51 +56,44 @@ public final class ClientStorm {
     static final class View {
         final UUID id;
         final StormSurface surface = new StormSurface();
-        CumulonimbusEntity entity;
+        StormView state;
         final StormPlan plan;
         final double cx, cz, base, wall, top, ground;
-        long activated;
-        int retiredAt;
-        final Map<Bolt, BoltShape> shapes = new HashMap<>();
-        final Map<Bolt, Vec3> feet = new HashMap<>();
-        final Set<UUID> lightning = new HashSet<>();
-        final Set<Bolt> shocked = new HashSet<>();
+        UUID lightning;
+        Vec3 impact;
+        BoltShape shape;
+        boolean shocked;
 
-        View(CumulonimbusEntity e) {
-            id = e.getUUID();
-            entity = e;
-            plan = e.plan();
-            cx = e.getX();
-            cz = e.getZ();
-            base = e.base();
-            wall = e.wall();
-            top = e.top();
-            ground = e.ground();
-            for (var strike : e.strikes()) accept(strike);
-            retiredAt = e.retiredAt();
+        View(StormView snapshot) {
+            id = snapshot.id();
+            plan = new StormPlan(snapshot.seed(), StormParams.DEFAULT);
+            cx = snapshot.foot().getX() + 0.5;
+            cz = snapshot.foot().getZ() + 0.5;
+            base = snapshot.base();
+            wall = snapshot.wall();
+            top = snapshot.top();
+            ground = snapshot.foot().getY();
+            state = snapshot;
         }
 
         void accept(StormStrikes batch) {
-            for (var strike : batch.strikes()) {
-                if (strike.index() >= 0 && strike.index() < plan.bolts().size()
-                        && plan.bolts().get(strike.index()).tick() == batch.age()) accept(strike);
-            }
+            if (batch.age() == plan.finale().tick() && batch.strikes().size() == 1) accept(batch.strikes().getFirst());
         }
 
         private void accept(StormStrikes.Strike strike) {
-            if (strike.index() < 0 || strike.index() >= plan.bolts().size()) return;
-            var bolt = plan.bolts().get(strike.index());
-            if (feet.putIfAbsent(bolt, Vec3.atBottomCenterOf(strike.foot())) != null) return;
-            lightning.add(strike.lightning());
-            shapes.remove(bolt);
+            if (lightning != null || strike.index() != 0 || !strike.foot().equals(state.foot())) return;
+            lightning = strike.lightning();
+            impact = Vec3.atBottomCenterOf(strike.foot());
         }
 
         double age(ClientLevel level, float partial) {
-            return entity == null ? level.getGameTime() - activated + (double) partial : entity.age(partial);
+            return state.age(level.getGameTime(), partial);
         }
-        double fade(double age) { return plan.retireFade(age, retiredAt); }
-        boolean struck(Bolt b) { return feet.containsKey(b); }
-        boolean finaleLanded() { return struck(plan.bolts().getLast()); }
+        double visibility(Vec3 camera) {
+            return plan.visibility(Math.hypot(camera.x - cx, camera.z - cz));
+        }
+        double fade(double age) { return plan.retireFade(age, state.retiredAt()); }
+        boolean landed(double age) { return impact != null && state.retiredAt() < 0 && age >= plan.finale().tick(); }
     }
 
     private record Pending(StormStrikes batch, long expires) {}
@@ -120,38 +110,21 @@ public final class ClientStorm {
 
     // ---- Lifecycle ----
 
-    @SubscribeEvent public static void join(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() && event.getEntity() instanceof CumulonimbusEntity storm) track(storm);
-    }
-
-    /** Spawn data arrives in a packet after the entity joins the level, so storms are also picked up on the tick. */
-    private static void track(CumulonimbusEntity storm) {
-        if (storm.plan() == null || storm.isRemoved() || views.containsKey(storm.getUUID())) return;
-        var old = remnants.remove(storm.getUUID());
-        var view = new View(storm);
-        if (old != null) {
-            view.feet.putAll(old.feet);
-            view.lightning.addAll(old.lightning);
-            view.shocked.addAll(old.shocked);
-        }
+    @SubscribeEvent public static void receiveView(StormView.Received event) {
+        var level = Minecraft.getInstance().level;
+        var snapshot = event.view;
+        if (level == null || !level.dimension().location().equals(snapshot.dimension())) return;
+        var view = views.computeIfAbsent(snapshot.id(), id -> {
+            var old = remnants.remove(id);
+            return old == null ? new View(snapshot) : old;
+        });
+        view.state = snapshot;
+        for (var strike : snapshot.strikes()) view.accept(strike);
         pending.removeIf(message -> {
             if (!message.batch().cloud().equals(view.id)) return false;
             view.accept(message.batch());
             return true;
         });
-        views.put(storm.getUUID(), view);
-    }
-
-    @SubscribeEvent public static void leave(EntityLeaveLevelEvent event) {
-        if (!event.getLevel().isClientSide() || !(event.getEntity() instanceof CumulonimbusEntity storm)) return;
-        var view = views.remove(storm.getUUID());
-        if (view == null) return;
-        view.retiredAt = storm.retiredAt();
-        view.activated = storm.level().getGameTime() - storm.ageTicks();
-        view.shapes.clear();
-        view.surface.close();
-        view.entity = null;
-        if (!view.feet.isEmpty()) remnants.put(view.id, view);
     }
 
     @SubscribeEvent public static void unload(LevelEvent.Unload event) {
@@ -161,11 +134,11 @@ public final class ClientStorm {
             views.clear();
             remnants.clear();
             StormRenderTypes.releaseVolume();
-            shade = flash = fogRain = 0;
+            shade = fogRain = 0;
         }
     }
 
-    // ---- Per-tick: particles of the thunderclap and rain sound ----
+    // ---- Per-tick: the thunderclap impact and rain bed ----
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
@@ -174,26 +147,21 @@ public final class ClientStorm {
         long start = System.nanoTime();
         pending.removeIf(message -> level.getGameTime() >= message.expires());
         remnants.values().removeIf(v -> v.age(level, 0) >= v.plan.params().scorchEnd());
-        for (var entity : level.entitiesForRendering()) if (entity instanceof CumulonimbusEntity storm) track(storm);
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        views.values().removeIf(view -> {
+            if (level.getGameTime() < view.state.expiresAt() && view.visibility(cam) > 0) return false;
+            view.shape = null;
+            view.surface.close();
+            if (view.impact != null) remnants.put(view.id, view);
+            return true;
+        });
         for (var view : views.values()) {
-            if (view.entity != null) view.retiredAt = view.entity.retiredAt();
             double age = view.age(level, 0);
             if (age < 0) continue;
             var p = view.plan.params();
-            for (var bolt : view.plan.bolts()) {
-                if (bolt.kind() != Bolt.Kind.FINALE || age < bolt.tick() || age > bolt.tick() + 3 || !view.struck(bolt) || !view.shocked.add(bolt)) continue;
-                Vec3 impact = view.feet.get(bolt);
-                int accepted = ClientWater.budget(72);
-                peakParticles = Math.max(peakParticles, accepted);
-                var random = new SplittableRandom(view.plan.bolts().size() ^ bolt.seed());
-                for (int i = 0; i < accepted; i++) {
-                    double angle = Math.PI * 2 * i / Math.max(1, accepted);
-                    double speed = 0.35 + random.nextDouble() * 0.4;
-                    var type = i % 3 == 0 ? ParticleTypes.SPLASH : ParticleTypes.CLOUD;
-                    level.addParticle(type, impact.x + Math.cos(angle) * 2.5, impact.y + 0.3, impact.z + Math.sin(angle) * 2.5,
-                            Math.cos(angle) * speed, 0.05 + random.nextDouble() * 0.12, Math.sin(angle) * speed);
-                }
+            if (!view.shocked && view.landed(age) && age < p.finale() + BoltShape.FINALE_HOLD) {
+                view.shocked = true;
+                impactEffects(level, view);
             }
             double rain = view.plan.rain(age) * view.fade(age);
             if (rain > 0.3 && level.getGameTime() % 15 == 0 && Math.hypot(cam.x - view.cx, cam.z - view.cz) < p.radius()) {
@@ -203,6 +171,25 @@ public final class ClientStorm {
         }
         tickNanos = System.nanoTime() - start;
         peakTickNanos = Math.max(peakTickNanos, tickNanos);
+    }
+
+    private static void impactEffects(ClientLevel level, View view) {
+        Vec3 impact = view.impact;
+        int particles = ClientWater.budget(28);
+        peakParticles = Math.max(peakParticles, particles);
+        var random = new SplittableRandom(view.plan.finale().seed() ^ 0x5DEECE66DL);
+        level.addParticle(ParticleTypes.FLASH, impact.x, impact.y + 0.8, impact.z, 0, 0, 0);
+        for (int i = 0; i < particles; i++) {
+            double angle = Math.PI * 2 * i / Math.max(1, particles);
+            double speed = 0.18 + random.nextDouble() * 0.35;
+            level.addParticle(ParticleTypes.SMOKE, impact.x + Math.cos(angle) * 1.2, impact.y + 0.2,
+                    impact.z + Math.sin(angle) * 1.2, Math.cos(angle) * speed, 0.08 + random.nextDouble() * 0.12,
+                    Math.sin(angle) * speed);
+        }
+        level.playLocalSound(impact.x, impact.y, impact.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.WEATHER,
+                2.5f, 0.82f, false);
+        level.playLocalSound(impact.x, impact.y, impact.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER,
+                10.0f, 0.78f, false);
     }
 
     // ---- Viewport: darker, closer fog under the storm; the thunderclap's jolt ----
@@ -229,21 +216,19 @@ public final class ClientStorm {
         if (level == null) return;
         Vec3 cam = event.getCamera().getPosition();
         double amplitude = 0;
-        double t = 0;
+        double elapsed = 0;
         for (var view : views.values()) {
-            var p = view.plan.params();
-            double since = view.age(level, (float) event.getPartialTick()) - p.finale();
-            if (!view.finaleLanded() || since < 0 || since > 20 || view.retiredAt >= 0) continue;
-            double distance = Math.hypot(cam.x - view.cx, cam.z - view.cz);
-            if (distance > 48) continue;
-            // At most 0.6° at the centre: with 0.25 cycles a tick that is under 1° per tick, inside 1h's 8°/tick.
-            amplitude = Math.max(amplitude, 0.6 * (1 - distance / 48) * (1 - since / 20));
-            t = since;
+            double age = view.age(level, (float) event.getPartialTick());
+            if (!view.landed(age)) continue;
+            double strength = view.plan.shake(age, cam.distanceTo(view.impact));
+            if (strength <= amplitude) continue;
+            amplitude = strength;
+            elapsed = age - view.plan.finale().tick();
         }
         if (amplitude <= 0) return;
-        event.setPitch((float) (event.getPitch() + amplitude * Math.sin(t * Math.PI * 0.5)));
-        event.setYaw((float) (event.getYaw() + amplitude * 0.7 * Math.sin(t * Math.PI * 0.5 + 1.3)));
-        event.setRoll((float) (event.getRoll() + amplitude * 0.5 * Math.sin(t * Math.PI * 0.5 + 2.1)));
+        event.setPitch((float) (event.getPitch() - amplitude * Math.cos(elapsed * 2.1)));
+        event.setYaw((float) (event.getYaw() + amplitude * 0.55 * Math.sin(elapsed * 1.6)));
+        event.setRoll((float) (event.getRoll() + amplitude * 0.35 * Math.sin(elapsed * 2.6)));
     }
 
     // ---- Rendering ----
@@ -254,7 +239,7 @@ public final class ClientStorm {
         var level = mc.level;
         if (views.isEmpty()) StormRenderTypes.releaseVolume();
         if (level == null || (views.isEmpty() && remnants.isEmpty())) {
-            shade = flash = fogRain = 0;
+            shade = fogRain = 0;
             return;
         }
         long start = System.nanoTime();
@@ -269,9 +254,8 @@ public final class ClientStorm {
         for (var view : nearest) {
             double age = view.age(level, partial);
             double fade = view.fade(age);
-            double proximity = 1 - StormPlanCurves.smooth((Math.hypot(cam.x - view.cx, cam.z - view.cz) - view.plan.params().radius())
-                    / (view.plan.params().radius() * 1.2));
-            newShade = Math.max(newShade, view.entity.cloud(partial).darkness() * proximity);
+            double proximity = view.visibility(cam);
+            newShade = Math.max(newShade, view.state.cloud(view.plan, level.getGameTime(), partial).darkness() * proximity);
             newFogRain = Math.max(newFogRain, view.plan.rain(age) * fade * proximity * 0.75);
         }
         // Darken the world under the storm before the storm itself is drawn on top.
@@ -284,31 +268,26 @@ public final class ClientStorm {
             double age = view.age(level, partial);
             boolean full = i < FULL_DETAIL;
             scorch(buffers, level, view, age, cam);
-            var glows = new ArrayList<double[]>();
-            if (age >= 0) {
-                boltsAndGlows(view, age, glows);
-                newFlash = Math.max(newFlash, flashOf(view, age, cam));
-            }
-            var cloud = view.entity.cloud(partial);
-            double elapsed = level.getGameTime() - view.entity.born() + (double) partial;
-            var wind = StormWind.at(view.entity.seed(), elapsed);
-            double rain = view.plan.rain(age) * view.fade(age);
-            StormRenderTypes.cloud(buffers, view, cam, glows, full, cloud, elapsed, age, wind);
+            double intensity = view.landed(age) ? BoltShape.intensity(view.plan.finale(), age) : 0;
+            if (intensity > 0) newFlash = Math.max(newFlash, flashOf(view, age, cam) * intensity);
+            var cloud = view.state.cloud(view.plan, level.getGameTime(), partial);
+            double elapsed = level.getGameTime() - view.state.born() + (double) partial;
+            var wind = StormWind.at(view.state.seed(), elapsed);
+            double rain = view.plan.rain(age) * view.fade(age) * view.visibility(cam);
+            StormRenderTypes.cloud(buffers, view, cam, intensity, full, cloud, elapsed, age, wind);
             volumePasses++;
-            if (cloud.windStrength() > 0 || rain > 0) {
-                StormRenderTypes.weather(view, cam, cloud, wind, age, rain);
+            if (rain > 0) {
+                StormRenderTypes.weather(view, cam, age, rain);
                 weatherPasses++;
             }
-            if (age < 0) continue;
-            // Channels last so the additive glow lies over the cloud and rain round it.
-            drawBolts(buffers.getBuffer(StormRenderTypes.GLOW), level, view, age, cam, full);
+            if (!view.landed(age) || age >= view.plan.finale().tick() + 40) continue;
+            if (intensity >= 0.02) drawFinale(buffers.getBuffer(StormRenderTypes.GLOW), view, intensity, cam);
             shockwave(buffers.getBuffer(StormRenderTypes.GLOW), level, view, age, cam);
             buffers.endBatch(StormRenderTypes.GLOW);
         }
         if (newFlash > 0.002) box(buffers.getBuffer(StormRenderTypes.FLASH), CORE, newFlash);
         buffers.endBatch(StormRenderTypes.FLASH);
         shade = newShade;
-        flash = newFlash;
         fogRain = newFogRain;
         frameNanos = System.nanoTime() - start;
         peakCloud = Math.max(peakCloud, volumePasses);
@@ -340,11 +319,18 @@ public final class ClientStorm {
     }
 
     /** Match the vanilla entity UUID, including when a natural bolt lands on the same block. */
-    static boolean owns(net.minecraft.world.entity.LightningBolt lightning) {
-        for (var view : views.values()) if (view.lightning.contains(lightning.getUUID())) return true;
+    static boolean owns(LightningBolt lightning) {
+        for (var view : views.values()) if (lightning.getUUID().equals(view.lightning)) return true;
+        for (var view : remnants.values()) if (lightning.getUUID().equals(view.lightning)) return true;
         for (var message : pending) for (var strike : message.batch().strikes())
             if (strike.lightning().equals(lightning.getUUID())) return true;
         return false;
+    }
+
+    @SubscribeEvent public static void suppressVanillaReplay(EntityTickEvent.Pre event) {
+        if (event.getEntity() instanceof LightningBolt bolt && bolt.level().isClientSide() && owns(bolt)) {
+            event.setCanceled(true);
+        }
     }
 
     private static void box(VertexConsumer out, int rgb, double alpha) {
@@ -369,126 +355,46 @@ public final class ClientStorm {
     }
 
     private static void scorch(MultiBufferSource.BufferSource buffers, ClientLevel level, View view, double age, Vec3 cam) {
+        if (!view.landed(age)) return;
+        double alpha = view.plan.scorch(age - view.plan.finale().tick(), age) * 0.9;
+        if (alpha <= 0.01 || !level.hasChunkAt(BlockPos.containing(view.impact))) return;
         var type = StormRenderTypes.SHEET.apply(StormRenderTypes.SCORCH_TEXTURE);
         var out = buffers.getBuffer(type);
-        for (var bolt : view.plan.bolts()) {
-            if (age < bolt.tick() || !view.struck(bolt)) continue;
-            double alpha = view.plan.scorch(age - bolt.tick(), age) * 0.9;
-            if (alpha <= 0.01) continue;
-            Vec3 point = view.feet.get(bolt);
-            if (!level.hasChunkAt(BlockPos.containing(point))) continue;
-            double half = bolt.kind() == Bolt.Kind.FINALE ? 3.5 : 1.5;
-            double x = point.x, z = point.z, yy = point.y + 0.025;
-            vertex(out, cam, x - half, yy, z - half, 0, 0, 0xffffff, alpha);
-            vertex(out, cam, x - half, yy, z + half, 0, 1, 0xffffff, alpha);
-            vertex(out, cam, x + half, yy, z + half, 1, 1, 0xffffff, alpha);
-            vertex(out, cam, x + half, yy, z - half, 1, 0, 0xffffff, alpha);
-        }
+        double half = 3.5;
+        double left = view.impact.x - half, right = view.impact.x + half;
+        double near = view.impact.z - half, far = view.impact.z + half, height = view.impact.y + 0.025;
+        vertex(out, cam, left, height, near, 0, 0, 0xffffff, alpha);
+        vertex(out, cam, left, height, far, 0, 1, 0xffffff, alpha);
+        vertex(out, cam, right, height, far, 1, 1, 0xffffff, alpha);
+        vertex(out, cam, right, height, near, 1, 0, 0xffffff, alpha);
         buffers.endBatch(type);
     }
 
-    // -- Lightning --
-
-    private static double[] root(View view, Bolt bolt) {
-        var random = new SplittableRandom(bolt.seed() ^ 0x2C1L);
-        if (bolt.kind() == Bolt.Kind.FINALE) return new double[] {view.cx, view.wall, view.cz};
-        double pull = bolt.kind() == Bolt.Kind.CONVERGE ? 0.6 : 0.85;
-        return new double[] {view.cx + bolt.dx() * pull + (random.nextDouble() - 0.5) * 6, view.base - 0.8,
-                view.cz + bolt.dz() * pull + (random.nextDouble() - 0.5) * 6};
-    }
-
-    private static BoltShape shape(ClientLevel level, View view, Bolt bolt) {
-        var shape = view.shapes.get(bolt);
-        if (shape != null) return shape;
-        double[] root = root(view, bolt);
-        Vec3 point = view.feet.get(bolt);
-        if (point == null) {
-            // Keep the leader above the ground until the server confirms the safe landing column.
-            point = bolt.kind() == Bolt.Kind.FINALE ? new Vec3(view.cx, Mth.lerp(0.65, view.wall, view.ground), view.cz)
-                    : new Vec3(root[0], root[1] - 4, root[2]);
-        }
-        double[] foot = {point.x, point.y, point.z};
-        if (bolt.kind() == Bolt.Kind.RING) {
-            // The ring snaps into the thunderclap's channel: it leaves the main channel a third of the way down.
-            var finale = view.plan.bolts().stream().filter(b -> b.kind() == Bolt.Kind.FINALE).findFirst().orElseThrow();
-            var main = shape(level, view, finale).main();
-            root = main.get(main.size() / 3);
-        }
-        int forks = bolt.kind() == Bolt.Kind.FINALE ? 5 : bolt.kind() == Bolt.Kind.RING ? 1 : 3 + (int) Math.floorMod(bolt.seed(), 3);
-        shape = BoltShape.of(root, foot, bolt.seed(), forks);
-        view.shapes.put(bolt, shape);
-        return shape;
-    }
-
-    /** Collects the light the visible bolts and in-cloud flickers throw on the cloud this frame. */
-    private static void boltsAndGlows(View view, double age, List<double[]> glows) {
-        var p = view.plan.params();
-        for (var bolt : view.plan.bolts()) {
-            if (!view.struck(bolt) || age < bolt.tick() || age > bolt.tick() + BoltShape.lifetime(bolt)) continue;
-            double i = BoltShape.intensity(bolt, age);
-            double[] r = root(view, bolt);
-            glows.add(new double[] {r[0], view.base, r[2], i * bolt.kind().strength});
-        }
-        if (view.plan.hush(age) || age < p.flurryStart() || age >= p.finale() || view.retiredAt >= 0) return;
-        // Flickers inside the cloud between the bolts.
-        int slot = (int) Math.floor(age / 9);
-        var random = new SplittableRandom(slot * 0x9E3779B97F4A7C15L ^ view.id.getLeastSignificantBits());
-        if (random.nextDouble() < 0.45) {
-            double since = age - slot * 9 - random.nextDouble() * 4;
-            if (since >= 0 && since < 3) {
-                double r = p.radius() * 0.7 * Math.sqrt(random.nextDouble()), a = random.nextDouble() * Math.PI * 2;
-                glows.add(new double[] {view.cx + Math.cos(a) * r, view.base + 6 + random.nextDouble() * 8, view.cz + Math.sin(a) * r,
-                        0.55 * (1 - since / 3)});
-            }
-        }
-    }
-
     private static double flashOf(View view, double age, Vec3 cam) {
-        double flash = 0;
-        for (var bolt : view.plan.bolts()) {
-            double since = age - bolt.tick();
-            boolean finale = bolt.kind() == Bolt.Kind.FINALE;
-            if (!view.struck(bolt) || since < 0 || since >= (finale ? 12 : 3)) continue;
-            double distance = cam.distanceTo(view.feet.get(bolt));
-            double near = 1 - StormPlanCurves.smooth((distance - 16) / (finale ? 144 : 112));
-            // 2c relaxes 1h's limits for this spell only: 0.5 a bolt for at most 3 ticks, 0.8 for the thunderclap's 12.
-            double peak = finale ? (since < 2 ? 0.6 : 0.32) : 0.24 * bolt.kind().strength;
-            double decay = finale ? (since < 8 ? 1 : 1 - (since - 8) / 4) : 1 - since / 3;
-            flash = Math.max(flash, Math.min(finale ? 0.8 : 0.5, peak * near * decay * BoltShape.intensity(bolt, age)));
-        }
-        return flash;
+        double since = age - view.plan.finale().tick();
+        if (since >= 12) return 0;
+        double near = 1 - StormPlanCurves.smooth((cam.distanceTo(view.impact) - 16) / 144);
+        double peak = since < 2 ? 0.6 : 0.32;
+        return peak * near * (1 - StormPlanCurves.smooth((since - 8) / 4));
     }
 
-    private static void drawBolts(VertexConsumer out, ClientLevel level, View view, double age, Vec3 cam, boolean full) {
-        var p = view.plan.params();
-        for (var bolt : view.plan.bolts()) {
-            if (!view.struck(bolt) && (view.retiredAt >= 0 || age >= bolt.tick() || bolt.kind() == Bolt.Kind.RING)) continue;
-            boolean finale = bolt.kind() == Bolt.Kind.FINALE;
-            double leaderFrom = finale ? p.convergeEnd() : bolt.tick() - BoltShape.LEADER;
-            if (age < leaderFrom || age > bolt.tick() + BoltShape.lifetime(bolt)) continue;
-            var shape = shape(level, view, bolt);
-            double w = bolt.kind().strength;
-            visibleBolts++;
-            if (age < bolt.tick()) {
-                // The stepped leader creeping down, faint; in the hush it is the thunderclap's slow leader.
-                double fraction = finale ? (age - leaderFrom) / (bolt.tick() - leaderFrom) : BoltShape.leader(bolt, age);
-                channel(out, cam, shape.main(), fraction, w * 0.45, 0.35, true);
-                continue;
-            }
-            double i = BoltShape.intensity(bolt, age);
-            if (i < 0.02) continue;
-            channel(out, cam, shape.main(), 1, w, i, false);
-            if (full || finale) for (var fork : shape.forks()) channel(out, cam, fork.points(), 1, w * 0.55, i * 0.65, true);
-            var foot = shape.main().getLast();
-            groundFlash(out, cam, foot, 3.5 * w, 0.55 * i);
+    private static void drawFinale(VertexConsumer out, View view, double intensity, Vec3 cam) {
+        var bolt = view.plan.finale();
+        if (view.shape == null) {
+            double[] root = {view.cx, view.wall, view.cz};
+            double[] foot = {view.impact.x, view.impact.y, view.impact.z};
+            view.shape = BoltShape.of(root, foot, bolt.seed(), 7);
         }
-        spider(out, view, age, cam, full);
+        visibleBolts++;
+        double width = bolt.kind().strength;
+        channel(out, cam, view.shape.main(), width, intensity, false);
+        for (var fork : view.shape.forks()) channel(out, cam, fork.points(), width * 0.55, intensity * 0.65, true);
+        groundFlash(out, cam, view.shape.main().getLast(), 3.5 * width, 0.55 * intensity);
     }
 
     /** Thin white-violet core in a wide bloom, as camera-facing ribbons. */
-    private static void channel(VertexConsumer out, Vec3 cam, List<double[]> points, double fraction, double width, double intensity, boolean taper) {
-        int last = Math.max(1, (int) Math.round((points.size() - 1) * Math.clamp(fraction, 0, 1)));
-        for (int k = 0; k < last; k++) {
+    private static void channel(VertexConsumer out, Vec3 cam, List<double[]> points, double width, double intensity, boolean taper) {
+        for (int k = 0; k + 1 < points.size(); k++) {
             double t = taper ? 1 - k / (double) points.size() : 1;
             double[] a = points.get(k), b = points.get(k + 1);
             // Keep about a pixel of core and a few of halo at any distance.
@@ -538,34 +444,11 @@ public final class ClientStorm {
         }
     }
 
-    /** Spider lightning crawling along the cloud base during the waves. */
-    private static void spider(VertexConsumer out, View view, double age, Vec3 cam, boolean full) {
-        var p = view.plan.params();
-        if (!full || age < p.flurryEnd() || age >= p.waveEnd() || view.retiredAt >= 0) return;
-        int slot = (int) Math.floor(age / 14);
-        var random = new SplittableRandom(slot * 0xBF58476D1CE4E5B9L ^ view.id.getMostSignificantBits());
-        if (random.nextDouble() > 0.6) return;
-        double since = age - slot * 14 - random.nextDouble() * 6;
-        if (since < 0 || since > 5) return;
-        double r = p.radius() * 0.6 * Math.sqrt(random.nextDouble()), a = random.nextDouble() * Math.PI * 2;
-        double length = 14 + random.nextDouble() * 10, heading = random.nextDouble() * Math.PI * 2;
-        double[] from = {view.cx + Math.cos(a) * r, view.base - 0.4, view.cz + Math.sin(a) * r};
-        double[] to = {from[0] + Math.cos(heading) * length, view.base - 0.6, from[2] + Math.sin(heading) * length};
-        var shape = BoltShape.of(from, to, random.nextLong(), 3);
-        double i = 0.6 * (1 - since / 5);
-        channel(out, cam, shape.main(), Math.min(1, since / 1.5 + 0.2), 0.5, i, false);
-        for (var fork : shape.forks()) {
-            var flat = fork.points().stream().map(q -> new double[] {q[0], view.base - 0.5, q[2]}).toList();
-            channel(out, cam, flat, 1, 0.3, i * 0.6, true);
-        }
-    }
-
-    /** The thunderclap's ring running out over the ground. */
+    /** The finale's impact ring running out over the ground. */
     private static void shockwave(VertexConsumer out, ClientLevel level, View view, double age, Vec3 cam) {
         var p = view.plan.params();
         double since = age - p.finale();
-        if (!view.finaleLanded() || since < 0 || since > 40 || view.retiredAt >= 0) return;
-        Vec3 impact = view.feet.get(view.plan.bolts().getLast());
+        Vec3 impact = view.impact;
         double radius = 2 + since * 1.15, band = 2.5 + since * 0.05;
         double alpha = 0.55 * (1 - since / 40);
         int n = 64;

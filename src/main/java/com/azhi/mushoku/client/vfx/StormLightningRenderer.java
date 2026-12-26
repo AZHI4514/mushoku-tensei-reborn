@@ -18,8 +18,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /**
  * Vanilla lightning keeps its own renderer, except bolts thrown by a cumulonimbus: their blocky 128-block column
- * would stick out above the cloud, so the storm's own channel (cloud base to ground) stands in for it. The bolt's
- * sound, sky flash, fire and effects on mobs are untouched.
+ * would stick out above the cloud. ClientStorm handles the channel, flash and sound; the server keeps vanilla interactions.
  */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class StormLightningRenderer extends EntityRenderer<LightningBolt> {

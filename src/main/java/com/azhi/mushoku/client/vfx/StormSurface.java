@@ -64,5 +64,7 @@ final class StormSurface implements AutoCloseable {
     @Override public void close() {
         if (map != null) map.close();
         map = null;
+        lastTick = Long.MIN_VALUE;
+        nextRow = 0;
     }
 }

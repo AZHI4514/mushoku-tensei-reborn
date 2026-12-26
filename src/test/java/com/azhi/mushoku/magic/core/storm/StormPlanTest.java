@@ -1,12 +1,23 @@
 package com.azhi.mushoku.magic.core.storm;
 
-import java.util.List;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StormPlanTest {
     final StormParams p = StormParams.DEFAULT;
+
+    @Test void observersCanLookBackAtRainBeyondTheCloudFootprint() {
+        var plan = new StormPlan(4514, p);
+        double edge = p.radius();
+        assertEquals(1, plan.visibility(edge - 1));
+        assertEquals(1, plan.visibility(edge));
+        assertEquals(1, plan.visibility(edge + 1), 0.0001);
+        assertTrue(plan.visibility(edge + 128) > 0);
+        assertTrue(plan.visibility(edge + 128) < plan.visibility(edge + 1));
+        assertEquals(0, plan.visibility(edge * 2.2));
+        assertEquals(edge, plan.active(200, -1).radius(p));
+        assertEquals(1, plan.rain(200));
+    }
 
     @Test void windAndVapourGrowWithTheDeckBeforeRainAndStrikes() {
         var plan = new StormPlan(4514, p);
@@ -26,7 +37,8 @@ class StormPlanTest {
             assertTrue(plan.at(age).isEmpty());
         }
         assertTrue(plan.rain(81) > 0);
-        assertFalse(plan.at(100).isEmpty());
+        assertTrue(plan.at(p.finale() - 1).isEmpty());
+        assertFalse(plan.at(p.finale()).isEmpty());
     }
 
     @Test void windAndVapourRecedeFromTheInterruptedFootprint() {
@@ -75,77 +87,41 @@ class StormPlanTest {
 
     @Test void settledParameters() {
         assertEquals(256, p.radius());
-        assertEquals(128, p.targetRadius());
         assertEquals(128, p.range());
         assertEquals(11, p.wallRadius());
-        assertEquals(100, p.flurryStart());
+        assertEquals(80, p.rainStart());
         assertEquals(560, p.finale());
-        assertEquals(40f, p.damage());
+        assertEquals(80f, p.damage());
+        assertEquals(6, p.finaleRadius());
         assertEquals(680, p.clearEnd());
-        assertEquals(61, p.totalBolts());
+        assertEquals(1, p.totalBolts());
     }
 
-    @Test void flurryAndWavesAreCountedOrderedAndInsideTheDeck() {
-        for (long seed : new long[] {1, 4514, -77, Long.MAX_VALUE}) {
-            var bolts = StormPlan.bolts(seed, p);
-            assertEquals(61, bolts.size());
-            for (int i = 1; i < bolts.size(); i++) assertTrue(bolts.get(i - 1).tick() <= bolts.get(i).tick());
-            assertEquals(12, count(bolts, Bolt.Kind.FLURRY));
-            assertEquals(30, count(bolts, Bolt.Kind.WAVE));
-            assertEquals(10, count(bolts, Bolt.Kind.CONVERGE));
-            assertEquals(8, count(bolts, Bolt.Kind.RING));
-            assertEquals(1, count(bolts, Bolt.Kind.FINALE));
-            for (var bolt : bolts) {
-                assertTrue(bolt.distance() <= p.targetRadius(), "outside the target area: " + bolt);
-                assertTrue(bolt.restrikes() >= 0 && bolt.restrikes() <= 3);
-            }
-            bolts.stream().filter(b -> b.kind() == Bolt.Kind.FLURRY)
-                    .forEach(b -> assertTrue(b.tick() >= p.flurryStart() && b.tick() < p.flurryEnd()));
-            bolts.stream().filter(b -> b.kind() == Bolt.Kind.WAVE)
-                    .forEach(b -> assertTrue(b.tick() >= p.flurryEnd() && b.tick() < p.waveEnd()));
-        }
-    }
-
-    @Test void flurryGapsShrink() {
-        int[] ticks = StormPlan.accelerating(12, 100, 300);
-        assertEquals(100, ticks[0]);
-        assertTrue(ticks[11] < 300);
-        int first = ticks[1] - ticks[0], last = ticks[11] - ticks[10];
-        assertTrue(first >= 3 * last, first + " vs " + last);
-    }
-
-    @Test void wavesStrikeTwoToFourAtOnce() {
-        var waves = StormPlan.bolts(4514, p).stream().filter(b -> b.kind() == Bolt.Kind.WAVE).toList();
-        // Bolts of one batch land within three ticks of each other.
-        int batches = 1;
-        for (int i = 1; i < waves.size(); i++) if (waves.get(i).tick() - waves.get(i - 1).tick() > 2) batches++;
-        assertTrue(batches >= 30 / 4 && batches <= 30 / 2, "batches " + batches);
-    }
-
-    @Test void convergenceDrawsInThenHushThenTheThunderclap() {
-        for (long seed : new long[] {3, 4514, 99999}) {
-            var bolts = StormPlan.bolts(seed, p);
-            var converge = bolts.stream().filter(b -> b.kind() == Bolt.Kind.CONVERGE).toList();
-            assertTrue(converge.getFirst().distance() > 5 * converge.getLast().distance());
-            for (int i = 1; i < converge.size(); i++)
-                assertTrue(converge.get(i).distance() < converge.get(i - 1).distance() * 1.25, "not drawing in");
-            converge.forEach(b -> assertTrue(b.tick() >= p.waveEnd() && b.tick() < p.convergeEnd()));
-            assertTrue(bolts.stream().noneMatch(b -> b.tick() >= p.convergeEnd() && b.tick() < p.finale()), "hush has bolts");
-            var finale = bolts.stream().filter(b -> b.kind() == Bolt.Kind.FINALE).findFirst().orElseThrow();
+    @Test void onlyTheFinaleLightningIsScheduled() {
+        for (long seed : new long[]{0, 4514, -1, Long.MAX_VALUE}) {
+            var plan = new StormPlan(seed, p);
+            var finale = plan.finale();
+            assertEquals(1, plan.bolts().size());
+            assertEquals(Bolt.Kind.FINALE, finale.kind());
             assertEquals(p.finale(), finale.tick());
-            assertEquals(0, finale.dx());
-            assertEquals(0, finale.dz());
-            var ring = bolts.stream().filter(b -> b.kind() == Bolt.Kind.RING).toList();
-            double[] angles = ring.stream().mapToDouble(b -> Math.atan2(b.dz(), b.dx())).sorted().toArray();
-            for (int i = 0; i < angles.length; i++) {
-                double gap = (i + 1 < angles.length ? angles[i + 1] : angles[0] + 2 * Math.PI) - angles[i];
-                assertEquals(2 * Math.PI / 8, gap, 1e-9);
-            }
-            ring.forEach(b -> {
-                assertEquals(p.finale(), b.tick());
-                assertEquals(p.wallRadius(), b.distance(), 1e-9);
-            });
+            assertEquals(0, finale.distance());
+            assertEquals(0, finale.restrikes());
+            assertEquals(1, plan.at(p.finale()).size());
+            assertTrue(plan.visible(p.finale() - 0.01, 12).isEmpty());
         }
+    }
+
+    @Test void convergenceIsSilentUntilTheImpactAndShakeDecays() {
+        var plan = new StormPlan(4514, p);
+        assertEquals(0, plan.convergence(p.convergeEnd()));
+        assertEquals(0.5, plan.convergence(550));
+        assertEquals(1, plan.convergence(p.finale()));
+        assertEquals(0, plan.shake(p.finale() - 0.01, 0));
+        assertTrue(plan.shake(p.finale(), 0) > plan.shake(p.finale() + 5, 0));
+        assertTrue(plan.shake(p.finale() + 5, 0) > plan.shake(p.finale() + 5, p.range()));
+        assertTrue(plan.shake(p.finale() + 5, p.range()) > 0);
+        assertEquals(0, plan.shake(p.finale() + 20, 0));
+        assertEquals(0, plan.shake(p.finale(), 150));
     }
 
     @Test void curvesStayInRangeAndEndAtZero() {
@@ -189,29 +165,23 @@ class StormPlanTest {
         }
         assertEquals(0, plan.rain(-1));
         assertEquals(0, plan.rain(80));
-        assertEquals(100, plan.bolts().getFirst().tick());
+        assertEquals(p.finale(), plan.bolts().getFirst().tick());
     }
 
     @Test void damageReach() {
         var plan = new StormPlan(1, p);
-        var flurry = new Bolt(100, 0, 0, Bolt.Kind.FLURRY, 0, 0);
-        var finale = new Bolt(560, 0, 0, Bolt.Kind.FINALE, 0, 0);
-        assertTrue(plan.reaches(flurry, 0));
-        assertTrue(plan.reaches(flurry, 1.5));
-        assertFalse(plan.reaches(flurry, 1.51));
-        assertTrue(plan.reaches(finale, 4));
-        assertFalse(plan.reaches(finale, 4.01));
+        var other = new Bolt(100, 0, 0, Bolt.Kind.FLURRY, 0, 0);
+        var finale = new Bolt(p.finale(), 0, 0, Bolt.Kind.FINALE, 0, 0);
+        assertFalse(plan.reaches(other, 0));
+        assertTrue(plan.reaches(finale, p.finaleRadius()));
+        assertFalse(plan.reaches(finale, p.finaleRadius() + .01));
     }
 
     @Test void atAndVisible() {
         var plan = new StormPlan(4514, p);
-        assertEquals(61, IntStream.range(0, 700).map(t -> plan.at(t).size()).sum());
-        assertEquals(9, plan.at(560).size());
-        assertTrue(plan.visible(561, 12).size() >= 9);
+        assertEquals(1, java.util.stream.IntStream.range(0, 700).map(t -> plan.at(t).size()).sum());
+        assertEquals(1, plan.at(p.finale()).size());
+        assertEquals(1, plan.visible(p.finale() + 1, 12).size());
         assertTrue(plan.visible(5, 12).isEmpty());
-    }
-
-    private static long count(List<Bolt> bolts, Bolt.Kind kind) {
-        return bolts.stream().filter(b -> b.kind() == kind).count();
     }
 }

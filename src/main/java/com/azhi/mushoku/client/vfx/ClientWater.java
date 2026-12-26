@@ -116,12 +116,9 @@ public final class ClientWater {
         for (var player : level.players()) {
             double storm = ClientChant.stormProgress(player,partial);
             if (storm>=0) {
-                // 豪雷积雨云 reuses the palm inflow; white-violet arcs crackle round the palm in the last 40 ticks.
                 Vec3 palm = player==mc.player && local ? FirstPersonCastEffects.projectedWorldPalm(event,partial)
                         : CastAnchor.hand(player,partial,ClientChant.pose(player,partial));
                 drawChant(canvas,palm,storm);
-                double remaining = (1-storm) * ClientChant.duration(player);
-                if (remaining <= 40) arcs(canvas,palm,level.getGameTime(),player.getId());
                 continue;
             }
             double progress = ClientChant.waterProgress(player,partial);
@@ -175,24 +172,6 @@ public final class ClientWater {
                 previous = tail;
             }
             c.drop(head, 0.008, WaterCanvas.EDGE, 0.82);
-        }
-    }
-
-    private static void arcs(WaterCanvas c, Vec3 palm, long tick, int caster) {
-        // A new set every two ticks; each arc lives at most two ticks and is at most 0.3 blocks long.
-        var random = new java.util.SplittableRandom((tick / 2) * 0x9E3779B97F4A7C15L ^ caster);
-        int count = 2 + random.nextInt(2);
-        for (int i = 0; i < count; i++) {
-            double angle = random.nextDouble() * Math.PI * 2, length = 0.12 + random.nextDouble() * 0.18;
-            Vec3 dir = c.right.scale(Math.cos(angle)).add(c.up.scale(Math.sin(angle)));
-            Vec3 from = palm.add(dir.scale(0.04));
-            Vec3 kink = palm.add(dir.scale(length * 0.55)).add(c.right.scale((random.nextDouble() - 0.5) * 0.08))
-                    .add(c.up.scale((random.nextDouble() - 0.5) * 0.08));
-            Vec3 to = palm.add(dir.scale(length));
-            c.line(from, kink, 0.012, ClientStorm.HALO, 0.55);
-            c.line(kink, to, 0.012, ClientStorm.HALO, 0.55);
-            c.line(from, kink, 0.004, ClientStorm.CORE, 0.95);
-            c.line(kink, to, 0.004, ClientStorm.CORE, 0.95);
         }
     }
 

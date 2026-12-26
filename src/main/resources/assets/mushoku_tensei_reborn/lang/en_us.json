@@ -63,7 +63,7 @@
   "commands.mushoku_tensei_reborn.mana": "%1$s: %2$s / %3$s",
   "entity.mushoku_tensei_reborn.cumulonimbus": "Cumulonimbus",
   "vfx.mushoku_tensei_reborn.scene.storm_form": "Cumulonimbus · Forming",
-  "vfx.mushoku_tensei_reborn.scene.storm_flurry": "Cumulonimbus · Flurry",
+  "vfx.mushoku_tensei_reborn.scene.storm_flurry": "Cumulonimbus · Downpour",
   "vfx.mushoku_tensei_reborn.scene.storm_converge": "Cumulonimbus · Convergence",
   "vfx.mushoku_tensei_reborn.scene.storm_finale": "Cumulonimbus · Thunderclap",
   "vfx.mushoku_tensei_reborn.scene.storm_clear": "Cumulonimbus · Clearing",

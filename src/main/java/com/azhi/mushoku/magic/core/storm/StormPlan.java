@@ -1,13 +1,9 @@
 package com.azhi.mushoku.magic.core.storm;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.SplittableRandom;
 
-/**
- * The seed fixes timing, shape and fallback positions. Only the server resolves actual landing sites.
- */
+/** The seed varies the shape, never the time or the locked landing column. */
 public final class StormPlan {
     private final StormParams params;
     private final List<Bolt> bolts;
@@ -18,86 +14,27 @@ public final class StormPlan {
     }
 
     public StormParams params() { return params; }
+
+    public double visibility(double horizontalDistance) {
+        return 1 - smooth((horizontalDistance - params.radius()) / (params.radius() * 1.2));
+    }
+
     public List<Bolt> bolts() { return bolts; }
+    public Bolt finale() { return bolts.getFirst(); }
 
     /** Bolts striking exactly on this tick. */
     public List<Bolt> at(int tick) {
-        return bolts.stream().filter(b -> b.tick() == tick).toList();
+        return tick == params.finale() ? bolts : List.of();
     }
 
-    /** Bolts whose leader, strokes or fade can be on screen at this age. */
+    /** Earliest possible visibility; rendering also requires server confirmation. */
     public List<Bolt> visible(double age, int window) {
-        return bolts.stream().filter(b -> age >= b.tick() - 3 && age < b.tick() + window).toList();
+        return age >= params.finale() && age < params.finale() + window ? bolts : List.of();
     }
 
     public static List<Bolt> bolts(long seed, StormParams p) {
         var random = new SplittableRandom(seed);
-        var out = new ArrayList<Bolt>(p.totalBolts());
-        double r = p.targetRadius();
-        // Scattered single bolts, the gaps shrinking about fourfold.
-        for (int tick : accelerating(p.flurryBolts(), p.flurryStart(), p.flurryEnd())) {
-            double[] point = disc(random, r * 0.95);
-            out.add(new Bolt(tick, point[0], point[1], Bolt.Kind.FLURRY, random.nextLong(), random.nextInt(3)));
-        }
-        // Waves of two to four at once.
-        int remaining = p.waveBolts();
-        var batches = new ArrayList<Integer>();
-        while (remaining > 0) {
-            int size = Math.min(remaining, 2 + random.nextInt(3));
-            batches.add(size);
-            remaining -= size;
-        }
-        int[] waveTicks = accelerating(batches.size(), p.flurryEnd(), p.waveEnd());
-        for (int i = 0; i < batches.size(); i++) {
-            for (int j = 0; j < batches.get(i); j++) {
-                double[] point = disc(random, r * 0.95);
-                int tick = Math.min(p.waveEnd() - 1, waveTicks[i] + random.nextInt(3));
-                out.add(new Bolt(tick, point[0], point[1], Bolt.Kind.WAVE, random.nextLong(), random.nextInt(3)));
-            }
-        }
-        // Drawing in onto the target: each bolt lands closer to the centre.
-        int[] convergeTicks = accelerating(p.convergeBolts(), p.waveEnd(), p.convergeEnd());
-        for (int i = 0; i < convergeTicks.length; i++) {
-            double t = convergeTicks.length == 1 ? 1 : (double) i / (convergeTicks.length - 1);
-            double distance = r * (0.8 - 0.75 * t) * (0.9 + 0.2 * random.nextDouble());
-            double angle = random.nextDouble() * Math.PI * 2;
-            out.add(new Bolt(convergeTicks[i], Math.cos(angle) * distance, Math.sin(angle) * distance,
-                    Bolt.Kind.CONVERGE, random.nextLong(), 1 + random.nextInt(2)));
-        }
-        // The thunderclap: one channel on the target and a ring snapping in from round the wall cloud.
-        double phase = random.nextDouble() * Math.PI * 2;
-        for (int i = 0; i < p.ringBolts(); i++) {
-            double angle = phase + Math.PI * 2 * i / p.ringBolts();
-            out.add(new Bolt(p.finale(), Math.cos(angle) * p.wallRadius(), Math.sin(angle) * p.wallRadius(),
-                    Bolt.Kind.RING, random.nextLong(), 0));
-        }
-        out.add(new Bolt(p.finale(), 0, 0, Bolt.Kind.FINALE, random.nextLong(), 3));
-        out.sort(Comparator.comparingInt(Bolt::tick));
-        return List.copyOf(out);
-    }
-
-    /** {@code count} ticks in [start, end) whose gaps shrink linearly to a quarter of the first gap. */
-    static int[] accelerating(int count, int start, int end) {
-        int[] ticks = new int[count];
-        if (count == 1) {
-            ticks[0] = start;
-            return ticks;
-        }
-        double[] gaps = new double[count];
-        double sum = 0;
-        for (int i = 0; i < count; i++) sum += gaps[i] = 4 - 3.0 * i / (count - 1);
-        double at = 0, scale = (end - start - 1) / sum;
-        for (int i = 0; i < count; i++) {
-            ticks[i] = start + (int) Math.round(at);
-            at += gaps[i] * scale;
-        }
-        return ticks;
-    }
-
-    private static double[] disc(SplittableRandom random, double radius) {
-        double distance = radius * Math.sqrt(random.nextDouble());
-        double angle = random.nextDouble() * Math.PI * 2;
-        return new double[] {Math.cos(angle) * distance, Math.sin(angle) * distance};
+        return List.of(new Bolt(p.finale(), 0, 0, Bolt.Kind.FINALE, random.nextLong(), 0));
     }
 
     // ---- Curves over the storm's age, all in [0, 1] and all zero once the storm has cleared. ----
@@ -109,10 +46,10 @@ public final class StormPlan {
 
     /** Growth stops at cancellation. A cloud without a successful cast never has a storm age. */
     public record Cloud(double spread, double wallDrop, double opacity, double darkness) {
-        /** The deck, vapour and horizontal spray share the same moving edge. */
+        /** The deck and vapour share the same moving edge; wind is shown by their motion. */
         public double radius(StormParams params) { return params.radius() * spread; }
 
-        /** Keep fine spray visible even through the small, translucent initial cloud. */
+        /** Motion strength used by the cloud shader while the formation is translucent. */
         public double windStrength() { return Math.sqrt(opacity); }
     }
 
@@ -161,9 +98,20 @@ public final class StormPlan {
         return age >= params.convergeEnd() && age < params.finale();
     }
 
+    public double convergence(double age) {
+        return smooth((age - params.convergeEnd()) / (params.finale() - params.convergeEnd()));
+    }
+
+    public double shake(double age, double distance) {
+        double elapsed = age - params.finale();
+        if (elapsed < 0 || elapsed >= 20 || distance >= 144) return 0;
+        double decay = 1 - elapsed / 20;
+        return 2.4 * (1 - distance / 144) * decay * decay;
+    }
+
     /** Whether a point at this horizontal distance from a bolt's foot is inside that bolt's damage reach. */
     public boolean reaches(Bolt bolt, double distance) {
-        return distance <= (bolt.kind() == Bolt.Kind.FINALE ? params.finaleRadius() : params.hitRadius());
+        return bolt.kind() == Bolt.Kind.FINALE && distance <= params.finaleRadius();
     }
 
     /** Ticks a replaced cloud takes to break up, the same as the normal clearing. */
