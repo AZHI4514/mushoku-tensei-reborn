@@ -93,6 +93,10 @@ public final class ClientStorm {
             return plan.visibility(Math.hypot(camera.x - cx, camera.z - cz));
         }
         double fade(double age) { return plan.retireFade(age, state.retiredAt()); }
+        LightningCore core(StormPlan.Cloud cloud, double age) {
+            return state.lightning() ? LightningCore.of(cloud, plan.convergence(age), base - ground, base - wall)
+                    : LightningCore.NONE;
+        }
         boolean landed(double age) { return impact != null && state.retiredAt() < 0 && age >= plan.finale().tick(); }
     }
 
@@ -157,15 +161,17 @@ public final class ClientStorm {
         });
         for (var view : views.values()) {
             double age = view.age(level, 0);
-            if (age < 0) continue;
             var p = view.plan.params();
+            // Forming clouds have age -1. Stop sparks immediately on cancellation or replacement.
+            if (view.state.lightning() && view.state.cancelled() == StormView.UNSET && view.state.retiredAt() < 0
+                    && (view.state.forming() || age >= 0 && age < p.finale())
+                    && level.getGameTime() % 4 == 0 && view.visibility(cam) > 0.02) {
+                lightningPreludeParticles(level, view, age);
+            }
+            if (age < 0) continue;
             if (!view.shocked && view.landed(age) && age < p.finale() + BoltShape.FINALE_HOLD) {
                 view.shocked = true;
                 impactEffects(level, view);
-            }
-            if (view.state.lightning() && (view.state.forming() || age >= 0 && age < p.finale())
-                    && level.getGameTime() % 4 == 0 && view.visibility(cam) > 0.02) {
-                lightningPreludeParticles(level, view, age);
             }
             double rain = view.plan.rain(age) * view.fade(age);
             if (rain > 0.3 && level.getGameTime() % 15 == 0 && Math.hypot(cam.x - view.cx, cam.z - view.cz) < p.radius()) {
@@ -178,18 +184,18 @@ public final class ClientStorm {
     }
 
     private static void lightningPreludeParticles(ClientLevel level, View view, double age) {
-        double gather = view.state.forming()
-                ? view.state.cloud(view.plan, level.getGameTime(), 0).spread()
-                : 0.25 + 0.75 * view.plan.convergence(age);
+        var core = view.core(view.state.cloud(view.plan, level.getGameTime(), 0), age);
+        if (core.radius() <= 0) return;
         int count = ClientWater.budget(4);
         peakParticles = Math.max(peakParticles, count);
         var random = new SplittableRandom(view.state.seed() ^ level.getGameTime() * 0x9E3779B97F4A7C15L);
-        double radius = 1.5 + 4.5 * gather;
         for (int i = 0; i < count; i++) {
             double angle = random.nextDouble() * Math.PI * 2;
-            double y = view.base + (random.nextDouble() - 0.5) * Math.max(1, view.top - view.base) * 0.32;
-            level.addParticle(ParticleTypes.ELECTRIC_SPARK, view.cx + Math.cos(angle) * radius, y,
-                    view.cz + Math.sin(angle) * radius, (random.nextDouble() - 0.5) * 0.08,
+            double pitch = random.nextDouble(-1, 1);
+            double radius = core.radius() * random.nextDouble(0.86, 1);
+            double horizontal = radius * Math.sqrt(1 - pitch * pitch);
+            level.addParticle(ParticleTypes.ELECTRIC_SPARK, view.cx + Math.cos(angle) * horizontal,
+                    view.base + core.y() + radius * pitch, view.cz + Math.sin(angle) * horizontal, (random.nextDouble() - 0.5) * 0.08,
                     0.04 + random.nextDouble() * 0.12, (random.nextDouble() - 0.5) * 0.08);
         }
     }
@@ -316,16 +322,8 @@ public final class ClientStorm {
             double vapour = cloud.windStrength() * proximity;
             double visibility = view.fade(age) * proximity;
             boolean forming = view.state.forming();
-            // Lightning compresses its deck into a visible cloud core during the final words.
-            // Keep the full forming deck for the lead-in, then shrink the rendered volume instead
-            // of drawing separate spiral lines that read as three disconnected curves.
-            var renderCloud = cloud;
-            if (view.state.lightning() && !forming && age >= view.plan.params().convergeEnd()) {
-                double convergence = view.plan.convergence(age);
-                double compact = 1.0 - 0.88 * convergence;
-                renderCloud = new StormPlan.Cloud(cloud.spread() * compact, cloud.wallDrop() * compact,
-                        cloud.opacity() * (0.78 + 0.22 * compact), cloud.darkness());
-            }
+            var core = view.core(cloud, age);
+            var renderCloud = view.state.lightning() ? LightningCore.deck(cloud, view.plan.convergence(age)) : cloud;
             double cancelAge = view.state.cancelled() == StormView.UNSET ? 0
                     : level.getGameTime() - view.state.cancelled() + partial;
             double gust = (forming
@@ -335,7 +333,7 @@ public final class ClientStorm {
                     ? view.plan.formingRain(view.state.formationAge(level.getGameTime(), partial), view.state.chantTicks(), cancelAge)
                     : view.plan.rain(age) * visibility);
             if (vapour > 0.002 || gust > 0.002 || rain > 0) view.surface.refresh(level, view, cam);
-            StormRenderTypes.cloud(buffers, view, cam, intensity, full, renderCloud, elapsed, age, wind, vapour);
+            StormRenderTypes.cloud(buffers, view, cam, intensity, full, renderCloud, core, elapsed, age, wind, vapour);
             volumePasses++;
             if (gust > 0.002) {
                 StormRenderTypes.leaves(view, cam, gust, wind, forming);
@@ -344,13 +342,6 @@ public final class ClientStorm {
             if (rain > 0) {
                 StormRenderTypes.weather(view, cam, forming ? 0 : age, rain, wind);
                 weatherPasses++;
-            }
-            if (view.state.lightning() && (forming || age < view.plan.finale().tick())) {
-                double gather = forming ? cloud.spread() : 0.25 + 0.75 * view.plan.convergence(age);
-                if (gather > 0.01) {
-                    drawLightningPrelude(buffers.getBuffer(StormRenderTypes.GLOW), view, cam, elapsed, gather);
-                    buffers.endBatch(StormRenderTypes.GLOW);
-                }
             }
             if (!view.landed(age) || age >= view.plan.finale().tick() + 40) continue;
             if (intensity >= 0.02) drawFinale(buffers.getBuffer(StormRenderTypes.GLOW), view, intensity, cam);
@@ -464,25 +455,6 @@ public final class ClientStorm {
         channel(out, cam, view.shape.main(), width, intensity, false);
         for (var fork : view.shape.forks()) channel(out, cam, fork.points(), width * 0.55, intensity * 0.65, true);
         groundFlash(out, cam, view.shape.main().getLast(), 3.5 * width, 0.55 * intensity);
-    }
-
-    /** Low-frequency wind funnels and a compacting cloud core unique to Lightning. */
-    private static void drawLightningPrelude(VertexConsumer out, View view, Vec3 cam,
-                                             double elapsed, double gather) {
-        double floor = view.ground + 0.25;
-        double ceiling = Math.max(floor + 4, view.wall);
-        double height = ceiling - floor;
-        double ballRadius = 2.0 + 5.0 * gather;
-        for (int ring = 0; ring < 2; ring++) {
-            var points = new ArrayList<double[]>();
-            for (int i = 0; i <= 16; i++) {
-                double angle = elapsed * 0.08 + i * Math.PI * 2 / 16 + ring * Math.PI;
-                points.add(new double[] {view.cx + Math.cos(angle) * ballRadius,
-                        view.base + Math.sin(angle) * ballRadius * 0.35,
-                        view.cz + Math.sin(angle) * ballRadius});
-            }
-            channel(out, cam, points, 0.35 + 0.3 * gather, 0.18 * gather, false);
-        }
     }
 
     /** Thin white-violet core in a wide bloom, as camera-facing ribbons. */
