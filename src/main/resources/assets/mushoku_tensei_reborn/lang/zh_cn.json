@@ -3,7 +3,7 @@
   "spell.mushoku_tensei_reborn.earth_fortress": "土砦",
   "magic.mushoku_tensei_reborn.earth_wall": "土墙",
   "magic.mushoku_tensei_reborn.earth_dome": "堡垒",
-  "magic.mushoku_tensei_reborn.earth_blocked": "土砦无法成形，请在有建筑权限的平坦空地施法，避开生物。",
+  "magic.mushoku_tensei_reborn.earth_blocked": "土砦无法落定，请确认最终位置仍可建造且没有方块占用。",
   "ui.mushoku_tensei_reborn.earth_hint": "%s 切换前方土墙与周身堡垒",
   "key.mushoku_tensei_reborn.chant": "咏唱",
   "item.mushoku_tensei_reborn.spell_book_water": "水属性魔术教科书",

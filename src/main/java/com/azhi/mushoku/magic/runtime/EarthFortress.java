@@ -49,7 +49,11 @@ public final class EarthFortress {
         }
         var rise = new EarthRise(level.dimension().location(), UUID.randomUUID(), origin, facing, mode,
                 fitted, level.getGameTime(), duration, ChantPackets.Phase.CHANTING);
-        return clear(caster, rise) ? rise : null;
+        // Starting the chant deliberately does not use the completion check. The
+        // rising wall is a temporary solid surface and may form through uneven
+        // ground or an entity already occupying its footprint. Completion still
+        // rechecks the final block placement below.
+        return rise;
     }
 
     private static boolean open(BlockState state) {

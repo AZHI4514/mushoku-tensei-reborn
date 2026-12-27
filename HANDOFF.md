@@ -1,6 +1,8 @@
 # HANDOFF · 土砦抬升碰撞 · 2026-12-27
 
 ## 当前状态
+- 当前修复分支为 `feature/earth-fortress-unrestricted`。土砦起手不再调用最终清场检查，咏唱中的临时墙体会按虚拟原版方块碰撞抬升碰撞实体。最终落块仍检查权限、支撑、占位、方块实体并保留保护事件回滚。
+- 已验证 `test`、`build`、契约脚本和独立 `runGameTestServer`，共 51/51 GameTest 通过，含非平整地形、已有实体占位和抬升回归。正式 JAR 为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`。
 
 - 从 `main@3c19708` 的未提交土砦继续，保留既有实现。当前未暂存、未提交。试玩用 `/mushoku spell learn @s earth_fortress`，V 选术，左 Alt 切换，按住 R 12 秒。
 - 前方 4 格起宽 11、最高 5 格的土墙，或在脚下起直径 11 格的中空穹堡。两者都在 80 tick 升完。已露出的部分立即阻挡玩家、生物、掉落物、水弹和箭。脚下已有土石时可随墙升高，中断立即撤碰撞。

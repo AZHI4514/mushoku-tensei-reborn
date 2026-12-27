@@ -107,22 +107,22 @@ public final class EarthCollision {
                     add(next, x, plate.y() + y, z, x + size, plate.y() + y + size, z + size);
             }
         }
-        var previous = cells;
         cells = next;
-        if (!previous.isEmpty()) liftStandingEntities(previous);
+        // A fortress is a rising solid surface. Push every colliding entity
+        // just as a vanilla block would, including entities present before the
+        // first exposed cell appears.
+        liftFortressEntities();
         checkArrows();
     }
 
-    // Vanilla clips incoming movement, but a rising surface can also enter stationary
-    // feet. Only carry entities that were already supported by this cast, never those
-    // occupying its footprint before the first lift.
-    private void liftStandingEntities(Long2ObjectMap<VoxelShape> previous) {
-        for (var entity : level.getEntities((Entity) null, bounds, e -> e.onGround() && !e.noPhysics
-                && !e.isPassenger() && e.isControlledByLocalInstance() && previous.containsKey(e.getOnPos().asLong()))) {
+    private void liftFortressEntities() {
+        for (var entity : level.getEntities((Entity) null, bounds,
+                e -> !e.noPhysics && e.isControlledByLocalInstance())) {
             var box = entity.getBoundingBox();
             var feet = new AABB(box.minX, box.minY, box.minZ, box.maxX, box.minY + 1, box.maxZ);
-            // Sweep back down from above, as Block.pushEntitiesUp does. Keep the
-            // normal piston displacement limit and don't move anyone into a ceiling.
+            // Sweep down from one block above the entity's feet. This is the
+            // same displacement calculation used for a vanilla upward-moving
+            // block and works for entities already inside the rising footprint.
             double lift = 1 + Shapes.collide(Direction.Axis.Y, box.move(0, 1, 0),
                     level.getBlockCollisions(entity, feet), -1);
             if (lift <= 1e-7 || !level.noCollision(entity, box.move(0, lift, 0))) continue;

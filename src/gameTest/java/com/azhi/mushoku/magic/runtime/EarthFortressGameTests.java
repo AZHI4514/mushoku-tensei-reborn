@@ -351,7 +351,37 @@ public class EarthFortressGameTests {
         settlement(h, p, false);
         p.setPos(Vec3.atBottomCenterOf(foot.above(4)));
         start(p, Mode.FORTRESS);
-        h.assertTrue(!active(p), "Floating dome");
+        h.assertTrue(active(p), "A floating dome was rejected at chant start");
+        advance(p, 240);
+        settlement(h, p, false);
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void startsThroughUnevenGroundAndLiftsExistingEntity(GameTestHelper h) {
+        var p = prepare(h);
+        var foot = p.blockPosition().south(4);
+        h.setBlock(foot.below(), Blocks.AIR);
+        h.setBlock(foot.below(2), Blocks.AIR);
+        var pig = h.spawn(EntityType.PIG, CENTER.south(4));
+        pig.setPos(Vec3.atBottomCenterOf(foot));
+        pig.setNoGravity(true);
+        var item = EntityType.ITEM.create(h.getLevel());
+        item.setPos(Vec3.atBottomCenterOf(foot.east()));
+        item.setNoGravity(true);
+        h.getLevel().addFreshEntity(item);
+        double pigBefore = pig.getY();
+        double itemBefore = item.getY();
+        start(p);
+        h.assertTrue(active(p), "Uneven ground or an occupant blocked chant start");
+        advance(p, 20);
+        h.assertTrue(pig.getY() > pigBefore + .05 && item.getY() > itemBefore + .05 && pig.onGround()
+                        && item.onGround(),
+                "Rising fortress did not lift existing entities");
+        interrupt(p);
+        settlement(h, p, false);
+        pig.discard();
+        item.discard();
         h.succeed();
     }
 
