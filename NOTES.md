@@ -2,6 +2,8 @@
 
 ## 当前
 
+- 已完成｜在 `feature/earth-fortress-support-blocks` 将土墙和堡垒的最终支撑判定改为整座结构汇总，只有所有结构柱位下方全为空气才阻断；任意非空气方块（包括半砖等非完整方块）都允许继续落块，空间、权限、占位和保护检查不变。
+- 已验证｜本分支 `test`、`build`、JAR 契约和独立 `runGameTestServer` 均通过，64/64 GameTest 通过，新增墙与堡垒的全空气拒绝及混合支撑允许回归。
 - 已记录｜新增 `D:\\Skill\\skills\\merge-branch-runtime-repair` Skill，并在 `AGENTS.md` 标记多分支合并后遇到 ModDev 参数缺失、旧工作树输出路径或 IDE 直启失败时调用它；Skill 校验通过。
 - 已合并｜`main` 已快进接收 `feature/earth-fortress-unrestricted` 的 `4e24ce2`，并完成 `feature/earth-lance` 的合并提交；土砦和土枪共用升起协议与临时碰撞，但保留各自的结算和扣魔规则。
 - 已验证｜合并工作区全量 `clean test`、`build`、JAR 契约和独立 `runGameTestServer` 均通过；62 项 GameTest 连续两次全部通过，包含土砦非平整地形、实体抬升、土枪分段、松键收尾和豪雷回归。

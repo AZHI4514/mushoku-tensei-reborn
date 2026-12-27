@@ -1,8 +1,9 @@
-# HANDOFF · main 双土系合并 · 2026-12-27
+# HANDOFF · feature/earth-fortress-support-blocks · 2026-12-27
 
 ## 当前状态
-- 当前分支为 `main`。土砦起手不再调用最终清场检查，咏唱中的临时墙体会按虚拟原版方块碰撞抬升碰撞实体；土枪使用独立的分段升柱路径。最终落块仍检查权限、支撑、占位、方块实体并保留保护事件回滚。
-- 已验证合并工作区的 `clean test`、`build`、契约脚本和独立 `runGameTestServer`，62/62 GameTest 连续两次通过，含土砦和土枪玩法回归。正式 JAR 为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`。
+- 当前分支为 `feature/earth-fortress-support-blocks`。土砦起手不再调用最终清场检查，咏唱中的临时墙体会按虚拟原版方块碰撞抬升碰撞实体；土枪使用独立的分段升柱路径。最终落块把墙与堡垒的支撑按整座结构汇总，只有所有结构柱位下方全为空气才拒绝，其他权限、空间、占位、方块实体和保护回滚检查保持不变。
+- 已验证本分支 `test`、`build`、契约脚本和独立 `runGameTestServer`，64/64 GameTest 通过，正式 JAR 为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`。
+- 保留｜验证后外部流程在工作区留下 `Spell.java`、`StormParams.java`、`CumulonimbusEntity.java`、`PlayerChants.java` 和 `SpellEffects.java` 的 Lightning 改动，本次未覆盖、未回滚这些非土砦文件。
 
 - 从 `main@cee2391` 创建 `feature/earth-lance`。原目录中途被切换到另一个分支，土枪交付在 `D:/Develop/mushoku-tensei-reborn/runs/lance` 独立工作树。下文路径均相对这棵树。
 - `/mushoku spell learn @s earth_lance` 后按 V 选术。K 的土系中级显示文字数值和按键，无插画。双端需同时更新，`earth_rise` 与 `spell_view` 协议升至第 2 版。

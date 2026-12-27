@@ -411,6 +411,40 @@ public class EarthFortressGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
+    public static void wallBridgesMixedAirAndPartialSupport(GameTestHelper h) {
+        var p = prepare(h);
+        var level = h.getLevel();
+        var rise = EarthFortress.begin(p, Mode.WALL, 240);
+        h.assertTrue(rise != null, "Could not fit wall");
+        for (var c : rise.columns()) {
+            if (!c.roof()) level.setBlockAndUpdate(rise.position(c, c.bottom()).below(), Blocks.AIR.defaultBlockState());
+        }
+        h.assertTrue(!EarthFortress.activate(p, rise), "Air-only wall was accepted");
+        var support = rise.columns().stream().filter(c -> !c.roof()).findFirst().orElseThrow();
+        level.setBlockAndUpdate(rise.position(support, support.bottom()).below(), Blocks.STONE_SLAB.defaultBlockState());
+        h.assertTrue(EarthFortress.activate(p, rise), "Wall rejected mixed air and partial support");
+        h.assertTrue(!level.isEmptyBlock(rise.position(support, support.bottom())), "Wall was not placed");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void fortressBridgesMixedAirAndFullSupport(GameTestHelper h) {
+        var p = prepare(h);
+        var level = h.getLevel();
+        var rise = EarthFortress.begin(p, Mode.FORTRESS, 240);
+        h.assertTrue(rise != null, "Could not fit fortress");
+        for (var c : rise.columns()) {
+            if (!c.roof()) level.setBlockAndUpdate(rise.position(c, c.bottom()).below(), Blocks.AIR.defaultBlockState());
+        }
+        h.assertTrue(!EarthFortress.activate(p, rise), "Air-only fortress was accepted");
+        var support = rise.columns().stream().filter(c -> !c.roof()).findFirst().orElseThrow();
+        level.setBlockAndUpdate(rise.position(support, support.bottom()).below(), Blocks.STONE.defaultBlockState());
+        h.assertTrue(EarthFortress.activate(p, rise), "Fortress rejected mixed air and full support");
+        h.assertTrue(!level.isEmptyBlock(rise.position(support, support.bottom())), "Fortress was not placed");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
     public static void bothModesRoundTripOnUnevenGround(GameTestHelper h) {
         var p = prepare(h);
         h.setBlock(CENTER.south(4).below(), Blocks.AIR);
