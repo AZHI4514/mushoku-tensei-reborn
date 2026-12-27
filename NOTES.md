@@ -252,3 +252,6 @@
 - 2026-12-27 云中心修复开工｜从 main@aa84cfc 建立 feature/cloud-center-spherical，定位到 ClientStorm.drawLightningPrelude 的两道环形电弧和 cumulonimbus_cloud.fsh 的 soft-eye/eyewall；计划改为球形黑云核并保留电火花与时序。
 - 已实现｜移除雷光前奏两道闭环。LightningCore 与云着色器共享球心、半径及收束时序，采样范围延伸至完整球体，云底用三维扰动和侧光表现乌云。普通豪雷传零半径。
 - 已修正｜原咏唱 age=-1 在粒子判断前被跳过，改为在雷光云核外层随机散布电火花，取消或替换后停发。服务端、终击冲击波和普通豪雷时序不变。补咏唱、取消、收束、散场与低净空回归。
+- 分支验证｜云核提交 b52a9e3 在 feature/cloud-center-spherical 通过 Wrapper test build（JUnit 93/93）、源码及正式 JAR 契约，git diff --check 通过。
+- 离屏验证｜AMD 610M OpenGL 3.3 编译链接正式云着色器，按 Java 运行曲线与 320×180 体积缓冲取样。C+599 地面仰视中央 20×20 的 RGB 均值由基线 62.6 降至 30.8，侧面云底中线由第 94 行下垂至第 124 行。S+79 单独采云层，五机位 alpha>128 包围框宽高比 1.00–1.08，中心 alpha 251–252，未见中空或切平。
+- 离屏回归｜普通豪雷 8 时点 × 3 机位与 aa84cfc 逐像素一致，雷光前景遮挡、取消结束、散场和远距样本全透明。证据在云分支工作树 runs/capture/center/，check.py、profile.py 为本机临时驱动。未在本分支启动真实客户端或 GameTest，合并后由 main 复验。
