@@ -2,10 +2,10 @@
 
 ## 当前
 
-- 已修复｜2026-12-27 在 `feature/earth-fortress-unrestricted` 分支移除土砦起手对地形支撑和实体占位的拒绝，升起中的临时碰撞会抬升碰撞实体；最终落块校验保持原样。
-- 已验证｜`test`、`build`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 均通过，独立 `runGameTestServer` 最终 51/51；新增非平整地形、已有猪和掉落物占位回归通过。
+- 已合并｜`main` 已快进接收 `feature/earth-fortress-unrestricted` 的 `4e24ce2`，并完成 `feature/earth-lance` 的合并提交；土砦和土枪共用升起协议与临时碰撞，但保留各自的结算和扣魔规则。
+- 已验证｜合并工作区全量 `clean test`、`build`、JAR 契约和独立 `runGameTestServer` 均通过；62 项 GameTest 连续两次全部通过，包含土砦非平整地形、实体抬升、土枪分段、松键收尾和豪雷回归。
 - 已完成｜2026-12-27 土砦。4 秒升完，土石露出就有碰撞，12 秒才扣魔并永久落成。已过 88 项单测、50 项 GameTest、正式构建、源码与 JAR 契约及隔离双端实测。
-- 交付｜正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，实机预览 `runs/capture/earth/Earth-Fortress-4s.mp4`。操作见 README。工作区未暂存、未提交。
+- 交付｜正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，操作见 README。工作区在合并提交后应保持干净。
 - 范围｜双端使用本机 RTX 5060 Laptop 和隔离平地存档。个人世界、外部光影及其他显卡未验。土砦当前任务无待修项，K 插图与土系教材未扩展。
 
 ## 土砦抬升碰撞与速度｜2026-12-27

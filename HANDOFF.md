@@ -1,27 +1,26 @@
-# HANDOFF · 土砦抬升碰撞 · 2026-12-27
+# HANDOFF · main 双土系合并 · 2026-12-27
 
 ## 当前状态
-- 当前修复分支为 `feature/earth-fortress-unrestricted`。土砦起手不再调用最终清场检查，咏唱中的临时墙体会按虚拟原版方块碰撞抬升碰撞实体。最终落块仍检查权限、支撑、占位、方块实体并保留保护事件回滚。
-- 已验证 `test`、`build`、契约脚本和独立 `runGameTestServer`，共 51/51 GameTest 通过，含非平整地形、已有实体占位和抬升回归。正式 JAR 为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`。
+- 当前分支为 `main`。土砦起手不再调用最终清场检查，咏唱中的临时墙体会按虚拟原版方块碰撞抬升碰撞实体；土枪使用独立的分段升柱路径。最终落块仍检查权限、支撑、占位、方块实体并保留保护事件回滚。
+- 已验证合并工作区的 `clean test`、`build`、契约脚本和独立 `runGameTestServer`，62/62 GameTest 连续两次通过，含土砦和土枪玩法回归。正式 JAR 为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`。
 
-- 从 `main@3c19708` 的未提交土砦继续，保留既有实现。当前未暂存、未提交。试玩用 `/mushoku spell learn @s earth_fortress`，V 选术，左 Alt 切换，按住 R 12 秒。
-- 前方 4 格起宽 11、最高 5 格的土墙，或在脚下起直径 11 格的中空穹堡。两者都在 80 tick 升完。已露出的部分立即阻挡玩家、生物、掉落物、水弹和箭。脚下已有土石时可随墙升高，中断立即撤碰撞。
-- 240 tick 成功时复查支撑、权限、占位和放置事件，通过后改为永久可挖的原版土石。耗魔 30，硬直 20 tick。按最新 RULES 执行。
-- 已验 `test build`、独立 `runGameTestServer`、源码与 JAR 契约。88/88 单测、50/50 GameTest。正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar` 中 138 个主类与 42 份资源逐字节匹配实测构建。
-- 隔离专用服和两台本地客户端已正常退出。RTX 5060 Laptop 实测记录在 `runs/capture/earth/standing/`，含 `collision.csv`。预览 `runs/capture/earth/Earth-Fortress-4s.mp4` 共 36.7 秒，1280×720、20 帧/秒、无声。停服核对 8 个区块，两墙各 79 块，穹堡 302 块。
+- 从 `main@cee2391` 创建 `feature/earth-lance`。原目录中途被切换到另一个分支，土枪交付在 `D:/Develop/mushoku-tensei-reborn/runs/lance` 独立工作树。下文路径均相对这棵树。
+- `/mushoku spell learn @s earth_lance` 后按 V 选术。K 的土系中级显示文字数值和按键，无插画。双端需同时更新，`earth_rise` 与 `spell_view` 协议升至第 2 版。
+- 按 R 8 秒，在完成时锁定 2×2 柱脚。每段预扣 10 点并在 20 tick 内连续顶升两格，接续不留空拍。松键即时起算 10 tick 冷却，已付款的一段继续落定。若耗尽后按住补魔，须先松键再重新施法。
+- 验证通过 89 项单测、连续两轮 61 项 GameTest、正式构建、资源及 JAR 契约。成品 `build/libs/mushoku_tensei_reborn-0.1.0.jar`。隔离双端预览 `runs/capture/lance/Earth-Lance.mp4`，数据 `runs/capture/lance/validated/collision.csv`。服务端同时顶起玩家、猪和物品，验证 6 格和 4 格两根永久土柱。
 
 ## 已改文件
 
-- `EarthRise` 共用运动进度和每列变换。`EarthCollision` 按世界与施法实例维护逐格形状，`EarthCollisionMixin` 接入原版含 CollisionContext 的查询，配置见 `mushoku_tensei_reborn.earth.mixins.json` 与 `META-INF/neoforge.mods.toml`。水弹源码未改。
-- `PlayerChants` 负责服务端寿命，`ClientFortress` 与 `EarthDust` 处理客户端碰撞、绘制与扬尘。`EarthFortress` 负责起手与结算校验、原版材料和多块放置回滚。
-- 复查入口为 `EarthFortressGameTests`、`EarthMotionTest`、`tests/contracts.py` 和 README。原土砦规格、计划保留在 `docs/`，新速度与碰撞以 RULES 为准。
+- `LancePlan`、`EarthRise`、`EarthCollision` 共用上升位移和阻挡形状。`EarthLance`、`PlayerChants` 负责锁点、抬升和松手。`EarthPlacement` 抽出原土砦多块放置事务，土枪留下可挖的原版泥土。放置被拒只退当前段，已有成品保留。
+- `ClientFortress`、`EarthDust` 复用 Orbital Laser 地震移植，侧面从柱脚上移，柱顶与柱脚抛土，余烟单独消退。授权随包保留。
+- 正式目录、授术、咏文、语言和面板已接入。测试入口为 `EarthLanceGameTests`、`EarthMotionTest` 和 `tests/contracts.py`。
 
 ## 待办
 
-- 当前任务已闭环。未动个人存档，未在其他显卡、外部光影或高延迟远程服务器复测。K 详情插画仍后置，土系暂用授术命令。
+- 本次交付已完成。K 插画和土系教材暂缓。个人存档、外部光影、其他显卡及高延迟联机未验。旁观脚面相对柱顶最大偏差约 0.033 格，跨客户端瞬时柱高偏差最大约 0.205 格。
 
 ## 踩过的坑
 
-- 原版箭记住的真实方块可能仍为空气。移走临时支撑时要让箭重查是否下落。后放的半砖与临时石柱需要取碰撞并集。站在上升中的土石上要检查脚下支撑和头顶空间。
-- 中断只留 9 tick 回落画面。成功包可先于方块更新到达，客户端沿用相同形状和画面 2 tick。测试推进咏唱时不要改共享世界时间。
-- 正式包双端一起更新，`start_chant` 使用第 3 版。仅隔离测试使用 `build/earth-stand-run.gradle` 及对应测试脚本，其中含传送、停服命令。远距离换机位时出现原版移动过快警告，抬升和落定期间未出现移动异常或踢出。旧 `Earth-Fortress.mp4` 只作历史对照。
+- 服务端会在 player.doTick 后恢复自身保存的玩家坐标，平台推举后需刷新连接位置。旁观端同步插值也会滞后，收包要按段末时钟交接。
+- `build/lance-run.gradle` 和驱动仅供本机隔离验收。仅监听回环地址，脚本含测试服命令和停服，不要在个人世界或公共服使用。先等服启动完成，再顺序进入旁观、施法端，避免加载时并发重编译。
+- 全新测试世界下界落雷检查曾失败。跨维度用例现在用已有 forceLoad 加载落雷点邻域，保留地表命中断言及正式逻辑。

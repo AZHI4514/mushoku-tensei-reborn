@@ -35,6 +35,7 @@ public final class SpellUiPackets {
                 b.writeEnum(entry.rank());
                 b.writeVarInt(entry.mana());
                 b.writeVarInt(entry.chantTicks());
+                b.writeVarInt(entry.recoveryTicks());
                 b.writeBoolean(entry.learned());
             });
             for (var school : data.schools()) {
@@ -46,7 +47,7 @@ public final class SpellUiPackets {
 
         private static View read(FriendlyByteBuf buf) {
             var entries = buf.readList(b -> new SpellView.Entry(b.readUtf(), b.readUtf(), b.readEnum(Spell.School.class),
-                    b.readEnum(Spell.Rank.class), b.readVarInt(), b.readVarInt(), b.readBoolean()));
+                    b.readEnum(Spell.Rank.class), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean()));
             var schools = new ArrayList<SpellView.Practice>();
             for (var ignored : Spell.School.values()) {
                 schools.add(new SpellView.Practice(buf.readVarLong(), buf.readOptional(b -> b.readEnum(Spell.Rank.class))));
@@ -88,7 +89,7 @@ public final class SpellUiPackets {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
-        registrar.playToClient(View.TYPE, View.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
+        registrar.versioned("2").playToClient(View.TYPE, View.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
         registrar.versioned("2").playToClient(Open.TYPE, Open.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
         registrar.playToClient(Result.TYPE, Result.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
         registrar.playToServer(Learn.TYPE, Learn.CODEC, (p, ctx) -> {

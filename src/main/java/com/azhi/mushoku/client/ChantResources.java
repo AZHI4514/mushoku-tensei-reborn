@@ -26,13 +26,14 @@ public final class ChantResources {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
             var loaded = new HashMap<ResourceLocation, ChantText>();
             var gson = new Gson();
-            for (String id : List.of(Spell.WATER, Spell.STORM, Spell.FORTRESS)) {
+            for (String id : List.of(Spell.WATER, Spell.STORM, Spell.FORTRESS, Spell.LANCE)) {
                 var spell = ResourceLocation.parse(id);
                 var path = spell.withPath("chant/" + spell.getPath() + ".json");
                 try (var reader = manager.openAsReader(path)) {
                     var text = new ChantText(List.of(gson.fromJson(reader, ChantText.Line[].class)));
                     int duration = switch (id) {
                         case Spell.FORTRESS -> 240;
+                        case Spell.LANCE -> 160;
                         case Spell.STORM -> 400;
                         default -> 100;
                     };

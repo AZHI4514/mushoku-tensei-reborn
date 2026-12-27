@@ -74,12 +74,12 @@ public final class EarthDust extends RenderType {
             }
         }
 
-        void upload(double progress) {
+        void upload(EarthRise rise, double progress) {
             if (terrain == null) terrain = new DynamicTexture(SIDE, SIDE, true);
             var pixels = terrain.getPixels();
             for (int i = 0; i < nearest.length; i++) {
                 var c = nearest[i];
-                double height = (c.top() - c.bottom()) * EarthMotion.lift(progress, c.delay());
+                double height = Math.min(7, rise.stem() + rise.lift(c, progress));
                 pixels.setPixelRGBA(i % SIDE, i / SIDE, profile[i] | ((int) Math.round(height * 16) << 16));
             }
             terrain.upload();
@@ -96,7 +96,7 @@ public final class EarthDust extends RenderType {
 
     static void draw(Minecraft mc, Vec3 camera, EarthRise rise, Surface surface, double age, double fade) {
         var dust = EarthMotion.dust(age, rise.motionTicks());
-        if ((dust.force() + dust.haze()) * fade < .002) return;
+        if ((dust.force() + dust.haze()) * fade < .002 && (rise.stem() == 0 || age >= 10)) return;
         var main = mc.getMainRenderTarget();
         int w = Math.max(1, main.width / 2), h = Math.max(1, main.height / 2);
         if (target == null || w != target.width || h != target.height) {
@@ -105,16 +105,27 @@ public final class EarthDust extends RenderType {
             target.setFilterMode(org.lwjgl.opengl.GL11.GL_LINEAR);
             target.setClearColor(0, 0, 0, 0);
         }
-        surface.upload(rise.progress(age) * fade);
-        Vec3 origin = Vec3.atBottomCenterOf(rise.origin()).subtract(camera);
+        surface.upload(rise, rise.progress(age) * fade);
+        var foot = rise.origin().below(rise.stem());
+        Vec3 origin = Vec3.atBottomCenterOf(foot).subtract(camera);
         var buffers = mc.renderBuffers().bufferSource();
         shader.setSampler("Terrain", terrain.getId());
         shader.setSampler("SceneDepth", main.getDepthTextureId());
         shader.safeGetUniform("Base").set((float) origin.x, (float) origin.y, (float) origin.z, (float) HALF);
-        shader.safeGetUniform("Dust").set((float) (dust.force() * fade), (float) dust.growth(),
+        double force = dust.force(), growth = dust.growth();
+        if (rise.stem() > 0) {
+            // Blend the previous kick through the seam. Keep the wind and noise in
+            // the same coordinate system instead of restarting every two blocks.
+            double blend = Math.clamp(1 - age / 10, 0, 1);
+            force += EarthMotion.dust(rise.motionTicks(), rise.motionTicks()).force() * blend;
+            growth = Math.max(growth, .7 * blend);
+        }
+        shader.safeGetUniform("Dust").set((float) (force * fade * (rise.lance() ? .62 : 1)), (float) growth,
                 (float) dust.front(), (float) (dust.haze() * fade));
-        float light = .34f + .66f * mc.level.getMaxLocalRawBrightness(rise.origin().above(8)) / 15f;
-        shader.safeGetUniform("Motion").set((float) age / 20, (float) (rise.id().getLeastSignificantBits() & 255), light, 0f);
+        float light = .34f + .66f * mc.level.getMaxLocalRawBrightness((rise.lance() ? foot.west() : foot).above(8)) / 15f;
+        long seed = rise.lance() ? foot.asLong() : rise.id().getLeastSignificantBits();
+        double elapsed = age + rise.stem() / 2 * rise.motionTicks();
+        shader.safeGetUniform("Motion").set((float) elapsed / 20, (float) (seed & 255), light, 0f);
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
         try {

@@ -235,7 +235,9 @@ public class CumulonimbusGameTests {
             h.assertTrue(level != null, "Missing dimension " + key);
             var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormDim"));
             caster.setPos(0.5, 70, 0.5);
-            if (level.setChunkForced(0, 0, true)) releases.add(() -> level.setChunkForced(0, 0, false));
+            // The strike is at a chunk corner. Keep its entire neighborhood
+            // ticking even in a fresh, playerless GameTest dimension.
+            releases.add(forceLoad(level, caster.position()));
             var storm = CumulonimbusEntity.summon(caster, new Vec3(0.5, 70, 0.5), 7);
             h.assertTrue(storm != null && storm.top() <= level.getMaxBuildHeight() - 4 && storm.base() > storm.ground(),
                     "Bad cloud in " + key.location());
@@ -245,7 +247,9 @@ public class CumulonimbusGameTests {
             try {
                 for (var storm : clouds) {
                     h.assertTrue(storm.strikes().size() == 1 && storm.strikes().getFirst().foot().equals(storm.foot()),
-                            "First lightning missed the dimension surface in " + storm.level().dimension());
+                            "First lightning missed the dimension surface in " + storm.level().dimension()
+                                    + ", age=" + storm.ageTicks() + ", ticks=" + storm.tickCount
+                                    + ", removed=" + storm.isRemoved() + ", loaded=" + storm.level().isLoaded(storm.foot()));
                 }
                 h.succeed();
             } finally {
