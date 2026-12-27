@@ -2,6 +2,7 @@
 
 ## 当前
 
+- 已记录｜新增 `D:\\Skill\\skills\\merge-branch-runtime-repair` Skill，并在 `AGENTS.md` 标记多分支合并后遇到 ModDev 参数缺失、旧工作树输出路径或 IDE 直启失败时调用它；Skill 校验通过。
 - 已合并｜`main` 已快进接收 `feature/earth-fortress-unrestricted` 的 `4e24ce2`，并完成 `feature/earth-lance` 的合并提交；土砦和土枪共用升起协议与临时碰撞，但保留各自的结算和扣魔规则。
 - 已验证｜合并工作区全量 `clean test`、`build`、JAR 契约和独立 `runGameTestServer` 均通过；62 项 GameTest 连续两次全部通过，包含土砦非平整地形、实体抬升、土枪分段、松键收尾和豪雷回归。
 - 已完成｜2026-12-27 土砦。4 秒升完，土石露出就有碰撞，12 秒才扣魔并永久落成。已过 88 项单测、50 项 GameTest、正式构建、源码与 JAR 契约及隔离双端实测。
