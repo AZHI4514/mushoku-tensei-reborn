@@ -357,7 +357,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
-        for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/bookmark", "gui/magic/schools",
+        for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or archive.read(name) != (shipped / name).read_bytes():
