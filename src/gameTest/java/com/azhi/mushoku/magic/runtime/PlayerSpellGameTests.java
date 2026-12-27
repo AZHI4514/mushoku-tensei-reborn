@@ -52,6 +52,10 @@ public class PlayerSpellGameTests {
         for (int i = 0; i < ticks; i++) PlayerChants.tick(new PlayerTickEvent.Post(player));
     }
 
+    private record TextbookSample(String id, Spell.School school,
+                                  net.neoforged.neoforge.registries.DeferredItem<SpellBook> item,
+                                  net.minecraft.world.item.Item dye) {}
+
     @GameTest(template = "gametest_empty")
     public static void textbookLearnsEachWaterChapterAndRejectsWind(GameTestHelper h) {
         var reader = player(h);
@@ -77,6 +81,31 @@ public class PlayerSpellGameTests {
         h.assertTrue(tab.getIconItem().is(ModItems.WATER_BOOK.get()), "Creative tab icon");
         h.assertTrue(displayed.size() == ModItems.ITEMS.getEntries().size()
                 && ModItems.ITEMS.getEntries().stream().allMatch(item -> displayed.contains(item.get())), "Creative tab contents");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void allSchoolTextbooksHaveRecipesAndSchoolIdentity(GameTestHelper h) {
+        var level = h.getLevel();
+        var samples = List.of(
+                new TextbookSample("fire", Spell.School.FIRE, ModItems.FIRE_BOOK, Items.RED_DYE),
+                new TextbookSample("wind", Spell.School.WIND, ModItems.WIND_BOOK, Items.WHITE_DYE),
+                new TextbookSample("earth", Spell.School.EARTH, ModItems.EARTH_BOOK, Items.BROWN_DYE),
+                new TextbookSample("healing", Spell.School.HEALING, ModItems.HEALING_BOOK, Items.PINK_DYE),
+                new TextbookSample("detoxification", Spell.School.DETOXIFICATION, ModItems.DETOXIFICATION_BOOK, Items.GREEN_DYE));
+        for (var sample : samples) {
+            var stack = sample.item().toStack();
+            h.assertTrue(stack.getItem() instanceof SpellBook book && book.school() == sample.school(),
+                    "Wrong school on " + sample.id() + " textbook");
+            var key = ResourceLocation.parse("mushoku_tensei_reborn:spell_book_" + sample.id());
+            var recipe = level.getRecipeManager().byKey(key).orElseThrow().value();
+            var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1,
+                    List.of(new ItemStack(Items.BOOK), new ItemStack(sample.dye())));
+            h.assertTrue(recipe instanceof net.minecraft.world.item.crafting.CraftingRecipe crafting
+                    && crafting.matches(input, level)
+                    && crafting.assemble(input, level.registryAccess()).is(sample.item().get()),
+                    "Recipe failed for " + sample.id() + " textbook");
+        }
         h.succeed();
     }
 

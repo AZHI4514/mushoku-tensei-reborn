@@ -219,6 +219,29 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if (root / "src/gameTest/resources/data" / MOD_ID / tag_path).exists():
         errors.append("合成 GameTest 应直接使用正式的水系染料标签")
 
+    # 8a. 属性教科书的注册、模型、染料标签和无序配方。
+    textbooks = {
+        "water": "light_blue_dye",
+        "fire": "red_dye",
+        "wind": "white_dye",
+        "earth": "brown_dye",
+        "healing": "pink_dye",
+        "detoxification": "green_dye",
+    }
+    for school, dye in textbooks.items():
+        item = f"spell_book_{school}"
+        model = resource(assets / "models/item" / f"{item}.json")
+        if model.get("textures", {}).get("layer0") != f"{MOD_ID}:item/{item}":
+            errors.append(f"{item} 模型应使用本属性书封面")
+        recipe = resource(data / "recipe" / f"{item}.json")
+        expected_tag = f"{MOD_ID}:{school}_book_dye"
+        if (recipe.get("type") != "minecraft:crafting_shapeless"
+                or recipe.get("ingredients") != [{"item": "minecraft:book"}, {"tag": expected_tag}]
+                or recipe.get("result") != {"id": f"{MOD_ID}:{item}", "count": 1}):
+            errors.append(f"{item} 无序配方应为原版书和对应染料标签")
+        if resource(data / "tags/item" / f"{school}_book_dye.json").get("values") != [f"minecraft:{dye}"]:
+            errors.append(f"{item} 染料标签须只含 minecraft:{dye}")
+
     # 8b. 切片 2c：圣级水术「豪雷积雨云」、学习门槛与魔力上限。
     storm_id = f"{MOD_ID}:water_cumulonimbus"
     storm_effect = f"{MOD_ID}:cumulonimbus"
@@ -303,19 +326,25 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         definitions = {p.relative_to(shipped).as_posix() for p in (shipped / prefix).rglob("*.json")}
         if {n for n in names if n.startswith(prefix) and n.endswith(".json")} != definitions:
             errors.append("正式 JAR 的法术目录与正式数据源不一致")
-        for name in [f"data/{MOD_ID}/recipe/spell_book_water.json", f"data/{MOD_ID}/tags/item/water_book_dye.json",
-                     f"data/{MOD_ID}/spell_threshold/water.json",
+        textbook_ids = ("water", "fire", "wind", "earth", "healing", "detoxification")
+        textbook_resources = [name for school in textbook_ids for name in (
+            f"data/{MOD_ID}/recipe/spell_book_{school}.json",
+            f"data/{MOD_ID}/tags/item/{school}_book_dye.json",
+            f"assets/{MOD_ID}/models/item/spell_book_{school}.json")]
+        for name in [f"data/{MOD_ID}/spell_threshold/water.json",
+                     *textbook_resources,
                      *sorted(definitions),
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
-                     f"assets/{MOD_ID}/models/item/spell_book_water.json", f"assets/{MOD_ID}/lang/zh_cn.json",
+                     f"assets/{MOD_ID}/lang/zh_cn.json",
                      f"assets/{MOD_ID}/lang/en_us.json"]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
-        for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/bookmark", "gui/magic/schools", "item/spell_book_water",
-                    *STORM_ART):
+        textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
+        for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/bookmark", "gui/magic/schools",
+                    "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")

@@ -2,6 +2,13 @@
 
 ## 当前
 
+- 开工｜从 `main@d08aab0` 创建 `feature/k-panel-ui-and-textbooks`，使用 `runs/kpanel` 独立 worktree，避免主工作树被外部分支切换影响。
+- 已完成｜K 面板为水弹、豪雷积雨云、土枪、土砦接入四张专属 96×96 像素缩略图，书页复用同一图选择器。
+- 已完成｜注册火、风、土、治愈、解毒五本 `SpellBook`，补齐物品模型、32×32 自绘书封、无序配方、染料标签、双语名称和创造栏内容。
+- 已完成｜火/风/土/治愈/解毒配方分别使用红/白/棕/粉/绿染料；土属性书可读取土枪和土砦，其他空目录书等待后续法术。
+- 已验证｜`test`、`build`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 和独立 `runGameTestServer` 通过；GameTest 63/63，含新增五本书的身份、配方和创造栏回归。
+- 未验｜尚未在真实客户端逐项取 K 面板截图，个人存档、外部光影、其他显卡和高延迟联机仍未复测。
+
 - 已记录｜新增 `D:\\Skill\\skills\\merge-branch-runtime-repair` Skill，并在 `AGENTS.md` 标记多分支合并后遇到 ModDev 参数缺失、旧工作树输出路径或 IDE 直启失败时调用它；Skill 校验通过。
 - 已合并｜`main` 已快进接收 `feature/earth-fortress-unrestricted` 的 `4e24ce2`，并完成 `feature/earth-lance` 的合并提交；土砦和土枪共用升起协议与临时碰撞，但保留各自的结算和扣魔规则。
 - 已验证｜合并工作区全量 `clean test`、`build`、JAR 契约和独立 `runGameTestServer` 均通过；62 项 GameTest 连续两次全部通过，包含土砦非平整地形、实体抬升、土枪分段、松键收尾和豪雷回归。

@@ -81,5 +81,10 @@
   "commands.mushoku_tensei_reborn.spell.learned": "%1$s 学会了%2$s",
   "commands.mushoku_tensei_reborn.spell.already": "%1$s 已经学会%2$s",
   "commands.mushoku_tensei_reborn.spell.all": "%1$s 新学会了 %2$s 门术",
-  "commands.mushoku_tensei_reborn.spell.unknown": "没有这门术：%s"
+  "commands.mushoku_tensei_reborn.spell.unknown": "没有这门术：%s",
+  "item.mushoku_tensei_reborn.spell_book_fire": "火属性魔术教科书",
+  "item.mushoku_tensei_reborn.spell_book_wind": "风属性魔术教科书",
+  "item.mushoku_tensei_reborn.spell_book_earth": "土属性魔术教科书",
+  "item.mushoku_tensei_reborn.spell_book_healing": "治愈属性魔术教科书",
+  "item.mushoku_tensei_reborn.spell_book_detoxification": "解毒属性魔术教科书"
 }

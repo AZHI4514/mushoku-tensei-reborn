@@ -81,5 +81,10 @@
   "commands.mushoku_tensei_reborn.spell.learned": "%1$s learned %2$s",
   "commands.mushoku_tensei_reborn.spell.already": "%1$s already knows %2$s",
   "commands.mushoku_tensei_reborn.spell.all": "%1$s learned %2$s new spells",
-  "commands.mushoku_tensei_reborn.spell.unknown": "Unknown spell: %s"
+  "commands.mushoku_tensei_reborn.spell.unknown": "Unknown spell: %s",
+  "item.mushoku_tensei_reborn.spell_book_fire": "Fire Magic Textbook",
+  "item.mushoku_tensei_reborn.spell_book_wind": "Wind Magic Textbook",
+  "item.mushoku_tensei_reborn.spell_book_earth": "Earth Magic Textbook",
+  "item.mushoku_tensei_reborn.spell_book_healing": "Healing Magic Textbook",
+  "item.mushoku_tensei_reborn.spell_book_detoxification": "Detoxification Magic Textbook"
 }

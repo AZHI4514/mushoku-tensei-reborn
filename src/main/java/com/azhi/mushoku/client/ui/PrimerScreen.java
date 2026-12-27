@@ -115,10 +115,12 @@ final class PrimerScreen extends PaperScreen {
         if (entry != null && (!narrow || right)) {
             int cx = rightPage() + pageWidth()/2;
             int size = Math.min(100, h - 126);
-            if (entry.id().equals(Spell.WATER)) image(g, CUBE, cx - size/2, top + 29, size, size, 96, 96);
-            else if (entry.id().equals(Spell.STORM)) {
-                image(g, CUMULONIMBUS, cx - size/2, top + 29, size, size, 96, 96);
-                drawLabel(g, font, text("flashing"), rightPage() + 12, top + 31 + size, rightPage() + pageWidth() - 12, top + 43 + size, MUTED);
+            var art = spellArt(entry.id());
+            if (art != null) {
+                image(g, art, cx - size/2, top + 29, size, size, 96, 96);
+                if (entry.id().equals(Spell.STORM)) {
+                    drawLabel(g, font, text("flashing"), rightPage() + 12, top + 31 + size, rightPage() + pageWidth() - 12, top + 43 + size, MUTED);
+                }
             }
             else icon(g, school.ordinal(), cx - 16, top + 52, 32, GREEN);
             Component receipt = null;

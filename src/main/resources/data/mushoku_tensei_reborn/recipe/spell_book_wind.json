@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "tag": "mushoku_tensei_reborn:wind_book_dye"
+    }
+  ],
+  "result": {
+    "id": "mushoku_tensei_reborn:spell_book_wind",
+    "count": 1
+  }
+}

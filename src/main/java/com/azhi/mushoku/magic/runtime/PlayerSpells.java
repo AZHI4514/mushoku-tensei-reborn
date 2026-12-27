@@ -1,6 +1,5 @@
 package com.azhi.mushoku.magic.runtime;
 
-import com.azhi.mushoku.registry.ModItems;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellCatalog;
 import com.azhi.mushoku.magic.core.SpellProgress;
@@ -106,7 +105,8 @@ public final class PlayerSpells {
     }
 
     static void promptForTextbook(ServerPlayer player) {
-        message(player, "learn_first", Component.keybind("key.use"), ModItems.WATER_BOOK.get().getDescription());
+        message(player, "learn_first", Component.keybind("key.use"),
+                Component.translatable("item.mushoku_tensei_reborn.spell_book_water"));
     }
 
     static void select(ServerPlayer player, Optional<ResourceLocation> requested) {

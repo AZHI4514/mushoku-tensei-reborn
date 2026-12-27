@@ -116,9 +116,10 @@ final class MagicPanel extends PaperScreen {
         if (!entry.id().equals(expanded)) return;
         g.renderOutline(x,top+106,right-x,h-120,RULE);
         int column=x+8;
-        if (entry.id().equals(Spell.WATER) || entry.id().equals(Spell.STORM)) {
+        var art = spellArt(entry.id());
+        if (art != null) {
             int size=Math.min(64,(right-x)/4);
-            image(g,entry.id().equals(Spell.STORM) ? CUMULONIMBUS : CUBE,column,top+119,size,size,96,96);
+            image(g,art,column,top+119,size,size,96,96);
             column+=size+7;
         }
         int available=right-column-5;
