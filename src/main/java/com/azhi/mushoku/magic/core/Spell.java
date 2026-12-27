@@ -7,6 +7,8 @@ public record Spell(String id, String name, School school, Rank rank, int mana, 
     public static final String WATER_EFFECT = "mushoku_tensei_reborn:water_ball";
     public static final String STORM = "mushoku_tensei_reborn:water_cumulonimbus";
     public static final String STORM_EFFECT = "mushoku_tensei_reborn:cumulonimbus";
+    public static final String FORTRESS = "mushoku_tensei_reborn:earth_fortress";
+    public static final String FORTRESS_EFFECT = FORTRESS;
 
     public enum School { WATER, FIRE, WIND, EARTH, HEALING, DETOXIFICATION, DIVINE, BARRIER, SUMMONING }
     public enum Rank { BEGINNER, INTERMEDIATE, ADVANCED, SAINT, KING, EMPEROR, GOD }

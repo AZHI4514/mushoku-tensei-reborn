@@ -28,6 +28,10 @@ public final class MagicUi {
 
     private MagicUi() {}
 
+    public static boolean fortressSelected() {
+        return view != null && view.selected().filter(Spell.FORTRESS::equals).isPresent();
+    }
+
     static Component text(String key, Object... args) { return Component.translatable("ui." + Mushoku.MOD_ID + "." + key, args); }
     static Component label(Enum<?> value) {
         return Component.translatable("magic." + Mushoku.MOD_ID + "." + value.getDeclaringClass().getSimpleName().toLowerCase(Locale.ROOT)

@@ -28,3 +28,6 @@ side="BOTH"
 
 [[mixins]]
 config="mushoku_tensei_reborn.mixins.json"
+
+[[mixins]]
+config="mushoku_tensei_reborn.earth.mixins.json"

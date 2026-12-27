@@ -60,7 +60,7 @@ public final class ChantOverlay {
             pose.translate(delta.x, delta.y, delta.z);
             float scale = player.getScale();
             pose.scale(scale, scale, scale);
-            var ink = new Ink(mc.font, pose, buffers, reading);
+            var ink = new Ink(mc.font, pose, buffers, reading, ClientChant.isEarth(player));
             double distance = delta.length() / scale;
             if (distance < 24) {
                 for (int index = 0; index < ChantText.RUNE_COUNT; index++) {
@@ -92,7 +92,7 @@ public final class ChantOverlay {
         if (reading == null) return;
         var graphics = event.getGuiGraphics();
         var pose = graphics.pose();
-        var ink = new Ink(mc.font, pose, graphics.bufferSource(), reading);
+        var ink = new Ink(mc.font, pose, graphics.bufferSource(), reading, ClientChant.isEarth(mc.player));
         float width = graphics.guiWidth(), height = graphics.guiHeight();
         var palm = FirstPersonCastingArms.cameraPalm(mc.player, partial);
         pose.pushPose();
@@ -112,8 +112,8 @@ public final class ChantOverlay {
         graphics.flush();
     }
 
-    private record Ink(Font font, PoseStack pose, MultiBufferSource buffers, Reading reading) {
-        private int tint() { return reading.storm() ? 0xd6c6ff : 0x91f3ff; }
+    private record Ink(Font font, PoseStack pose, MultiBufferSource buffers, Reading reading, boolean earth) {
+        private int tint() { return earth ? 0xffb16a : reading.storm() ? 0xd6c6ff : 0x91f3ff; }
 
         void rune(int index, double angle, double alpha) {
             if (alpha < .04) return;

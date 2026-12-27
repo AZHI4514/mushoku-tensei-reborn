@@ -125,6 +125,10 @@ final class MagicPanel extends PaperScreen {
         wrap(g,text(entry.learned()?"known":"unknown"),column,top+117,available);
         wrap(g,text("mana",entry.mana()),column,top+142,available);
         wrap(g,text("duration",seconds(entry)),column,top+163,available);
+        if (entry.id().equals(Spell.FORTRESS)) {
+            wrap(g,text("earth_hint",Component.keybind("key.mushoku_tensei_reborn.fortress_mode")),
+                    column,top+184,available);
+        }
     }
     private void paintPractice(GuiGraphics g) {
         int x=left+gridWidth()+21, right=left+w-13;

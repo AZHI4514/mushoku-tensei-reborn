@@ -1,6 +1,7 @@
 package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.client.ui.MagicUi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.world.entity.HumanoidArm;
@@ -42,6 +43,13 @@ public final class ManaHud {
         graphics.fill(left + 1, top + 1, left + width - 1, bottom - 1, 0xff152935);
         graphics.fill(left + 1, top + 1, left + 1 + (int) ((long) (width-2)*value/cap), bottom - 1, 0xff66b8ea);
         var font = minecraft.font;
+        if (MagicUi.fortressSelected()) {
+            var mode = ClientChant.modeLabel();
+            int x = Math.min(left, graphics.guiWidth() - font.width(mode) - 3);
+            int y = top - (width < font.width(value + "/" + cap) ? 31 : 21);
+            graphics.fill(x - 2, y - 2, x + font.width(mode) + 2, y + 9, 0xa32c2118);
+            graphics.drawString(font, mode, x, y, 0xffffd998, false);
+        }
         String label = value + " / " + cap;
         if (width >= font.width(label) + 12) {
             int x = left + 3, y = top - 6;

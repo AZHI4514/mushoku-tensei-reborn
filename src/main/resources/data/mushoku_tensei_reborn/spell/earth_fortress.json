@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:earth_fortress",
+  "name": "spell.mushoku_tensei_reborn.earth_fortress",
+  "school": "earth",
+  "rank": "advanced",
+  "mana": 30,
+  "chant_ticks": 240,
+  "recovery_ticks": 20,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:earth_fortress"
+}

@@ -10,6 +10,21 @@ Minecraft 1.21.1 / NeoForge 21.1.267 / Java 21。构建时使用仓库里的 Gra
 4. 豪雷积雨云在按下 `R` 时锁定准星所指的地表，最远 128 格。起手时水汽与云层同时出现，从地面一直延伸到云底。在 20 秒咏唱中，两者以锁定点为中心一起扩大，转身不会改变云心，提前松手则一起消散。施法成功后，偶尔有几片草叶随风翻动。约 4 秒后开始垂直降雨，28 秒时只落一道雷。落点水平半径 6 格内造成 80 点水属性伤害，施法者免受自己的雷击。原版闪电仍可点火。
 5. 站在开阔地稍向下看，能看到草叶贴地掠过。升高或拉远后草叶淡出，可以俯看水汽的流向。越过距云心 256 格的边界后回头，风暴留在原地并随距离淡出，返回云下时延续原来的进度。游戏的粒子设置会调低草叶密度，不改变风暴范围。
 
+## 土砦 · Earth Fortress
+
+土砦在 `K` 面板的「土 → 上级」。本版先用文字说明操作，尚无土系教科书。在允许命令的测试世界输入 `/mushoku spell learn @s earth_fortress`，用 `V` 选到「土砦」。左 `Alt` 可在咏唱前切换模式，当前模式显示在魔力槽上方，按键可重绑。
+
+| 模式 | 施法效果 |
+| --- | --- |
+| 土墙 | 按朝向取最近的东南西北方向，在正前方 4 格升起宽 11 格、最高 5 格的双层土墙，两翼向内折回。 |
+| 堡垒 | 以起手时脚下为中心，升起直径 11 格的中空环壁，顶部从四周向内合拢。堡内封闭，可直接挖出口。 |
+
+在有建造权限的平坦空地按住 `R` 12 秒。起手时锁定位置和模式。**前 4 秒逐段升起**，露出的部分就能挡住玩家、生物、水弹和箭，尚未合拢的空隙仍可穿过。落在抬升中的墙顶会随土石上升。升到全高后仍能阻挡来袭，按满 12 秒才落成永久方块，耗魔 30 点，硬直 1 秒。两种模式共用土系练习记录。
+
+提前松开 `R`，碰撞立即解除，土石随即回落，不扣魔力、不计练习。即使已经升到全高，仍须维持咏唱到结束。
+
+**成功后永久保留**夯泥、砂土与滴水石块。土尘会散去，建筑可按原版规则挖取和改造。落点需要坚实支撑和足够净空，可覆盖短草与蕨。遇到已有建筑、生物占位、未加载区块或保护拒绝时整次失败，不扣魔力。建议首次在独立测试世界试玩。
+
 ## 开发与验证
 
 Windows 下运行 `./gradlew.bat runClient` 试玩；它使用当前工作区的 `build/classes` 和 `build/resources`，需要先关闭旧客户端再重新启动。外部启动器要使用最近一次 `./gradlew.bat build` 生成的 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，不要继续引用旧 `mods` 目录里的副本。`./gradlew.bat build` 编译、运行单元测试并写入 `build/libs/`；另用 `./gradlew.bat runGameTestServer` 运行服务端场景，用 `python tests/contracts.py` 核对资源。
@@ -17,6 +32,7 @@ Windows 下运行 `./gradlew.bat runClient` 试玩；它使用当前工作区的
 | 改动对象 | 入口 |
 | --- | --- |
 | 施法开始、打断、成功与扣魔 | `magic/runtime/PlayerChants.java` |
+| 土砦结构、碰撞、落块和沙尘 | `magic/core/earth/`、`magic/runtime/EarthRise.java`、`magic/runtime/EarthCollision.java`、`magic/runtime/EarthFortress.java`、`client/vfx/ClientFortress.java`、`client/vfx/EarthDust.java` |
 | 固定落点、云雨时序与末雷 | `magic/runtime/CumulonimbusEntity.java`、`magic/core/storm/StormPlan.java`、`client/vfx/ClientStorm.java` |
 | 客户端同步、手势与发射位置 | `client/ClientChant.java`、`magic/core/CastingPose.java`、`magic/core/CastGeometry.java` |
 | 人物与第一人称手臂 | `client/CastingArms.java`、`client/FirstPersonCastingArms.java` |

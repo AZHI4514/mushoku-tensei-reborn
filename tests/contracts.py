@@ -18,6 +18,8 @@ from pathlib import Path
 
 MOD_ID = "mushoku_tensei_reborn"
 PKG = "com/azhi/mushoku"
+EARTH_MIXINS = f"{MOD_ID}.earth.mixins.json"
+MOD_METADATA = "META-INF/neoforge.mods.toml"
 
 # 同时识别字面量，避免把字符串中的 // 或 /* 当成注释起点。
 JAVA_NON_CODE = re.compile(
@@ -26,11 +28,12 @@ JAVA_NON_CODE = re.compile(
     re.DOTALL,
 )
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
-STORM_SHADERS = {
+SHADERS = {
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
                            {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "Gust", "Ground"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
     "storm_gust": ({"Surface"}, {"Center", "Gust", "Ground", "Layer"}),
+    "earth_dust": ({"SceneDepth", "Terrain"}, {"Base", "Dust", "Motion"}),
 }
 GAME_PACKAGE = re.compile(r"(?<![\w$])net\s*\.\s*(minecraft|neoforged)\s*\.")
 
@@ -132,7 +135,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             return {}
 
     spell = resource(spell_dir / "water_waterball.json")
-    for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8)):
+    for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
+                                  ("earth_fortress", 240, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
             validate_chant(json.loads(chant.read_text(encoding="utf-8")), duration, count)
@@ -159,6 +163,24 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if model.get("textures", {}).get("layer0") != f"{MOD_ID}:item/spell_book_water":
         errors.append("教科书模型应使用本模组的水属性封面")
     required_keys = {expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
+    # 服务端和客户端都需要碰撞。仅放在 client 列表或漏注册配置都会使一端穿墙。
+    resources = root / "src/main/resources"
+    mixins = resource(resources / EARTH_MIXINS)
+    if (mixins.get("package") != "com.azhi.mushoku.mixin"
+            or "EarthCollisionMixin" not in mixins.get("mixins", [])):
+        errors.append("土砦碰撞 Mixin 未注册到双端共用列表")
+    metadata = (resources / MOD_METADATA).read_text(encoding="utf-8")
+    if not re.search(r'\[\[mixins\]\]\s*config\s*=\s*"' + re.escape(EARTH_MIXINS) + '"', metadata):
+        errors.append(f"{MOD_METADATA} 未加载 {EARTH_MIXINS}")
+    earth = resource(spell_dir / "earth_fortress.json")
+    earth_id = f"{MOD_ID}:earth_fortress"
+    earth_expected = dict(id=earth_id, name=f"spell.{MOD_ID}.earth_fortress", school="earth", rank="advanced",
+                          mana=30, chant_ticks=240, recovery_ticks=20, activation="chant", effect=earth_id)
+    for key, value in earth_expected.items():
+        if type(earth.get(key)) is not type(value) or earth.get(key) != value:
+            errors.append(f"earth_fortress.json 的 {key} 应为 {value}")
+    required_keys.update({f"key.{MOD_ID}.fortress_mode", f"magic.{MOD_ID}.earth_wall", f"magic.{MOD_ID}.earth_dome",
+                          f"magic.{MOD_ID}.earth_blocked", f"ui.{MOD_ID}.earth_hint"})
     for definition in spell_dir.rglob("*.json"):
         if isinstance(key := resource(definition).get("name"), str):
             required_keys.add(key)
@@ -227,7 +249,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for art in STORM_ART:
         if not (assets / "textures" / f"{art}.png").is_file():
             errors.append(f"缺少 2c 贴图 textures/{art}.png")
-    for shader, (samplers, uniforms) in STORM_SHADERS.items():
+    for shader, (samplers, uniforms) in SHADERS.items():
         folder = assets / "shaders/core"
         declared = {"samplers": set(), "uniforms": set()}
         for suffix in ("vsh", "fsh"):
@@ -276,6 +298,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for name in [f"data/{MOD_ID}/recipe/spell_book_water.json", f"data/{MOD_ID}/tags/item/water_book_dye.json",
                      f"data/{MOD_ID}/spell_threshold/water.json",
                      *sorted(definitions),
+                     f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
                      f"assets/{MOD_ID}/models/item/spell_book_water.json", f"assets/{MOD_ID}/lang/zh_cn.json",
@@ -287,7 +310,18 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
-        for shader in STORM_SHADERS:
+        if (MOD_METADATA not in names or EARTH_MIXINS.encode() not in archive.read(MOD_METADATA)
+                or EARTH_MIXINS not in names or archive.read(EARTH_MIXINS) != (shipped / EARTH_MIXINS).read_bytes()
+                or f"{PKG}/mixin/EarthCollisionMixin.class" not in names):
+            errors.append("正式 JAR 缺少土砦双端碰撞类、配置或加载声明")
+        license_path = "META-INF/licenses/orbital-laser.txt"
+        if license_path not in names or archive.read(license_path) != (shipped / license_path).read_bytes():
+            errors.append("正式 JAR 未包含土砦运动及沙尘的 Orbital Laser 许可")
+        for name in names:
+            if name.startswith((f"assets/{MOD_ID}/blockstates/", "data/minecraft/tags/block/")) and name.endswith(".json"):
+                if not (shipped / name).is_file():
+                    errors.append(f"正式 JAR 包含源码外的方块状态或标签 {name}")
+        for shader in SHADERS:
             for suffix in ("json", "vsh", "fsh"):
                 name = f"assets/{MOD_ID}/shaders/core/{shader}.{suffix}"
                 if name not in names or archive.read(name) != (shipped / name).read_bytes():

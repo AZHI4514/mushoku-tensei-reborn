@@ -1,27 +1,25 @@
-# HANDOFF · 2026-12-26
+# HANDOFF · 土砦抬升碰撞 · 2026-12-27
 
 ## 当前状态
 
-- 真实隔离客户端验收已完成。最终轮次先让 StormA 旁观端预热并等待风暴，再启动 StormB 施法端，避免首轮旁观端启动过慢导致错过云体。
-- 两客户端均在 `NVIDIA GeForce RTX 5060 Laptop GPU`、OpenGL 4.6.0 NVIDIA 610.47、1280×720 上运行。最终风暴 UUID 为 `f1cfb215-8fc5-4bef-87de-74da6b385ed4`。
-- C0–C399 覆盖起手与咏唱扩展，S1–S545 覆盖发动、风雾/植被与雨帘，S560–S570 覆盖唯一末雷，S675/S700/S1280 覆盖散场。关键帧均有 `volumePassPeak=1 weatherPassPeak=1 gustPassPeak=1`，末雷帧有 `boltPeak=1` 和唯一收包 HITS。
-- 取证目录 `runs/capture/2d/acceptance-20261226/` 含 51 张 1280×720 PNG、筛选帧日志、服务端日志与两客户端启动日志。自定义三个 GLSL 没有编译或链接错误，日志中唯一 ShaderInstance 警告来自无关的原版实体发光 shader。
-- 正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar` 已重建，81 项 JUnit、38 项独立 GameTest、源码与成品契约均通过。
+- 从 `main@3c19708` 的未提交土砦继续，保留既有实现。当前未暂存、未提交。试玩用 `/mushoku spell learn @s earth_fortress`，V 选术，左 Alt 切换，按住 R 12 秒。
+- 前方 4 格起宽 11、最高 5 格的土墙，或在脚下起直径 11 格的中空穹堡。两者都在 80 tick 升完。已露出的部分立即阻挡玩家、生物、掉落物、水弹和箭。脚下已有土石时可随墙升高，中断立即撤碰撞。
+- 240 tick 成功时复查支撑、权限、占位和放置事件，通过后改为永久可挖的原版土石。耗魔 30，硬直 20 tick。按最新 RULES 执行。
+- 已验 `test build`、独立 `runGameTestServer`、源码与 JAR 契约。88/88 单测、50/50 GameTest。正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar` 中 138 个主类与 42 份资源逐字节匹配实测构建。
+- 隔离专用服和两台本地客户端已正常退出。RTX 5060 Laptop 实测记录在 `runs/capture/earth/standing/`，含 `collision.csv`。预览 `runs/capture/earth/Earth-Fortress-4s.mp4` 共 36.7 秒，1280×720、20 帧/秒、无声。停服核对 8 个区块，两墙各 79 块，穹堡 302 块。
 
 ## 已改文件
 
-- 本轮 `ClientStorm.java`、`StormRenderTypes.java`、`StormPlan.java` 和 `cumulonimbus_cloud.fsh` 区分随云形成的水汽与发动才出现的草叶，提前更新地表，分别采样近地细节和地表到云底之间的薄雾。雨幕和末雷结算不变。
-- `StormPlanTest.java` 增加连续扩展和衔接回归。`StormEvidence.java` 的可选逐帧录制覆盖起手、中断和发动。同步四份根文档 `README.md`、`RULES.md`、`NOTES.md`、`HANDOFF.md`。
-- 开工已有近地草叶、着色器接口与契约等未提交改动，保留原暂存的 `dev/storm2d/gust.txt`，未另行暂存、提交或切换分支。
-- 新增本地验收取证目录 `runs/capture/2d/acceptance-20261226/`，未进入正式 JAR。
+- `EarthRise` 共用运动进度和每列变换。`EarthCollision` 按世界与施法实例维护逐格形状，`EarthCollisionMixin` 接入原版含 CollisionContext 的查询，配置见 `mushoku_tensei_reborn.earth.mixins.json` 与 `META-INF/neoforge.mods.toml`。水弹源码未改。
+- `PlayerChants` 负责服务端寿命，`ClientFortress` 与 `EarthDust` 处理客户端碰撞、绘制与扬尘。`EarthFortress` 负责起手与结算校验、原版材料和多块放置回滚。
+- 复查入口为 `EarthFortressGameTests`、`EarthMotionTest`、`tests/contracts.py` 和 README。原土砦规格、计划保留在 `docs/`，新速度与碰撞以 RULES 为准。
 
 ## 待办
 
-- 本次改动与真实客户端验收完成。用户个人存档、其他显卡和外部光影环境未实测。
+- 当前任务已闭环。未动个人存档，未在其他显卡、外部光影或高延迟远程服务器复测。K 详情插画仍后置，土系暂用授术命令。
 
 ## 踩过的坑
 
-- `gustPassPeak` 统计独立草叶绘制，水汽在云体积通道内。仅靠草叶计数无法判断咏唱期的水汽。小云盘路径短且晴空亮，已补偿早期水汽的可见度。
-- 本地 `build/ColumnProbe.java` 用于离屏测试，`build/vapour-cast.txt`、`build/vapour-watch.txt` 对应隔离平地双端。只在本地测试服使用，施法者脚本含 `stop`。取证脚本不打进正式包。
-- 最终测试的成功、取消记录分别为 `637ec3f6`、`b374336b`。单端偶有漏帧，预览使用旁观端 C+1–400 和其他连续实拍帧。
-- 首轮重新启动时旁观端晚于施法端加入，未纳入最终证据。第二轮先启动旁观端并确认其待命后再施法，完整取到四个验收节点。
+- 原版箭记住的真实方块可能仍为空气。移走临时支撑时要让箭重查是否下落。后放的半砖与临时石柱需要取碰撞并集。站在上升中的土石上要检查脚下支撑和头顶空间。
+- 中断只留 9 tick 回落画面。成功包可先于方块更新到达，客户端沿用相同形状和画面 2 tick。测试推进咏唱时不要改共享世界时间。
+- 正式包双端一起更新，`start_chant` 使用第 3 版。仅隔离测试使用 `build/earth-stand-run.gradle` 及对应测试脚本，其中含传送、停服命令。远距离换机位时出现原版移动过快警告，抬升和落定期间未出现移动异常或踢出。旧 `Earth-Fortress.mp4` 只作历史对照。

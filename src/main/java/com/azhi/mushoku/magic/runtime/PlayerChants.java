@@ -3,6 +3,7 @@ package com.azhi.mushoku.magic.runtime;
 import com.azhi.mushoku.magic.core.Chant;
 import com.azhi.mushoku.magic.core.Mana;
 import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -23,6 +24,8 @@ public final class PlayerChants {
     private final Spell spell;
     private final Chant chant;
     private CumulonimbusEntity formingCloud;
+    private EarthRise earth;
+    private EarthCollision barrier;
     private final Set<UUID> viewers = new HashSet<>();
 
     private PlayerChants(ServerPlayer owner, Spell spell) {
@@ -31,7 +34,9 @@ public final class PlayerChants {
         this.chant = new Chant(spell.mana(), spell.chantTicks());
     }
 
-    static void start(ServerPlayer player) {
+    static void start(ServerPlayer player) { start(player, Mode.WALL); }
+
+    static void start(ServerPlayer player, Mode mode) {
         if (ACTIVE.containsKey(player.getUUID())) return;
         if (!player.isAlive() || player.isSpectator()) return;
         if (player.serverLevel().getGameTime() < RECOVERY.getOrDefault(player.getUUID(), 0L)) {
@@ -48,6 +53,13 @@ public final class PlayerChants {
         if (Spell.STORM_EFFECT.equals(spell.effect())) {
             session.formingCloud = CumulonimbusEntity.begin(player, spell.chantTicks());
             if (session.formingCloud == null) return;
+        } else if (Spell.FORTRESS_EFFECT.equals(spell.effect())) {
+            session.earth = EarthFortress.begin(player, mode, spell.chantTicks());
+            if (session.earth == null) {
+                PlayerSpells.message(player, "earth_blocked");
+                return;
+            }
+            session.barrier = new EarthCollision(player.serverLevel(), session.earth);
         }
         ACTIVE.put(player.getUUID(), session);
         session.broadcast(true);
@@ -87,6 +99,7 @@ public final class PlayerChants {
                 session.finish(Phase.INTERRUPTED);
             }
             default -> {
+                if (session.barrier != null) session.barrier.update(session.earth.duration() - session.chant.remainingTicks());
                 session.broadcast(session.chant.remainingTicks() % 20 == 0);
             }
         }
@@ -101,9 +114,13 @@ public final class PlayerChants {
         var nearby = new HashSet<UUID>();
         var snapshot = state(Phase.CHANTING);
         for (var viewer : owner.serverLevel().players()) {
-            if (viewer.distanceToSqr(owner) > 48 * 48) continue;
+            if (viewer.distanceToSqr(owner) > 48 * 48 && (earth == null
+                    || !earth.origin().closerToCenterThan(viewer.position(), 48))) continue;
             nearby.add(viewer.getUUID());
-            if (refresh || !viewers.contains(viewer.getUUID())) PacketDistributor.sendToPlayer(viewer, snapshot);
+            if (refresh || !viewers.contains(viewer.getUUID())) {
+                PacketDistributor.sendToPlayer(viewer, snapshot);
+                if (earth != null && !viewers.contains(viewer.getUUID())) PacketDistributor.sendToPlayer(viewer, earth);
+            }
         }
         viewers.removeAll(nearby);
         notifyViewers(Phase.INTERRUPTED);
@@ -114,15 +131,25 @@ public final class PlayerChants {
         var snapshot = state(phase);
         for (UUID id : viewers) {
             var viewer = owner.serverLevel().getServer().getPlayerList().getPlayer(id);
-            if (viewer != null) PacketDistributor.sendToPlayer(viewer, snapshot);
+            if (viewer != null) {
+                PacketDistributor.sendToPlayer(viewer, snapshot);
+                if (earth != null) PacketDistributor.sendToPlayer(viewer, earth.stage(phase));
+            }
         }
         viewers.clear();
     }
 
     private void finish(Phase phase) {
         if (formingCloud != null && phase == Phase.INTERRUPTED) formingCloud.cancelFormation();
+        if (barrier != null) barrier.close();
         ACTIVE.remove(owner.getUUID(), this);
         notifyViewers(phase);
+    }
+
+    static boolean activateFortress(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        return session != null && session.owner == player && session.earth != null
+                && EarthFortress.activate(player, session.earth);
     }
 
     static boolean activateStorm(ServerPlayer player) {

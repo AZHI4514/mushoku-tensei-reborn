@@ -2,6 +2,9 @@ package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
+import com.azhi.mushoku.client.ui.MagicUi;
+import net.minecraft.network.chat.Component;
 import com.azhi.mushoku.magic.runtime.ChantPackets;
 import com.azhi.mushoku.magic.core.CastingPose;
 import com.azhi.mushoku.magic.core.ChantClock;
@@ -29,21 +32,35 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
+    private static final ResourceLocation EARTH_EFFECT = ResourceLocation.parse(Spell.FORTRESS_EFFECT);
     private static final KeyMapping KEY = new KeyMapping("key.mushoku_tensei_reborn.chant",
             GLFW.GLFW_KEY_R, "key.categories.gameplay");
     private static final KeyMapping NEXT = new KeyMapping("key.mushoku_tensei_reborn.next_spell",
             GLFW.GLFW_KEY_V, "key.categories.gameplay");
+    private static final KeyMapping MODE = new KeyMapping("key.mushoku_tensei_reborn.fortress_mode",
+            GLFW.GLFW_KEY_LEFT_ALT, "key.categories.gameplay");
+    private static Mode mode = Mode.WALL;
+
+    public static Component modeLabel() {
+        return Component.translatable(mode == Mode.WALL ? "magic.mushoku_tensei_reborn.earth_wall"
+                : "magic.mushoku_tensei_reborn.earth_dome");
+    }
+
     private record Motion(ChantClock clock, ResourceLocation spell, ResourceLocation effect,
                           Handoff transition, double since, ChantPackets.Phase phase) {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
+        Pose sample(double age) {
+            if (EARTH_EFFECT.equals(effect)) return CastingPose.earth(age, clock.duration());
+            return CastingPose.chant(age, clock.duration(), WATER_EFFECT.equals(effect));
+        }
         Pose pose(double now) {
             if (phase == ChantPackets.Phase.INTERRUPTED) return transition.residual(now - since);
             if (phase == ChantPackets.Phase.COMPLETED) {
-                var target = CastingPose.chant(clock.duration(), clock.duration(), WATER_EFFECT.equals(effect));
+                var target = sample(clock.duration());
                 return transition.followThrough(now - since, target);
             }
             double age = clock.elapsed(now);
-            Pose base = CastingPose.chant(age, clock.duration(), WATER_EFFECT.equals(effect));
+            Pose base = sample(age);
             return age >= CastingPose.TRANSITION_TICKS ? base : base.add(transition.residual(age), 1);
         }
         Handoff capture(double now) {
@@ -71,6 +88,8 @@ public final class ClientChant {
                 // Discard presses queued in the previous world.
             }
             while (NEXT.consumeClick()) { /* Discard presses queued in the previous world. */ }
+            while (MODE.consumeClick()) { /* Discard inputs from the previous world. */ }
+            mode = Mode.WALL;
             held = false;
         }
     }
@@ -114,6 +133,11 @@ public final class ClientChant {
 
     public static float weight(Player player, float partial) {
         return (float)pose(player, partial).lift();
+    }
+
+    static boolean isEarth(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && EARTH_EFFECT.equals(motion.effect());
     }
 
     static ChantText.Reading reading(Player player, float partial) {
@@ -161,6 +185,7 @@ public final class ClientChant {
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(KEY);
         event.register(NEXT);
+        event.register(MODE);
     }
 
     @SubscribeEvent
@@ -170,9 +195,17 @@ public final class ClientChant {
         if (level == null || mc.player == null) return;
         if (!mc.isPaused() && level.tickRateManager().runsNormally()) animationTick++;
         boolean down = KEY.isDown() && mc.screen == null;
+        while (MODE.consumeClick()) {
+            if (MagicUi.fortressSelected() && mayOpenMagicScreen(mc) && !mc.player.isSpectator()) {
+                mode = mode == Mode.WALL ? Mode.FORTRESS : Mode.WALL;
+                mc.player.displayClientMessage(Component.translatable("ui.mushoku_tensei_reborn.selection",
+                        Component.translatable("spell.mushoku_tensei_reborn.earth_fortress"), modeLabel()), true);
+            }
+        }
         while (KEY.consumeClick()) {
             if (down && !held && mc.player.isAlive()) {
-                PacketDistributor.sendToServer(new ChantPackets.Start());
+                if (MagicUi.fortressSelected()) PacketDistributor.sendToServer(new ChantPackets.Start(mode));
+                else PacketDistributor.sendToServer(new ChantPackets.Start());
                 held = true;
             }
         }

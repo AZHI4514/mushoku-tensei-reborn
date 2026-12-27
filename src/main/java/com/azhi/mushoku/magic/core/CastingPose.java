@@ -73,6 +73,18 @@ public final class CastingPose {
         return 16 * fraction * fraction * (1 - fraction) * (1 - fraction);
     }
 
+    /** Brace low, haul both arms upward with the last heave, then press the slab into place. */
+    public static Pose earth(double elapsed, int duration) {
+        double lift = smooth(elapsed / TRANSITION_TICKS);
+        double p = elapsed / duration;
+        double pull = pulse((p - .57) / .41);
+        double brace = .5 + .5 * Math.sin(p * Math.PI * 6);
+        double seat = smooth((p - .85) / .15);
+        return new Pose(lift, lift * (.6 - .6 * brace), lift * (.18 + .82 * seat),
+                lift * (.57 + .24 * brace + .15 * pull), lift * (.25 + .32 * brace) * (1 - seat),
+                lift * (-.42 + .82 * pull + .26 * seat));
+    }
+
     public static Pose chant(double elapsed, int duration, boolean water) {
         double age = Math.clamp(elapsed, 0, duration);
         double lift = smooth(age / TRANSITION_TICKS);

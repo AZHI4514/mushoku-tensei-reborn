@@ -1,6 +1,7 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import java.util.Optional;
 import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.common.NeoForge;
@@ -19,7 +20,10 @@ public final class ChantPackets {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, path));
     }
 
-    public record Start() implements CustomPacketPayload {
+    public record Start(Mode mode) implements CustomPacketPayload {
+        public Start() { this(Mode.WALL); }
+        static final StreamCodec<RegistryFriendlyByteBuf, Start> CODEC = StreamCodec.of(
+                (buf, start) -> buf.writeEnum(start.mode), buf -> new Start(buf.readEnum(Mode.class)));
         public static final Type<Start> TYPE = id("start_chant");
         public Type<Start> type() { return TYPE; }
     }
@@ -62,8 +66,8 @@ public final class ChantPackets {
         var registrar = event.registrar("2");
         registrar.playToServer(Select.TYPE, Select.CODEC,
                 (packet, ctx) -> PlayerSpells.select((ServerPlayer) ctx.player(), packet.requested()));
-        registrar.playToServer(Start.TYPE, StreamCodec.unit(new Start()),
-                (packet, ctx) -> PlayerChants.start((ServerPlayer) ctx.player()));
+        registrar.versioned("3").playToServer(Start.TYPE, Start.CODEC,
+                (packet, ctx) -> PlayerChants.start((ServerPlayer) ctx.player(), packet.mode()));
         registrar.playToServer(Interrupt.TYPE, StreamCodec.unit(new Interrupt()),
                 (packet, ctx) -> PlayerChants.interrupt((ServerPlayer) ctx.player()));
         registrar.playToClient(State.TYPE, State.CODEC, (packet, ctx) -> NeoForge.EVENT_BUS.post(new StateReceived(packet)));
