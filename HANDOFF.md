@@ -46,4 +46,4 @@
 ## 踩过的坑
 
 - 合并后不要复用 feature worktree 的 `build` 输出。必须从 main 重新执行匹配的 `prepare*Run` 和 Wrapper 任务。
-- `Level.ExplosionInteraction.NONE` 仍可能伤害和击退实体，雷光终击保留客户端粒子表现，服务端只结算一次水属性伤害。
+- `Level.ExplosionInteraction.NONE` 仍可能伤害和击退实体；当前雷光终击使用 `BLOCK` 加 `SimpleExplosionDamageCalculator`，只破坏方块并保留一次水属性伤害。
