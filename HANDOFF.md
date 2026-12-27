@@ -3,7 +3,7 @@
 ## 当前状态
 
 - 监督接续。根目录 `D:/Develop/mushoku-tensei-reborn` 的 main 起点为 `aa84cfc`。前任已分派三个独立工作树，留下未提交的 NOTES.md、HANDOFF.md，已在本轮接续记录。旧主会话报错停止，子代理状态以各自 Git 现场为准。
-- 法术图 `D:/Develop/mushoku-task-earth-art` · `feature/earth-lightning-pixel-art` 首版 `cccdc73` 源码及 JAR 契约已复查。接续代理 spells 在原分支加强电束、云团和土石立体感。
+- 法术图 `D:/Develop/mushoku-task-earth-art` · `feature/earth-lightning-pixel-art` 已合入 `b170600`。土枪分面岩层与飞石、折翼土墙和雷光白蓝分叉电束终版均为原生 96×96。
 - 书封 `D:/Develop/mushoku-task-books` · `feature/textbook-pixel-art` 已合入 `ec67173`。原水书无损整数放大，另五本保留同一书体且重绘徽记，复核六书轮廓一致。
 - 云心 `D:/Develop/mushoku-task-cloud` · `feature/cloud-center-spherical` 已合入 `429083a`。闭合电环已去除，新增球形体积和三项单测，普通豪雷离屏 24 组逐像素一致。
 
@@ -14,7 +14,7 @@
 
 ## 待办
 
-- 未完｜待法术图终版提交后复审合入，重建 main 并完成隔离双端与独立 GameTest。
+- 未完｜三个分支均已合入，重建 main 并完成独立 GameTest 与隔离双端验证。
 - 从合并后的 main 重新执行 prepareClientRun、prepareServerRun、prepareGameTestServerRun，运行 test、build、源码及成品契约和独立 runGameTestServer。最后复查资源、冲突标记、git diff --check 和工作区。
 
 ## 踩过的坑
