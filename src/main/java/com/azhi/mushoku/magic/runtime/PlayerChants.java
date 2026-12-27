@@ -30,6 +30,7 @@ public final class PlayerChants {
     private EarthRise earth;
     private EarthCollision barrier;
     private final Set<UUID> viewers = new HashSet<>();
+    private boolean completedAwaitingRelease;
 
     private PlayerChants(ServerPlayer owner, Spell spell) {
         this.owner = owner;
@@ -55,6 +56,9 @@ public final class PlayerChants {
         if (result != Chant.Result.STARTED) return;
         if (Spell.STORM_EFFECT.equals(spell.effect())) {
             session.formingCloud = CumulonimbusEntity.begin(player, spell.chantTicks());
+            if (session.formingCloud == null) return;
+        } else if (Spell.LIGHTNING_EFFECT.equals(spell.effect())) {
+            session.formingCloud = CumulonimbusEntity.beginLightning(player, spell.chantTicks());
             if (session.formingCloud == null) return;
         } else if (Spell.FORTRESS_EFFECT.equals(spell.effect())) {
             session.earth = EarthFortress.begin(player, mode, spell.chantTicks());
@@ -87,6 +91,7 @@ public final class PlayerChants {
             session.finish(Phase.INTERRUPTED);
             return;
         }
+        if (session.completedAwaitingRelease) return;
         if (!player.isAlive() || player.isSpectator() || (session.formingCloud != null && session.formingCloud.isRemoved())) {
             abortAll(player);
             return;
@@ -107,8 +112,15 @@ public final class PlayerChants {
                 PlayerMana.set(player, Mana.spend(mana, session.spell.mana(), PlayerMana.cap(player)));
                 player.setData(PlayerSpells.KNOWN, player.getData(PlayerSpells.KNOWN).recordCast(session.spell));
                 PlayerSpells.sync(player);
-                session.recover();
-                session.finish(Phase.COMPLETED);
+                if (Spell.LIGHTNING_EFFECT.equals(session.spell.effect())) {
+                    // Keep the completed cast armed while R is held. Cooldown starts
+                    // only when the client releases the chant key.
+                    session.completedAwaitingRelease = true;
+                    session.notifyViewers(Phase.COMPLETED);
+                } else {
+                    session.recover();
+                    session.finish(Phase.COMPLETED);
+                }
             }
             case INSUFFICIENT_MANA -> {
                 insufficientMana(player);
@@ -161,6 +173,7 @@ public final class PlayerChants {
     }
 
     private void finish(Phase phase) {
+        if (completedAwaitingRelease) recover();
         if (lance != null && phase == Phase.INTERRUPTED) lance.cancel();
         if (formingCloud != null && phase == Phase.INTERRUPTED) formingCloud.cancelFormation();
         if (barrier != null) barrier.close();
@@ -182,6 +195,12 @@ public final class PlayerChants {
     }
 
     static boolean activateStorm(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        return session != null && session.owner == player && session.formingCloud != null
+                && session.formingCloud.activate(player);
+    }
+
+    static boolean activateLightning(ServerPlayer player) {
         var session = ACTIVE.get(player.getUUID());
         return session != null && session.owner == player && session.formingCloud != null
                 && session.formingCloud.activate(player);

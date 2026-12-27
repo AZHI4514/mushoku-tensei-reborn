@@ -549,4 +549,78 @@ public class CumulonimbusGameTests {
             }
         });
     }
+
+    @GameTest(template = "gametest_empty", batch = "lightning", timeoutTicks = 180)
+    public static void lightningVariantStrikesAndDamagesAtLockedPoint(GameTestHelper h) {
+        var level = h.getLevel();
+        var center = site(h, 7);
+        var release = forceLoad(level, center);
+        var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "LightningCaster"));
+        caster.setPos(center);
+        level.addNewPlayer(caster);
+        var cloud = CumulonimbusEntity.summonLightning(caster, center, 4514);
+        h.assertTrue(cloud != null && cloud.plan().params() == StormParams.LIGHTNING,
+                "Lightning did not use its compact storm profile");
+        var point = Vec3.atBottomCenterOf(cloud.foot());
+        var golem = spawn(level, EntityType.IRON_GOLEM, point.add(2, 0, 0));
+        int start = (int) h.getTick();
+        h.runAtTickTime(start + StormParams.LIGHTNING.finale() + CumulonimbusEntity.DAMAGE_DELAY + 2, () -> {
+            try {
+                h.assertTrue(cloud.strikes().size() == 1 && cloud.strikes().getFirst().foot().equals(cloud.foot()),
+                        "Lightning missed its locked impact column");
+                h.assertTrue(!golem.isAlive() || golem.getHealth() <= golem.getMaxHealth() - StormParams.LIGHTNING.damage(),
+                        "Lightning did not deliver its large-area damage: " + golem.getHealth());
+                h.assertTrue(caster.getHealth() == caster.getMaxHealth() && !caster.isOnFire(),
+                        "Caster was hit by their own Lightning");
+                h.succeed();
+            } finally {
+                cloud.discard();
+                golem.discard();
+                level.removePlayerImmediately(caster, Entity.RemovalReason.DISCARDED);
+                release.run();
+            }
+        });
+    }
+
+    @GameTest(template = "gametest_empty", batch = "lightning_chant", timeoutTicks = 760)
+    public static void lightningChantWaitsForReleaseBeforeRecovery(GameTestHelper h) {
+        var level = h.getLevel();
+        var center = site(h, 8);
+        var release = forceLoad(level, center);
+        var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "LightningChanter"));
+        caster.setPos(center);
+        caster.setXRot(90);
+        caster.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.LIGHTNING,
+                new SpellProgress.Practice(Spell.School.WATER, 0)), Spell.LIGHTNING));
+        PlayerMana.set(caster, 100);
+        level.addNewPlayer(caster);
+        PlayerChants.start(caster);
+        var cloud = level.getEntitiesOfClass(CumulonimbusEntity.class, cloudColumn(caster)).stream().findFirst().orElse(null);
+        h.assertTrue(PlayerChants.active(caster) && cloud != null && !cloud.active(), "Lightning chant did not start");
+        for (int tick = 0; tick < SpellData.catalog().find(Spell.LIGHTNING).chantTicks(); tick++)
+            PlayerChants.tick(new PlayerTickEvent.Post(caster));
+        h.assertTrue(PlayerChants.active(caster) && cloud.active(), "Lightning did not activate at 600 ticks");
+        h.assertTrue(caster.getData(PlayerMana.MANA) == 0
+                && PlayerSpells.current(caster).practice(Spell.School.WATER) == 1, "Lightning settlement was not charged once");
+        PlayerChants.interrupt(caster);
+        h.assertTrue(!PlayerChants.active(caster) && !cloud.cancelled(), "Release cancelled the completed Lightning storm");
+        PlayerChants.start(caster);
+        h.assertTrue(!PlayerChants.active(caster), "Lightning recovery started before its release cooldown elapsed");
+        int start = (int) h.getTick();
+        h.runAtTickTime(start + SpellData.catalog().find(Spell.LIGHTNING).recoveryTicks() + 1, () -> {
+            try {
+                PlayerMana.set(caster, 100);
+                PlayerChants.start(caster);
+                h.assertTrue(PlayerChants.active(caster), "Lightning did not become castable after recovery");
+                PlayerChants.interrupt(caster);
+                level.getEntitiesOfClass(CumulonimbusEntity.class,
+                        new AABB(center.x - 8, center.y - 8, center.z - 8, center.x + 8, center.y + 8, center.z + 8))
+                        .forEach(Entity::discard);
+                h.succeed();
+            } finally {
+                release.run();
+                level.removePlayerImmediately(caster, Entity.RemovalReason.DISCARDED);
+            }
+        });
+    }
 }

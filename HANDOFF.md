@@ -1,5 +1,24 @@
 # HANDOFF · feature/k-panel-ui-and-textbooks · 2026-12-27
 
+## 当前任务续接｜feature/lightning · 2026-12-27
+
+### 当前状态
+- 当前工作树为 `feature/lightning`，雷光未提交改动已接续完成。水属性王级 `water_lightning` 已注册为独立法术，完整咏唱 600 tick，耗魔 100，冷却 100 tick，并在完成后保持待释放状态，松开 `R` 才进入冷却。
+- 雷光复用积雨云同步、锁定落点、原版闪电和客户端风暴渲染，使用紧凑云体，增加地面至云底的旋涡、球状云核收束、电火花和终击粒子。终击只造成一次 120 点水属性范围伤害，客户端爆炸表现不改地形或重复伤害实体。
+
+### 已改文件
+- `Spell`、`SpellEffects`、`SpellData` 资源契约、阈值、双语咏文、语言文件和 `MagicPanel` 已接入雷光。
+- `StormParams`、`CumulonimbusEntity`、`StormView`、`PlayerChants`、`ClientChant` 和 `ClientStorm` 已加入雷光分支与客户端协议字段。
+- `CumulonimbusGameTests` 和 `StormPlanTest` 覆盖紧凑风暴参数、终击、施法者保护、600 tick 完成、松键冷却和再次施法。
+
+### 待办
+- 本轮代码和服务端验收已完成。尚未做 RTX 5060 双端雷光实机录像、个人存档迁移、外部光影、其他显卡和高延迟联机验收。
+- 当前工作区另有 K 面板/属性教科书相关未跟踪文档，属于既有范围，雷光续接未修改其内容。
+
+### 踩过的坑
+- `Level.ExplosionInteraction.NONE` 只禁止方块交互，仍会伤害和击退实体。雷光终击不能直接调用 `Level.explode`，应由客户端确认的 `StormStrikes` 播放爆炸粒子和音效。
+- 雷光完成后客户端释放 `R` 仍发送 `Interrupt`，服务端必须将其解释为结束待释放状态并启动冷却，不能把已发动的云标为中断。
+
 ## 当前状态
 
 - 当前任务分支是 `feature/k-panel-ui-and-textbooks`，独立 worktree 在 `D:/Develop/mushoku-tensei-reborn/runs/kpanel`。主工作树仍可能被其他进程切换，后续操作应在 `runs/kpanel` 进行。

@@ -131,6 +131,13 @@ final class MagicPanel extends PaperScreen {
             wrap(g,text("lance_hint",Component.keybind("key.mushoku_tensei_reborn.chant")),column,top+185,available);
             return;
         }
+        if (entry.id().equals(Spell.LIGHTNING)) {
+            wrap(g,text("mana",entry.mana()),column,top+142,available);
+            wrap(g,text("duration",seconds(entry)),column,top+159,available);
+            wrap(g,text("lightning_cooldown",seconds(entry.recoveryTicks())),column,top+176,available);
+            wrap(g,text("lightning_hint",Component.keybind("key.mushoku_tensei_reborn.chant")),column,top+193,available);
+            return;
+        }
         wrap(g,text("mana",entry.mana()),column,top+142,available);
         wrap(g,text("duration",seconds(entry)),column,top+163,available);
         if (entry.id().equals(Spell.FORTRESS)) {

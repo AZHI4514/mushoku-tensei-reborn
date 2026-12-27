@@ -151,6 +151,23 @@ class StormPlanTest {
         assertEquals(1, p.totalBolts());
     }
 
+    @Test void lightningUsesTheKingRankProfile() {
+        var lightning = StormParams.LIGHTNING;
+        assertEquals(96, lightning.radius());
+        assertEquals(100, lightning.cancelTicks());
+        assertEquals(24, lightning.rainStart());
+        assertEquals(60, lightning.convergeEnd());
+        assertEquals(80, lightning.finale());
+        assertEquals(140, lightning.clearEnd());
+        assertEquals(120f, lightning.damage());
+        assertEquals(12, lightning.finaleRadius());
+        var plan = new StormPlan(4514, lightning);
+        assertEquals(1, plan.at(lightning.finale()).size());
+        assertTrue(plan.at(lightning.finale() - 1).isEmpty());
+        assertTrue(plan.rain(lightning.rainStart() + 1) > 0);
+        assertEquals(0, plan.rain(lightning.clearEnd()));
+    }
+
     @Test void onlyTheFinaleLightningIsScheduled() {
         for (long seed : new long[]{0, 4514, -1, Long.MAX_VALUE}) {
             var plan = new StormPlan(seed, p);

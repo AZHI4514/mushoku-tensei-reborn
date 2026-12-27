@@ -2,6 +2,12 @@
 
 ## 当前
 
+- 2026-12-27 合并起点｜根目录 main 从 d08aab0 快进至 5431112（K 面板、六本教科书）。两份同名未跟踪文档与 K 分支 SHA-256 一致，已由该提交接管。土枪 3c093e7 和旧土砦 4e24ce2 已在基线中。保留原分支、工作树和两份 stash。
+- 合并中｜雷光 18337fe 已进入合并流程。README.md 和 tests/contracts.py 冲突，需保留教科书、雷光说明和两套 JAR 检查。下一步核对面板和双语自动合并，提交雷光，再合土砦支撑 e157905，最后在 main 重新生成运行参数并全量验证。
+- 已解决｜README.md 与 tests/contracts.py 冲突已手工合并。README 同时保留六本属性教科书、K 面板缩略图和雷光说明；契约同时保留六本书资源与 `water_lightning` 咒文检查。冲突标记扫描、JSON 解析和 `git diff --check` 通过。
+
+## 合并前各分支记录｜以下验证仅对应当时的分支
+
 - 开工｜从 `main@d08aab0` 创建 `feature/k-panel-ui-and-textbooks`，使用 `runs/kpanel` 独立 worktree，避免主工作树被外部分支切换影响。
 - 已完成｜K 面板为水弹、豪雷积雨云、土枪、土砦接入四张专属 96×96 像素缩略图，书页复用同一图选择器。
 - 已完成｜注册火、风、土、治愈、解毒五本 `SpellBook`，补齐物品模型、32×32 自绘书封、无序配方、染料标签、双语名称和创造栏内容。
@@ -15,6 +21,9 @@
 - 已完成｜2026-12-27 土砦。4 秒升完，土石露出就有碰撞，12 秒才扣魔并永久落成。已过 88 项单测、50 项 GameTest、正式构建、源码与 JAR 契约及隔离双端实测。
 - 交付｜正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，操作见 README。工作区在合并提交后应保持干净。
 - 范围｜双端使用本机 RTX 5060 Laptop 和隔离平地存档。个人世界、外部光影及其他显卡未验。土砦当前任务无待修项，K 插图与土系教材未扩展。
+- 雷光｜在 `feature/lightning` 接续未完成实现，接入水属性王级 `water_lightning`，600 tick 咏唱、100 tick 松键冷却、120 点水属性终击、云底旋涡、云核收束和电火花；K 面板仅显示文字数值。
+- 雷光修复｜移除服务端 `Level.explode`，避免 `ExplosionInteraction.NONE` 仍对实体造成第二次爆炸伤害；终击爆炸保留为客户端确认雷击后的粒子和音效表现。
+- 雷光验证｜新增雷光参数单测、终击 GameTest 和真实 600 tick 咏唱/松键冷却 GameTest；本轮 `test`、`compileGameTestJava`、独立 `runGameTestServer` 64/64、契约脚本和 `git diff --check` 已通过。
 
 ## 土砦抬升碰撞与速度｜2026-12-27
 

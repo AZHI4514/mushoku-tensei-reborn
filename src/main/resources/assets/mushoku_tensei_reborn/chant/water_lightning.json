@@ -1,0 +1,10 @@
+[
+  {"start": 0, "end": 75, "lead": "O spirits of the", "stress": "magnificent waters,", "tail": "", "zh": "壮丽的水之精灵啊"},
+  {"start": 75, "end": 150, "lead": "I beseech the", "stress": "Prince of Thunder!", "tail": "", "zh": "我恳求雷之皇子！"},
+  {"start": 150, "end": 225, "lead": "Grant me my wish,", "stress": "bless me with thy savagery,", "tail": "", "zh": "允我所愿，赐我暴烈，"},
+  {"start": 225, "end": 300, "lead": "and reveal to this insignificant servant", "stress": "a glimpse of thy power!", "tail": "", "zh": "向这渺小仆从展示你力量的一隅！"},
+  {"start": 300, "end": 375, "lead": "Let fear strike the heart of man", "stress": "as thy divine hammer strikes its anvil,", "tail": "", "zh": "让恐惧击中人心，如神锤击砧，"},
+  {"start": 375, "end": 450, "lead": "and cover the land with water!", "stress": "Come, o rain,", "tail": "and wash everything away in thy flood of destruction!", "zh": "以水覆地！来吧，雨啊，以毁灭之洪流冲刷一切！"},
+  {"start": 450, "end": 525, "lead": "I call upon you, mighty spirit of light,", "stress": "shining lord of the heavens!", "tail": "Do you see the impudent foe towering before us?", "zh": "我呼唤你，强大的光之精灵，天上光辉的主宰！你看见那傲然矗立在我们面前的无礼之敌了吗？"},
+  {"start": 525, "end": 600, "lead": "Do you see your sworn enemy, in all his arrogance?", "stress": "I would be the holy blade that strikes him down!", "tail": "Let your radiant power teach him that the Emperor yet reign supreme! Lightning!", "zh": "看见你那傲慢的宿敌了吗？我愿作击落他的圣刃！以你的光辉让他知道帝威仍在！雷光！"}
+]
