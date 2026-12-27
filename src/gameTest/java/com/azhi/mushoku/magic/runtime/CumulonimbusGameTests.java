@@ -37,6 +37,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -562,6 +563,11 @@ public class CumulonimbusGameTests {
         h.assertTrue(cloud != null && cloud.plan().params() == StormParams.LIGHTNING,
                 "Lightning did not use its compact storm profile");
         var point = Vec3.atBottomCenterOf(cloud.foot());
+        var innerBlock = cloud.foot().above().east(4);
+        // Keep the wide-range probe on a separate ray so the near probe cannot shield it.
+        var outerBlock = cloud.foot().above().north(10).east(10);
+        level.setBlockAndUpdate(innerBlock, Blocks.OAK_PLANKS.defaultBlockState());
+        level.setBlockAndUpdate(outerBlock, Blocks.OAK_PLANKS.defaultBlockState());
         var golem = spawn(level, EntityType.IRON_GOLEM, point.add(2, 0, 0));
         int start = (int) h.getTick();
         h.runAtTickTime(start + StormParams.LIGHTNING.finale() + CumulonimbusEntity.DAMAGE_DELAY + 2, () -> {
@@ -570,6 +576,9 @@ public class CumulonimbusGameTests {
                         "Lightning missed its locked impact column");
                 h.assertTrue(!golem.isAlive() || golem.getHealth() <= golem.getMaxHealth() - StormParams.LIGHTNING.damage(),
                         "Lightning did not deliver its large-area damage: " + golem.getHealth());
+                h.assertTrue(level.isEmptyBlock(innerBlock) && level.isEmptyBlock(outerBlock),
+                        "Lightning explosion did not destroy blocks across its wider radius: inner="
+                                + level.getBlockState(innerBlock).getBlock() + " outer=" + level.getBlockState(outerBlock).getBlock());
                 h.assertTrue(caster.getHealth() == caster.getMaxHealth() && !caster.isOnFire(),
                         "Caster was hit by their own Lightning");
                 h.succeed();

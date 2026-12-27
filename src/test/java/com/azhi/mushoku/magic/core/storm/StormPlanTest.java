@@ -161,6 +161,7 @@ class StormPlanTest {
         assertEquals(140, lightning.clearEnd());
         assertEquals(120f, lightning.damage());
         assertEquals(12, lightning.finaleRadius());
+        assertEquals(24, lightning.explosionRadius());
         var plan = new StormPlan(4514, lightning);
         assertEquals(1, plan.at(lightning.finale()).size());
         assertTrue(plan.at(lightning.finale() - 1).isEmpty());

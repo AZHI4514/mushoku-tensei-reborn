@@ -10,6 +10,7 @@ import com.azhi.mushoku.magic.runtime.StormStrikes.Strike;
 import com.azhi.mushoku.registry.ModEntities;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.SimpleExplosionDamageCalculator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -297,9 +299,14 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
             if (!plan.reaches(plan.finale(), Math.hypot(target.getX() - at.x, target.getZ() - at.z))) continue;
             target.hurt(source, plan.params().damage());
         }
-        // Lightning's explosion is a client-side finale effect. Calling Level.explode here would
-        // still damage and knock back entities even with ExplosionInteraction.NONE, adding a second
-        // non-water hit to the spell. The confirmed strike packet drives the particles and sound.
+        // Lightning's terrain burst is server-authoritative. The calculator destroys blocks while
+        // suppressing vanilla entity damage and knockback, so the water hit above remains the only
+        // spell damage and cannot be doubled by the explosion.
+        if (lightningVariant) {
+            var calculator = new SimpleExplosionDamageCalculator(true, false, Optional.empty(), Optional.empty());
+            level.explode(caster(level), source, calculator, at, (float) plan.params().explosionRadius(), false,
+                    Level.ExplosionInteraction.BLOCK);
+        }
     }
 
     private ServerPlayer caster(ServerLevel level) {

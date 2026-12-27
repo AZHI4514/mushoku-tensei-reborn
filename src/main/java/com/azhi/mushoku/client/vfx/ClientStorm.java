@@ -316,6 +316,16 @@ public final class ClientStorm {
             double vapour = cloud.windStrength() * proximity;
             double visibility = view.fade(age) * proximity;
             boolean forming = view.state.forming();
+            // Lightning compresses its deck into a visible cloud core during the final words.
+            // Keep the full forming deck for the lead-in, then shrink the rendered volume instead
+            // of drawing separate spiral lines that read as three disconnected curves.
+            var renderCloud = cloud;
+            if (view.state.lightning() && !forming && age >= view.plan.params().convergeEnd()) {
+                double convergence = view.plan.convergence(age);
+                double compact = 1.0 - 0.88 * convergence;
+                renderCloud = new StormPlan.Cloud(cloud.spread() * compact, cloud.wallDrop() * compact,
+                        cloud.opacity() * (0.78 + 0.22 * compact), cloud.darkness());
+            }
             double cancelAge = view.state.cancelled() == StormView.UNSET ? 0
                     : level.getGameTime() - view.state.cancelled() + partial;
             double gust = (forming
@@ -325,7 +335,7 @@ public final class ClientStorm {
                     ? view.plan.formingRain(view.state.formationAge(level.getGameTime(), partial), view.state.chantTicks(), cancelAge)
                     : view.plan.rain(age) * visibility);
             if (vapour > 0.002 || gust > 0.002 || rain > 0) view.surface.refresh(level, view, cam);
-            StormRenderTypes.cloud(buffers, view, cam, intensity, full, cloud, elapsed, age, wind, vapour);
+            StormRenderTypes.cloud(buffers, view, cam, intensity, full, renderCloud, elapsed, age, wind, vapour);
             volumePasses++;
             if (gust > 0.002) {
                 StormRenderTypes.leaves(view, cam, gust, wind, forming);
@@ -462,17 +472,6 @@ public final class ClientStorm {
         double floor = view.ground + 0.25;
         double ceiling = Math.max(floor + 4, view.wall);
         double height = ceiling - floor;
-        for (int arm = 0; arm < 3; arm++) {
-            var points = new ArrayList<double[]>();
-            for (int i = 0; i <= 10; i++) {
-                double t = i / 10.0;
-                double angle = elapsed * 0.11 + arm * Math.PI * 2 / 3 + t * 4.6;
-                double radius = (1.2 + 5.5 * t) * (0.35 + 0.65 * gather);
-                points.add(new double[] {view.cx + Math.cos(angle) * radius,
-                        floor + height * t, view.cz + Math.sin(angle) * radius});
-            }
-            channel(out, cam, points, 0.55 + 0.5 * gather, 0.22 * gather, true);
-        }
         double ballRadius = 2.0 + 5.0 * gather;
         for (int ring = 0; ring < 2; ring++) {
             var points = new ArrayList<double[]>();
