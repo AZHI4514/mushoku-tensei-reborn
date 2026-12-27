@@ -6,7 +6,6 @@ import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import java.util.ArrayList;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -58,13 +57,14 @@ public final class EarthFortress {
         if (!caster.mayBuild() || !level.dimension().location().equals(rise.dimension())) return false;
         var nearby = level.getEntities(caster, new AABB(rise.origin()).inflate(FortressPlan.RADIUS + 1, 8, FortressPlan.RADIUS + 1),
                 e -> !e.isSpectator() && (e instanceof LivingEntity || e.blocksBuilding));
+        boolean hasSupport = false;
         for (var c : rise.columns()) {
             var base = rise.position(c, c.bottom());
             if (!level.hasChunkAt(base)) return false;
-            if (!c.roof()) {
-                var support = level.getBlockState(base.below());
-                if (!support.isFaceSturdy(level, base.below(), Direction.UP)) return false;
-            }
+            // A wall or fortress can bridge gaps in uneven ground. Only an
+            // entirely air underside is unsupported. Partial blocks and fluids
+            // still count as a non-air landing surface per the spell rule.
+            hasSupport |= !level.getBlockState(base.below()).isAir();
             var space = new AABB(base).expandTowards(0, c.top() - c.bottom() - 1, 0);
             if (caster.getBoundingBox().intersects(space)) return false;
             for (var e : nearby) if (e.getBoundingBox().intersects(space)) return false;
@@ -74,7 +74,7 @@ public final class EarthFortress {
                         || !EarthPlacement.open(level.getBlockState(pos)) || level.getBlockEntity(pos) != null) return false;
             }
         }
-        return true;
+        return hasSupport;
     }
 
     static boolean activate(ServerPlayer caster, EarthRise rise) {

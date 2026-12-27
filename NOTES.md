@@ -5,6 +5,7 @@
 - 2026-12-27 合并起点｜根目录 main 从 d08aab0 快进至 5431112（K 面板、六本教科书）。两份同名未跟踪文档与 K 分支 SHA-256 一致，已由该提交接管。土枪 3c093e7 和旧土砦 4e24ce2 已在基线中。保留原分支、工作树和两份 stash。
 - 合并中｜雷光 18337fe 已进入合并流程。README.md 和 tests/contracts.py 冲突，需保留教科书、雷光说明和两套 JAR 检查。下一步核对面板和双语自动合并，提交雷光，再合土砦支撑 e157905，最后在 main 重新生成运行参数并全量验证。
 - 已解决｜README.md 与 tests/contracts.py 冲突已手工合并。README 同时保留六本属性教科书、K 面板缩略图和雷光说明；契约同时保留六本书资源与 `water_lightning` 咒文检查。冲突标记扫描、JSON 解析和 `git diff --check` 通过。
+- 已合入｜K 面板与雷光已提交到 main，合并提交为 `e569a4a`。冲突处理保留两边功能，工作区在土砦合并开始前干净。
 
 ## 合并前各分支记录｜以下验证仅对应当时的分支
 
@@ -15,6 +16,8 @@
 - 已验证｜`test`、`build`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 和独立 `runGameTestServer` 通过；GameTest 63/63，含新增五本书的身份、配方和创造栏回归。
 - 未验｜尚未在真实客户端逐项取 K 面板截图，个人存档、外部光影、其他显卡和高延迟联机仍未复测。
 
+- 已完成｜在 `feature/earth-fortress-support-blocks` 将土墙和堡垒的最终支撑判定改为整座结构汇总，只有所有结构柱位下方全为空气才阻断；任意非空气方块（包括半砖等非完整方块）都允许继续落块，空间、权限、占位和保护检查不变。
+- 已验证｜本分支 `test`、`build`、JAR 契约和独立 `runGameTestServer` 均通过，64/64 GameTest 通过，新增墙与堡垒的全空气拒绝及混合支撑允许回归。
 - 已记录｜新增 `D:\\Skill\\skills\\merge-branch-runtime-repair` Skill，并在 `AGENTS.md` 标记多分支合并后遇到 ModDev 参数缺失、旧工作树输出路径或 IDE 直启失败时调用它；Skill 校验通过。
 - 已合并｜`main` 已快进接收 `feature/earth-fortress-unrestricted` 的 `4e24ce2`，并完成 `feature/earth-lance` 的合并提交；土砦和土枪共用升起协议与临时碰撞，但保留各自的结算和扣魔规则。
 - 已验证｜合并工作区全量 `clean test`、`build`、JAR 契约和独立 `runGameTestServer` 均通过；62 项 GameTest 连续两次全部通过，包含土砦非平整地形、实体抬升、土枪分段、松键收尾和豪雷回归。
