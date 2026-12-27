@@ -38,3 +38,9 @@
 - 日常 `test`；交付 `build` 和独立的 `runGameTestServer`，后者不包含在 `build` 中。正式包在 `build/libs/`。
 - 契约 `python tests/contracts.py`；核对成品时加 `--jar build/libs/<实际文件名>.jar`。
 - 试玩 `runClient`；专用服 `runServer`；数据生成 `runData`。已具备本机依赖时可加 `--offline`。
+
+## 多分支合并后的运行修复 Skill
+
+- 合并功能分支后，如果客户端或服务端出现 `build/moddev/*RunVmArgs.txt` 缺失、`net.neoforged.devlaunch.Main.main()` 直启失败、`FMLModContainer` 类加载错误、旧工作树输出路径或 JDK 版本不对，调用 `$merge-branch-runtime-repair`。
+- Skill 位置为 `D:\Skill\skills\merge-branch-runtime-repair\SKILL.md`。它先区分运行元数据问题和游戏逻辑问题，再从正确工作树运行 `prepare*Run`、Wrapper 和回归测试，不要为启动参数错误改动法术、碰撞或施法生命周期。
+- 合并后要从合并后的 `main` 工作树重新生成运行元数据，并按本文件的 `test`、`build`、契约脚本和独立 `runGameTestServer` 规矩验收。
