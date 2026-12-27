@@ -75,7 +75,8 @@ public final class StormRenderTypes extends RenderType {
 
     /** Integrate the deck and the vapour beneath it against the same scene depth. */
     static void cloud(MultiBufferSource.BufferSource buffers, ClientStorm.View v, Vec3 camera,
-                      double intensity, boolean full, StormPlan.Cloud cloud, double elapsed, double age, StormWind wind, double vapour) {
+                      double intensity, boolean full, StormPlan.Cloud cloud, LightningCore core,
+                      double elapsed, double age, StormWind wind, double vapour) {
         var main = Minecraft.getInstance().getMainRenderTarget();
         int width = Math.max(1, (main.width + 3) / 4), height = Math.max(1, (main.height + 3) / 4);
         if (volume == null || volume.width != width || volume.height != height) {
@@ -98,6 +99,7 @@ public final class StormRenderTypes extends RenderType {
         shader.safeGetUniform("CloudMotion").set((float)elapsed / 20f, (float)(v.state.seed() & 4095) / 4096f,
                 v.plan.hush(age) ? 1f - 0.3f * convergence : 1f, 0f);
         shader.safeGetUniform("Finale").set(convergence, (float) (intensity * v.plan.finale().kind().strength));
+        shader.safeGetUniform("LightningCore").set((float) core.y(), (float) core.radius());
         volume.clear(Minecraft.ON_OSX);
         volume.bindWrite(true);
         try {

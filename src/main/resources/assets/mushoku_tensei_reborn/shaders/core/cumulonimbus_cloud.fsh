@@ -9,6 +9,7 @@ uniform vec4 CloudCenter; // base relative to camera, horizontal radius
 uniform vec4 CloudShape;  // deck height, wall drop, coverage, step budget
 uniform vec4 CloudMotion; // seconds since formation, seed, sky lighting
 uniform vec2 Finale;
+uniform vec2 LightningCore; // centre Y relative to deck base, radius (zero for Cumulonimbus)
 in vec2 uv;
 in vec4 nearPoint;
 in vec4 farPoint;
@@ -31,8 +32,11 @@ vec4 deck(vec3 origin, vec3 dir, float limit) {
     float radius = CloudCenter.w;
     if (radius < 0.05 || CloudShape.z < 0.001) return vec4(0.0);
     vec3 inv = 1.0 / mix(dir, vec3(0.00001), lessThan(abs(dir), vec3(0.00001)));
-    vec3 a = (vec3(-radius, -CloudShape.y - 3.0, -radius) - origin) * inv;
-    vec3 b = (vec3( radius,  CloudShape.x + 2.0,  radius) - origin) * inv;
+    // The hanging core extends below the deck, especially as the latter collapses.
+    float bottomY = min(-CloudShape.y - 3.0, LightningCore.x - LightningCore.y);
+    float topY = max(CloudShape.x + 2.0, LightningCore.x + LightningCore.y);
+    vec3 a = (vec3(-radius, bottomY, -radius) - origin) * inv;
+    vec3 b = (vec3( radius, topY, radius) - origin) * inv;
     vec3 lo = min(a,b), hi = max(a,b);
     float start = max(0.0, max(max(lo.x,lo.y),lo.z));
     float end = min(limit, min(min(hi.x,hi.y),hi.z));
@@ -80,12 +84,35 @@ vec4 deck(vec3 origin, vec3 dir, float limit) {
         float density = smoothstep(-0.065, 0.19, envelope + n*0.16) * (1.0 - smoothstep(0.86, 1.0, r));
         density *= mix(0.34 + 0.36 * wall, 1.0, eyeClear);
         density += wall * smoothstep(0.18, 0.55, h) * 0.08;
+        float coreDensity = 0.0;
+        float coreLight = 0.0;
+        if (LightningCore.y > 0.0) {
+            density *= 1.0 - smoothstep(0.25, 1.0, Finale.x);
+            vec3 q = (p - vec3(0.0, LightningCore.x, 0.0)) / LightningCore.y;
+            if (dot(q, q) < 1.0) {
+                // Billows ride the shrinking sphere. Light from above and one side reveals its curvature.
+                vec3 flow = vec3(q.xz, q.y);
+                flow.xy = rotation(Wind.x) * flow.xy;
+                float billows = field(flow * 0.57 + time * vec3(0.018, -0.01, 0.024)) - 0.5;
+                float grain = field(flow * 1.41 - time * vec3(0.02, 0.026, 0.03)) - 0.5;
+                float turbulence = 0.31 * billows + 0.13 * grain;
+                float distanceToSkin = length(q) - turbulence;
+                coreDensity = (1.0 - smoothstep(0.58, 0.92, distanceToSkin))
+                        * (1.0 - smoothstep(0.90, 1.0, length(q)));
+                coreLight = clamp(0.38 + dot(q, vec3(-0.40, 0.48, 0.20)) + turbulence * 1.5, 0.0, 1.0);
+                density = max(density, 1.35 * coreDensity);
+            }
+        }
         if (density < 0.001) continue;
         float absorb = 1.0 - exp(-density * stepSize * (0.22 + 0.24*broad) * CloudShape.z);
         float sun = clamp(0.12 + 0.70*h - 0.30*n - 0.075*arms + 0.11*r - 0.08*core, 0.0, 1.0);
         vec3 tint = mix(vec3(0.055,0.075,0.10), vec3(0.52,0.58,0.64), sun) * CloudMotion.z;
         tint += vec3(0.035, 0.055, 0.09) * wall * (1.0 - h);
-        vec3 offset = p + vec3(0.0, CloudShape.y, 0.0);
+        if (coreDensity > 0.0) {
+            vec3 shadow = mix(vec3(0.016, 0.020, 0.033), vec3(0.27, 0.32, 0.41), coreLight);
+            tint = mix(tint, shadow * CloudMotion.z, smoothstep(0.0, 0.30, coreDensity));
+        }
+        vec3 offset = p + vec3(0.0, LightningCore.y > 0.0 ? -LightningCore.x : CloudShape.y, 0.0);
         tint += vec3(0.39,0.36,0.55) * min(1.35, Finale.y * max(0.0, 1.0 - dot(offset, offset) / 1156.0));
         light += trans * absorb * tint;
         trans *= 1.0 - absorb;

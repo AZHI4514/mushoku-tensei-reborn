@@ -249,3 +249,6 @@
 - 已验证｜main 重新生成三套运行元数据，`test`、`build`、源码契约、正式 JAR 契约和独立 `runGameTestServer` 均通过，67/67 GameTest。
 - 已修正｜初始远端单块 `north(14)` 探针会被原版爆炸边界射线采样漏掉，验收探针改为距离约 14.1 格的对角块；未改变爆炸实现。
 - 未验｜个人存档、其他显卡、外部光影和高延迟联机仍未复测。
+- 2026-12-27 云中心修复开工｜从 main@aa84cfc 建立 feature/cloud-center-spherical，定位到 ClientStorm.drawLightningPrelude 的两道环形电弧和 cumulonimbus_cloud.fsh 的 soft-eye/eyewall；计划改为球形黑云核并保留电火花与时序。
+- 已实现｜移除雷光前奏两道闭环。LightningCore 与云着色器共享球心、半径及收束时序，采样范围延伸至完整球体，云底用三维扰动和侧光表现乌云。普通豪雷传零半径。
+- 已修正｜原咏唱 age=-1 在粒子判断前被跳过，改为在雷光云核外层随机散布电火花，取消或替换后停发。服务端、终击冲击波和普通豪雷时序不变。补咏唱、取消、收束、散场与低净空回归。

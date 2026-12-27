@@ -30,7 +30,7 @@ JAVA_NON_CODE = re.compile(
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 SHADERS = {
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
-                           {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "Gust", "Ground"}),
+                           {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "LightningCore", "Gust", "Ground"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
     "storm_gust": ({"Surface"}, {"Center", "Gust", "Ground", "Layer"}),
     "earth_dust": ({"SceneDepth", "Terrain"}, {"Base", "Dust", "Motion"}),
@@ -268,6 +268,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         (source / "magic/core/Spell.java", [f'LIGHTNING = "{MOD_ID}:water_lightning"', f'LIGHTNING_EFFECT = "{MOD_ID}:lightning"']),
         (source / "magic/runtime/SpellEffects.java", ["register(Spell.LIGHTNING_EFFECT, PlayerChants::activateLightning)"]),
         (source / "magic/runtime/PlayerChants.java", ["CumulonimbusEntity.beginLightning(player, spell.chantTicks())"]),
+        (source / "client/vfx/StormRenderTypes.java", ['safeGetUniform("LightningCore")']),
         (source / "magic/runtime/StormStrikes.java", ['"storm_strikes"']),
         (source / "magic/runtime/StormView.java", ['"storm_view"']),
         (source / "registry/ModEntities.java", ['CUMULONIMBUS_ID = "cumulonimbus"']),
