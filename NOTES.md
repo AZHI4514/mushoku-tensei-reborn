@@ -8,7 +8,8 @@
 - 合入｜云心 `429083a` → `f732537`，书封 `ec67173` → `849d857`，法术图 `b170600` → `d9a25bd`。三个分支为 main 祖先，16 个实现和测试文件与分支逐一相同，无交叉改写、冲突或标记残留。
 - 已验证｜main 强制重新生成 client、server、gameTestServer 三组运行参数，定向清理并重编。源码契约、JUnit 93/93、build 和 JAR 契约通过，独立 runGameTestServer 67/67 后正常退出。
 - 成品｜正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，144 个类及 69 份资源与 main 构建逐字节相符，无测试或开发驱动。初次用 Git 原始文本比对时两份着色器有 CRLF/LF 差异，已核对实际文件与包内字节完全一致，九张 PNG 与 Git 原始数据一致。
-- 下一步｜用 `runs/capture/art-review-20261227` 独立测试服、施法端 StormA 与旁观端 StormB 验收实际界面和雷光，检查日志、正式包与实测版本。
+- 实机首轮失败｜`runs/capture/art-review-20261227` 中先传送再搭平台，StormA 切回生存时摔死，截到死亡界面，首轮截图作废。两端关闭，测试服经 stop 正常存盘。未改正式代码。
+- 已完成｜重测见 `runs/capture/art-review-20261227-final`。隔离平地服先搭好平台并传送站稳，再切生存恢复摔落规则，双端截图和服务器末雷记录均已核对。
 
 ### 法术图分支记录
 
@@ -283,3 +284,13 @@
 - 已验证｜main 重新生成三套运行元数据，`test`、`build`、源码契约、正式 JAR 契约和独立 `runGameTestServer` 均通过，67/67 GameTest。
 - 已修正｜初始远端单块 `north(14)` 探针会被原版爆炸边界射线采样漏掉，验收探针改为距离约 14.1 格的对角块；未改变爆炸实现。
 - 未验｜个人存档、其他显卡、外部光影和高延迟联机仍未复测。
+
+## 2026-12-27 三项美术合并后重测收尾
+
+- 已复核｜`feature/cloud-center-spherical`、`feature/earth-lightning-pixel-art`、`feature/textbook-pixel-art` 都是 `main` 的祖先，三组实现文件与 `main` 逐项相同，无未解决冲突。
+- 已重测｜隔离平地存档先搭平台、传送站稳，再切生存。`runs/capture/art-review-20261227-final/` 记录 StormA 施法端、StormB 旁观端和服务器日志，旧的死亡截图仍单独留在上一目录。
+- 已重测｜旁观端完成取消、形成、侧面、低位、收束、球核、末雷、冲击和散场截图。服务器记录唯一 `STORM_AUDIT` 末雷，StormA、StormB 和服务器都正常退出并保存世界。
+- 已核对｜`assetcheck.py` 中土枪、土砦、雷光面板均为 100% 逐像素匹配，书页为 97.61%–98.02%，水书和豪雷书页为 98.97% 与 98.83%。六本书热栏两次采样的贴图原点均为 `(0, 0)`，差异来自物品光照与界面覆盖，不是贴图漂移。
+- 已验证｜标准 Wrapper `test build` 成功，JUnit 93/93，`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 通过，独立 `runGameTestServer` 67/67 全部通过并正常关闭。
+- 已验证｜`runs/capture/art-review-20261227-final/verify.py` 在恢复默认 `build/classes/java/main` 和 `build/resources/main` 后通过，正式 JAR 含 144 个主类和 69 份资源，哈希为 `0e627e783fa6e9893a5b097b558f0a24dacb217bf20c0d506d72d0e725c19c27`。
+- 说明｜该核对脚本第一次运行时因隔离实机脚本把输出写入 `build/artreviewfinal`，默认输出目录为空而提前失败。没有代码错误，随后用标准 Wrapper 重建并完成同一核对。
