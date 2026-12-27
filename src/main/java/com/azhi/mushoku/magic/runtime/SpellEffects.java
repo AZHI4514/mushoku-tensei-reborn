@@ -12,6 +12,7 @@ public final class SpellEffects {
         register(Spell.WATER_EFFECT, WaterBallEntity::launch);
         register(Spell.STORM_EFFECT, PlayerChants::activateStorm);
         register(Spell.FORTRESS_EFFECT, PlayerChants::activateFortress);
+        register(Spell.LANCE_EFFECT, PlayerChants::activateLance);
     }
     private SpellEffects() {}
 

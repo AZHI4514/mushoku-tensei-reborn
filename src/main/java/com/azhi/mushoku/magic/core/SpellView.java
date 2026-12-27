@@ -7,7 +7,7 @@ import java.util.Optional;
 /** Personal display data. Per-spell practice stays in the saved progress on the server. */
 public record SpellView(List<Entry> entries, List<Practice> schools, Optional<String> selected) {
     public record Entry(String id, String name, Spell.School school, Spell.Rank rank, int mana,
-                        int chantTicks, boolean learned) {}
+                        int chantTicks, int recoveryTicks, boolean learned) {}
     public record Practice(long count, Optional<Spell.Rank> title) {}
 
     public SpellView {
@@ -24,7 +24,7 @@ public record SpellView(List<Entry> entries, List<Practice> schools, Optional<St
             for (var rank : Spell.Rank.values()) {
                 for (var spell : catalog.at(school, rank)) {
                     entries.add(new Entry(spell.id(), spell.name(), school, rank, spell.mana(),
-                            spell.chantTicks(), progress.knows(spell)));
+                            spell.chantTicks(), spell.recoveryTicks(), progress.knows(spell)));
                 }
             }
         }

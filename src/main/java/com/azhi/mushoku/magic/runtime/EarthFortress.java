@@ -4,20 +4,15 @@ import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Column;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.EventHooks;
 
 public final class EarthFortress {
     private EarthFortress() {}
@@ -44,16 +39,13 @@ public final class EarthFortress {
             }
             int bottom = 0;
             if (level.getBlockState(foot).is(BlockTags.DIRT) && c.top() > 1) bottom++;
-            while (bottom > -2 && open(level.getBlockState(foot.above(bottom - 1)))) bottom--;
+            while (bottom > -2 && EarthPlacement.open(level.getBlockState(foot.above(bottom - 1)))) bottom--;
             fitted.add(c.atGround(bottom));
         }
-        var rise = new EarthRise(level.dimension().location(), UUID.randomUUID(), origin, facing, mode,
-                fitted, level.getGameTime(), duration, ChantPackets.Phase.CHANTING);
+        var rise = new EarthRise(level.dimension().location(), UUID.randomUUID(), origin, facing,
+                mode == Mode.WALL ? EarthRise.Form.WALL : EarthRise.Form.FORTRESS, 0, fitted,
+                level.getGameTime(), duration, ChantPackets.Phase.CHANTING);
         return clear(caster, rise) ? rise : null;
-    }
-
-    private static boolean open(BlockState state) {
-        return state.isAir() || state.is(Blocks.SHORT_GRASS) || state.is(Blocks.FERN);
     }
 
     /** Recheck at completion. A player may have moved into the wall, or built over it during the chant. */
@@ -75,56 +67,15 @@ public final class EarthFortress {
             for (int y = c.bottom(); y < c.top(); y++) {
                 var pos = rise.position(c, y);
                 if (level.isOutsideBuildHeight(pos) || !caster.mayInteract(level, pos)
-                        || !open(level.getBlockState(pos)) || level.getBlockEntity(pos) != null) return false;
+                        || !EarthPlacement.open(level.getBlockState(pos)) || level.getBlockEntity(pos) != null) return false;
             }
         }
         return true;
     }
 
     static boolean activate(ServerPlayer caster, EarthRise rise) {
-        if (clear(caster, rise) && place(caster, rise)) return true;
+        if (clear(caster, rise) && EarthPlacement.place(caster, rise)) return true;
         PlayerSpells.message(caster, "earth_blocked");
         return false;
-    }
-
-    /** Mirror NeoForge's multi-place transaction. Do not notify neighbors before approval. */
-    private static boolean place(ServerPlayer caster, EarthRise rise) {
-        ServerLevel level = caster.serverLevel();
-        if (level.captureBlockSnapshots || level.restoringBlockSnapshots || !level.capturedBlockSnapshots.isEmpty()) return false;
-        List<BlockSnapshot> changes = new ArrayList<>();
-        boolean accepted = false;
-        try {
-            level.captureBlockSnapshots = true;
-            try {
-                for (var c : rise.columns()) {
-                    for (int y = c.bottom(); y < c.top(); y++) {
-                        var pos = rise.position(c, y);
-                        if (!level.setBlock(pos, material(c, y), Block.UPDATE_ALL)) return false;
-                    }
-                }
-            } finally {
-                level.captureBlockSnapshots = false;
-                changes.addAll(level.capturedBlockSnapshots);
-                level.capturedBlockSnapshots.clear();
-            }
-            accepted = !EventHooks.onMultiBlockPlace(caster, changes, Direction.UP);
-        } finally {
-            if (!accepted) {
-                level.restoringBlockSnapshots = true;
-                try {
-                    for (var snapshot : changes.reversed()) snapshot.restore(Block.UPDATE_CLIENTS);
-                } finally {
-                    level.restoringBlockSnapshots = false;
-                }
-            }
-        }
-        if (!accepted) return false;
-        for (var change : changes) {
-            var pos = change.getPos();
-            var state = level.getBlockState(pos);
-            state.onPlace(level, pos, change.getState(), false);
-            level.markAndNotifyBlock(pos, level.getChunkAt(pos), change.getState(), state, change.getFlags(), 512);
-        }
-        return true;
     }
 }

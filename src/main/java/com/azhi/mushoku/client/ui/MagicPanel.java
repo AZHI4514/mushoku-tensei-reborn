@@ -123,6 +123,13 @@ final class MagicPanel extends PaperScreen {
         }
         int available=right-column-5;
         wrap(g,text(entry.learned()?"known":"unknown"),column,top+117,available);
+        if (entry.id().equals(Spell.LANCE)) {
+            wrap(g,text("lance_cost",entry.mana()),column,top+134,available);
+            wrap(g,text("duration",seconds(entry)),column,top+151,available);
+            wrap(g,text("lance_cooldown",seconds(entry.recoveryTicks())),column,top+168,available);
+            wrap(g,text("lance_hint",Component.keybind("key.mushoku_tensei_reborn.chant")),column,top+185,available);
+            return;
+        }
         wrap(g,text("mana",entry.mana()),column,top+142,available);
         wrap(g,text("duration",seconds(entry)),column,top+163,available);
         if (entry.id().equals(Spell.FORTRESS)) {

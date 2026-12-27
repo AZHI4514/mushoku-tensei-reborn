@@ -15,6 +15,7 @@ import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -32,7 +33,8 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
-    private static final ResourceLocation EARTH_EFFECT = ResourceLocation.parse(Spell.FORTRESS_EFFECT);
+    private static final Set<ResourceLocation> EARTH_EFFECTS = Set.of(
+            ResourceLocation.parse(Spell.FORTRESS_EFFECT), ResourceLocation.parse(Spell.LANCE_EFFECT));
     private static final KeyMapping KEY = new KeyMapping("key.mushoku_tensei_reborn.chant",
             GLFW.GLFW_KEY_R, "key.categories.gameplay");
     private static final KeyMapping NEXT = new KeyMapping("key.mushoku_tensei_reborn.next_spell",
@@ -50,7 +52,7 @@ public final class ClientChant {
                           Handoff transition, double since, ChantPackets.Phase phase) {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
         Pose sample(double age) {
-            if (EARTH_EFFECT.equals(effect)) return CastingPose.earth(age, clock.duration());
+            if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
             return CastingPose.chant(age, clock.duration(), WATER_EFFECT.equals(effect));
         }
         Pose pose(double now) {
@@ -137,7 +139,7 @@ public final class ClientChant {
 
     static boolean isEarth(Player player) {
         var motion = CASTERS.get(player.getId());
-        return motion != null && EARTH_EFFECT.equals(motion.effect());
+        return motion != null && EARTH_EFFECTS.contains(motion.effect());
     }
 
     static ChantText.Reading reading(Player player, float partial) {

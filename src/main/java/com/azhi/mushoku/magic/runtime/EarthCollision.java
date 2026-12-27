@@ -2,6 +2,7 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
+import com.azhi.mushoku.magic.core.earth.LancePlan;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.HashSet;
@@ -10,6 +11,7 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
@@ -86,11 +88,70 @@ public final class EarthCollision {
         return result;
     }
 
+    // Sweep the moving top through stationary feet, including loose items, projectiles
+    // and entities entering mid-stroke. The previous frame stays published during
+    // movement. Publishing first would leave the entity already inside a solid.
+    boolean liftLance(int tick, Entity caster) {
+        double height = LancePlan.lift(rise.progress(tick));
+        double floor = rise.origin().getY() + height;
+        var space = new AABB(rise.origin()).expandTowards(1, height - 1, 1);
+        var riders = level.getEntities((Entity) null, space, e -> !e.isSpectator() && !e.isPassenger());
+        // Fake players and players changing tracking state may not be in the level index.
+        if (caster != null && !caster.isPassenger() && space.intersects(caster.getBoundingBox())
+                && !riders.contains(caster)) riders.add(caster);
+        if (!level.isClientSide) {
+            for (var e : riders) {
+                double dy = floor - e.getBoundingBox().minY;
+                if (!headroom(e, dy)) return false;
+                for (var passenger : e.getIndirectPassengers()) if (!headroom(passenger, dy)) return false;
+            }
+        }
+        for (var e : riders) {
+            double dy = floor - e.getBoundingBox().minY;
+            if (dy <= 1e-7) continue;
+            if (level.isClientSide && !e.isControlledByLocalInstance()) {
+                // Remote interpolation can lag the platform by several ticks.
+                // Clamp the displayed feet without changing network velocity.
+                e.setPos(e.getX(), e.getY() + dy, e.getZ());
+                continue;
+            }
+            // A snapshot arriving between ticks can leave less than vanilla's
+            // movement epsilon to go. Finish that last fraction without stalling.
+            if (dy < .00032) e.setPos(e.getX(), e.getY() + dy, e.getZ());
+            else e.move(MoverType.SHULKER_BOX, new Vec3(0, dy, 0));
+            if (!level.isClientSide && e.getBoundingBox().minY < floor - 1e-6) return false;
+            // ServerGamePacketListenerImpl restores its saved position after
+            // PlayerTick.Post. Preserve the displacement applied by this platform.
+            if (e instanceof ServerPlayer player && player.connection != null) player.connection.resetPosition();
+            if (e.getDeltaMovement().y <= 0) {
+                e.resetFallDistance();
+                e.setOnGround(true);
+            }
+        }
+        var next = new Long2ObjectOpenHashMap<VoxelShape>(8);
+        var base = rise.origin();
+        add(next, base.getX(), base.getY(), base.getZ(), base.getX()+2, floor, base.getZ()+2);
+        cells = next;
+        checkArrows();
+        return true;
+    }
+
+    private boolean headroom(Entity e, double dy) {
+        var b = e.getBoundingBox();
+        if (dy <= 1e-7) return true;
+        var sweep = new AABB(b.minX, b.maxY, b.minZ, b.maxX, b.maxY + dy, b.maxZ);
+        return !level.getBlockCollisions(e, sweep).iterator().hasNext();
+    }
+
     /** Publish the entire frame together. Reuse the settled frame until the chant ends. */
     public void update(long elapsed) {
         int tick = (int) Math.clamp(elapsed, 0, rise.motionTicks());
         if (tick == age) return;
         age = tick;
+        if (rise.lance()) {
+            liftLance(tick, null);
+            return;
+        }
         var next = new Long2ObjectOpenHashMap<VoxelShape>(cells.size() + 32);
         double progress = rise.progress(age);
         for (var c : rise.columns()) {

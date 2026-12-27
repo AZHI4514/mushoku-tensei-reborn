@@ -136,7 +136,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
-                                  ("earth_fortress", 240, 3)):
+                                  ("earth_fortress", 240, 3), ("earth_lance", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
             validate_chant(json.loads(chant.read_text(encoding="utf-8")), duration, count)
@@ -181,6 +181,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"earth_fortress.json 的 {key} 应为 {value}")
     required_keys.update({f"key.{MOD_ID}.fortress_mode", f"magic.{MOD_ID}.earth_wall", f"magic.{MOD_ID}.earth_dome",
                           f"magic.{MOD_ID}.earth_blocked", f"ui.{MOD_ID}.earth_hint"})
+    lance_id = f"{MOD_ID}:earth_lance"
+    lance = resource(spell_dir / "earth_lance.json")
+    for key, value in dict(id=lance_id, name=f"spell.{MOD_ID}.earth_lance", school="earth", rank="intermediate",
+                           mana=10, chant_ticks=160, recovery_ticks=10, activation="chant", effect=lance_id).items():
+        if type(lance.get(key)) is not type(value) or lance.get(key) != value:
+            errors.append(f"earth_lance.json 的 {key} 应为 {value}")
+    required_keys.add(f"magic.{MOD_ID}.lance_blocked")
+    required_keys.update(f"ui.{MOD_ID}.lance_{key}" for key in ("cost", "cooldown", "hint"))
     for definition in spell_dir.rglob("*.json"):
         if isinstance(key := resource(definition).get("name"), str):
             required_keys.add(key)
@@ -299,6 +307,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"data/{MOD_ID}/spell_threshold/water.json",
                      *sorted(definitions),
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
+                     f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
                      f"assets/{MOD_ID}/models/item/spell_book_water.json", f"assets/{MOD_ID}/lang/zh_cn.json",

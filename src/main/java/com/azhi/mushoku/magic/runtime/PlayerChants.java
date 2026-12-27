@@ -19,9 +19,12 @@ import static com.azhi.mushoku.magic.runtime.ChantPackets.Phase;
 
 public final class PlayerChants {
     private static final Map<UUID, PlayerChants> ACTIVE = new HashMap<>();
-    private final ServerPlayer owner;
     private static final Map<UUID, Long> RECOVERY = new HashMap<>();
+    // A paid stroke may outlast both key release and the short recovery.
+    private static final Map<UUID, EarthLance> LANDING = new HashMap<>();
+    private final ServerPlayer owner;
     private final Spell spell;
+    private EarthLance lance;
     private final Chant chant;
     private CumulonimbusEntity formingCloud;
     private EarthRise earth;
@@ -71,6 +74,13 @@ public final class PlayerChants {
 
     public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!player.serverLevel().tickRateManager().runsNormally()) return;
+        var landing = LANDING.get(player.getUUID());
+        if (landing != null) {
+            if (!player.isAlive() || player.isSpectator()) landing.cancel();
+            else landing.tick(false);
+            if (!landing.moving()) LANDING.remove(player.getUUID());
+        }
         var session = ACTIVE.get(player.getUUID());
         if (session == null) return;
         if (session.owner != player) {
@@ -78,20 +88,26 @@ public final class PlayerChants {
             return;
         }
         if (!player.isAlive() || player.isSpectator() || (session.formingCloud != null && session.formingCloud.isRemoved())) {
-            interrupt(player);
+            abortAll(player);
             return;
         }
-        if (!player.serverLevel().tickRateManager().runsNormally()) return;
+        if (session.lance != null) {
+            // Exhaustion latches until release, even if mana is refilled.
+            session.lance.tick(true);
+            return;
+        }
         int mana = player.getData(PlayerMana.MANA);
         switch (session.chant.tick(mana)) {
             case COMPLETED -> {
                 if (!SpellEffects.cast(session.spell, player)) { session.finish(Phase.INTERRUPTED); return; }
+                if (session.lance != null) {
+                    session.notifyViewers(Phase.COMPLETED);
+                    return;
+                }
                 PlayerMana.set(player, Mana.spend(mana, session.spell.mana(), PlayerMana.cap(player)));
                 player.setData(PlayerSpells.KNOWN, player.getData(PlayerSpells.KNOWN).recordCast(session.spell));
                 PlayerSpells.sync(player);
-                if (session.spell.recoveryTicks() > 0) {
-                    RECOVERY.put(player.getUUID(), player.serverLevel().getGameTime() + session.spell.recoveryTicks());
-                }
+                session.recover();
                 session.finish(Phase.COMPLETED);
             }
             case INSUFFICIENT_MANA -> {
@@ -139,11 +155,24 @@ public final class PlayerChants {
         viewers.clear();
     }
 
+    private void recover() {
+        if (spell.recoveryTicks() > 0)
+            RECOVERY.put(owner.getUUID(), owner.serverLevel().getGameTime() + spell.recoveryTicks());
+    }
+
     private void finish(Phase phase) {
+        if (lance != null && phase == Phase.INTERRUPTED) lance.cancel();
         if (formingCloud != null && phase == Phase.INTERRUPTED) formingCloud.cancelFormation();
         if (barrier != null) barrier.close();
         ACTIVE.remove(owner.getUUID(), this);
         notifyViewers(phase);
+    }
+
+    static boolean activateLance(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        if (session == null || session.owner != player || session.lance != null) return false;
+        session.lance = EarthLance.begin(player, session.spell);
+        return session.lance != null;
     }
 
     static boolean activateFortress(ServerPlayer player) {
@@ -162,10 +191,19 @@ public final class PlayerChants {
 
     static void revalidate(ServerPlayer player) {
         var session = ACTIVE.get(player.getUUID());
-        if (session != null && !session.spell.equals(SpellData.catalog().find(session.spell.id()))) interrupt(player);
+        if (session != null && !session.spell.equals(SpellData.catalog().find(session.spell.id()))) abortAll(player);
     }
 
     static void interrupt(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        if (session != null && session.lance != null) {
+            session.recover();
+            if (session.lance.moving()) LANDING.put(player.getUUID(), session.lance);
+            session.finish(Phase.COMPLETED);
+        } else abortChant(player);
+    }
+
+    private static void abortChant(ServerPlayer player) {
         var session = ACTIVE.get(player.getUUID());
         if (session != null) {
             session.chant.interrupt();
@@ -173,18 +211,24 @@ public final class PlayerChants {
         }
     }
 
+    private static void abortAll(ServerPlayer player) {
+        abortChant(player);
+        var landing = LANDING.remove(player.getUUID());
+        if (landing != null) landing.cancel();
+    }
+
     public static void death(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) interrupt(player);
+        if (event.getEntity() instanceof ServerPlayer player) abortAll(player);
     }
 
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            interrupt(player);
+            abortAll(player);
             RECOVERY.remove(player.getUUID());
         }
     }
 
     public static void dimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) interrupt(player);
+        if (event.getEntity() instanceof ServerPlayer player) abortAll(player);
     }
 }

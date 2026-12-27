@@ -35,8 +35,26 @@ class EarthMotionTest {
         }
     }
 
+    @Test void lanceNeverDropsOrPausesBetweenThrusts() {
+        assertEquals(0, LancePlan.lift(-1));
+        assertEquals(2, LancePlan.lift(1));
+        assertEquals(2, LancePlan.lift(2));
+        double previous = 0;
+        for (int frame = 1; frame <= LancePlan.TICKS * 10; frame++) {
+            double height = LancePlan.lift(frame / (10.0 * LancePlan.TICKS));
+            assertTrue(height > previous && height - previous < .051);
+            previous = height;
+        }
+        assertEquals(4, LancePlan.COLUMNS.size());
+        assertEquals(4, LancePlan.COLUMNS.stream().distinct().count());
+        for (var c : LancePlan.COLUMNS) {
+            assertTrue(c.x() >= 0 && c.x() <= 1 && c.z() >= 0 && c.z() <= 1);
+            assertEquals(2, c.top() - c.bottom());
+        }
+    }
+
     @Test void dustExpandsBeyondTheLastHeaveThenClears() {
-        for (int duration : new int[]{40, 80, 120, 240}) {
+        for (int duration : new int[]{LancePlan.TICKS, 40, 80, 120, 240}) {
             assertEquals(0, EarthMotion.dust(0, duration).force());
             var stop = EarthMotion.dust(duration, duration);
             var late = EarthMotion.dust(duration + 18, duration);

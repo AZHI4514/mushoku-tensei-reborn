@@ -115,7 +115,10 @@ abstract class PaperScreen extends Screen {
     void line(GuiGraphics g, Component text, int x, int y) { g.drawString(font,text,x,y,INK,false); }
     void wrap(GuiGraphics g, Component text, int x, int y, int width) { g.drawWordWrap(font,text,x,y,width,INK); }
     static String seconds(SpellView.Entry entry) {
-        return java.math.BigDecimal.valueOf(entry.chantTicks()).divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString();
+        return seconds(entry.chantTicks());
+    }
+    static String seconds(int ticks) {
+        return java.math.BigDecimal.valueOf(ticks).divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString();
     }
 
     PaperButton button(int x, int y, int width, int height, Component label, boolean selected, Runnable action) {
