@@ -26,7 +26,7 @@ public final class ChantResources {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
             var loaded = new HashMap<ResourceLocation, ChantText>();
             var gson = new Gson();
-            for (String id : List.of(Spell.WATER, Spell.STORM, Spell.FORTRESS, Spell.LANCE)) {
+            for (String id : List.of(Spell.WATER, Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE)) {
                 var spell = ResourceLocation.parse(id);
                 var path = spell.withPath("chant/" + spell.getPath() + ".json");
                 try (var reader = manager.openAsReader(path)) {
@@ -35,9 +35,14 @@ public final class ChantResources {
                         case Spell.FORTRESS -> 240;
                         case Spell.LANCE -> 160;
                         case Spell.STORM -> 400;
+                        case Spell.LIGHTNING -> 600;
                         default -> 100;
                     };
-                    if (text.lines().size() != (id.equals(Spell.STORM) ? 8 : 3) || text.lines().getLast().end() != duration)
+                    int expectedLines = switch (id) {
+                        case Spell.STORM, Spell.LIGHTNING -> 8;
+                        default -> 3;
+                    };
+                    if (text.lines().size() != expectedLines || text.lines().getLast().end() != duration)
                         throw new IllegalArgumentException("Incomplete chant");
                     loaded.put(spell, text);
                 } catch (Exception error) {

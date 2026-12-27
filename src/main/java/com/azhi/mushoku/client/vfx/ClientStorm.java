@@ -37,7 +37,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
-/** Cloud geometry follows the chant clock; the only lightning visual is the confirmed finale impact. */
+/** Cloud geometry follows the chant clock; Lightning adds a prelude and a confirmed finale impact. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientStorm {
     static final int CORE = 0xf4f2ff, HALO = 0xb9a8ff, SHOCK = 0xcdd6ff;
@@ -66,7 +66,7 @@ public final class ClientStorm {
 
         View(StormView snapshot) {
             id = snapshot.id();
-            plan = new StormPlan(snapshot.seed(), StormParams.DEFAULT);
+            plan = new StormPlan(snapshot.seed(), snapshot.lightning() ? StormParams.LIGHTNING : StormParams.DEFAULT);
             cx = snapshot.foot().getX() + 0.5;
             cz = snapshot.foot().getZ() + 0.5;
             base = snapshot.base();
@@ -163,6 +163,10 @@ public final class ClientStorm {
                 view.shocked = true;
                 impactEffects(level, view);
             }
+            if (view.state.lightning() && (view.state.forming() || age >= 0 && age < p.finale())
+                    && level.getGameTime() % 4 == 0 && view.visibility(cam) > 0.02) {
+                lightningPreludeParticles(level, view, age);
+            }
             double rain = view.plan.rain(age) * view.fade(age);
             if (rain > 0.3 && level.getGameTime() % 15 == 0 && Math.hypot(cam.x - view.cx, cam.z - view.cz) < p.radius()) {
                 level.playLocalSound(cam.x, cam.y, cam.z, SoundEvents.WEATHER_RAIN, SoundSource.WEATHER,
@@ -171,6 +175,23 @@ public final class ClientStorm {
         }
         tickNanos = System.nanoTime() - start;
         peakTickNanos = Math.max(peakTickNanos, tickNanos);
+    }
+
+    private static void lightningPreludeParticles(ClientLevel level, View view, double age) {
+        double gather = view.state.forming()
+                ? view.state.cloud(view.plan, level.getGameTime(), 0).spread()
+                : 0.25 + 0.75 * view.plan.convergence(age);
+        int count = ClientWater.budget(4);
+        peakParticles = Math.max(peakParticles, count);
+        var random = new SplittableRandom(view.state.seed() ^ level.getGameTime() * 0x9E3779B97F4A7C15L);
+        double radius = 1.5 + 4.5 * gather;
+        for (int i = 0; i < count; i++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double y = view.base + (random.nextDouble() - 0.5) * Math.max(1, view.top - view.base) * 0.32;
+            level.addParticle(ParticleTypes.ELECTRIC_SPARK, view.cx + Math.cos(angle) * radius, y,
+                    view.cz + Math.sin(angle) * radius, (random.nextDouble() - 0.5) * 0.08,
+                    0.04 + random.nextDouble() * 0.12, (random.nextDouble() - 0.5) * 0.08);
+        }
     }
 
     private static void impactEffects(ClientLevel level, View view) {
@@ -185,6 +206,16 @@ public final class ClientStorm {
             level.addParticle(ParticleTypes.SMOKE, impact.x + Math.cos(angle) * 1.2, impact.y + 0.2,
                     impact.z + Math.sin(angle) * 1.2, Math.cos(angle) * speed, 0.08 + random.nextDouble() * 0.12,
                     Math.sin(angle) * speed);
+        }
+        if (view.state.lightning()) {
+            int sparks = ClientWater.budget(40);
+            for (int i = 0; i < sparks; i++) {
+                double angle = Math.PI * 2 * i / Math.max(1, sparks);
+                double speed = 0.25 + random.nextDouble() * 0.8;
+                level.addParticle(ParticleTypes.ELECTRIC_SPARK, impact.x, impact.y + 0.5 + random.nextDouble() * 1.5,
+                        impact.z, Math.cos(angle) * speed, 0.18 + random.nextDouble() * 0.35, Math.sin(angle) * speed);
+            }
+            level.addParticle(ParticleTypes.EXPLOSION_EMITTER, impact.x, impact.y + 0.8, impact.z, 0, 0, 0);
         }
         level.playLocalSound(impact.x, impact.y, impact.z, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.WEATHER,
                 2.5f, 0.82f, false);
@@ -304,6 +335,13 @@ public final class ClientStorm {
                 StormRenderTypes.weather(view, cam, forming ? 0 : age, rain, wind);
                 weatherPasses++;
             }
+            if (view.state.lightning() && (forming || age < view.plan.finale().tick())) {
+                double gather = forming ? cloud.spread() : 0.25 + 0.75 * view.plan.convergence(age);
+                if (gather > 0.01) {
+                    drawLightningPrelude(buffers.getBuffer(StormRenderTypes.GLOW), view, cam, elapsed, gather);
+                    buffers.endBatch(StormRenderTypes.GLOW);
+                }
+            }
             if (!view.landed(age) || age >= view.plan.finale().tick() + 40) continue;
             if (intensity >= 0.02) drawFinale(buffers.getBuffer(StormRenderTypes.GLOW), view, intensity, cam);
             shockwave(buffers.getBuffer(StormRenderTypes.GLOW), level, view, age, cam);
@@ -416,6 +454,36 @@ public final class ClientStorm {
         channel(out, cam, view.shape.main(), width, intensity, false);
         for (var fork : view.shape.forks()) channel(out, cam, fork.points(), width * 0.55, intensity * 0.65, true);
         groundFlash(out, cam, view.shape.main().getLast(), 3.5 * width, 0.55 * intensity);
+    }
+
+    /** Low-frequency wind funnels and a compacting cloud core unique to Lightning. */
+    private static void drawLightningPrelude(VertexConsumer out, View view, Vec3 cam,
+                                             double elapsed, double gather) {
+        double floor = view.ground + 0.25;
+        double ceiling = Math.max(floor + 4, view.wall);
+        double height = ceiling - floor;
+        for (int arm = 0; arm < 3; arm++) {
+            var points = new ArrayList<double[]>();
+            for (int i = 0; i <= 10; i++) {
+                double t = i / 10.0;
+                double angle = elapsed * 0.11 + arm * Math.PI * 2 / 3 + t * 4.6;
+                double radius = (1.2 + 5.5 * t) * (0.35 + 0.65 * gather);
+                points.add(new double[] {view.cx + Math.cos(angle) * radius,
+                        floor + height * t, view.cz + Math.sin(angle) * radius});
+            }
+            channel(out, cam, points, 0.55 + 0.5 * gather, 0.22 * gather, true);
+        }
+        double ballRadius = 2.0 + 5.0 * gather;
+        for (int ring = 0; ring < 2; ring++) {
+            var points = new ArrayList<double[]>();
+            for (int i = 0; i <= 16; i++) {
+                double angle = elapsed * 0.08 + i * Math.PI * 2 / 16 + ring * Math.PI;
+                points.add(new double[] {view.cx + Math.cos(angle) * ballRadius,
+                        view.base + Math.sin(angle) * ballRadius * 0.35,
+                        view.cz + Math.sin(angle) * ballRadius});
+            }
+            channel(out, cam, points, 0.35 + 0.3 * gather, 0.18 * gather, false);
+        }
     }
 
     /** Thin white-violet core in a wide bloom, as camera-facing ribbons. */

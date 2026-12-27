@@ -8,6 +8,9 @@
 - 已完成｜2026-12-27 土砦。4 秒升完，土石露出就有碰撞，12 秒才扣魔并永久落成。已过 88 项单测、50 项 GameTest、正式构建、源码与 JAR 契约及隔离双端实测。
 - 交付｜正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，操作见 README。工作区在合并提交后应保持干净。
 - 范围｜双端使用本机 RTX 5060 Laptop 和隔离平地存档。个人世界、外部光影及其他显卡未验。土砦当前任务无待修项，K 插图与土系教材未扩展。
+- 雷光｜在 `feature/lightning` 接续未完成实现，接入水属性王级 `water_lightning`，600 tick 咏唱、100 tick 松键冷却、120 点水属性终击、云底旋涡、云核收束和电火花；K 面板仅显示文字数值。
+- 雷光修复｜移除服务端 `Level.explode`，避免 `ExplosionInteraction.NONE` 仍对实体造成第二次爆炸伤害；终击爆炸保留为客户端确认雷击后的粒子和音效表现。
+- 雷光验证｜新增雷光参数单测、终击 GameTest 和真实 600 tick 咏唱/松键冷却 GameTest；本轮 `test`、`compileGameTestJava`、独立 `runGameTestServer` 64/64、契约脚本和 `git diff --check` 已通过。
 
 ## 土砦抬升碰撞与速度｜2026-12-27
 

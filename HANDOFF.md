@@ -1,5 +1,24 @@
 # HANDOFF · main 双土系合并 · 2026-12-27
 
+## 当前任务续接｜feature/lightning · 2026-12-27
+
+### 当前状态
+- 当前工作树为 `feature/lightning`，雷光未提交改动已接续完成。水属性王级 `water_lightning` 已注册为独立法术，完整咏唱 600 tick，耗魔 100，冷却 100 tick，并在完成后保持待释放状态，松开 `R` 才进入冷却。
+- 雷光复用积雨云同步、锁定落点、原版闪电和客户端风暴渲染，使用紧凑云体，增加地面至云底的旋涡、球状云核收束、电火花和终击粒子。终击只造成一次 120 点水属性范围伤害，客户端爆炸表现不改地形或重复伤害实体。
+
+### 已改文件
+- `Spell`、`SpellEffects`、`SpellData` 资源契约、阈值、双语咏文、语言文件和 `MagicPanel` 已接入雷光。
+- `StormParams`、`CumulonimbusEntity`、`StormView`、`PlayerChants`、`ClientChant` 和 `ClientStorm` 已加入雷光分支与客户端协议字段。
+- `CumulonimbusGameTests` 和 `StormPlanTest` 覆盖紧凑风暴参数、终击、施法者保护、600 tick 完成、松键冷却和再次施法。
+
+### 待办
+- 本轮代码和服务端验收已完成。尚未做 RTX 5060 双端雷光实机录像、个人存档迁移、外部光影、其他显卡和高延迟联机验收。
+- 当前工作区另有 K 面板/属性教科书相关未跟踪文档，属于既有范围，雷光续接未修改其内容。
+
+### 踩过的坑
+- `Level.ExplosionInteraction.NONE` 只禁止方块交互，仍会伤害和击退实体。雷光终击不能直接调用 `Level.explode`，应由客户端确认的 `StormStrikes` 播放爆炸粒子和音效。
+- 雷光完成后客户端释放 `R` 仍发送 `Interrupt`，服务端必须将其解释为结束待释放状态并启动冷却，不能把已发动的云标为中断。
+
 ## 当前状态
 - 当前分支为 `main`。土砦起手不再调用最终清场检查，咏唱中的临时墙体会按虚拟原版方块碰撞抬升碰撞实体；土枪使用独立的分段升柱路径。最终落块仍检查权限、支撑、占位、方块实体并保留保护事件回滚。
 - 已验证合并工作区的 `clean test`、`build`、契约脚本和独立 `runGameTestServer`，62/62 GameTest 连续两次通过，含土砦和土枪玩法回归。正式 JAR 为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`。

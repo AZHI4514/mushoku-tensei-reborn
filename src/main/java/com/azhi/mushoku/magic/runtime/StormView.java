@@ -14,7 +14,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, double base, double wall, double top,
-                        long seed, long born, int chantTicks, long activated, long cancelled, int retiredAt,
+                        long seed, long born, int chantTicks, boolean lightning, long activated, long cancelled, int retiredAt,
                         long expiresAt, List<StormStrikes.Strike> strikes) implements CustomPacketPayload {
     public static final long UNSET = Long.MIN_VALUE;
     public static final Type<StormView> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "storm_view"));
@@ -47,6 +47,7 @@ public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, doub
         buf.writeLong(seed);
         buf.writeLong(born);
         buf.writeVarInt(chantTicks);
+        buf.writeBoolean(lightning);
         buf.writeLong(activated);
         buf.writeLong(cancelled);
         buf.writeVarInt(retiredAt);
@@ -56,7 +57,7 @@ public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, doub
 
     private static StormView read(RegistryFriendlyByteBuf buf) {
         return new StormView(buf.readResourceLocation(), buf.readUUID(), buf.readBlockPos(), buf.readDouble(),
-                buf.readDouble(), buf.readDouble(), buf.readLong(), buf.readLong(), buf.readVarInt(), buf.readLong(),
+                buf.readDouble(), buf.readDouble(), buf.readLong(), buf.readLong(), buf.readVarInt(), buf.readBoolean(), buf.readLong(),
                 buf.readLong(), buf.readVarInt(), buf.readLong(), buf.readList(StormStrikes.Strike::read));
     }
 

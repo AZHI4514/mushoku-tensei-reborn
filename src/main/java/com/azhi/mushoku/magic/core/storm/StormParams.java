@@ -6,6 +6,9 @@ public record StormParams(double radius, int cancelTicks, int rainStart, int con
                           double baseHeight, double wallDrop, double thickness, double clearance, double range) {
     public static final StormParams DEFAULT = new StormParams(256, 120, 80, 540, 560, 680, 1280,
             80f, 6, 11, 20, 20, 40, 6, 128);
+    /** Compact storm profile used by the king-rank Lightning finale. */
+    public static final StormParams LIGHTNING = new StormParams(96, 100, 24, 60, 80, 140, 300,
+            120f, 12, 18, 20, 12, 24, 4, 128);
 
     public StormParams {
         if (!(finaleRadius > 0 && finaleRadius <= radius && range > 0 && thickness > 0 && wallDrop >= 0))

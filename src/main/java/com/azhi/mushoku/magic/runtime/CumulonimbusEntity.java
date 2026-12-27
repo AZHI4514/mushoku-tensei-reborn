@@ -77,6 +77,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     private java.lang.ref.WeakReference<ServerPlayer> casterRef = new java.lang.ref.WeakReference<>(null);
     private int ownerId = -1;
     private LightningBolt spawned;
+    private boolean lightningVariant;
 
     public CumulonimbusEntity(EntityType<? extends CumulonimbusEntity> type, Level level) {
         super(type, level);
@@ -85,18 +86,29 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     }
 
     static CumulonimbusEntity begin(ServerPlayer caster, int chantTicks) {
-        return createCloud(caster, aim(caster), caster.serverLevel().random.nextLong(), chantTicks);
+        return createCloud(caster, aim(caster), caster.serverLevel().random.nextLong(), chantTicks, false);
+    }
+
+    static CumulonimbusEntity beginLightning(ServerPlayer caster, int chantTicks) {
+        return createCloud(caster, aim(caster), caster.serverLevel().random.nextLong(), chantTicks, true);
     }
 
     /** Spawns a cloud centred over {@code target}'s column. Visible to tests and the capture command. */
     public static CumulonimbusEntity summon(ServerPlayer caster, Vec3 target, long seed) {
-        var storm = createCloud(caster, target, seed, 0);
+        var storm = createCloud(caster, target, seed, 0, false);
         return storm != null && storm.activate(caster) ? storm : null;
     }
 
-    private static CumulonimbusEntity createCloud(ServerPlayer caster, Vec3 target, long seed, int chantTicks) {
+    /** Test and capture entry point for the compact king-rank Lightning profile. */
+    public static CumulonimbusEntity summonLightning(ServerPlayer caster, Vec3 target, long seed) {
+        var storm = createCloud(caster, target, seed, 0, true);
+        return storm != null && storm.activate(caster) ? storm : null;
+    }
+
+    private static CumulonimbusEntity createCloud(ServerPlayer caster, Vec3 target, long seed, int chantTicks,
+                                                  boolean lightningVariant) {
         var level = caster.serverLevel();
-        var p = StormParams.DEFAULT;
+        var p = lightningVariant ? StormParams.LIGHTNING : StormParams.DEFAULT;
         int x = Mth.floor(target.x), z = Mth.floor(target.z);
         var foot = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z));
         double ground = foot.getY();
@@ -118,6 +130,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         storm.chantTicks = chantTicks;
         storm.owner = caster.getUUID();
         storm.ownerId = caster.getId();
+        storm.lightningVariant = lightningVariant;
         storm.casterRef = new java.lang.ref.WeakReference<>(caster);
         storm.plan = new StormPlan(seed, p);
         if (!level.addFreshEntity(storm)) return null;
@@ -213,7 +226,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     private StormView view() {
         long end = isRemoved() && getRemovalReason().shouldDestroy() ? level().getGameTime() : expiresAt();
         return new StormView(level().dimension().location(), getUUID(), lockedFoot, base, wall, top, seed, born,
-                chantTicks, entityData.get(ACTIVATED), cancelledAt(), retiredAt(), end, strikes());
+                chantTicks, lightningVariant, entityData.get(ACTIVATED), cancelledAt(), retiredAt(), end, strikes());
     }
 
     private void broadcast(CustomPacketPayload packet) {
@@ -284,6 +297,9 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
             if (!plan.reaches(plan.finale(), Math.hypot(target.getX() - at.x, target.getZ() - at.z))) continue;
             target.hurt(source, plan.params().damage());
         }
+        // Lightning's explosion is a client-side finale effect. Calling Level.explode here would
+        // still damage and knock back entities even with ExplosionInteraction.NONE, adding a second
+        // non-water hit to the spell. The confirmed strike packet drives the particles and sound.
     }
 
     private ServerPlayer caster(ServerLevel level) {
@@ -331,6 +347,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         buf.writeDouble(top);
         buf.writeVarInt(ownerId);
         buf.writeVarInt(chantTicks);
+        buf.writeBoolean(lightningVariant);
         buf.writeCollection(strikes(), (out, hit) -> hit.write(out));
     }
 
@@ -343,9 +360,10 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         top = buf.readDouble();
         ownerId = buf.readVarInt();
         chantTicks = buf.readVarInt();
+        lightningVariant = buf.readBoolean();
         for (var hit : buf.readList(Strike::read)) {
             if (hit.index() == 0 && lockedFoot.equals(hit.foot())) strike = hit;
         }
-        plan = new StormPlan(seed, StormParams.DEFAULT);
+        plan = new StormPlan(seed, lightningVariant ? StormParams.LIGHTNING : StormParams.DEFAULT);
     }
 }

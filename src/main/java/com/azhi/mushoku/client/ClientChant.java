@@ -33,8 +33,10 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
+    private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
     private static final Set<ResourceLocation> EARTH_EFFECTS = Set.of(
             ResourceLocation.parse(Spell.FORTRESS_EFFECT), ResourceLocation.parse(Spell.LANCE_EFFECT));
+    private static final Set<ResourceLocation> STORM_EFFECTS = Set.of(STORM_EFFECT, LIGHTNING_EFFECT);
     private static final KeyMapping KEY = new KeyMapping("key.mushoku_tensei_reborn.chant",
             GLFW.GLFW_KEY_R, "key.categories.gameplay");
     private static final KeyMapping NEXT = new KeyMapping("key.mushoku_tensei_reborn.next_spell",
@@ -150,7 +152,7 @@ public final class ClientChant {
         double now = animationTick + (double) partial;
         double sampleAt = motion.releasing() ? motion.since : now;
         return text.read(motion.clock.elapsed(sampleAt), motion.clock.duration(), now - sampleAt,
-                STORM_EFFECT.equals(motion.effect));
+                STORM_EFFECTS.contains(motion.effect));
     }
 
     public static double waterProgress(Player player, float partial) {
@@ -160,7 +162,7 @@ public final class ClientChant {
 
     public static double stormProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
-        return motion != null && STORM_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
+        return motion != null && STORM_EFFECTS.contains(motion.effect()) ? progress(player, partial) : -1;
     }
 
     /** Chant length in ticks of the caster's current chant, 0 when not chanting. */

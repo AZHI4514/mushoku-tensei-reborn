@@ -136,6 +136,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
+                                  ("water_lightning", 600, 8),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
@@ -228,12 +229,22 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for key, value in storm_expected.items():
         if type(storm.get(key)) is not type(value) or storm.get(key) != value:
             errors.append(f"water_cumulonimbus.json 的 {key} 应为 {value}")
+    lightning = resource(spell_dir / "water_lightning.json")
+    lightning_expected = dict(id=f"{MOD_ID}:water_lightning", name=f"spell.{MOD_ID}.water_lightning",
+                              school="water", rank="king", mana=100, chant_ticks=600, recovery_ticks=100,
+                              activation="chant", effect=f"{MOD_ID}:lightning")
+    for key, value in lightning_expected.items():
+        if type(lightning.get(key)) is not type(value) or lightning.get(key) != value:
+            errors.append(f"water_lightning.json 的 {key} 应为 {value}")
     threshold = resource(data / "spell_threshold/water.json")
-    if threshold != {"saint": 100}:
-        errors.append("spell_threshold/water.json 应只含 saint: 100")
+    if threshold != {"saint": 100, "king": 200}:
+        errors.append("spell_threshold/water.json 应含 saint: 100 和 king: 200")
     for path, references in [
         (source / "magic/core/Spell.java", [f'STORM = "{storm_id}"', f'STORM_EFFECT = "{storm_effect}"']),
         (source / "magic/runtime/SpellEffects.java", ["register(Spell.STORM_EFFECT, PlayerChants::activateStorm)"]),
+        (source / "magic/core/Spell.java", [f'LIGHTNING = "{MOD_ID}:water_lightning"', f'LIGHTNING_EFFECT = "{MOD_ID}:lightning"']),
+        (source / "magic/runtime/SpellEffects.java", ["register(Spell.LIGHTNING_EFFECT, PlayerChants::activateLightning)"]),
+        (source / "magic/runtime/PlayerChants.java", ["CumulonimbusEntity.beginLightning(player, spell.chantTicks())"]),
         (source / "magic/runtime/StormStrikes.java", ['"storm_strikes"']),
         (source / "magic/runtime/StormView.java", ['"storm_view"']),
         (source / "registry/ModEntities.java", ['CUMULONIMBUS_ID = "cumulonimbus"']),
@@ -246,7 +257,9 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         for ref in references:
             if ref not in text:
                 errors.append(f"{path.relative_to(root)} 缺少豪雷积雨云引用 {ref}")
-    storm_keys = {f"spell.{MOD_ID}.water_cumulonimbus", f"ui.{MOD_ID}.flashing", f"commands.{MOD_ID}.mana",
+    storm_keys = {f"spell.{MOD_ID}.water_cumulonimbus", f"spell.{MOD_ID}.water_lightning",
+                  f"ui.{MOD_ID}.flashing", f"ui.{MOD_ID}.lightning_cooldown", f"ui.{MOD_ID}.lightning_hint",
+                  f"commands.{MOD_ID}.mana",
                   *(f"commands.{MOD_ID}.spell.{k}" for k in ("learned", "already", "all", "unknown")),
                   f"entity.{MOD_ID}.cumulonimbus"}
     storm_keys.update(f"vfx.{MOD_ID}.scene.storm_{s}" for s in "form flurry converge finale clear".split())
@@ -310,6 +323,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
+                     f"assets/{MOD_ID}/chant/water_lightning.json",
                      f"assets/{MOD_ID}/models/item/spell_book_water.json", f"assets/{MOD_ID}/lang/zh_cn.json",
                      f"assets/{MOD_ID}/lang/en_us.json"]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
