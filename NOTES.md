@@ -6,6 +6,10 @@
 - 合并中｜雷光 18337fe 已进入合并流程。README.md 和 tests/contracts.py 冲突，需保留教科书、雷光说明和两套 JAR 检查。下一步核对面板和双语自动合并，提交雷光，再合土砦支撑 e157905，最后在 main 重新生成运行参数并全量验证。
 - 已解决｜README.md 与 tests/contracts.py 冲突已手工合并。README 同时保留六本属性教科书、K 面板缩略图和雷光说明；契约同时保留六本书资源与 `water_lightning` 咒文检查。冲突标记扫描、JSON 解析和 `git diff --check` 通过。
 - 已合入｜K 面板与雷光已提交到 main，合并提交为 `e569a4a`。冲突处理保留两边功能，工作区在土砦合并开始前干净。
+- 已合入｜土砦支撑提交 `e157905` 已解决交接文本冲突并合入 main，当前合并提交为 `43233b3`。四个目标功能的源码均已进入 main，工作区干净。
+- 已验证｜合并后的 main `test`、`build`、源码契约和正式 JAR 契约通过。JAR 契约确认 6 个注册物品、`water_lightning` 600 tick、豪雷 400 tick、土砦 240 tick、土枪 160 tick 以及资源逐项一致。
+- 已验证｜合并后的 main 独立 `runGameTestServer` 通过，67/67 GameTest 全部通过。main 已重新生成 client、server、GameTest Server 运行元数据，Java 21、NeoForge 模组加载和主工作树路径正常。
+- 已收尾｜最终冲突标记扫描、`git diff --check`、主工作区和四个相关 feature worktree 状态检查通过。main 当前目标代码完整，未发现未提交源码或未解决冲突。
 
 ## 合并前各分支记录｜以下验证仅对应当时的分支
 

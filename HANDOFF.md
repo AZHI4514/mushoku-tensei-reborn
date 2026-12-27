@@ -4,7 +4,7 @@
 
 - `feature/k-panel-ui-and-textbooks` 的提交 `5431112` 已快进进入 `main`。
 - `feature/lightning` 的提交 `18337fe` 已解决 README 与 `tests/contracts.py` 冲突，并提交为合并提交 `e569a4a`。
-- 当前正在合入 `feature/earth-fortress-support-blocks` 的提交 `e157905`。土砦 Java、GameTest、规格和 README 已合并，`HANDOFF.md` 与 `NOTES.md` 的文本冲突正在清理。
+- `feature/earth-fortress-support-blocks` 的提交 `e157905` 已解决交接文本冲突并合入，最终合并提交为 `43233b3`。
 - 目前已保留六本属性教科书、四张 K 面板法术图、王级雷光、土枪、旧土砦和新的整座结构支撑判定。
 
 ## 已解决的合并冲突
@@ -14,12 +14,12 @@
 - `MagicPanel.java` 同时保留通用 `spellArt` 缩略图选择器和雷光专属参数面板。
 - 双语语言文件已自动合并并通过 JSON 解析检查。
 
-## 待办
+## 已完成
 
-- 清理本次土砦分支的交接文本冲突并提交合并结果。
-- 从合并后的 `main` 重新运行 `test`、`build`、`python tests/contracts.py`、JAR 契约和独立 `runGameTestServer`。
-- 重新生成 main 工作树的 `prepare*Run` 运行元数据，确认 Java 21、模组加载和运行路径正确。
-- 完成后检查所有相关 worktree、`git diff --check` 和工作区干净状态。
+- main `test`、`build`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 全部通过。
+- main 独立 `runGameTestServer` 通过，67/67 GameTest 全部通过。
+- main 已重新生成 `prepareClientRun`、`prepareServerRun` 和 `prepareGameTestServerRun` 运行元数据，日志确认 Java 21 和模组正常加载。
+- 最终冲突标记扫描、`git diff --check`、主工作区和相关 worktree 状态检查通过。
 
 ## 相关 worktree
 
@@ -34,7 +34,7 @@
 - lighting 分支在合并前已通过 `test`、`compileGameTestJava`、独立 GameTest Server 64/64、契约检查和 `git diff --check`。
 - 土砦支撑分支在合并前已通过 `test`、构建、契约检查和独立 GameTest Server 64/64。
 - K 面板分支在合并前已通过 `test`、构建、契约检查和独立 GameTest Server 63/63。
-- 合并后的 main 必须重新验证，不能把分支验证直接当成合并后验证。
+- 合并后的 main 已重新验证，分支验证仅作为合并前记录。
 - 个人存档、其他显卡、外部光影和高延迟联机仍属于未验范围。
 
 ## 踩过的坑
