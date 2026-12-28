@@ -8,6 +8,8 @@ mod/shaders/hurricane.wgsl (hu_volume) at the same revision.
 Blizzard Storm adapts the crystal growth curve and facet frame from
 mod/shaders/crystalbloom.wgsl at the same revision.
 
+Burning Place adapts the fire temperature ramp and rising heat from volcano.wgsl at the same revision.
+
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
 

@@ -23,6 +23,7 @@ abstract class PaperScreen extends Screen {
     private static final ResourceLocation BLIZZARD_ART = art("blizzard_storm");
     static final ResourceLocation PAPER = art("paper"), CUBE = art("water_cube"), CUMULONIMBUS = art("cumulonimbus"),
             LIGHTNING_ART = art("lightning"), LANCE_ART = art("earth_lance"), FORTRESS_ART = art("earth_fortress"),
+            BURNING_ART = art("fire_burning_place"),
             BOOKMARK = art("bookmark"), ICONS = art("schools");
     private static final ResourceLocation MIST_ART = art("deep_mist");
     int left, top, w, h;
@@ -118,6 +119,7 @@ abstract class PaperScreen extends Screen {
             case Spell.LIGHTNING -> LIGHTNING_ART;
             case Spell.DEEP_MIST -> MIST_ART;
             case Spell.LANCE -> LANCE_ART;
+            case Spell.BURNING_PLACE -> BURNING_ART;
             case Spell.FORTRESS -> FORTRESS_ART;
             default -> null;
         };

@@ -3,6 +3,7 @@ package com.azhi.mushoku.client;
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.DeepMist;
+import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import com.azhi.mushoku.client.ui.MagicUi;
 import net.minecraft.network.chat.Component;
@@ -39,6 +40,7 @@ public final class ClientChant {
     private static final ResourceLocation MIST_EFFECT = ResourceLocation.parse(Spell.DEEP_MIST_EFFECT);
     private static final Set<ResourceLocation> EARTH_EFFECTS = Set.of(
             ResourceLocation.parse(Spell.FORTRESS_EFFECT), ResourceLocation.parse(Spell.LANCE_EFFECT));
+    private static final ResourceLocation BURNING_PLACE_EFFECT = ResourceLocation.parse(Spell.BURNING_PLACE_EFFECT);
     private static final Set<ResourceLocation> STORM_EFFECTS = Set.of(STORM_EFFECT, LIGHTNING_EFFECT);
     private static final KeyMapping KEY = new KeyMapping("key.mushoku_tensei_reborn.chant",
             GLFW.GLFW_KEY_R, "key.categories.gameplay");
@@ -60,6 +62,8 @@ public final class ClientChant {
             if (MIST_EFFECT.equals(effect)) return DeepMist.pose(age, clock.duration());
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
             if (BLIZZARD_EFFECT.equals(effect)) return CastingPose.blizzard(age, clock.duration());
+            if (BURNING_PLACE_EFFECT.equals(effect))
+                return FireRing.gather(age, clock.duration());
             return CastingPose.chant(age, clock.duration(), WATER_EFFECT.equals(effect));
         }
         Pose pose(double now) {
@@ -147,6 +151,11 @@ public final class ClientChant {
     static boolean isEarth(Player player) {
         var motion = CASTERS.get(player.getId());
         return motion != null && EARTH_EFFECTS.contains(motion.effect());
+    }
+
+    public static boolean burningPlace(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && BURNING_PLACE_EFFECT.equals(motion.effect());
     }
 
     static ChantText.Reading reading(Player player, float partial) {

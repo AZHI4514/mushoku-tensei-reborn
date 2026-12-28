@@ -29,6 +29,7 @@ JAVA_NON_CODE = re.compile(
 )
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 SHADERS = {
+    "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion"}),
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
                            {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "LightningCore", "Gust", "Ground"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
@@ -138,7 +139,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
-                                  ("water_blizzard_storm", 240, 8),
+                                  ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
@@ -166,6 +167,15 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if model.get("textures", {}).get("layer0") != f"{MOD_ID}:item/spell_book_water":
         errors.append("教科书模型应使用本模组的水属性封面")
     required_keys = {expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
+    fire_id = f"{MOD_ID}:fire_burning_place"
+    fire = resource(spell_dir / "fire_burning_place.json")
+    for key, value in dict(id=fire_id, name=f"spell.{MOD_ID}.fire_burning_place", school="fire", rank="beginner",
+                           mana=10, chant_ticks=100, recovery_ticks=0, activation="chant", effect=fire_id).items():
+        if type(fire.get(key)) is not type(value) or fire.get(key) != value:
+            errors.append(f"fire_burning_place.json 的 {key} 应为 {value}")
+    required_keys.update(f"ui.{MOD_ID}.burning_{key}" for key in ("recovery", "hint"))
+    if not (assets / "textures/gui/magic/fire_burning_place.png").is_file():
+        errors.append("燃烧领域缺少书页及面板共用插图")
     # 服务端和客户端都需要碰撞。仅放在 client 列表或漏注册配置都会使一端穿墙。
     resources = root / "src/main/resources"
     mixins = resource(resources / EARTH_MIXINS)
@@ -369,6 +379,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             f"assets/{MOD_ID}/models/item/spell_book_{school}.json")]
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
                      *textbook_resources,
+                     f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
                      f"assets/{MOD_ID}/chant/water_deep_mist.json",
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
@@ -383,7 +394,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
         for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
-                    "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or archive.read(name) != (shipped / name).read_bytes():
@@ -399,6 +410,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for cls in ("magic/runtime/BlizzardStorm", "magic/runtime/BlizzardBurst", "client/vfx/ClientBlizzard"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少吹雪类 {cls}")
+        for cls in ("magic/runtime/BurningPlace", "magic/runtime/BurningPlaceView", "magic/core/fire/FireRing",
+                    "client/vfx/ClientBurningPlace", "client/vfx/FireVolume"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少燃烧领域实现 {cls}")
         license_path = "META-INF/licenses/orbital-laser.txt"
         if license_path not in names or archive.read(license_path) != (shipped / license_path).read_bytes():
             errors.append("正式 JAR 未包含土砦运动及沙尘的 Orbital Laser 许可")
