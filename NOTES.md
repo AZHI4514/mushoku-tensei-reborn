@@ -1,9 +1,20 @@
+# NOTES · 进度账本
+
 ## 当前｜两分支合并验收｜2026-12-28
 
 - `feature/unified-magic-descriptions` 与 `feature/deep-mist-update` 已在隔离候选树完成合并预检。源码无冲突，文档冲突已合并保留两边的验证记录。
 - 统一介绍覆盖教科书、K 面板、双语键、完整施法时长契约和真实面板探针。Deep Mist 覆盖 600 tick 生命周期、雾内敌对生物 1 格索敌及对应单测/GameTest。
 - 新增 `tests/contracts.py` 的 Deep Mist 服务端路径契约，并按要求执行撤修复红绿验证后再恢复。
-# NOTES · 进度账本
+- 已合入｜本地 `main` 依次合入 `feature/unified-magic-descriptions` 和 `feature/deep-mist-update`，再提交 Deep Mist 服务端路径契约，当前 HEAD 为 `620e1e7`。两条来源分支保留，未推送。
+- 已验证｜主树 `clean test build`、独立 GameTest 107/107、正式 JAR 契约、`PanelLayoutTest`、五尺寸面板探针和 288 组双语介绍探针均通过。证据在 `runs/capture/merge-20261228/`。
+- 已证明｜只撤回 `DeepMistField.java` 时新契约退出 1 并报 8 个服务端路径缺口，恢复文件 SHA-256 为 `A173A0B1B47090CFD1274B12AC3280991E4A18C73FF5E1B5BAF0AC6FF39BA2BA`，恢复后同契约退出 0。skill 已补入该流程。
+
+## 本轮｜统一魔术描述监督｜2026-12-28
+
+- 已派实现代理在 `D:\Develop\mushoku-task-unified-descriptions` 创建 `feature/unified-magic-descriptions`，基于当前 `main@ba04f0a`，主树未动，要求只改书本与 K 面板的介绍类文字并保留其他 UI/缩略图。
+- 盘点代理第 6 轮初报：正式法术共 8 门；书本描述入口为 `PrimerScreen.paint`，K 面板描述入口为 `MagicPanel.paintCatalog`；两处耗魔、咏唱、冷却已有共用渲染，介绍提示键存在差异。待精确核对设定表、双语键与遗漏入口。
+- 盘点代理第 18 轮精简表：8 术完整模式时间按阶位为初 5 秒/CD 0、中 8 秒/CD 0.5、上 12 秒/CD 1、圣 20 秒/CD 3、王 30 秒/CD 5；当前 K 面板有术专属 hint 而书本多为通用提示，水弹与豪雷缺专属 hint。建议按法术 ID 提供共享短介绍并在两屏复用，保留/更新契约检查。
+- 监督待办：记录实现分支提交与改动范围；实现后派独立验收代理检查与 `main` 的冲突、完整功能、书本/K 面板一致性；未获用户确认前不合并。
 
 ## 当前｜统一魔术描述监督｜2026-12-28
 
