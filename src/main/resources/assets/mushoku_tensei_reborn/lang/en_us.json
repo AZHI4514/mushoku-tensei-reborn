@@ -8,7 +8,7 @@
   "ui.mushoku_tensei_reborn.lance_cooldown": "Cooldown   %s s after release",
   "ui.mushoku_tensei_reborn.lance_hint": "Hold %s to keep lifting entities on a pillar of earth.",
   "ui.mushoku_tensei_reborn.lightning_cooldown": "Cooldown   %s s after release",
-  "ui.mushoku_tensei_reborn.lightning_hint": "Hold %s for 30 s. Release after completion to begin cooldown.",
+  "ui.mushoku_tensei_reborn.lightning_hint": "Hold %s to cast. Release to start cooldown.",
   "key.mushoku_tensei_reborn.fortress_mode": "Switch Earth Fortress mode",
   "spell.mushoku_tensei_reborn.earth_fortress": "Earth Fortress",
   "magic.mushoku_tensei_reborn.earth_wall": "Wall",
@@ -67,7 +67,8 @@
   "ui.mushoku_tensei_reborn.count": "%s casts",
   "ui.mushoku_tensei_reborn.mana": "Mana cost · %s",
   "ui.mushoku_tensei_reborn.duration": "Chant · %s s",
-  "ui.mushoku_tensei_reborn.cast_hint": "Hold %s to chant. Release to interrupt.",
+  "ui.mushoku_tensei_reborn.hold_hint": "Hold %s to cast.",
+  "ui.mushoku_tensei_reborn.cast_hint": "Hold %s to cast. Release inside a lit window to cast early.",
   "ui.mushoku_tensei_reborn.panel_hint": "%s · Personal panel",
   "ui.mushoku_tensei_reborn.unavailable": "Spell unavailable",
   "ui.mushoku_tensei_reborn.wrong_book": "You are no longer holding this book",
@@ -98,5 +99,11 @@
   "item.mushoku_tensei_reborn.spell_book_wind": "Wind Magic Textbook",
   "item.mushoku_tensei_reborn.spell_book_earth": "Earth Magic Textbook",
   "item.mushoku_tensei_reborn.spell_book_healing": "Healing Magic Textbook",
-  "item.mushoku_tensei_reborn.spell_book_detoxification": "Detoxification Magic Textbook"
+  "item.mushoku_tensei_reborn.spell_book_detoxification": "Detoxification Magic Textbook",
+  "magic.mushoku_tensei_reborn.chantmode.full": "Full chant",
+  "magic.mushoku_tensei_reborn.chantmode.shortened": "Shortened",
+  "magic.mushoku_tensei_reborn.chantmode.silent": "Silent",
+  "ui.mushoku_tensei_reborn.recovery": "Cooldown · %s s",
+  "commands.mushoku_tensei_reborn.mastery.busy": "Wait for the current cast to finish.",
+  "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s | total %3$s | full %4$s | shortened %5$s | silent %6$s | goal %7$s | default %8$s | training %9$s"
 }

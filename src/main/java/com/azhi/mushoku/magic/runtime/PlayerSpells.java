@@ -1,5 +1,6 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellCatalog;
 import com.azhi.mushoku.magic.core.SpellProgress;
@@ -10,6 +11,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
@@ -21,15 +23,33 @@ import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 public final class PlayerSpells {
+    private static final Codec<Long> COUNT = Codec.LONG.validate(count -> count >= 0 ? DataResult.success(count)
+            : DataResult.error(() -> "negative casts"));
+    private static final Codec<ChantMastery> MASTERY = RecordCodecBuilder.create(i -> i.group(
+            COUNT.fieldOf("full").forGetter(ChantMastery::full),
+            COUNT.fieldOf("shortened").forGetter(ChantMastery::shortened),
+            COUNT.fieldOf("silent").forGetter(ChantMastery::silent)
+    ).apply(i, ChantMastery::new));
+    private static final Codec<SpellProgress> CURRENT = RecordCodecBuilder.create(i -> i.group(
+            Codec.unboundedMap(Codec.STRING, SpellData.SCHOOL).fieldOf("learned").forGetter(SpellProgress::known),
+            Codec.STRING.optionalFieldOf("selected").forGetter(p -> Optional.ofNullable(p.selected())),
+            Codec.unboundedMap(SpellData.SCHOOL, MASTERY).fieldOf("mastery").forGetter(SpellProgress::masteries)
+    ).apply(i, (known, selected, masteries) -> new SpellProgress(known, selected.orElse(null), masteries)));
+
+    // Keep the legacy format read-only. The distinct "learned" key prevents an invalid new record
+    // with no learned spells from accidentally decoding as an empty legacy record.
+    private record Legacy(Map<String, SpellProgress.Practice> known, Optional<String> selected) {}
     private static final Codec<SpellProgress.Practice> PRACTICE = RecordCodecBuilder.create(i -> i.group(
             SpellData.SCHOOL.fieldOf("school").forGetter(SpellProgress.Practice::school),
-            Codec.LONG.validate(count -> count >= 0 ? DataResult.success(count)
-                    : DataResult.error(() -> "negative casts")).fieldOf("casts").forGetter(SpellProgress.Practice::count)
+            COUNT.fieldOf("casts").forGetter(SpellProgress.Practice::count)
     ).apply(i, SpellProgress.Practice::new));
-    static final Codec<SpellProgress> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.unboundedMap(Codec.STRING, PRACTICE).fieldOf("known").forGetter(SpellProgress::known),
-            Codec.STRING.optionalFieldOf("selected").forGetter(p -> Optional.ofNullable(p.selected()))
-    ).apply(i, (known, selected) -> new SpellProgress(known, selected.orElse(null))));
+    private static final Codec<Legacy> LEGACY = RecordCodecBuilder.create(i -> i.group(
+            Codec.unboundedMap(Codec.STRING, PRACTICE).fieldOf("known").forGetter(Legacy::known),
+            Codec.STRING.optionalFieldOf("selected").forGetter(Legacy::selected)
+    ).apply(i, Legacy::new));
+    static final Codec<SpellProgress> CODEC = Codec.withAlternative(CURRENT, LEGACY,
+            old -> new SpellProgress(old.known(), old.selected().orElse(null)));
+
     public static final Supplier<AttachmentType<SpellProgress>> KNOWN = PlayerMana.ATTACHMENTS.register("known_spells",
             () -> AttachmentType.builder(() -> SpellProgress.EMPTY).serialize(CODEC).copyOnDeath().build());
 

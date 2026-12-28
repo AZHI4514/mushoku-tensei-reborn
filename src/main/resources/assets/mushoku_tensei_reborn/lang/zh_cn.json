@@ -8,7 +8,7 @@
   "ui.mushoku_tensei_reborn.lance_cooldown": "冷却　松键后 %s 秒",
   "ui.mushoku_tensei_reborn.lance_hint": "按住 %s，脚下土柱连续升高并托起实体。",
   "ui.mushoku_tensei_reborn.lightning_cooldown": "冷却　松键后 %s 秒",
-  "ui.mushoku_tensei_reborn.lightning_hint": "按住 %s 咏唱 30 秒，完成后松键才开始冷却。",
+  "ui.mushoku_tensei_reborn.lightning_hint": "按住 %s 施法，松键后开始冷却。",
   "key.mushoku_tensei_reborn.fortress_mode": "切换土砦模式",
   "spell.mushoku_tensei_reborn.earth_fortress": "土砦",
   "magic.mushoku_tensei_reborn.earth_wall": "土墙",
@@ -67,7 +67,8 @@
   "ui.mushoku_tensei_reborn.count": "%s 次",
   "ui.mushoku_tensei_reborn.mana": "耗魔　%s 点",
   "ui.mushoku_tensei_reborn.duration": "咏唱　%s 秒",
-  "ui.mushoku_tensei_reborn.cast_hint": "按住 %s 咏唱，松开中断",
+  "ui.mushoku_tensei_reborn.hold_hint": "按住 %s 施法。",
+  "ui.mushoku_tensei_reborn.cast_hint": "按住 %s 施法，亮框内松键可提前发动。",
   "ui.mushoku_tensei_reborn.panel_hint": "%s　个人面板",
   "ui.mushoku_tensei_reborn.unavailable": "这门术暂不可学",
   "ui.mushoku_tensei_reborn.wrong_book": "手中的书已改变",
@@ -98,5 +99,11 @@
   "item.mushoku_tensei_reborn.spell_book_wind": "风属性魔术教科书",
   "item.mushoku_tensei_reborn.spell_book_earth": "土属性魔术教科书",
   "item.mushoku_tensei_reborn.spell_book_healing": "治愈属性魔术教科书",
-  "item.mushoku_tensei_reborn.spell_book_detoxification": "解毒属性魔术教科书"
+  "item.mushoku_tensei_reborn.spell_book_detoxification": "解毒属性魔术教科书",
+  "magic.mushoku_tensei_reborn.chantmode.full": "完整咏唱",
+  "magic.mushoku_tensei_reborn.chantmode.shortened": "洛琪希式截短",
+  "magic.mushoku_tensei_reborn.chantmode.silent": "鲁迪式无咏唱",
+  "ui.mushoku_tensei_reborn.recovery": "冷却 · %s 秒",
+  "commands.mushoku_tensei_reborn.mastery.busy": "请等本次施法结束后再调整熟练度。",
+  "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s属性　合计 %3$s　完整 %4$s　截短 %5$s　无咏唱 %6$s　每段目标 %7$s　默认 %8$s　练习 %9$s"
 }

@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /**
  * Administrator spell grants, permission level 2:
  * {@code /mushoku spell learn <players> <spell>} and {@code /mushoku spell learn <players> all}.
- * They skip the practice threshold and the textbook; practice starts at zero as with a normal learn.
+ * They skip the practice threshold and the textbook, preserving all school practice.
  */
 public final class SpellCommands {
     private static final String KEY = "commands." + Mushoku.MOD_ID + ".spell.";
@@ -30,6 +30,7 @@ public final class SpellCommands {
 
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("mushoku")
+                .then(MasteryCommands.tree())
                 .then(Commands.literal("spell").requires(source -> source.hasPermission(2))
                         .then(Commands.literal("learn")
                                 .then(Commands.argument("players", EntityArgument.players())

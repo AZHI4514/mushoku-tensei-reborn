@@ -1,6 +1,7 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import java.util.ArrayList;
@@ -39,7 +40,9 @@ public final class SpellUiPackets {
                 b.writeBoolean(entry.learned());
             });
             for (var school : data.schools()) {
-                buf.writeVarLong(school.count());
+                buf.writeVarLong(school.mastery().full());
+                buf.writeVarLong(school.mastery().shortened());
+                buf.writeVarLong(school.mastery().silent());
                 buf.writeOptional(school.title(), FriendlyByteBuf::writeEnum);
             }
             buf.writeOptional(data.selected(), FriendlyByteBuf::writeUtf);
@@ -50,7 +53,8 @@ public final class SpellUiPackets {
                     b.readEnum(Spell.Rank.class), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readBoolean()));
             var schools = new ArrayList<SpellView.Practice>();
             for (var ignored : Spell.School.values()) {
-                schools.add(new SpellView.Practice(buf.readVarLong(), buf.readOptional(b -> b.readEnum(Spell.Rank.class))));
+                var mastery = new ChantMastery(buf.readVarLong(), buf.readVarLong(), buf.readVarLong());
+                schools.add(new SpellView.Practice(mastery, buf.readOptional(b -> b.readEnum(Spell.Rank.class))));
             }
             return new View(new SpellView(entries, schools, buf.readOptional(FriendlyByteBuf::readUtf)));
         }
@@ -89,7 +93,7 @@ public final class SpellUiPackets {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
-        registrar.versioned("2").playToClient(View.TYPE, View.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
+        registrar.versioned("3").playToClient(View.TYPE, View.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
         registrar.versioned("2").playToClient(Open.TYPE, Open.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
         registrar.playToClient(Result.TYPE, Result.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
         registrar.playToServer(Learn.TYPE, Learn.CODEC, (p, ctx) -> {

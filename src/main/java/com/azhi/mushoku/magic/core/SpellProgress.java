@@ -1,36 +1,65 @@
 package com.azhi.mushoku.magic.core;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
-/** A saved entry survives removal of its definition. Only selection and titles use the live catalog. */
-public record SpellProgress(Map<String, Practice> known, String selected) {
-    public static final SpellProgress EMPTY = new SpellProgress(Map.of(), null);
-    public static final SpellProgress LEGACY = new SpellProgress(Map.of(Spell.WATER, new Practice(Spell.School.WATER, 0)), Spell.WATER);
+/** Saved school identities survive a missing or reassigned definition. Only schools own practice. */
+public record SpellProgress(Map<String, Spell.School> known, String selected, Map<Spell.School, ChantMastery> masteries) {
+    public static final SpellProgress EMPTY = new SpellProgress(Map.of(), null, Map.of());
+    public static final SpellProgress LEGACY = new SpellProgress(Map.of(Spell.WATER, Spell.School.WATER), Spell.WATER, Map.of());
+
+    public enum Eligibility { CAN_LEARN, ALREADY_KNOWN, INSUFFICIENT, UNAVAILABLE }
+
+    public SpellProgress {
+        known = Map.copyOf(known);
+        masteries = Map.copyOf(masteries);
+    }
+
+    /** Legacy save input only. Always group by the saved school, never by the live catalog. */
     public record Practice(Spell.School school, long count) {
         public Practice {
             Objects.requireNonNull(school);
             if (count < 0) throw new IllegalArgumentException("Negative practice");
         }
     }
-    public enum Eligibility { CAN_LEARN, ALREADY_KNOWN, INSUFFICIENT, UNAVAILABLE }
 
-    public SpellProgress { known = Map.copyOf(known); }
+    public SpellProgress(Map<String, Practice> legacy, String selected) {
+        this(legacy.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().school())),
+                selected, migrate(legacy));
+    }
 
-    private static long add(long a, long b) { return a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b; }
+    private static Map<Spell.School, ChantMastery> migrate(Map<String, Practice> legacy) {
+        var result = new EnumMap<Spell.School, ChantMastery>(Spell.School.class);
+        for (var entry : legacy.values()) {
+            if (entry.count() == 0) continue;
+            var previous = result.getOrDefault(entry.school(), ChantMastery.EMPTY);
+            result.put(entry.school(), new ChantMastery(ChantMastery.add(previous.full(), entry.count()), 0, 0));
+        }
+        return result;
+    }
 
-    public long practice(Spell.School school) {
-        return known.values().stream().filter(p -> p.school() == school).mapToLong(Practice::count)
-                .reduce(0L, SpellProgress::add);
+    public ChantMastery mastery(Spell.School school) {
+        return masteries.getOrDefault(school, ChantMastery.EMPTY);
+    }
+
+    public long practice(Spell.School school) { return mastery(school).total(); }
+
+    public SpellProgress withMastery(Spell.School school, ChantMastery mastery) {
+        if (mastery(school).equals(mastery)) return this;
+        var updated = new EnumMap<Spell.School, ChantMastery>(Spell.School.class);
+        updated.putAll(masteries);
+        if (ChantMastery.EMPTY.equals(mastery)) updated.remove(school);
+        else updated.put(school, mastery);
+        return new SpellProgress(known, selected, updated);
     }
 
     public boolean knows(Spell spell) {
-        if (spell == null) return false;
-        Practice entry = known.get(spell.id());
-        return entry != null && entry.school() == spell.school();
+        return spell != null && known.get(spell.id()) == spell.school();
     }
 
     public Optional<Spell.Rank> title(Spell.School school, SpellCatalog catalog) {
@@ -48,29 +77,22 @@ public record SpellProgress(Map<String, Practice> known, String selected) {
     }
 
     public SpellProgress learn(Spell spell, SpellCatalog catalog) {
-        if (eligibility(spell, catalog) != Eligibility.CAN_LEARN) return this;
-        var entries = new HashMap<>(known);
-        entries.put(spell.id(), new Practice(spell.school(), 0));
-        return new SpellProgress(entries, selected).reconcile(catalog);
+        return eligibility(spell, catalog) == Eligibility.CAN_LEARN ? grant(spell, catalog) : this;
     }
 
-    /**
-     * Administrator grant: learns a live spell without the practice threshold or a textbook. Already-known spells
-     * and IDs saved under another school are left as they are; practice starts at zero like a normal learn.
-     */
+    /** Administrator grants skip the threshold but never create practice or change a saved school. */
     public SpellProgress grant(Spell spell, SpellCatalog catalog) {
         if (spell == null || !spell.equals(catalog.find(spell.id())) || known.containsKey(spell.id())) return this;
         var entries = new HashMap<>(known);
-        entries.put(spell.id(), new Practice(spell.school(), 0));
-        return new SpellProgress(entries, selected).reconcile(catalog);
+        entries.put(spell.id(), spell.school());
+        return new SpellProgress(entries, selected, masteries).reconcile(catalog);
     }
 
-    public SpellProgress recordCast(Spell spell) {
+    public SpellProgress recordCast(Spell spell) { return recordCast(spell, ChantMode.FULL); }
+
+    public SpellProgress recordCast(Spell spell, ChantMode actual) {
         if (!knows(spell)) return this;
-        var entries = new HashMap<>(known);
-        var old = entries.get(spell.id());
-        entries.put(spell.id(), new Practice(old.school(), add(old.count(), 1)));
-        return new SpellProgress(entries, selected);
+        return withMastery(spell.school(), mastery(spell.school()).recordCast(actual));
     }
 
     public SpellProgress select(String id, SpellCatalog catalog) {
@@ -91,6 +113,6 @@ public record SpellProgress(Map<String, Practice> known, String selected) {
     }
 
     private SpellProgress withSelection(String id) {
-        return Objects.equals(id, selected) ? this : new SpellProgress(known, id);
+        return Objects.equals(id, selected) ? this : new SpellProgress(known, id, masteries);
     }
 }
