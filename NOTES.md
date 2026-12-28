@@ -2,10 +2,19 @@
 
 ## 属性咏唱监督｜2026-12-28
 
-- **进度**｜本地 main@04364f5 已合入 feature/chant-mastery@c5b2441，验收完成，未推送。04 已退出，26/26 场判定通过，未开 05。当前仅补用户要求的回归检出与还原证明，沿用 D:/Develop/mushoku-task-chant。
+- **进度**｜本地 main 已在 04364f5 合入 feature/chant-mastery@c5b2441，游戏代码已验收，未推送。04 已退出，26/26 场判定通过，未开 05。当前待合入两份回归检查并验证本机防重入口，沿用 D:/Develop/mushoku-task-chant。
 
 ### 本轮各代理记录（新在前）
 
+- A a_storm 第 9 轮完成｜原树 354a35d 只增补 CumulonimbusGameTests，新增精确衰减断言。最终测试类 F60C7C6F… 见原树 runs/chant-qa/storm-proof/final-{red,restored}.log。只退回 formationAge，豪雷、雷光各三档均在取消后 0.5 tick 增雨，恢复后 6/6 通过。未另跑整服。
+- C c_merge 第 6 轮｜04364f5、7111468 和原功能树的 src/main 内容相同，JAR 7f822143… 与已有审计一致。七阶、八术、属性成长、迁移、权限、键鼠和重登已对照。增量只涉及两个检查文件，拟合并后用 --jar 核源码与成品，编译 GameTest 并和 A 的目标类比对。
+- A a_storm 第 4 轮｜原树 storm-proof/red.log 记录 6 组取消后半 tick 增雨错误，green.log 恢复后 6/6。上轮最后一次改动晚于这份字节码，A 正按提交版本核对。
+- B b_guard 第 4 轮｜核实了 HUD 新旧版对照及旧入口无防重。中断时防重草稿还缺并发保护，需区分失败、缺件和新增输入。
+- 05:09 UTC 接续｜前一轮代理均已停止。主树 main@7111468 有 NOTES 四行进展，原树 feature/chant-mastery@1585316 有未提交的凝雨 GameTest，均保留。A a_storm ≤32 轮核实撤修和还原并提交凝雨测试，B b_guard ≤55 轮接续本地防重脚本与模拟验证，C c_merge ≤56 轮核对需求和覆盖后按增量集成。主代理仅调度、复核、记账。
+- B integration 第 15–17 轮｜04 的 hud_pixels.py 改为按 GUI 缩放取宝石色芯。换回旧版退出 1，原两处误报重现。恢复后 100 张原图通过，模拟整块错色、空录制均能拒绝。证据 runs/capture/chant-dual-04/hud-regression-{red,green}.log，仅本机取证工具。接续防重脚本。
+- C footing 第 16 轮完成｜原树 1585316 仅补 tests/contracts.py。隔离保留新检查，换回 df79922 报显示接线与同材质两项错误，换回 4b6c28a 只报后者。独立撤销脚底显示、同材质避重各命中一项，恢复和纯排版变化都通过。证据为原树 runs/chant-qa/footing-contract-*.log。
+- A storm 第 9 轮｜JUnit 标准类路径不含游戏运行时，首次尝试无法编译，不算检出。改用 GameTest 共用的快照检查，临时隔离运行，待原问题触发断言。
+- B integration 第 8 轮｜3fb466d 与 3d851b9 的文件树均为 c2547f48，确有一次同内容重复验收。其余几个合入点源码有差异。已委托 B 给本地临时验收入口加防重检查，并用隔离用例证明会拦同输入重跑、放行变更。不触发真实构建。
 - B integration 接续｜04 的 HUD 脚本用左端宝石单个像素作判断，出现两次误报。请 B 在本机隔离脚本修正并以原图、错误色和缺样本做对照，保留旧证据。不改游戏，不启动双端。
 - B integration 第 4 轮｜主树 main-04364f5-primary-audit.log、main-04364f5-timing.log 核实全部 50 个分支路径、191 类、85 资源、107 对翻译、19 组时间、两项禁用和 12,642 次松键判定。主树交付与 04 的键鼠、重登、旁观及 2×/3× 验收均有记录，已核销计划末项。旧临时脚本手动调用会强制重建，无后台循环。
 - A storm / C footing 第 4 轮｜A 获准用原树跑定向 JUnit，在独立服之前检查取消时钟。C 用隔离副本做土砦显示接线的源码契约检查，不占用 Gradle。

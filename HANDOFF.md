@@ -3,7 +3,7 @@
 ## 当前状态
 
 - 主树 D:/Develop/mushoku-tensei-reborn 的本地 main@04364f5 已合入 D:/Develop/mushoku-task-chant 的 feature/chant-mastery@c5b2441。未推送。主树 runs/capture/chant-integration/main-04364f5-* 有构建、125/125 单测、102/102 独立 GameTest、源码及 JAR 契约通过记录。04:59:37 UTC 已退出。
-- 05:02 UTC 接续。旧代理均已停止。沿用单树单分支，A storm、C footing 做用户要求的定向回归检出与还原，B integration 核对现有验收。主代理只调度、复核和记账，见 NOTES 顶部。
+- 05:09 UTC 接续。上轮代理均已停。起点为主树 main@7111468 和原功能树 feature/chant-mastery@1585316。沿用单树单分支，监督只调度、复核和记账，进度见 NOTES 顶部。
 
 ## 已改文件
 
@@ -11,7 +11,7 @@
 
 ## 待办
 
-- 仅跟进 A/C 红绿验证和新增检查的集成，按变更范围复核。不重复启动 04364f5 整套验收。先检查两树状态、代理记录和已有日志，避免把前次交接文字当成尚未执行的命令。
+- A a_storm 核实并提交原树凝雨 GameTest，B b_guard 在主树 runs/capture/chant-integration 下接续防重和隔离验证，C c_merge 核对范围后将原树的土砦契约和凝雨测试合入。先查实际状态、日志和分支祖先，勿重复启动 04364f5 已完成的整套验收。
 
 ## 踩过的坑
 
