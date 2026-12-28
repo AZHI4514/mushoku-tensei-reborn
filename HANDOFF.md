@@ -2,26 +2,23 @@
 
 ## 当前状态
 
-- 主树 D:/Develop/mushoku-tensei-reborn。基线 5178ea4。主代理仅调度、审查、记账、合并与集成验收。三个子代理各自硬限 90 轮，先核对当前代理与 git worktree list，已有任务勿重复派发。
-- blizzard · D:/Develop/mushoku-task-blizzard · feature/blizzard-storm · 水上级吹雪，已派发。
-- burning · D:/Develop/mushoku-task-burning · feature/burning-place · 火初级燃烧领域，已派发。
-- mist · D:/Develop/mushoku-task-mist · feature/deep-mist · 混合术浓雾，已派发。
-
-- 三分支已回报五段动图分析（路径见 NOTES），正在按首组选项制作试玩版，数值待反馈。各分支均已访问 orbital-laser@bd5351c，注意其 java/ 许可另列。
-
-- 已收到用户回复。固定参数（魔力/咏唱 tick/硬直 tick）为吹雪 30/240/20、燃烧领域 10/100/0、浓雾 20/160/10。其他采用首组试玩，见 RULES.md。
+- 主树 D:/Develop/mushoku-tensei-reborn。共同功能基线 main@5178ea4。用户指定主代理只调度、记账、审查、合并与验收。子代理各最多 90 轮，接续先查代理状态和实际 git worktree list，勿重建或覆盖原工作树。
+- blizzard · D:/Develop/mushoku-task-blizzard · feature/blizzard-storm · 吹雪，水上级 50 次，30/240/20，12 格全向冰砾，同一目标上限 16。
+- burning · D:/Develop/mushoku-task-burning · feature/burning-place · 燃烧领域，火初级直接读书，10/100/0，3 格随身环火 10 秒。
+- mist · D:/Develop/mushoku-task-mist · feature/deep-mist · 浓雾，水中级混合术 20 次，20/160/10，原地半径 16 格，20 秒。依次为耗魔、咏唱 tick、硬直 tick。门槛和范围均按已确认的试玩方案。
+- 上轮监督会话报错停止，三树均已有未提交代码。新监督在 main@c6118af 上只见三账增量，接续代理各约 6 轮，已重新核对五段动画和 orbital-laser@bd5351c。
 
 ## 已改文件
 
-- 主树只改三账。三分支各自负责同名规格、计划、实现、测试与素材对照。逐项进度见 NOTES.md 首节。
+- 主树三账，分支各有同名规格计划、服务端、客户端和数据草稿。以 NOTES.md 首节和各树 git status 为准。
+- runs/capture/three-spells-20261228/reference.jpg、setup.py 和 three-spells-dual-01/ 为本地取证资料，尚未运行实机。
 
 ## 待办
 
-- 确认试玩参数与两门水术门槛，收五段动画解码与画面审查证据、分支测试和提交。
-- 分支分别合回 main，逐路径核对公共文件语义，重点检查教科书和学习、施法与状态清理、网络和渲染、双语与图鉴、正式包。
-- 合并后从 main 重建三组运行参数，Wrapper test、build、源码与 JAR 契约、独立 runGameTestServer、隔离客户端与旁观端实机验收，追踪至结束。
+- 收齐分支提交，按法术逐次合并并记录结果。重点审查水书章节顺序、水系门槛、双语、图鉴、手势、效果注册、网络、渲染、许可证、旧契约与所有回归。
+- 合并后在 main 重新生成 client、server、gameTestServer 运行参数，Wrapper test build、源码与成品契约、独立 runGameTestServer。使用主树下 runs/capture/three-spells-dual-01/dual.py 做双端实测，读截图和日志并验证退出。最后恢复标准输出并对账正式包。
 
 ## 踩过的坑
 
-- 上轮三项美术与当前三术无关。接手时本机未检出此前正在做新术的子代理或工作树，三术均从 5178ea4 实际建树。
-- 两项水术可能同时改水系门槛、书页顺序和契约断言。不得用整份 ours/theirs 覆盖。旧实机驱动在 runs/capture/art-review-20261227-final，复用时换隔离目录与端口，保留个人档。
+- 只在本地、隔离平地与回环地址实测，不碰个人档、既有其他工作树或两份 stash。旧三项美术与本轮无关。
+- 水中、上级都改同一水系门槛和旧测试，必须同时保留 20/50/100/200；公共文件不得整份取一侧。重跑双端用 runs/capture/three-spells-20261228/setup.py 加新名字，如 dual-02，避免复用已学角色。
