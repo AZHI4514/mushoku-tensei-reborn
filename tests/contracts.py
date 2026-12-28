@@ -33,6 +33,7 @@ SHADERS = {
                            {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "LightningCore", "Gust", "Ground"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
     "storm_gust": ({"Surface"}, {"Center", "Gust", "Ground", "Layer"}),
+    "deep_mist": ({"SceneDepth"}, {"MistCenter", "MistPhase", "MistMotion"}),
     "earth_dust": ({"SceneDepth", "Terrain"}, {"Base", "Dust", "Motion"}),
 }
 GAME_PACKAGE = re.compile(r"(?<![\w$])net\s*\.\s*(minecraft|neoforged)\s*\.")
@@ -136,7 +137,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
-                                  ("water_lightning", 600, 8),
+                                  ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
@@ -173,6 +174,15 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     metadata = (resources / MOD_METADATA).read_text(encoding="utf-8")
     if not re.search(r'\[\[mixins\]\]\s*config\s*=\s*"' + re.escape(EARTH_MIXINS) + '"', metadata):
         errors.append(f"{MOD_METADATA} 未加载 {EARTH_MIXINS}")
+    mist_id = f"{MOD_ID}:water_deep_mist"
+    mist = resource(spell_dir / "water_deep_mist.json")
+    for key, value in dict(id=mist_id, name=f"spell.{MOD_ID}.water_deep_mist", school="water", rank="intermediate",
+                           mana=20, chant_ticks=160, recovery_ticks=10, activation="chant", effect=mist_id).items():
+        if type(mist.get(key)) is not type(value) or mist.get(key) != value:
+            errors.append(f"water_deep_mist.json 的 {key} 应为 {value}")
+    required_keys.update({f"ui.{MOD_ID}.mist_hint", f"ui.{MOD_ID}.mist_recovery"})
+    if not (tex / "gui/magic/deep_mist.png").is_file():
+        errors.append("缺少浓雾图鉴插图")
     earth = resource(spell_dir / "earth_fortress.json")
     earth_id = f"{MOD_ID}:earth_fortress"
     earth_expected = dict(id=earth_id, name=f"spell.{MOD_ID}.earth_fortress", school="earth", rank="advanced",
@@ -260,8 +270,9 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(lightning.get(key)) is not type(value) or lightning.get(key) != value:
             errors.append(f"water_lightning.json 的 {key} 应为 {value}")
     threshold = resource(data / "spell_threshold/water.json")
-    if threshold != {"saint": 100, "king": 200}:
-        errors.append("spell_threshold/water.json 应含 saint: 100 和 king: 200")
+    for rank, required in {"intermediate": 20, "saint": 100, "king": 200}.items():
+        if type(threshold.get(rank)) is not int or threshold[rank] != required:
+            errors.append(f"spell_threshold/water.json 的 {rank} 应为 {required}")
     for path, references in [
         (source / "magic/core/Spell.java", [f'STORM = "{storm_id}"', f'STORM_EFFECT = "{storm_effect}"']),
         (source / "magic/runtime/SpellEffects.java", ["register(Spell.STORM_EFFECT, PlayerChants::activateStorm)"]),
@@ -348,6 +359,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
                      *textbook_resources,
                      *sorted(definitions),
+                     f"assets/{MOD_ID}/chant/water_deep_mist.json",
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
@@ -359,10 +371,14 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
         for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
-                    "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
+                    "gui/magic/deep_mist", "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for cls in ("magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
+                    "client/vfx/ClientDeepMist"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少浓雾类 {cls}")
         if (MOD_METADATA not in names or EARTH_MIXINS.encode() not in archive.read(MOD_METADATA)
                 or EARTH_MIXINS not in names or archive.read(EARTH_MIXINS) != (shipped / EARTH_MIXINS).read_bytes()
                 or f"{PKG}/mixin/EarthCollisionMixin.class" not in names):

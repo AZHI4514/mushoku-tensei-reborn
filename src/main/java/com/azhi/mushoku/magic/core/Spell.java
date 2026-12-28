@@ -9,6 +9,8 @@ public record Spell(String id, String name, School school, Rank rank, int mana, 
     public static final String STORM_EFFECT = "mushoku_tensei_reborn:cumulonimbus";
     public static final String LIGHTNING = "mushoku_tensei_reborn:water_lightning";
     public static final String LIGHTNING_EFFECT = "mushoku_tensei_reborn:lightning";
+    public static final String DEEP_MIST = "mushoku_tensei_reborn:water_deep_mist";
+    public static final String DEEP_MIST_EFFECT = DEEP_MIST;
     public static final String FORTRESS = "mushoku_tensei_reborn:earth_fortress";
     public static final String FORTRESS_EFFECT = FORTRESS;
 

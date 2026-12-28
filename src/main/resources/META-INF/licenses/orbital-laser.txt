@@ -2,6 +2,9 @@ Earth Fortress and Earth Lance adapt the Earthquake plate motion and dust from
 https://github.com/AZHI4514/orbital-laser/tree/bd5351c91a6518c4275b4689f11de77fcd1519d0/mod/shaders
 (earthquake_plates.wgsl and earthquake_dust.wgsl). No java/ sources are used.
 
+Deep Mist adapts the bounded ray march and transmittance integration from
+mod/shaders/hurricane.wgsl (hu_volume) at the same revision.
+
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
 

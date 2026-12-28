@@ -2,6 +2,7 @@ package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import com.azhi.mushoku.client.ui.MagicUi;
 import net.minecraft.network.chat.Component;
@@ -34,6 +35,7 @@ public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
     private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
+    private static final ResourceLocation MIST_EFFECT = ResourceLocation.parse(Spell.DEEP_MIST_EFFECT);
     private static final Set<ResourceLocation> EARTH_EFFECTS = Set.of(
             ResourceLocation.parse(Spell.FORTRESS_EFFECT), ResourceLocation.parse(Spell.LANCE_EFFECT));
     private static final Set<ResourceLocation> STORM_EFFECTS = Set.of(STORM_EFFECT, LIGHTNING_EFFECT);
@@ -54,6 +56,7 @@ public final class ClientChant {
                           Handoff transition, double since, ChantPackets.Phase phase) {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
         Pose sample(double age) {
+            if (MIST_EFFECT.equals(effect)) return DeepMist.pose(age, clock.duration());
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
             return CastingPose.chant(age, clock.duration(), WATER_EFFECT.equals(effect));
         }
@@ -163,6 +166,11 @@ public final class ClientChant {
     public static double stormProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && STORM_EFFECTS.contains(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double mistProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && MIST_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     /** Chant length in ticks of the caster's current chant, 0 when not chanting. */
