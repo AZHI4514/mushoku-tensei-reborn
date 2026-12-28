@@ -47,10 +47,25 @@ class ChantPlanTest {
                 var inSilent = i >= silent && i < silent + 5;
                 var inShort = i >= shortened && i < shortened + 5;
                 assertEquals(Optional.empty(), novice.release(i));
-                assertEquals(Optional.ofNullable(inSilent ? SILENT : inShort ? SHORTENED : null), open.release(i));
+                assertEquals(Optional.ofNullable(inShort ? SHORTENED : null), open.release(i));
                 assertEquals(Optional.ofNullable(inSilent ? SILENT : null), fast.release(i));
                 assertEquals(Optional.empty(), expert.release(i));
             }
+        }
+    }
+
+    @Test void silentWindowRequiresShortenedMastery() {
+        for (Rank rank : Rank.values()) {
+            if (rank == Rank.GOD) continue;
+            int silent = SILENT.timing(rank).chantTicks();
+            var fullOnly = ChantPlan.forCaster(rank, UNLOCKED);
+            assertTrue(fullOnly.canShorten());
+            assertFalse(fullOnly.canSilence());
+            assertEquals(Optional.empty(), fullOnly.release(silent));
+
+            var shortened = ChantPlan.forCaster(rank, SHORT);
+            assertTrue(shortened.canSilence());
+            assertEquals(Optional.of(SILENT), shortened.release(silent));
         }
     }
 
@@ -81,8 +96,7 @@ class ChantPlanTest {
     @Test void onlyAnIntentionalReleaseWithSufficientManaCanSettleEarly() {
         var chant = water(UNLOCKED);
         begin(chant, 9);
-        assertEquals(COMPLETED, chant.release(1));
-        assertEquals(SILENT, chant.mode());
+        assertEquals(INTERRUPTED, chant.release(1));
         assertEquals(NONE, chant.release(1));
         begin(chant, 40);
         assertEquals(FULL, chant.mode());
