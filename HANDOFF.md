@@ -1,68 +1,24 @@
-# HANDOFF · 三分支合入 main · 2026-12-28
+# HANDOFF · 魔术暴雨减速 · 2026-12-28
 
 ## 当前状态
 
-- `feature/chant-vfx-optimization` 与 `feature/earth-lance-shape` 已合入本地 `main`。
-- 正在整合 `feature/spell-cooldowns-bar`。产品源码、资源和测试自动合并，交接文档冲突已由当前账本统一记录。
-- 下一步运行完整测试、独立 GameTest、契约、正式 JAR、面板和土枪真实客户端检查，再更新玩家 README 与合并门槛 skill。
-
-## 本轮合并门槛
-
-- 三条分支都以 `main@1c06337` 为基线。单分支预检无冲突，组合预检显示产品 Java、资源和测试路径无内容冲突。
-- `NOTES.md`、`RULES.md`、`HANDOFF.md` 和玩家 README 由主树人工整理，未丢弃产品改动。
-- `tests/contracts.py` 保留三支已有检查，并新增跨功能接线检查。该检查须在候选主树通过，临时撤回对应生产修复时在目标断言处失败，恢复原文件后再次通过。
-- 合并后从当前主树重新生成 Gradle 运行元数据和正式 JAR，不复用功能分支的 build 输出。
-- 已完成验证｜`test`、`build`、正式 JAR 契约、独立 GameTest 113/113、`PanelLayoutTest`、面板真实客户端五尺寸双语检查和土枪真实客户端迟到完成包检查全部通过。日志在 `runs/capture/merge-20261228/`。
-- 已完成取证｜跨功能门槛撤修复红绿验证记录在 `merged-wiring-red.log`、`merged-wiring-green.log` 和 `merged-wiring-proof.log`。恢复后的生产文件与原文件字节一致。
-- README 图片已换成 `docs/player-media/` 中的最终实机玩法取证，skill 已记录该类跨功能合并门槛。
-- 当前主树 HEAD 为 `404ba4a`，三个来源工作树仍保留且均干净，未推送到 `origin/main`。
-
-## 交接
-
-- 快捷栏分支为视图协议 4，提供每术独立冷却、十格编辑、V 循环与 HUD 蓝色冷却条。
-- 土枪分支为 3×3 底、十字肩、4 格高的 16 块平顶柱，客户端完成包迟到和抬升中碰撞均有回归。
-- 豪雷/雷光分支为渐进成形和独立视觉时钟，保持服务端伤害、降雨、雷击和冷却时序。
-
-# HANDOFF · 三分支合入 main · 2026-12-28
-
-## 当前状态
-
-- `feature/chant-vfx-optimization` 已合入本地 `main`，合并提交为当前合并提交之前的父提交。豪雷与雷光的渐进形成、视觉时钟和校时回归已进入候选主树。
-- 正在合并 `feature/earth-lance-shape`。代码、GameTest、单元测试、契约和 `dev/lance` 已自动合并。交接账本冲突已保留两支的验证摘要并补入本轮合并状态。
-- 下一步合入 `feature/spell-cooldowns-bar`，解决同样的交接文档冲突，运行完整测试、独立 GameTest、契约、成品包和面板/土枪探针。
-
-## 本轮合并门槛
-
-- 三条分支都从 `main@1c06337` 分出。单分支预检无冲突；组合预检显示产品 Java、资源和测试路径无内容冲突，`NOTES.md`、`RULES.md`、`HANDOFF.md` 以及最终玩家 README 需要人工整理。
-- `tests/contracts.py` 将保留三支的检查，并新增合并后跨功能接线检查。必须在候选主树通过，临时撤回对应修复时在目标断言处失败，恢复原文件后再次通过。
-- 合并后只从当前主树重新生成 Gradle 运行元数据和正式 JAR，不复用任何功能分支的 build 输出。
-
-## 仍需确认
-
-- 三个功能在同一主树中的完整运行路径，特别是土枪抬升与快捷栏独立冷却同时存在时的施法入口。
-- 玩家 README 只保留玩法、按键、截图和已完成/制作中内容，不再放开发过程和错误修复叙述。
-
-# HANDOFF · 豪雷积雨云与雷光缩短咏唱特效 · 2026-12-28
-
-## 当前状态
-
-- 工作树 `D:/Develop/mushoku-task-chant-vfx-optimization`，独立分支 `feature/chant-vfx-optimization`，从本地 `main@1c06337` 建立。功能与检查提交 `64d0e49`，已完成且未合并、未推送。主工作树 `D:/Develop/mushoku-tensei-reborn` 未改动。
-- 快速查看 [17 秒实机视频](runs/capture/chant-vfx-optimization/formation.mp4) 或 [取样图](runs/capture/chant-vfx-optimization/formation.jpg)。[本轮进度与验证](NOTES.md) 顶部记录正式包、版本、错误、撤修和恢复结果。取证目录由 Git 忽略。
-- 两术缩短时逐渐成形。提前成功时从正在播放的一帧继续扩展，豪雷约 0.5 秒，雷光约 0.7 秒。仅补显示，结算时刻及玩法未变。
+- 独立工作树 D:/Develop/mushoku-task-rain-slowdown，分支 feature/rain-slowdown，基于本地 main@1141c91。功能和测试提交 1d3d1ae。已完成，只预检，未合并、未推送。
+- 豪雷积雨云与雷光正式降雨时，露天生物含施法者移速减半，创造豁免。遮挡、离开、雨停或转创造后恢复，重叠不累乘。服务端临时属性不写存档，不加药水。
+- [最终 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 0779f311549233c298f74450adaf245d209222401f140f5438c53828ec2da682。产物与取证仅在本机，验证版本和范围见 [NOTES.md](NOTES.md) 顶部。
 
 ## 已改文件
 
-- `StormPlan`、`StormView` 提供部分 tick 取样及提前成功过渡，保留原快照字段和编解码。`StormClock` 与 `ClientStorm` 维护每朵云的视觉进度，同步云体、明暗、凝雨、风雾、雷光云核和火花。`StormRenderTypes` 与 `storm_gust.vsh` 平滑引入高空草叶。
-- `StormFormationTest`、`CumulonimbusGameTests`、`tests/contracts.py` 分别覆盖连续曲线与校时、快照与中断、渲染入口与成品。新版本定向单测 25 项、独立 GameTest 4 项、构建与源码及成品契约通过。另有 10 组实机与独立双端采样。
-- 本机证据集中在 `runs/capture/chant-vfx-optimization/`。查 `proof.log` 看两次撤修失败与哈希恢复，`audit.log` 看逐帧与 JAR 核对，`scope.log` 和 `preflight.log` 看范围及冲突预检。
+- StormPlan、CumulonimbusEntity、StormRain 共用降雨时间、半径、云底和挡雨高度判定。StormMobMixin 及其双端配置消除普通生物地面前进输入的二次折减。不改法术数据、雷击保护或天气。
+- 中英文提示和 README 更新避雨玩法。开发用 PanelCheckDescriptions 按移出栏按钮的右边界识别介绍列，避免把按钮误算为正文。
+- 新增 StormPlanTest 中的雨区边界用例、StormRainGameTests、StormRainMovementGameTests 及 tests/contracts.py 的源码和成品检查。需求和步骤见 [规格](docs/specs/2026-12-28-rain-slowdown.md) 与 [计划](docs/plans/2026-12-28-rain-slowdown.md)。
 
 ## 待办
 
-- 本轮无待修项。用户明确要求只报告，不合入 main。保留本分支和工作树。之后如获合并授权，先看最新 main 是否变化，再按仓库合并规则处理。
-- 接续时读 `NOTES.md`、`RULES.md`、本文件，再检查 `git status --short --branch`。沿用版本匹配的证据，避免重跑。
+- 本轮无待办。保留工作树和分支，未获新指示前不合并。冲突预检只对应上述本地 main，后续若 main 前进，应对新版本另做预检。
+- [取证目录](runs/capture/rain-slowdown/) 中 proof.log 与 walking-proof.log 记录两次隔离撤修。walk-result.txt、hostile-result.txt、descriptions.tsv 为实机样本。jar-final.log、scope.log、preflight.log 对应最终包与预检。
 
 ## 踩过的坑
 
-- 提前松键成功后 `chantTicks` 仍是起手总长，直接使用激活态会让半成品一帧变满。晚到快照需衔接当帧，周期同步不重新起播，新进入的旁观者直接取当前进度。
-- 游戏时钟在相邻渲染帧间会前跳或回退，直接用它算形成进度会回缩。视觉时钟的速度修正限制在 ±10%，伤害、末雷及降雨仍按原时间线。
-- 截图接口会抹平 alpha，透明度检查要读实际渲染纹理。普通截图可核对 RGB。本轮在独立回环测试服验证，未测公网和第三方光影。外部公钥请求有超时，未影响实机测试。
+- 咏唱凝雨只作提示，风暴可见范围和伤害范围都不能代替雨区。客户端雨幕与服务端共用 MOTION_BLOCKING 的挡雨面。乘客经 rideTick，需要从载具更新。
+- 只验速度属性会漏掉普通生物实走四分之一的问题。保留两只猪的实走对照。若更新 Minecraft 版本，核对 Mob.setSpeed 调用 setZza 的位置，维护 Mixin。
+- 早期筛选测试遗漏测试风术的注册类，日志有无关报错。后续筛选需同时保留 SpellTestContent。最终生物移动场次已包含它。未测公网、第三方特殊移动或个人存档。
