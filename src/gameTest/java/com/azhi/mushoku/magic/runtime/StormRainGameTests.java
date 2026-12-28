@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -23,9 +24,32 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
 public class StormRainGameTests {
-    // Stay above the test structure's roof and out of other storm batches.
-    private static Vec3 site(GameTestHelper h) {
-        return Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 1, 1)).atY(120));
+    // Only chunks touched by the template are guaranteed to tick entities. The
+    // 5 x 12 track and the bee must stay in the same one as the template centre.
+    private static BlockPos origin(BlockPos centre) {
+        return new ChunkPos(centre).getBlockAt(8, 120, 3);
+    }
+
+    static BlockPos rainSite(GameTestHelper h) {
+        var start = origin(h.absolutePos(new BlockPos(1, 1, 1)));
+        for (var pos : new BlockPos[]{start.offset(-2, 0, -1), start.offset(2, 0, 10), start.south(2)}) {
+            h.assertTrue(h.getLevel().isPositionEntityTicking(pos), "Rain sample outside ticking chunks: " + pos);
+        }
+        return start;
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void rainFixturesStayInTheTemplateChunkAtEveryOffset(GameTestHelper h) {
+        // Cover all horizontal offsets without depending on GameTestServer's random test grid.
+        for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+            var centre = new BlockPos(x - 16, 0, z);
+            var start = origin(centre);
+            var chunk = new ChunkPos(centre);
+            h.assertTrue(chunk.equals(new ChunkPos(start.offset(-2, 0, -1)))
+                    && chunk.equals(new ChunkPos(start.offset(2, 0, 10))),
+                    "Rain track crosses the template chunk at offset " + x + "," + z);
+        }
+        h.succeed();
     }
 
     private static FakePlayer player(ServerLevel level, Vec3 at, String name) {
@@ -55,7 +79,7 @@ public class StormRainGameTests {
     @GameTest(template = "gametest_empty", batch = "storm_rain_exposure")
     public static void lightningRainFollowsExposureAndCreativeChanges(GameTestHelper h) {
         var level = h.getLevel();
-        var at = site(h);
+        var at = Vec3.atBottomCenterOf(rainSite(h));
         var caster = player(level, at, "RainCaster");
         var other = player(level, at.add(2, 0, 0), "RainVisitor");
         var pig = mob(level, at.add(-2, 0, 0), EntityType.PIG);
@@ -126,7 +150,7 @@ public class StormRainGameTests {
     @GameTest(template = "gametest_empty", batch = "storm_rain_overlap", timeoutTicks = 700)
     public static void overlappingStormsShareOneMultiplierUntilTheLastRainStops(GameTestHelper h) {
         var level = h.getLevel();
-        var at = site(h);
+        var at = Vec3.atBottomCenterOf(rainSite(h));
         var caster = player(level, at, "RainEdge");
         double normal = caster.getAttributeValue(Attributes.MOVEMENT_SPEED);
         var storm = CumulonimbusEntity.summon(caster, at.add(StormParams.DEFAULT.radius() - 1, 0, 0), 1234);

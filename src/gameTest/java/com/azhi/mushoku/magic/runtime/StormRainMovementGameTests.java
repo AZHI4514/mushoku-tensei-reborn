@@ -20,7 +20,7 @@ public class StormRainMovementGameTests {
     @GameTest(template = "gametest_empty", batch = "storm_rain_walking")
     public static void exposedWalkerCoversHalfTheShelteredDistance(GameTestHelper h) {
         var level = h.getLevel();
-        var start = h.absolutePos(new BlockPos(1, 1, 1)).atY(120);
+        var start = StormRainGameTests.rainSite(h);
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "RainTrack"));
         var storm = CumulonimbusEntity.summonLightning(caster, Vec3.atBottomCenterOf(start), 222);
         var floor = BlockPos.betweenClosed(start.offset(-2, -1, -1), start.offset(2, -1, 10));
@@ -45,7 +45,8 @@ public class StormRainMovementGameTests {
             }
             try {
                 double exposed = wet.getZ() - origin, sheltered = dry.getZ() - origin;
-                h.assertTrue(sheltered > 2 && exposed > 0 && dry.onGround() && wet.onGround(), "Missing ground travel");
+                h.assertTrue(sheltered > 2 && exposed > 0 && dry.onGround() && wet.onGround(), "Missing ground travel: "
+                        + wet.position() + " / " + dry.position());
                 h.assertTrue(wet.getSpeed() == dry.getSpeed() / 2 && dry.getSpeed() > 0, "AI speed should be halved once");
                 h.assertTrue(Math.abs(exposed / sheltered - 0.5) < 0.001,
                         "Rain walking ratio expected 0.5, got " + exposed / sheltered + " (" + exposed + "/" + sheltered + ")");
