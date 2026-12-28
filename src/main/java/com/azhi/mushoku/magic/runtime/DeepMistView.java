@@ -45,7 +45,7 @@ public record DeepMistView(ResourceLocation dimension, UUID id, UUID owner, Vec3
     }
 
     @SubscribeEvent public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, CODEC,
+        event.registrar("2").playToClient(TYPE, CODEC,
                 (packet, context) -> NeoForge.EVENT_BUS.post(new Received(packet)));
     }
 }

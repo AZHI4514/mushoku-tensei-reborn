@@ -23,8 +23,7 @@ import static com.azhi.mushoku.magic.runtime.ChantPackets.Phase;
 public final class PlayerChants {
     private static final Map<UUID, PlayerChants> ACTIVE = new HashMap<>();
     private static final Map<UUID, Long> RECOVERY = new HashMap<>();
-    // A paid stroke may outlast both key release and the short recovery.
-    // A shortened section can still be in flight when a silent one is released 16 ticks later.
+    // A shortened lance can still be rising when a new press casts a silent one 16 ticks later.
     private static final Map<UUID, List<EarthLance>> LANDING = new HashMap<>();
     private final ServerPlayer owner;
     private final Spell spell;
@@ -106,7 +105,7 @@ public final class PlayerChants {
         }
         if (session.completedAwaitingRelease) return;
         if (session.lance != null) {
-            // Exhaustion latches until release, even if mana is refilled.
+            // Keep the press latched after landing. Recovery starts on release.
             session.lance.tick();
             return;
         }
@@ -134,7 +133,7 @@ public final class PlayerChants {
             return;
         }
         if (lance != null) {
-            // EarthLance debits each paid section and awards practice only after the first landing.
+            // EarthLance takes the payment and awards practice only on landing.
             notifyViewers(Phase.COMPLETED);
             if (released) releaseLance();
             return;

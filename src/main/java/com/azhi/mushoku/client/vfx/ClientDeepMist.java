@@ -55,6 +55,7 @@ public final class ClientDeepMist extends RenderType {
         var level = Minecraft.getInstance().level;
         var view = event.view;
         if (level == null || !view.dimension().equals(level.dimension().location())) return;
+        // Login and respawn may resend a bank. Only the same cast can update its snapshot.
         FIELDS.put(view.id(), view);
     }
 
@@ -86,6 +87,7 @@ public final class ClientDeepMist extends RenderType {
             double progress = ClientChant.mistProgress(player, partial);
             if (progress <= 0) continue;
             var feet = player.getPosition(partial);
+            if (!feet.closerThan(camera, 128)) continue;
             var preview = DeepMist.forming(progress);
             double elapsed = progress * ClientChant.duration(player);
             if (preview.water() * (1 - preview.frost()) > .01) {
@@ -97,6 +99,7 @@ public final class ClientDeepMist extends RenderType {
             banks.add(new Bank(feet, preview, (elapsed - ClientChant.duration(player)) / 20, player.getUUID().getLeastSignificantBits()));
         }
         for (var view : FIELDS.values()) {
+            if (!view.origin().closerThan(camera, 128)) continue;
             double age = level.getGameTime() - view.born() + (double) partial;
             banks.add(new Bank(view.origin(), DeepMist.active(age), age / 20, view.owner().getLeastSignificantBits()));
         }
@@ -108,7 +111,7 @@ public final class ClientDeepMist extends RenderType {
         for (var bank : banks) {
             var center = bank.center;
             double r = bank.frame.radius();
-            if (!bank.frame.visible() || r < .05 || !center.closerThan(camera, 128)) continue;
+            if (!bank.frame.visible() || r < .05) continue;
             if (!event.getFrustum().isVisible(new AABB(center.add(-r, -2, -r), center.add(r, 9, r)))) continue;
             volume(mc, camera, bank);
         }

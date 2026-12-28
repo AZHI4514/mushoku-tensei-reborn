@@ -1,5 +1,6 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
@@ -103,7 +104,7 @@ public class EarthLanceGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void lanceStopsAfterOneSectionWhileHeld(GameTestHelper h) {
+    public static void holdingLanceLiftsCasterMobAndLooseItemExactlyOnce(GameTestHelper h) {
         var p = prepare(h);
         var level = h.getLevel();
         var from = p.position();
@@ -111,31 +112,43 @@ public class EarthLanceGameTests {
         var item = EntityType.ITEM.create(level);
         item.setPos(from.add(1, 0, 0));
         level.addFreshEntity(item);
-        PlayerMana.set(p, 25);
         start(p);
         advance(p, 160);
-        h.assertTrue(p.getData(PlayerMana.MANA) == 15, "First stroke payment");
-        for (int i = 1; i <= 20; i++) {
+        h.assertTrue(p.getData(PlayerMana.MANA) == 90, "Missing payment");
+        for (int i = 1; i <= 40; i++) {
             advance(p, 1);
-            double y = from.y + 2 * ((i-1)/20) + LancePlan.lift(((i-1)%20 + 1)/20.);
+            double y = from.y + LancePlan.lift((double) i / LancePlan.TICKS);
             for (var e : List.of(p, pig, item)) {
                 h.assertTrue(Math.abs(e.getY() - y) < 1e-5, e.getType() + " at " + e.getY() + " expected " + y + " step " + i);
             }
+            h.assertTrue(p.getData(PlayerMana.MANA) == 90, "Held key charged again at step " + i);
+            h.assertTrue(PlayerSpells.current(p).practice(Spell.School.EARTH) == (i < LancePlan.TICKS ? 0 : 1),
+                    "Wrong practice count at step " + i);
         }
+        start(p); // A repeated start without a release cannot begin another chant.
+        advance(p, 200);
         checkColumn(h, 2);
-        h.assertTrue(p.getData(PlayerMana.MANA) == 15, "Held key started a second paid stroke");
-        advance(p, 40);
-        checkColumn(h, 2);
-        h.assertTrue(Math.abs(p.getY() - (from.y + 2)) < 1e-5, "Held key raised a second section");
-        h.assertTrue(PlayerSpells.current(p).practice(Spell.School.EARTH) == 1, "Must count one activation");
-        interrupt(p);
+        h.assertTrue(active(p) && p.getData(PlayerMana.MANA) == 90
+                && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1,
+                "Held key repeated the cast or started recovery before release");
         pig.discard();
         item.discard();
-        h.succeed();
+        // Let more than one full cooldown pass on the world clock before releasing.
+        h.runAfterDelay(12, () -> interrupt(p));
+        h.runAfterDelay(21, () -> {
+            start(p);
+            h.assertTrue(!busy(p), "Recovered before ten ticks from release");
+        });
+        h.runAfterDelay(22, () -> {
+            start(p);
+            h.assertTrue(active(p), "Press blocked after recovery");
+            interrupt(p);
+            h.succeed();
+        });
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void refillingDuringTheLastPaidStrokeDoesNotRestart(GameTestHelper h) {
+    public static void refillingDuringTheLiftDoesNotRestart(GameTestHelper h) {
         var p = prepare(h);
         PlayerMana.set(p, 10);
         start(p);
@@ -147,6 +160,61 @@ public class EarthLanceGameTests {
         h.assertTrue(p.getData(PlayerMana.MANA) == 100, "Restarted when refilled mid-lift");
         interrupt(p);
         h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void holdingMasteredLanceNeverRepeatsAfterLanding(GameTestHelper h) {
+        for (var mastery : List.of(new ChantMastery(20, 20, 0), new ChantMastery(20, 20, 20))) {
+            var p = prepare(h);
+            p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, mastery));
+            var foot = mastery.silent() == 0 ? FOOT : FOOT.east(3);
+            p.setPos(Vec3.atBottomCenterOf(h.absolutePos(foot)));
+            start(p);
+            advance(p, mastery.silent() == 0 ? 60 : 6);
+            h.assertTrue(p.getData(PlayerMana.MANA) == 90 && h.getBlockState(foot).isAir(), "Wrong automatic timing");
+            advance(p, 100);
+            h.assertTrue(active(p) && p.getData(PlayerMana.MANA) == 90
+                    && PlayerSpells.current(p).practice(Spell.School.EARTH) == mastery.total() + 1
+                    && h.getBlockState(foot.above()).is(Blocks.DIRT) && h.getBlockState(foot.above(2)).isAir(),
+                    "Automatic lance repeated for " + mastery);
+            interrupt(p);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void lanceUnlocksSilentReleaseAfterTwentiethShortenedLanding(GameTestHelper h) {
+        var p = prepare(h);
+        var before = new ChantMastery(20, 19, 0);
+        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, before));
+        start(p);
+        advance(p, 6);
+        interrupt(p);
+        h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 100
+                && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(before),
+                "Silent release unlocked before shortened mastery");
+        start(p);
+        advance(p, 60);
+        interrupt(p);
+        advance(p, LancePlan.TICKS);
+        checkColumn(h, 2);
+        h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 90
+                && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(20, 20, 0)),
+                "Shortened release did not train on landing");
+        h.runAfterDelay(10, () -> {
+            var next = FOOT.east(3);
+            p.setPos(Vec3.atBottomCenterOf(h.absolutePos(next)));
+            start(p);
+            advance(p, 6);
+            interrupt(p);
+            advance(p, LancePlan.TICKS);
+            checkColumn(h, 2);
+            h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 80
+                    && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(20, 20, 1))
+                    && h.getBlockState(next.above()).is(Blocks.DIRT) && h.getBlockState(next.above(2)).isAir(),
+                    "New press after recovery did not train one silent cast");
+            h.succeed();
+        });
     }
 
     @GameTest(template = "gametest_fortress")
@@ -210,7 +278,7 @@ public class EarthLanceGameTests {
         advance(p, 20);
         interrupt(p);
         advance(p, 20);
-        checkColumn(h, 4);
+        checkColumn(h, 2);
         h.assertTrue(p.getY() == from.y && h.getBlockState(FOOT.east(3)).isAir(), "Re-targeted the pillar");
         h.succeed();
     }
@@ -243,21 +311,28 @@ public class EarthLanceGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void deniedSecondSectionKeepsFirstAndRefundsOnlySecond(GameTestHelper h) {
+    public static void deniedLancePlacementRefundsExactlyOnceAndClearsCollision(GameTestHelper h) {
         var p = prepare(h);
+        PlayerMana.set(p, 45);
+        int[] attempts = {0};
         Consumer<BlockEvent.EntityMultiPlaceEvent> deny = event -> {
-            if (event.getEntity() == p && event.getPos().getY() >= h.absolutePos(FOOT).getY()+2)
+            if (event.getEntity() == p) {
+                attempts[0]++;
                 event.setCanceled(true);
+            }
         };
         NeoForge.EVENT_BUS.addListener(deny);
         try {
             start(p);
-            advance(p, 230);
+            advance(p, 160);
+            h.assertTrue(p.getData(PlayerMana.MANA) == 35, "No payment to refund");
+            advance(p, 70);
         } finally { NeoForge.EVENT_BUS.unregister(deny); }
         interrupt(p);
-        checkColumn(h, 2);
-        h.assertTrue(p.getData(PlayerMana.MANA) == 90 && h.getLevel().noCollision(new AABB(h.absolutePos(FOOT.above(2)))),
-                "Not refunded or blocked by rejected dirt");
+        checkColumn(h, 0);
+        h.assertTrue(attempts[0] == 1 && p.getData(PlayerMana.MANA) == 45
+                && PlayerSpells.current(p).practice(Spell.School.EARTH) == 0
+                && h.getLevel().noCollision(new AABB(h.absolutePos(FOOT))), "Retried, charged or blocked by rejected dirt");
         h.succeed();
     }
 

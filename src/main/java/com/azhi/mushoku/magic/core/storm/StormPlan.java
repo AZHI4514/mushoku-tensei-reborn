@@ -128,12 +128,12 @@ public final class StormPlan {
         return bolt.kind() == Bolt.Kind.FINALE && distance <= params.finaleRadius();
     }
 
-    /** Ticks a replaced cloud takes to break up, the same as the normal clearing. */
+    /** Ticks an explicitly retired cloud takes to break up, the same as the normal clearing. */
     public int retireTicks() { return params.clearEnd() - params.finale(); }
 
     /**
-     * A cloud replaced by its caster's newer cloud stops striking at {@code retiredAt} and fades out over
-     * {@link #retireTicks()}. Returns the remaining visibility, 1 for a cloud that was never replaced.
+     * An explicitly retired cloud stops striking at {@code retiredAt} and fades out over
+     * {@link #retireTicks()}. Returns the remaining visibility, 1 for a cloud that was never retired.
      */
     public double retireFade(double age, int retiredAt) {
         if (retiredAt < 0) return 1;

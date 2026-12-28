@@ -233,10 +233,11 @@ public class CumulonimbusGameTests {
         var server = h.getLevel().getServer();
         var clouds = new ArrayList<CumulonimbusEntity>();
         var releases = new ArrayList<Runnable>();
+        var profile = new GameProfile(UUID.randomUUID(), "StormDim");
         for (var key : List.of(Level.NETHER, Level.END)) {
             var level = server.getLevel(key);
             h.assertTrue(level != null, "Missing dimension " + key);
-            var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormDim"));
+            var caster = new FakePlayer(level, profile);
             caster.setPos(0.5, 70, 0.5);
             // The strike is at a chunk corner. Keep its entire neighborhood
             // ticking even in a fresh, playerless GameTest dimension.
@@ -346,7 +347,7 @@ public class CumulonimbusGameTests {
                 storm.retire();
                 var fading = received.getLast();
                 helper.assertTrue(fading.retiredAt() >= 0 && fading.expiresAt() == now + plan.retireTicks(),
-                        "Outside observer missed replacement fade");
+                        "Outside observer missed explicit retirement");
                 helper.succeed();
             } finally {
                 buffer.release();
@@ -358,8 +359,8 @@ public class CumulonimbusGameTests {
         });
     }
 
-    @GameTest(template = "gametest_empty", batch = "cumulonimbus_replace", timeoutTicks = 900)
-    public static void aNewCloudReplacesTheCastersOldOne(GameTestHelper h) {
+    @GameTest(template = "gametest_empty", batch = "cumulonimbus_recast", timeoutTicks = 900)
+    public static void sameCasterCanPayForTwoIndependentStorms(GameTestHelper h) {
         var level = h.getLevel();
         var server = level.getServer();
         boolean fireTick = level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK);
@@ -369,37 +370,59 @@ public class CumulonimbusGameTests {
         var releaseFirst = forceLoad(level, first);
         var releaseSecond = forceLoad(level, second);
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormTwice"));
-        var old = CumulonimbusEntity.summon(caster, first, 11);
+        caster.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(SpellData.catalog().find(Spell.STORM),
+                SpellData.catalog()));
+        PlayerMana.setCap(caster, 160);
+        PlayerMana.fill(caster);
+        var old = castStormAt(h, caster, first);
+        h.assertTrue(caster.getData(PlayerMana.MANA) == 80, "First storm was not paid for exactly once");
         Set<UUID> oldArea = new HashSet<>(), newArea = new HashSet<>();
         int start = (int) h.getTick();
-        int[] replacedAt = {-1};
         CumulonimbusEntity[] fresh = {null};
         h.onEachTick(() -> {
-            if (replacedAt[0] < 0 || h.getTick() <= replacedAt[0] + 1) return;
             for (var bolt : level.getEntitiesOfClass(LightningBolt.class, new AABB(BlockPos.containing(first)).inflate(RADIUS, 64, RADIUS),
-                    b -> b.getTags().contains(CumulonimbusEntity.BOLT_TAG) && b.tickCount <= 1)) oldArea.add(bolt.getUUID());
+                    b -> b.getTags().contains(CumulonimbusEntity.BOLT_TAG))) oldArea.add(bolt.getUUID());
             for (var bolt : level.getEntitiesOfClass(LightningBolt.class, new AABB(BlockPos.containing(second)).inflate(RADIUS, 64, RADIUS),
                     b -> b.getTags().contains(CumulonimbusEntity.BOLT_TAG))) newArea.add(bolt.getUUID());
         });
         h.runAtTickTime(start + 150, () -> {
-            fresh[0] = CumulonimbusEntity.summon(caster, second, 12);
-            h.assertTrue(old.retiredAt() == 150 || old.retiredAt() == 149 || old.retiredAt() == 151, "Old cloud not retired: " + old.retiredAt());
-            replacedAt[0] = (int) h.getTick();
+            fresh[0] = castStormAt(h, caster, second);
+            h.assertTrue(old.active() && fresh[0].active() && old.retiredAt() < 0
+                    && !old.getUUID().equals(fresh[0].getUUID()) && old.ageTicks() > fresh[0].ageTicks()
+                    && caster.getData(PlayerMana.MANA) == 0 && PlayerSpells.current(caster).practice(Spell.School.WATER) == 2,
+                    "Second paid storm replaced, restarted or double charged the first");
         });
-        h.runAtTickTime(start + 150 + old.plan().retireTicks() + 3, () ->
-                h.assertTrue(old.isRemoved() && !fresh[0].isRemoved(), "Old cloud lingered or new one vanished"));
-        h.runAtTickTime(start + 150 + StormParams.DEFAULT.finale() + CumulonimbusEntity.DAMAGE_DELAY + 2, () -> {
+        h.runAtTickTime(start + StormParams.DEFAULT.finale() + 3, () ->
+                h.assertTrue(!old.isRemoved() && old.strikes().size() == 1 && fresh[0].strikes().isEmpty(),
+                        "First storm failed to strike on its own clock"));
+        h.runAtTickTime(start + StormParams.DEFAULT.clearEnd() + 3, () ->
+                h.assertTrue(old.isRemoved() && !fresh[0].isRemoved(), "Storms did not expire independently"));
+        h.runAtTickTime(start + 150 + StormParams.DEFAULT.clearEnd() + 3, () -> {
             try {
-                h.assertTrue(oldArea.isEmpty(), "Replaced cloud kept striking: " + oldArea.size());
-                h.assertTrue(newArea.size() == 1, "New cloud did not produce its finale: " + newArea.size());
+                h.assertTrue(fresh[0].isRemoved() && oldArea.size() == 1 && newArea.size() == 1
+                        && oldArea.contains(old.strikes().getFirst().lightning())
+                        && newArea.contains(fresh[0].strikes().getFirst().lightning()),
+                        "Expected a single vanilla bolt at each locked column: " + oldArea + " / " + newArea);
                 h.succeed();
             } finally {
-                fresh[0].discard();
+                PlayerChants.logout(new PlayerEvent.PlayerLoggedOutEvent(caster));
                 level.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(fireTick, server);
                 releaseFirst.run();
                 releaseSecond.run();
             }
         });
+    }
+
+    private static CumulonimbusEntity castStormAt(GameTestHelper h, ServerPlayer caster, Vec3 target) {
+        caster.setPos(target);
+        caster.setXRot(90);
+        PlayerChants.start(caster);
+        int duration = SpellData.catalog().find(Spell.STORM).chantTicks();
+        for (int i = 0; i < duration; i++) PlayerChants.tick(new PlayerTickEvent.Post(caster));
+        var clouds = caster.serverLevel().getEntitiesOfClass(CumulonimbusEntity.class, cloudColumn(caster),
+                cloud -> caster.getUUID().equals(cloud.owner()) && cloud.active());
+        h.assertTrue(clouds.size() == 1, "No unique paid storm at " + target + ": " + clouds.size());
+        return clouds.getFirst();
     }
 
     @GameTest(template = "gametest_empty", batch = "cumulonimbus_learn", timeoutTicks = 600)
@@ -602,9 +625,12 @@ public class CumulonimbusGameTests {
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "LightningCaster"));
         caster.setPos(center);
         level.addNewPlayer(caster);
+        var storm = CumulonimbusEntity.summon(caster, center, 4513);
         var cloud = CumulonimbusEntity.summonLightning(caster, center, 4514);
         h.assertTrue(cloud != null && cloud.plan().params() == StormParams.LIGHTNING,
                 "Lightning did not use its compact storm profile");
+        h.assertTrue(storm != null && storm.retiredAt() < 0 && !storm.getUUID().equals(cloud.getUUID()),
+                "Lightning displaced the same caster's Cumulonimbus at the same column");
         var point = Vec3.atBottomCenterOf(cloud.foot());
         var innerBlock = cloud.foot().above().east(4);
         // Keep the wide-range probe on a separate ray so the near probe cannot shield it.
@@ -627,6 +653,7 @@ public class CumulonimbusGameTests {
                 h.succeed();
             } finally {
                 cloud.discard();
+                storm.discard();
                 golem.discard();
                 level.removePlayerImmediately(caster, Entity.RemovalReason.DISCARDED);
                 release.run();

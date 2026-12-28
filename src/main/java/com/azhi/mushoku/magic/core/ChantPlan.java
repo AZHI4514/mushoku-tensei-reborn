@@ -11,14 +11,11 @@ public record ChantPlan(Rank rank, ChantMode automatic, boolean canShorten, bool
     public ChantPlan {
         if (!automatic.available(rank)) automatic = FULL;
         canShorten &= SHORTENED.available(rank) && automatic == FULL;
-        canSilence &= SILENT.available(rank) && automatic != SILENT;
+        canSilence &= SILENT.available(rank) && automatic == SHORTENED;
     }
 
     public static ChantPlan forCaster(Rank rank, ChantMastery mastery) {
-        // The silent window is a second stage. Full-chant practice unlocks the
-        // shortened window first, and only completed shortened practice may
-        // open the Rudeus-style silent window.
-        return new ChantPlan(rank, mastery.automatic(), mastery.windowsUnlocked(), mastery.shortened() >= ChantMastery.THRESHOLD);
+        return new ChantPlan(rank, mastery.automatic(), mastery.unlocked(SHORTENED), mastery.unlocked(SILENT));
     }
 
     public int start(ChantMode mode) {

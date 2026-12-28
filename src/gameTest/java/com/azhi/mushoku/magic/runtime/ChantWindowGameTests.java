@@ -122,9 +122,10 @@ public class ChantWindowGameTests {
         interrupt(p, true);
         settled(h, p, 100, new ChantMastery(19, 0, 0));
         p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(WATER, OPEN));
-        for (int elapsed : new int[]{4, 10, 39, 45, 99}) {
+        for (int elapsed : new int[]{4, 5, 9, 10, 39, 45, 99}) {
             start(p);
             advance(p, elapsed);
+            h.assertTrue(active(p), "Lost the full chant at " + elapsed);
             interrupt(p, true);
             settled(h, p, 100, OPEN);
         }
@@ -140,30 +141,38 @@ public class ChantWindowGameTests {
             interrupt(p, true);
             settled(h, p, 100, OPEN);
         }
+        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(WATER, SHORT));
+        for (int elapsed : new int[]{4, 10}) {
+            start(p);
+            advance(p, elapsed);
+            interrupt(p, true);
+            settled(h, p, 100, SHORT);
+        }
         start(p);
         advance(p, 9);
         PlayerMana.set(p, 0);
         interrupt(p, true);
-        settled(h, p, 0, OPEN);
+        settled(h, p, 0, SHORT);
         h.assertTrue(h.getLevel().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(3)).isEmpty(),
                 "Failed cast still launched");
         h.succeed();
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void actualReleaseWinsOverTrainingStageAndDeterminesCooldown(GameTestHelper h) {
+    public static void unlockedReleaseTrainsItsOwnStageAndDeterminesCooldown(GameTestHelper h) {
         for (int elapsed : new int[]{5, 9, 40, 44}) {
-            var p = caster(h, Spell.WATER, OPEN);
+            boolean silent = elapsed <= 9;
+            var p = caster(h, Spell.WATER, silent ? SHORT : OPEN);
             start(p);
             advance(p, elapsed);
             interrupt(p, true);
             interrupt(p, true);
             advance(p, 100);
-            settled(h, p, 99, new ChantMastery(20, 1, 0));
+            settled(h, p, 99, silent ? new ChantMastery(20, 20, 1) : new ChantMastery(20, 1, 0));
             var shots = h.getLevel().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(3));
             h.assertTrue(shots.size() == 1 && shots.getFirst().getOwner() == p, "Window at " + elapsed + " misfired");
             shots.forEach(Entity::discard);
-            recovery(h, p, elapsed <= 9 ? 10 : 4);
+            recovery(h, p, silent ? 10 : 4);
         }
         h.runAfterDelay(11, h::succeed);
     }
@@ -188,7 +197,12 @@ public class ChantWindowGameTests {
         interrupt(p, true);
         settled(h, p, 98, new ChantMastery(20, 1, 0));
         h.runAfterDelay(4, () -> {
-            for (int i = 1; i < 20; i++) autoBall(h, p, 100);
+            for (int i = 1; i < 19; i++) autoBall(h, p, 100);
+            start(p);
+            advance(p, 5);
+            interrupt(p, true);
+            settled(h, p, 80, new ChantMastery(20, 19, 0));
+            autoBall(h, p, 100);
             settled(h, p, 79, SHORT);
             SpellCommands.grant(p, SpellData.catalog().find(Spell.DEEP_MIST));
             PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.DEEP_MIST)));
@@ -213,12 +227,12 @@ public class ChantWindowGameTests {
         var fire = caster(h, Spell.BURNING_PLACE, SHORT);
         start(fire);
         advance(fire, 39);
-        h.assertTrue(active(fire) && BurningPlace.current(fire) == null, "Early ring");
+        h.assertTrue(active(fire) && BurningPlace.current(fire).isEmpty(), "Early ring");
         advance(fire, 1);
         h.assertTrue(!active(fire), "Shortened ring did not fire at 40 ticks");
         advance(fire, 100);
         settled(h, fire, 90, new ChantMastery(20, 21, 0));
-        h.assertTrue(BurningPlace.current(fire) != null && PlayerSpells.current(fire).practice(WATER) == 0,
+        h.assertTrue(BurningPlace.current(fire).size() == 1 && PlayerSpells.current(fire).practice(WATER) == 0,
                 "Short fire did not ignite or affected water");
         BurningPlace.logout(new PlayerEvent.PlayerLoggedOutEvent(fire));
         recovery(h, fire, 4);
@@ -226,10 +240,10 @@ public class ChantWindowGameTests {
         var mist = caster(h, Spell.DEEP_MIST, SILENT);
         start(mist);
         advance(mist, 5);
-        h.assertTrue(active(mist) && DeepMistField.current(mist) == null, "Early mist");
+        h.assertTrue(active(mist) && DeepMistField.current(mist).isEmpty(), "Early mist");
         advance(mist, 1);
         settled(h, mist, 80, new ChantMastery(20, 20, 21));
-        h.assertTrue(DeepMistField.current(mist) != null, "Silent mist missing");
+        h.assertTrue(DeepMistField.current(mist).size() == 1, "Silent mist missing");
         recovery(h, mist, 20);
 
         var ice = caster(h, Spell.BLIZZARD, SHORT);
@@ -290,15 +304,15 @@ public class ChantWindowGameTests {
     @GameTest(template = "gametest_fortress")
     public static void releasedLanceSettlesOnlyOnLandingAndCannotChargeTwice(GameTestHelper h) {
         floor(h);
-        var p = caster(h, Spell.LANCE, OPEN);
+        var p = caster(h, Spell.LANCE, SHORT);
         start(p);
         advance(p, 6);
         interrupt(p, true);
         advance(p, 19);
         h.assertTrue(!active(p) && busy(p) && p.getData(PlayerMana.MANA) == 90
-                && PlayerSpells.current(p).mastery(EARTH).equals(OPEN), "Paid lance must still be moving");
+                && PlayerSpells.current(p).mastery(EARTH).equals(SHORT), "Paid lance must still be moving");
         advance(p, 41);
-        settled(h, p, 90, new ChantMastery(20, 1, 0));
+        settled(h, p, 90, new ChantMastery(20, 20, 1));
         h.assertTrue(h.getBlockState(FOOT.above()).is(Blocks.DIRT) && h.getBlockState(FOOT.above(2)).isAir(),
                 "Started a second lance section on key-up");
         recovery(h, p, 20);
@@ -308,7 +322,7 @@ public class ChantWindowGameTests {
     @GameTest(template = "gametest_fortress")
     public static void twoReleasedLancesCanFinishAtDifferentFeet(GameTestHelper h) {
         floor(h);
-        var p = caster(h, Spell.LANCE, OPEN);
+        var p = caster(h, Spell.LANCE, SHORT);
         start(p);
         advance(p, 60);
         interrupt(p, true);
@@ -322,11 +336,11 @@ public class ChantWindowGameTests {
             h.assertTrue(p.getData(PlayerMana.MANA) == 80 && !active(p) && busy(p), "Second stroke refused");
             advance(p, 4);
             h.assertTrue(h.getBlockState(FOOT.above()).is(Blocks.DIRT) && h.getBlockState(other).isAir()
-                    && PlayerSpells.current(p).mastery(EARTH).equals(new ChantMastery(20, 1, 0)),
+                    && PlayerSpells.current(p).mastery(EARTH).equals(new ChantMastery(20, 21, 0)),
                     "The second lance replaced the first landing or settled too early");
             advance(p, 16);
             h.assertTrue(h.getBlockState(other.above()).is(Blocks.DIRT), "Second lance did not land");
-            settled(h, p, 80, new ChantMastery(20, 2, 0));
+            settled(h, p, 80, new ChantMastery(20, 21, 1));
             h.succeed();
         });
     }
@@ -355,7 +369,7 @@ public class ChantWindowGameTests {
 
     @GameTest(template = "gametest_fortress")
     public static void silentFortressWindowLiftsExistingOccupants(GameTestHelper h) {
-        fortressRider(h, Mode.WALL, OPEN, 0);
+        fortressRider(h, Mode.WALL, SHORT, 0);
     }
 
     @GameTest(template = "gametest_fortress")
@@ -370,13 +384,13 @@ public class ChantWindowGameTests {
 
     @GameTest(template = "gametest_fortress")
     public static void silentDomeWindowLiftsExistingOccupants(GameTestHelper h) {
-        fortressRider(h, Mode.FORTRESS, OPEN, 0);
+        fortressRider(h, Mode.FORTRESS, SHORT, 0);
     }
 
     @GameTest(template = "gametest_fortress")
     public static void silentDomeWindowMustNotLiftThroughCeiling(GameTestHelper h) {
         // The destination is free, but a single-tick catch-up must not cross the stone.
-        fortressRider(h, Mode.FORTRESS, OPEN, 3);
+        fortressRider(h, Mode.FORTRESS, SHORT, 3);
     }
 
     private static void fortressRider(GameTestHelper h, Mode mode, ChantMastery mastery, int ceiling) {
@@ -397,7 +411,7 @@ public class ChantWindowGameTests {
             int age = tick;
             h.runAfterDelay(tick, () -> {
                 advance(p, 1);
-                if (age == 8 && mastery == OPEN) interrupt(p, true);
+                if (age == 8 && mastery == SHORT) interrupt(p, true);
                 if (ceiling == 0) h.assertTrue(h.getLevel().noCollision(pig, pig.getBoundingBox()),
                         "Rising wall passed through rider at tick " + age + ", lift " + (pig.getY() - foot.getY()));
                 else h.assertTrue(pig.getBoundingBox().maxY <= foot.getY() + ceiling, "Crossed ceiling at " + age);
@@ -413,7 +427,7 @@ public class ChantWindowGameTests {
                 } else {
                     h.assertTrue(!h.getBlockState(base.above(4)).isAir() && pig.getY() >= foot.getY() + 5
                             && pig.isAlive(), "Rider missed finished wall");
-                    settled(h, p, 70, mastery == OPEN ? new ChantMastery(20, 1, 0) : new ChantMastery(20, 20, 21));
+                    settled(h, p, 70, mastery == SHORT ? new ChantMastery(20, 20, 1) : new ChantMastery(20, 20, 21));
                 }
                 h.succeed();
             });
@@ -423,7 +437,7 @@ public class ChantWindowGameTests {
     @GameTest(template = "gametest_fortress")
     public static void silentWindowCancellationAndDeniedPlacementClearEveryPlate(GameTestHelper h) {
         floor(h);
-        var p = caster(h, Spell.FORTRESS, OPEN);
+        var p = caster(h, Spell.FORTRESS, SHORT);
         p.setYRot(0);
         int[] attempts = {0};
         Consumer<BlockEvent.EntityMultiPlaceEvent> deny = event -> {
@@ -440,7 +454,7 @@ public class ChantWindowGameTests {
                     start(p, mode);
                     advance(p, 8);
                     interrupt(p, release);
-                    settled(h, p, 100, OPEN);
+                    settled(h, p, 100, SHORT);
                     h.assertTrue(attempts[0] == before + (release ? 1 : 0), "Incorrect placement attempt");
                     var origin = mode == Mode.WALL ? FOOT.south(FortressPlan.WALL_DISTANCE) : FOOT;
                     for (var c : FortressPlan.columns(mode)) {

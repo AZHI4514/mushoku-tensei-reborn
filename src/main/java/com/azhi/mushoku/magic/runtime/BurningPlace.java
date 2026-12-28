@@ -2,7 +2,9 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.fire.FireRing;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,17 +25,18 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** One paid, mobile fire ring per caster. No terrain edits and no saved fire entities. */
+/** Each paid ring follows its caster on its own clock. No terrain edits and no saved fire entities. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
 public final class BurningPlace {
-    private static final Map<UUID, BurningPlaceView> ACTIVE = new HashMap<>();
+    private static final Map<UUID, List<BurningPlaceView>> ACTIVE = new HashMap<>();
 
     private BurningPlace() {}
 
     static boolean ignite(ServerPlayer player) {
         var level = player.serverLevel();
-        var view = new BurningPlaceView(level.dimension().location(), player.getUUID(), level.getGameTime(), false);
-        ACTIVE.put(player.getUUID(), view);
+        var view = new BurningPlaceView(level.dimension().location(), UUID.randomUUID(), player.getUUID(),
+                level.getGameTime(), false);
+        ACTIVE.computeIfAbsent(player.getUUID(), ignored -> new ArrayList<>()).add(view);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, view);
         level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.3f, .72f);
         burn(player);
@@ -59,33 +62,51 @@ public final class BurningPlace {
 
     @SubscribeEvent public static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        var view = current(player);
-        if (view == null || !player.serverLevel().tickRateManager().runsNormally()) return;
-        long age = player.serverLevel().getGameTime() - view.started();
-        if (!FireRing.active(age) || !player.isAlive() || player.isSpectator()
-                || !player.level().dimension().location().equals(view.dimension())) {
+        var rings = ACTIVE.get(player.getUUID());
+        if (rings == null || !player.serverLevel().tickRateManager().runsNormally()) return;
+        if (!player.isAlive() || player.isSpectator()) {
             end(player);
-        } else if (age > 0 && age % FireRing.CONTACT_INTERVAL == 0) {
-            burn(player);
+            return;
         }
+        long now = player.level().getGameTime();
+        boolean contact = false;
+        for (var it = rings.iterator(); it.hasNext();) {
+            var view = it.next();
+            long age = now - view.started();
+            if (!FireRing.active(age) || !player.level().dimension().location().equals(view.dimension())) {
+                it.remove();
+                stop(player, view);
+            } else if (age > 0 && age % FireRing.CONTACT_INTERVAL == 0) {
+                contact = true;
+            }
+        }
+        if (rings.isEmpty()) ACTIVE.remove(player.getUUID());
+        // Coincident pulses cover the same space. Check targets once and never re-ignite burning ones.
+        if (contact) burn(player);
     }
 
-    static BurningPlaceView current(ServerPlayer player) {
-        return ACTIVE.get(player.getUUID());
+    static List<BurningPlaceView> current(ServerPlayer player) {
+        return List.copyOf(ACTIVE.getOrDefault(player.getUUID(), List.of()));
     }
 
     @SubscribeEvent public static void tracking(PlayerEvent.StartTracking event) {
-        if (!(event.getEntity() instanceof ServerPlayer viewer) || !(event.getTarget() instanceof ServerPlayer caster)) return;
-        var view = current(caster);
-        if (view != null && viewer.level() == caster.level() && view.dimension().equals(caster.level().dimension().location())
-                && FireRing.active(caster.level().getGameTime() - view.started()))
-            PacketDistributor.sendToPlayer(viewer, view);
+        if (!(event.getEntity() instanceof ServerPlayer viewer) || !(event.getTarget() instanceof ServerPlayer caster)
+                || viewer.level() != caster.level()) return;
+        for (var view : current(caster)) {
+            if (view.dimension().equals(caster.level().dimension().location())
+                    && FireRing.active(caster.level().getGameTime() - view.started()))
+                PacketDistributor.sendToPlayer(viewer, view);
+        }
+    }
+
+    private static void stop(ServerPlayer player, BurningPlaceView view) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new BurningPlaceView(view.dimension(), view.id(), view.caster(), view.started(), true));
     }
 
     private static void end(ServerPlayer player) {
-        var view = ACTIVE.remove(player.getUUID());
-        if (view != null) PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
-                new BurningPlaceView(view.dimension(), view.caster(), view.started(), true));
+        var rings = ACTIVE.remove(player.getUUID());
+        if (rings != null) rings.forEach(view -> stop(player, view));
     }
 
     @SubscribeEvent public static void death(LivingDeathEvent event) {

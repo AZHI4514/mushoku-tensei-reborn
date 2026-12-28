@@ -5,6 +5,7 @@ import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -12,8 +13,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -54,7 +59,7 @@ public class BurningPlaceGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void burningPlaceCancelCostAndRefresh(GameTestHelper h) {
+    public static void burningPlaceCancelCostAndRecast(GameTestHelper h) {
         var p = prepare(h);
         var entry = SpellView.of(SpellData.catalog(), PlayerSpells.current(p)).find(Spell.BURNING_PLACE).orElseThrow();
         h.assertTrue(entry.school() == Spell.School.FIRE && entry.rank() == Spell.Rank.BEGINNER && entry.learned()
@@ -62,17 +67,17 @@ public class BurningPlaceGameTests {
         var pig = h.spawn(EntityType.PIG, FOOT.south());
         chant(p, 99);
         PlayerChants.interrupt(p);
-        h.assertTrue(BurningPlace.current(p) == null && p.getData(PlayerMana.MANA) == 100 && !pig.isOnFire(),
+        h.assertTrue(BurningPlace.current(p).isEmpty() && p.getData(PlayerMana.MANA) == 100 && !pig.isOnFire(),
                 "Early release settled");
         chant(p, 99);
         PlayerMana.set(p, 9);
         PlayerChants.tick(new PlayerTickEvent.Post(p));
-        h.assertTrue(BurningPlace.current(p) == null && p.getData(PlayerMana.MANA) == 9 && !pig.isOnFire(),
+        h.assertTrue(BurningPlace.current(p).isEmpty() && p.getData(PlayerMana.MANA) == 9 && !pig.isOnFire(),
                 "Lost mana during chant");
         PlayerMana.set(p, 30);
         chant(p, 100);
-        var first = BurningPlace.current(p);
-        h.assertTrue(first != null && !PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 20
+        var first = BurningPlace.current(p).getFirst();
+        h.assertTrue(BurningPlace.current(p).size() == 1 && !PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 20
                 && pig.getHealth() == pig.getMaxHealth() - 2 && pig.getRemainingFireTicks() == 40, "First burst");
         for (int i = 0; i < 110; i++) PlayerChants.tick(new PlayerTickEvent.Post(p));
         h.assertTrue(p.getData(PlayerMana.MANA) == 20 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 1,
@@ -80,11 +85,13 @@ public class BurningPlaceGameTests {
         chant(p, 1);
         h.assertTrue(PlayerChants.active(p), "Unexpected recovery");
         PlayerChants.interrupt(p);
-        h.assertTrue(BurningPlace.current(p) == first, "Interrupt removed paid ring");
+        h.assertTrue(BurningPlace.current(p).equals(List.of(first)), "Interrupt removed paid ring");
         chant(p, 100);
-        h.assertTrue(BurningPlace.current(p) != first && p.getData(PlayerMana.MANA) == 10
+        var rings = BurningPlace.current(p);
+        h.assertTrue(rings.size() == 2 && rings.getFirst().equals(first) && !rings.getLast().id().equals(first.id())
+                && p.getData(PlayerMana.MANA) == 10
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 2
-                && pig.getHealth() == pig.getMaxHealth() - 2, "Refresh stacked or double charged");
+                && pig.getHealth() == pig.getMaxHealth() - 2, "Recast replaced a ring, double charged or re-ignited a burning target");
         BurningPlace.logout(new PlayerEvent.PlayerLoggedOutEvent(p));
         pig.discard();
         h.succeed();
@@ -131,12 +138,59 @@ public class BurningPlaceGameTests {
         });
         h.runAfterDelay(199, () -> {
             BurningPlace.tick(new PlayerTickEvent.Post(p));
-            h.assertTrue(BurningPlace.current(p) != null, "Ring ended early");
+            h.assertTrue(BurningPlace.current(p).size() == 1, "Ring ended early");
         });
         h.runAfterDelay(200, () -> {
             var late = h.spawn(EntityType.PIG, FOOT.east(4));
             BurningPlace.tick(new PlayerTickEvent.Post(p));
-            h.assertTrue(!late.isOnFire() && BurningPlace.current(p) == null, "Ring survived expiry");
+            h.assertTrue(!late.isOnFire() && BurningPlace.current(p).isEmpty(), "Ring survived expiry");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_fortress", timeoutTicks = 330)
+    public static void overlappingRingsKeepTheirContactClocksAndExpireIndividually(GameTestHelper h) {
+        var p = prepare(h);
+        var received = new ArrayList<BurningPlaceView>();
+        var level = h.getLevel();
+        var viewer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "FireObserver"));
+        viewer.connection = new ServerGamePacketListenerImpl(level.getServer(), viewer.connection.getConnection(), viewer,
+                CommonListenerCookie.createInitial(viewer.getGameProfile(), false)) {
+            @Override public void send(Packet<?> packet) {
+                if (packet instanceof ClientboundCustomPayloadPacket custom
+                        && custom.payload() instanceof BurningPlaceView view && view.caster().equals(p.getUUID()))
+                    received.add(view);
+            }
+        };
+        chant(p, 100);
+        var first = BurningPlace.current(p).getFirst();
+        h.runAfterDelay(101, () -> {
+            chant(p, 100);
+            BurningPlace.tracking(new PlayerEvent.StartTracking(viewer, p));
+            h.assertTrue(received.size() == 2 && received.equals(BurningPlace.current(p))
+                    && received.getFirst().equals(first) && received.getLast().started() == first.started() + 101
+                    && !received.getLast().id().equals(first.id()), "Late observer missed an overlapping ring");
+        });
+        // Pulses are four ticks apart. Tick 104 belongs only to the first ring, 105 only to the second.
+        for (int delay : List.of(104, 105, 201)) {
+            h.runAfterDelay(delay, () -> {
+                var pig = h.spawn(EntityType.PIG, FOOT.south());
+                BurningPlace.tick(new PlayerTickEvent.Post(p));
+                h.assertTrue(pig.isOnFire() && pig.getHealth() == pig.getMaxHealth() - 2,
+                        "Lost or doubled contact at tick " + delay);
+                pig.discard();
+            });
+        }
+        h.runAfterDelay(200, () -> {
+            BurningPlace.tick(new PlayerTickEvent.Post(p));
+            h.assertTrue(BurningPlace.current(p).equals(List.of(received.getLast())), "Wrong ring removed");
+            received.clear();
+            BurningPlace.tracking(new PlayerEvent.StartTracking(viewer, p));
+            h.assertTrue(received.size() == 1 && received.equals(BurningPlace.current(p)), "Expired ring replayed");
+        });
+        h.runAfterDelay(301, () -> {
+            BurningPlace.tick(new PlayerTickEvent.Post(p));
+            h.assertTrue(BurningPlace.current(p).isEmpty(), "Last ring persisted");
             h.succeed();
         });
     }
@@ -147,7 +201,8 @@ public class BurningPlaceGameTests {
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.NEOFORGE);
         try {
             for (boolean ended : List.of(false, true)) {
-                var view = new BurningPlaceView(p.level().dimension().location(), p.getUUID(), 123456789L, ended);
+                var view = new BurningPlaceView(p.level().dimension().location(), UUID.randomUUID(), p.getUUID(),
+                        123456789L, ended);
                 BurningPlaceView.CODEC.encode(buf, view);
                 h.assertTrue(view.equals(BurningPlaceView.CODEC.decode(buf)) && !buf.isReadable(), "Bad ring payload");
             }
@@ -158,9 +213,10 @@ public class BurningPlaceGameTests {
                 () -> BurningPlace.logout(new PlayerEvent.PlayerLoggedOutEvent(p)));
         for (var finish : endings) {
             chant(p, 100);
-            h.assertTrue(BurningPlace.current(p) != null, "Missing ring");
+            chant(p, 100);
+            h.assertTrue(BurningPlace.current(p).size() == 2, "Missing rings");
             finish.run();
-            h.assertTrue(BurningPlace.current(p) == null, "Leaked ring");
+            h.assertTrue(BurningPlace.current(p).isEmpty(), "Leaked ring");
         }
         h.succeed();
     }

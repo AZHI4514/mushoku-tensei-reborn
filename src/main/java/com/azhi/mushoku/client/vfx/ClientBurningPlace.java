@@ -7,6 +7,7 @@ import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.runtime.BurningPlaceView;
 import com.azhi.mushoku.magic.runtime.CastAnchor;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
@@ -26,19 +27,18 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 /** A ring only exists after the server has paid for it. A new chant can coexist with the old ring. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientBurningPlace {
-    private static final Map<UUID, Ring> RINGS = new HashMap<>();
+    private static final Map<UUID, Rings> RINGS = new HashMap<>();
     private static final int SECTORS = 64;
 
     private ClientBurningPlace() {}
 
     // The scene depth hides fire behind walls. This profile also prevents a wall
     // between the caster and the camera from sprouting flames on the camera side.
-    private static final class Ring {
-        final long started;
+    // Each cast has its own start/stop, but rings on the same body share all 64 terrain rays.
+    private static final class Rings {
+        final Map<UUID, Long> starts = new LinkedHashMap<>();
         final float[] distances = new float[SECTORS];
         long measured = Long.MIN_VALUE;
-
-        Ring(long started) { this.started = started; }
 
         void measure(Player player) {
             var level = player.level();
@@ -58,11 +58,14 @@ public final class ClientBurningPlace {
         var level = Minecraft.getInstance().level;
         var view = event.view;
         if (level == null || !level.dimension().location().equals(view.dimension())) return;
-        var current = RINGS.get(view.caster());
         if (view.stopped()) {
-            if (current != null && current.started == view.started()) RINGS.remove(view.caster());
-        } else if (current == null || current.started < view.started()) {
-            RINGS.put(view.caster(), new Ring(view.started()));
+            var rings = RINGS.get(view.caster());
+            if (rings != null) {
+                rings.starts.remove(view.id());
+                if (rings.starts.isEmpty()) RINGS.remove(view.caster());
+            }
+        } else {
+            RINGS.computeIfAbsent(view.caster(), ignored -> new Rings()).starts.put(view.id(), view.started());
         }
     }
 
@@ -82,27 +85,35 @@ public final class ClientBurningPlace {
         var level = mc.level;
         if (level == null || RINGS.isEmpty() || mc.isPaused() || !level.tickRateManager().runsNormally()) return;
         long now = level.getGameTime();
-        RINGS.values().removeIf(ring -> now - ring.started >= FireRing.DURATION);
+        RINGS.values().removeIf(rings -> {
+            rings.starts.values().removeIf(started -> now - started >= FireRing.DURATION);
+            return rings.starts.isEmpty();
+        });
         var camera = mc.gameRenderer.getMainCamera().getPosition();
         for (var player : level.players()) {
-            var ring = RINGS.get(player.getUUID());
-            if (ring == null || !player.isAlive() || player.isSpectator() || player.distanceToSqr(camera) > 32 * 32)
+            var rings = RINGS.get(player.getUUID());
+            if (rings == null || !player.isAlive() || player.isSpectator() || player.distanceToSqr(camera) > 32 * 32)
                 continue;
-            long age = now - ring.started;
-            if (!FireRing.active(age)) continue;
-            ring.measure(player);
-            var fire = FireRing.flame(age);
-            int count = ClientWater.budget((int) ((1 + 7 * fire.burst() + 2 * fire.swell()) * fire.strength()));
-            for (int i = 0; i < count; i++) {
-                int sector = level.random.nextInt(SECTORS);
-                double angle = (sector + .5) * (2 * Math.PI / SECTORS);
-                double radius = ring.distances[sector] * (.2 + .72 * level.random.nextDouble());
-                if (radius < .42) continue;
-                double x = Math.cos(angle), z = Math.sin(angle);
-                level.addParticle(ParticleTypes.SMALL_FLAME, player.getX() + x * radius,
-                        player.getY() + .18 + .66 * level.random.nextDouble(), player.getZ() + z * radius,
-                        .035 * x, .045 + .08 * level.random.nextDouble(), .035 * z);
+            rings.measure(player);
+            for (long started : rings.starts.values()) {
+                long age = now - started;
+                if (FireRing.active(age)) sparks(player, FireRing.flame(age), rings.distances);
             }
+        }
+    }
+
+    private static void sparks(Player player, FireRing.Flame fire, float[] distances) {
+        var level = player.level();
+        int count = ClientWater.budget((int) ((1 + 7 * fire.burst() + 2 * fire.swell()) * fire.strength()));
+        for (int i = 0; i < count; i++) {
+            int sector = level.random.nextInt(SECTORS);
+            double angle = (sector + .5) * (2 * Math.PI / SECTORS);
+            double radius = distances[sector] * (.2 + .72 * level.random.nextDouble());
+            if (radius < .42) continue;
+            double x = Math.cos(angle), z = Math.sin(angle);
+            level.addParticle(ParticleTypes.SMALL_FLAME, player.getX() + x * radius,
+                    player.getY() + .18 + .66 * level.random.nextDouble(), player.getZ() + z * radius,
+                    .035 * x, .045 + .08 * level.random.nextDouble(), .035 * z);
         }
     }
 
@@ -116,13 +127,16 @@ public final class ClientBurningPlace {
         for (var player : mc.level.players()) {
             if (!player.isAlive() || player.isSpectator() || player.distanceToSqr(eye) > 80 * 80) continue;
             boolean first = player == camera.getEntity() && !camera.isDetached();
-            var ring = RINGS.get(player.getUUID());
-            if (ring != null) {
-                double age = Math.max(0, mc.level.getGameTime() - ring.started + (double) partial);
-                if (age < FireRing.DURATION) {
-                    ring.measure(player);
-                    FireVolume.draw(mc, player.getPosition(partial).subtract(eye), FireRing.RADIUS, age,
-                            FireRing.flame(age), first, player.getUUID().hashCode() & 255, ring.distances);
+            var rings = RINGS.get(player.getUUID());
+            if (rings != null) {
+                rings.measure(player);
+                var origin = player.getPosition(partial).subtract(eye);
+                for (long started : rings.starts.values()) {
+                    double age = Math.max(0, mc.level.getGameTime() - started + (double) partial);
+                    if (age < FireRing.DURATION) {
+                        FireVolume.draw(mc, origin, FireRing.RADIUS, age, FireRing.flame(age), first,
+                                player.getUUID().hashCode() & 255, rings.distances);
+                    }
                 }
             }
             if (!first) drawPalm(mc, event, player, partial, false);

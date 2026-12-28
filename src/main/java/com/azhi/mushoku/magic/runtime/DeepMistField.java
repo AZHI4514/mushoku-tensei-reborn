@@ -35,18 +35,9 @@ public final class DeepMistField {
         return true;
     }
 
-    /** The most recently created bank for compatibility with callers that only need one view. */
-    static DeepMistView current(ServerPlayer caster) {
+    static List<DeepMistView> current(ServerPlayer caster) {
         return FIELDS.getOrDefault(caster.serverLevel(), List.of()).stream()
-                .filter(view -> view.owner().equals(caster.getUUID()))
-                .max(java.util.Comparator.comparingLong(DeepMistView::born))
-                .orElse(null);
-    }
-
-    static List<DeepMistView> active(ServerPlayer caster) {
-        return FIELDS.getOrDefault(caster.serverLevel(), List.of()).stream()
-                .filter(view -> view.owner().equals(caster.getUUID()))
-                .toList();
+                .filter(view -> view.owner().equals(caster.getUUID())).toList();
     }
 
     private static void sync(PlayerEvent event) {
