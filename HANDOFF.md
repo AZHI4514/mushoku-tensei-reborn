@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 本地 `main` 已合入 `feature/unified-magic-descriptions` 与 `feature/deep-mist-update`。两个分支均保留，未推送，当前 `main` 为 `620e1e7`。
+- 本地 `main` 已合入 `feature/unified-magic-descriptions` 与 `feature/deep-mist-update`。两个分支均保留，未推送，当前 `main` 为 `6a34d9c`，代码合并提交为 `d5e3ffb`，回归契约提交为 `620e1e7`。
 - 统一介绍分支让教科书和 K 面板复用同一套八术中英文介绍，显示单次耗魔、完整咏唱和完整冷却，并保留独立描述契约、设定时长契约和隔离客户端检查。
 - Deep Mist 分支把浓雾总生命周期改为 600 tick（30 秒），并限制雾内敌对生物对玩家的索敌距离为 1 格，包含可见性事件、换目标事件和逐 tick 清理既有远距离目标。
 
