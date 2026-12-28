@@ -1,6 +1,6 @@
 package com.azhi.mushoku.magic.core;
 
-/** The ID is also the stable lexical sort key for spell selection. */
+/** IDs identify spells across catalog reloads, saved bar slots and cooldowns. */
 public record Spell(String id, String name, School school, Rank rank, int mana, int chantTicks,
                     int recoveryTicks, String activation, String effect) {
     public static final String WATER = "mushoku_tensei_reborn:water_waterball";

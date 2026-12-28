@@ -412,7 +412,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     model = resource(assets / "models/item/spell_book_water.json")
     if model.get("textures", {}).get("layer0") != f"{MOD_ID}:item/spell_book_water":
         errors.append("教科书模型应使用本模组的水属性封面")
-    required_keys = {expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
+    required_keys = {f"magic.{MOD_ID}.empty_bar", expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
     fire_id = f"{MOD_ID}:fire_burning_place"
     fire = resource(spell_dir / "fire_burning_place.json")
     for key, value in dict(id=fire_id, name=f"spell.{MOD_ID}.fire_burning_place", school="fire", rank="beginner",
@@ -555,7 +555,25 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         ref = f"case Spell.{spell_key}"
         if ref not in paper_code:
             errors.append(f"PaperScreen 法术缩略图入口缺失 {ref}")
-    panel_keys = ("academy_title", "panel_catalog", "panel_practice", "panel_school_index", "panel_rank_tabs")
+    # The former player-wide timer compiled and passed every same-spell boundary test.
+    # Guard the start, completion and personal HUD paths, plus the real cross-spell GameTest.
+    checks = {
+        source / "magic/runtime/PlayerChants.java": (
+            "cooldowns.getOrDefault(spell.id(), 0L)", "cooldowns.put(spell.id(), now + ticks)",
+            "sendToPlayer(owner, new SpellUiPackets.Cooldown("),
+        source / "client/ui/MagicUi.java": ("case SpellUiPackets.Cooldown", "SpellBarHud.clear()"),
+        source / "client/ui/SpellBarHud.java": ("PaperScreen.spellArt(id)", "cooldowns.get(id)", "timer.fraction(now)"),
+        source / "client/ui/MagicPanel.java": ("new SpellUiPackets.EditBar(",),
+        root / "src/gameTest/java/com/azhi/mushoku/magic/runtime/SpellCooldownGameTests.java":
+            ("switchingSpellsDoesNotShareOrResetCooldown", "Mist cooldown blocked immediate water ball"),
+    }
+    for path, calls in checks.items():
+        content = path.read_text(encoding="utf-8") if path.is_file() else ""
+        for call in calls:
+            if call not in content:
+                errors.append(f"独立冷却或快捷栏路径缺失 {path.name} {call}")
+    panel_keys = ("academy_title", "panel_catalog", "panel_practice", "panel_school_index", "panel_rank_tabs",
+                  "bar_add", "bar_remove", "bar_full", "bar_count", "bar_add_tip", "bar_remove_tip", "bar_full_tip")
     for loc in ("en_us", "zh_cn"):
         lang = resource(lang_dir / f"{loc}.json")
         for key in panel_keys:
@@ -721,7 +739,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             if name not in names or not (shipped / name).is_file() or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         for cls in ("client/ui/MagicPanel", "client/ui/PaperScreen", "client/ui/PanelLayout",
-                    "client/ui/MagicUi", "client/ui/PrimerScreen"):
+                    "client/ui/MagicUi", "client/ui/PrimerScreen", "client/ui/SpellBarHud",
+                    "magic/runtime/SpellUiPackets$EditBar", "magic/runtime/SpellUiPackets$Cooldown"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少书页或 K 面板实现 {cls}")
         for cls in ("magic/core/ChantMode", "magic/core/ChantPlan", "magic/core/ChantMastery",

@@ -1,0 +1,82 @@
+package com.azhi.mushoku.client.ui;
+
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.runtime.SpellUiPackets.Cooldown;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+
+/** Render the production HUD against deterministic owner snapshots, without joining a world. */
+final class PanelCheckBar extends GuiGraphics {
+    private static final List<String> SPELLS = List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
+            Spell.STORM, Spell.LIGHTNING, Spell.BURNING_PLACE, Spell.LANCE, Spell.FORTRESS);
+    private final List<ResourceLocation> art = new ArrayList<>();
+    private final List<Integer> widths = new ArrayList<>();
+    private final List<Integer> markers = new ArrayList<>();
+
+    private PanelCheckBar(Minecraft mc) { super(mc, mc.renderBuffers().bufferSource()); }
+
+    static void check(Minecraft mc) {
+        var original = MagicUi.view;
+        var bar = new ArrayList<>(SPELLS);
+        bar.remove(Spell.WATER);
+        bar.addAll(List.of("sample:first", "sample:second", "sample:third"));
+        MagicUi.view = new SpellView(original.entries(), original.schools(), Optional.of(Spell.BURNING_PLACE), bar);
+        var panel = new MagicPanel(request -> { throw new AssertionError("Full bar accepted edit"); });
+        panel.init(mc, 320, 240);
+        PanelCheck.click(panel, MagicUi.label(Spell.School.WATER), 1);
+        var full = panel.children().stream().filter(PaperScreen.PaperButton.class::isInstance)
+                .map(PaperScreen.PaperButton.class::cast)
+                .filter(b -> b.getMessage().equals(MagicUi.text("bar_full"))).findFirst().orElseThrow();
+        if (full.active) throw new AssertionError("Full bar still active");
+
+        var trace = new PanelCheckBar(mc);
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.DEEP_MIST), 110, 20));
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.LIGHTNING), 175, 100));
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.WATER), 100, 10));
+        var view = new SpellView(original.entries(), original.schools(), Optional.of(Spell.BLIZZARD), SPELLS);
+        var icons = SPELLS.stream().map(PaperScreen::spellArt).toList();
+        if (icons.stream().distinct().count() != 8 || icons.stream().anyMatch(t -> mc.getResourceManager().getResource(t).isEmpty()))
+            throw new AssertionError("Missing or reused spell thumbnail");
+        int height = trace.guiHeight();
+        var layout = PanelLayout.bar(height, 8);
+        int width = layout.size() - 4;
+        trace.sample(view, height, 100, icons, 2, List.of(width / 2, width * 3 / 4));
+        trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.STORM), SPELLS),
+                height, 110, icons, 3, List.of((int) Math.ceil(width * 0.65f)));
+        SpellBarHud.clear();
+        trace.sample(view, height, 110, icons, 2, List.of());
+        MagicUi.view = original;
+    }
+
+    private void sample(SpellView view, int height, long now, List<ResourceLocation> icons, int selected,
+                        List<Integer> expected) {
+        art.clear();
+        widths.clear();
+        markers.clear();
+        SpellBarHud.draw(this, view, height, now);
+        flush();
+        var layout = PanelLayout.bar(height, icons.size());
+        if (!art.equals(icons) || !widths.equals(expected)
+                || !markers.equals(List.of(layout.y(selected) + layout.size() / 2)))
+            throw new AssertionError("HUD at " + now + " icons=" + art + " bars=" + widths + " selection=" + markers);
+    }
+
+    @Override public void blit(ResourceLocation texture, int x, int y, int w, int h, float u, float v,
+                               int sw, int sh, int tw, int th) {
+        if (x <= 0 || x + w > 30 || y < 0 || y + h > guiHeight() - 28 || w != h || w <= 0)
+            throw new AssertionError("HUD icon out of bounds");
+        art.add(texture);
+        super.blit(texture, x, y, w, h, u, v, sw, sh, tw, th);
+    }
+
+    @Override public void fill(int x1, int y1, int x2, int y2, int color) {
+        if (color == 0xff6ee8f5) widths.add(x2 - x1);
+        if (color == 0xffffd677 && x1 == 1 && y2 - y1 == 7) markers.add(y1 + 3);
+        super.fill(x1, y1, x2, y2, color);
+    }
+}

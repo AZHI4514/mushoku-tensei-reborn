@@ -5,7 +5,12 @@ import com.azhi.mushoku.client.ChantGauge;
 import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.runtime.SpellUiPackets;
+import java.util.function.Consumer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.client.gui.components.Tooltip;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -22,7 +27,15 @@ final class MagicPanel extends PaperScreen {
     private int schoolOffset;
     private String expanded;
 
-    MagicPanel() { super(text("panel_catalog")); }
+    private final Consumer<SpellUiPackets.EditBar> editBar;
+
+    MagicPanel() { this(packet -> PacketDistributor.sendToServer(packet)); }
+
+    MagicPanel(Consumer<SpellUiPackets.EditBar> editBar) {
+        super(text("panel_catalog"));
+        this.editBar = editBar;
+    }
+
     @Override void drawPaper(GuiGraphics g) {
         if (w < 2 || h < 2) return;
         // Crop the plain strips beside the tabs and below the header to keep the dial and rim pixel-perfect.
@@ -38,6 +51,7 @@ final class MagicPanel extends PaperScreen {
     }
     private int sidebar() { return Math.clamp(w / 4, 74, 105); }
     private int detailX() { return left+sidebar()+18; }
+    private int artSize() { return Math.min(64, (left + w - 13 - detailX()) / 4); }
     private int gridWidth() { return (w-30)*3/5; }
     private int schoolRows() { return Math.clamp((h-52)/18,1,9); }
     private List<SpellView.Entry> entries() { return view.at(school,rank); }
@@ -85,7 +99,7 @@ final class MagicPanel extends PaperScreen {
             var button=academyButton(start,top+45,end-start-1,19,full,rank==item,() -> browse(school,item));
             if (font.width(full)>end-start-6) {
                 button.shortLabel=Component.literal(full.getString().substring(0,1));
-                button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(full));
+                button.setTooltip(Tooltip.create(full));
             }
         }
         var spells=entries();
@@ -93,6 +107,15 @@ final class MagicPanel extends PaperScreen {
         int spellOffset = PanelLayout.pageIndex(spells, expanded);
         var entry=spells.get(spellOffset);
         expanded=entry.id();
+        if (entry.learned()) {
+            boolean onBar = view.bar().contains(entry.id());
+            boolean full = view.bar().size() >= SpellProgress.BAR_SIZE;
+            String action = onBar ? "bar_remove" : full ? "bar_full" : "bar_add";
+            var button = academyButton(x + 5, top + h - 37, artSize() + 6, 18, text(action), onBar,
+                    () -> editBar.accept(new SpellUiPackets.EditBar(ResourceLocation.parse(entry.id()), !onBar)));
+            button.active = onBar || !full;
+            button.setTooltip(Tooltip.create(text(action + "_tip", Component.keybind("key.mushoku_tensei_reborn.next_spell"))));
+        }
         boolean paging=spells.size()>1;
         academyButton(x,top+84,right-x-(paging?60:0),22,Component.translatable(entry.name()),true,() -> {expanded=entry.id(); refresh();});
         if (paging) {
@@ -153,15 +176,20 @@ final class MagicPanel extends PaperScreen {
         drawLabel(g,font,text("panel_rank_tabs"),x,top+34,right,top+43,BRASS_DARK);
         g.hLine(left+12,left+sidebar()+12,top+49,BRASS_DARK);
         g.vLine(x-8,top+42,top+h-14,BRASS_DARK);
-        line(g,text("school_rank",label(school),label(rank)),x,top+72);
+        var count = text("bar_count", view.bar().size(), SpellProgress.BAR_SIZE);
+        int countX = right - font.width(count);
+        var heading = text("school_rank", label(school), label(rank));
+        drawLabel(g, font, heading, x, top+68, Math.min(x+font.width(heading), countX-5), top+82, INK);
+        line(g, count, countX, top+72);
         if (here.isEmpty()) { wrap(g,text("empty"),x+3,top+96,right-x-4); return; }
         var entry=here.get(PanelLayout.pageIndex(here, expanded));
         g.renderOutline(x,top+110,right-x,h-124,BRASS_DARK);
         int column=x+8;
         var art = spellArt(entry.id());
-        if (art != null) {
-            int size=Math.min(64,(right-x)/4);
-            image(g,art,column,top+119,size,size,96,96);
+        if (art != null || entry.learned()) {
+            int size = artSize();
+            if (art != null) image(g,art,column,top+119,size,size,96,96);
+            else icon(g, entry.school().ordinal(), column, top + 119, size, GREEN);
             column+=size+7;
         }
         int available=right-column-5;

@@ -22,7 +22,7 @@ import static com.azhi.mushoku.magic.runtime.ChantPackets.Phase;
 
 public final class PlayerChants {
     private static final Map<UUID, PlayerChants> ACTIVE = new HashMap<>();
-    private static final Map<UUID, Long> RECOVERY = new HashMap<>();
+    private static final Map<UUID, Map<String, Long>> RECOVERY = new HashMap<>();
     // A shortened lance can still be rising when a new press casts a silent one 16 ticks later.
     private static final Map<UUID, List<EarthLance>> LANDING = new HashMap<>();
     private final ServerPlayer owner;
@@ -46,13 +46,14 @@ public final class PlayerChants {
     static void start(ServerPlayer player, Mode mode) {
         if (ACTIVE.containsKey(player.getUUID())) return;
         if (!player.isAlive() || player.isSpectator()) return;
-        if (player.serverLevel().getGameTime() < RECOVERY.getOrDefault(player.getUUID(), 0L)) {
+        var progress = PlayerSpells.current(player);
+        var spell = SpellData.catalog().find(progress.selected());
+        if (!progress.knows(spell)) { PlayerSpells.promptForSelection(player); return; }
+        var cooldowns = RECOVERY.get(player.getUUID());
+        if (cooldowns != null && player.serverLevel().getGameTime() < cooldowns.getOrDefault(spell.id(), 0L)) {
             PlayerSpells.message(player, "recovering");
             return;
         }
-        var progress = PlayerSpells.current(player);
-        var spell = SpellData.catalog().find(progress.selected());
-        if (!progress.knows(spell)) { PlayerSpells.promptForTextbook(player); return; }
         if (spell.rank() == Spell.Rank.GOD) return; // Requires a magic circle.
         var session = new PlayerChants(player, spell, progress.mastery(spell.school()));
         int duration = session.chant.duration();
@@ -186,7 +187,12 @@ public final class PlayerChants {
 
     private void recover() {
         int ticks = chant.mode().timing(spell).recoveryTicks();
-        if (ticks > 0) RECOVERY.put(owner.getUUID(), owner.serverLevel().getGameTime() + ticks);
+        if (ticks <= 0) return;
+        long now = owner.serverLevel().getGameTime();
+        var cooldowns = RECOVERY.computeIfAbsent(owner.getUUID(), ignored -> new HashMap<>());
+        cooldowns.values().removeIf(end -> end <= now);
+        cooldowns.put(spell.id(), now + ticks);
+        PacketDistributor.sendToPlayer(owner, new SpellUiPackets.Cooldown(ResourceLocation.parse(spell.id()), now + ticks, ticks));
     }
 
     private void finish(Phase phase) {

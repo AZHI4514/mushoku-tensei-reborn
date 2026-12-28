@@ -5,6 +5,7 @@ import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellCatalog;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.runtime.SpellUiPackets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -47,11 +48,16 @@ public final class PanelCheck {
             var catalog = new SpellCatalog(List.of(water, fire), Map.of());
             MagicUi.view = SpellView.of(catalog, SpellProgress.EMPTY.grant(water, catalog).grant(fire, catalog)
                     .select(Spell.WATER, catalog));
-            check(mc, 640, 480);
-            check(mc, 427, 320);
-            check(mc, 320, 240);
-            check(mc, 150, 240);
-            check(mc, 320, 120);
+            for (var lang : List.of("en_us", "zh_cn")) {
+                mc.getLanguageManager().setSelected(lang);
+                mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+                check(mc, 640, 480);
+                check(mc, 427, 320);
+                check(mc, 320, 240);
+                check(mc, 150, 240);
+                check(mc, 320, 120);
+            }
+            PanelCheckBar.check(mc);
         } catch (Throwable failure) {
             failure.printStackTrace();
             failures.add(failure.toString());
@@ -59,7 +65,7 @@ public final class PanelCheck {
             mc.stop();
         }
         Files.writeString(report,
-                failures.isEmpty() ? "PASS current spell and fire details at five panel sizes" : String.join("\n", failures));
+                failures.isEmpty() ? "PASS current spell, fire details and bar clicks at five panel sizes in English and Chinese, eight HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
     }
 
     private static Spell beginner(String id, Spell.School school) {
@@ -68,7 +74,8 @@ public final class PanelCheck {
 
     private static void check(Minecraft mc, int width, int height) {
         MagicUi.practiceTab = false;
-        var panel = new MagicPanel();
+        var edits = new ArrayList<SpellUiPackets.EditBar>();
+        var panel = new MagicPanel(edits::add);
         panel.init(mc, width, height);
         String size = width + "x" + height + " ";
         double scale = Math.min(1, Math.min(width / 320.0, height / 240.0));
@@ -84,9 +91,19 @@ public final class PanelCheck {
             failures.add(size + "current Waterball missing or overlapped by tabs");
         if (!trace.fireArt || !trace.fireHint)
             failures.add(size + "fire thumbnail or description missing after practice tab");
+        var initial = MagicUi.view;
+        click(panel, MagicUi.text("bar_add"), scale);
+        MagicUi.view = new SpellView(initial.entries(), initial.schools(), initial.selected(),
+                List.of(Spell.WATER, Spell.BURNING_PLACE));
+        panel.refresh();
+        click(panel, MagicUi.text("bar_remove"), scale);
+        var fire = ResourceLocation.parse(Spell.BURNING_PLACE);
+        if (!edits.equals(List.of(new SpellUiPackets.EditBar(fire, true), new SpellUiPackets.EditBar(fire, false))))
+            failures.add(size + "wrong bar edit payloads " + edits);
+        MagicUi.view = initial;
     }
 
-    private static void click(MagicPanel panel, Component label, double scale) {
+    static void click(MagicPanel panel, Component label, double scale) {
         var button = panel.children().stream().filter(PaperScreen.PaperButton.class::isInstance)
                 .map(PaperScreen.PaperButton.class::cast).filter(b -> b.getMessage().equals(label)).findFirst().orElseThrow();
         double x = (button.getX() + button.getWidth() / 2.0) * scale;

@@ -66,11 +66,9 @@ public class ChantWindowGameTests {
                 "Unexpected charge or progress for " + spell.id() + " " + progress.mastery(spell.school()));
     }
 
-    /** Switch to an inexpensive spell so a lack of mana cannot accidentally look like cooldown. */
+    /** Refill mana and retry the actual spell, since every other ID has its own timer. */
     private static void recovery(GameTestHelper h, ServerPlayer p, int cd) {
         PlayerMana.fill(p);
-        SpellCommands.grant(p, SpellData.catalog().find(Spell.WATER));
-        PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.WATER)));
         h.runAfterDelay(cd - 1, () -> {
             start(p);
             h.assertTrue(!active(p), "Recovered before " + cd + " ticks");
@@ -205,6 +203,7 @@ public class ChantWindowGameTests {
             autoBall(h, p, 100);
             settled(h, p, 79, SHORT);
             SpellCommands.grant(p, SpellData.catalog().find(Spell.DEEP_MIST));
+            PlayerSpells.editBar(p, ResourceLocation.parse(Spell.DEEP_MIST), true);
             PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.DEEP_MIST)));
             start(p);
             advance(p, 6);
@@ -212,9 +211,9 @@ public class ChantWindowGameTests {
             settled(h, p, 59, new ChantMastery(20, 20, 1));
             PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.WATER)));
         });
-        // Mist has 20 ticks of silent recovery. Subsequent shortened water balls need 4 ticks each.
-        for (int i = 0; i < 19; i++) h.runAfterDelay(24 + i * 4, () -> autoBall(h, p, 40));
-        h.runAfterDelay(100, () -> {
+        // Mist's 20-tick recovery does not delay water balls. Each ball needs its own 4 ticks.
+        for (int i = 0; i < 19; i++) h.runAfterDelay(5 + i * 4, () -> autoBall(h, p, 40));
+        h.runAfterDelay(81, () -> {
             settled(h, p, 40, SILENT);
             autoBall(h, p, 5);
             settled(h, p, 39, new ChantMastery(20, 20, 21));
