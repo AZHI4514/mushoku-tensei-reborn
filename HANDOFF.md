@@ -2,17 +2,17 @@
 
 ## 当前状态
 
-- 03:48 UTC 接续。main@2fc2b2f 和基线 d61d0fe 之间只有两份监督文档。主树 NOTES.md 另有上轮 6 行，已接续保留。唯一功能树 D:/Develop/mushoku-task-chant、feature/chant-mastery@8fcdb7b，另有计划勾选草稿。尚未合入、未推送。后续节点见主树 NOTES.md 第一节。
+- 属性咏唱分支 feature/chant-mastery@d921a5d 已于 03:51 UTC 无冲突合入本地 main@203f5ef，未推送。主树 D:/Develop/mushoku-tensei-reborn，原唯一功能树 D:/Develop/mushoku-task-chant。分支过 119/119 单测、94/94 独立服、源码和 JAR 契约。合并后取证以主树 NOTES.md 第一节最新一行与实测日志为准。
 - 主代理仅指挥、记录、复核和统筹合并，细项交子代理。中断后核对代理、两树工作区和正在运行的测试，继续沿用原树。每名子代理 90 轮以内，当前三人的独立预算和分工如下。
 
 ## 已改文件
 
-- A integration（55 轮内）接续 67c203f 施法、八术结算、测试契约和计划，负责分支与主树验收及执行合并。B dual（70 轮内）接续 c871c40 属性存档、命令和指引的双端验证，主树 runs/capture/chant-review、chant-dual-01 仅为隔离测试。C review（52 轮内）接续 8fcdb7b HUD 和输入，独立复核完整功能，发现问题先反馈。监督独占主树 NOTES、HANDOFF。
+- A integration（55 轮内）接续 67c203f 施法、八术结算、测试契约和计划，负责分支与主树验收及执行合并。B dual（70 轮内）接续 c871c40 属性存档、命令和指引的双端验证，主树 runs/capture/chant-review、chant-dual-02 仅为隔离测试。C review（52 轮内）接续 8fcdb7b HUD 和输入，独立复核完整功能，发现问题先反馈。监督独占主树 NOTES、HANDOFF。
 - 规格与计划同名 2026-12-28-chant-mastery.md。功能树 RULES.md 记录用户已定每属性每段 20 次，完整达标后同时开放两个窗口，松 R 在 [表定时长, 表定时长+5) tick 内命中，先练截短后练无咏唱。
 
 ## 待办
 
-- A 跑完分支全套并完成已验计划，C 独立审查后由监督放行合并。合入 main 后 A 强制重建三组运行参数、test build、独立 GameTest、源码及正式包契约与对账，B 启动隔离实机并复核截图、权威 tick 和重登。结束前核对两树、成品和交接记录。
+- A 正在重建主树三套运行参数和正式包，日志 runs/capture/chant-integration/main-203f5ef-*.log。B 已获准启动 runs/capture/chant-dual-02 双端测试，对照键盘第 9/10 tick 和鼠标第 44/45 tick 松键的画面及服务端结算。C 复核中。若发现偏差，在原分支闭环，合回主树后重验。确认后补计划实机勾选、查 Git 和结束进程，记主树交接。
 
 ## 踩过的坑
 
