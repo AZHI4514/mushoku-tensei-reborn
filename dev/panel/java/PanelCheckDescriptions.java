@@ -178,7 +178,8 @@ final class PanelCheckDescriptions extends GuiGraphics {
                 return super.drawString(font, chars, x, y, color, shadow);
             }
             int end = x + font.width(chars);
-            if ((panel && x < artRight) || y < nextY || end > right || y + font.lineHeight > bottom
+            if ((panel && x < Math.max(artRight, barButton.getX() + barButton.getWidth()))
+                    || y < nextY || end > right || y + font.lineHeight > bottom
                     || !containsPointInScissor(x, y) || !containsPointInScissor(end - 1, y + font.lineHeight - 1))
                 throw new AssertionError(sample + " clipped or overlapping row at " + x + "," + y + ": " + text);
             nextY = y + font.lineHeight;

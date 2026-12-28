@@ -236,6 +236,24 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         }
     }
 
+    /** VISIBLE also covers rain at the edge when the cloud's own chunk is no longer ticking. */
+    static boolean rainsOn(LivingEntity target) {
+        if (VISIBLE.isEmpty()) return false;
+        var level = target.level();
+        var box = target.getBoundingBox();
+        for (var storm : VISIBLE) {
+            if (storm.level() != level || box.minY >= storm.base) continue;
+            if (!storm.plan.rainsAt(storm.ageTicks(), storm.retiredAt(),
+                    target.getX() - storm.getX(), target.getZ() - storm.getZ())) continue;
+            // Like StormSurface, clip rain to the column's first air block above its roof or fluid.
+            var pos = target.blockPosition();
+            if (!level.hasChunkAt(pos)) return false;
+            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
+            if (surface < Math.min(box.maxY, storm.base)) return true;
+        }
+        return false;
+    }
+
     @SubscribeEvent public static void refreshViews(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || VISIBLE.isEmpty() || !level.tickRateManager().runsNormally()) return;
         long now = level.getGameTime();

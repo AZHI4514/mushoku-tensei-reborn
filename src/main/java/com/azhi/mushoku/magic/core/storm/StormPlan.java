@@ -112,6 +112,12 @@ public final class StormPlan {
         return smooth((age - params.rainStart()) / 40.0) * (1 - smooth((age - params.finale()) / 100.0));
     }
 
+    /** Same open circle and nonzero rainfall as storm_weather, independent of observer distance. */
+    public boolean rainsAt(int age, int retiredAt, double dx, double dz) {
+        return dx * dx + dz * dz < params.radius() * params.radius()
+                && rain(age) > 0 && retireFade(age, retiredAt) > 0;
+    }
+
     /** A small condensation curtain during the chant. This is visual moisture only and never changes the rain schedule. */
     public double formingRain(double elapsed, int duration, double sinceCancel) {
         if (duration <= 0) return 0;

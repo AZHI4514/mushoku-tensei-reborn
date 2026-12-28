@@ -6,6 +6,25 @@ import static org.junit.jupiter.api.Assertions.*;
 class StormPlanTest {
     final StormParams p = StormParams.DEFAULT;
 
+    @Test void rainExposureTracksOnlyTheFallingCurtainInBothStorms() {
+        for (var profile : new StormParams[]{StormParams.DEFAULT, StormParams.LIGHTNING}) {
+            var plan = new StormPlan(4514, profile);
+            int first = profile.rainStart() + 1;
+            int end = profile == StormParams.DEFAULT ? 660 : 140;
+            double radius = profile.radius();
+            assertFalse(plan.rainsAt(-1, -1, 0, 0));
+            assertFalse(plan.rainsAt(first - 1, -1, 0, 0));
+            assertTrue(plan.rainsAt(first, -1, -radius + 0.01, 0));
+            assertFalse(plan.rainsAt(first, -1, 0, radius));
+            assertFalse(plan.rainsAt(first, -1, radius * 0.8, -radius * 0.8));
+            assertTrue(plan.rainsAt(end - 1, -1, 0, 0));
+            assertFalse(plan.rainsAt(end, -1, 0, 0));
+            int retiredEnd = first + plan.retireTicks();
+            assertTrue(plan.rainsAt(retiredEnd - 1, first, 0, 0));
+            assertFalse(plan.rainsAt(retiredEnd, first, 0, 0));
+        }
+    }
+
     @Test void observersCanLookBackAtRainBeyondTheCloudFootprint() {
         var plan = new StormPlan(4514, p);
         double edge = p.radius();

@@ -6,8 +6,36 @@
 - 隔离整合｜大火球首支合入候选，双火术合计 16 个文件冲突。待合并火书双门槛、注册和表现，核对土枪和暴雨，再做候选回归、撤修证明与主树交付。
 - 已整合｜双火术分别注册，保留两套咏文、动作、图标、双级门槛、许可及检查。加入本次账本后实际额外冲突 NOTES，人工保留历史。
 - 已整合｜土枪源码、单测和服务端检查自动合入，核对九列均高 4 格。冲突仅涉及交接和进度。双火术源码契约已通过。
+- 已整合｜暴雨 Mixin、服务端、地面实走与契约自动组合，三支面板探针按真实控件合并。接下来验证组合，新增交叉行为检查并隔离撤修。
 
 ## 之前各分支记录
+
+### rain-slowdown（独立分支验收，非合并结果）
+
+- 完成｜D:/Develop/mushoku-task-rain-slowdown，feature/rain-slowdown 基于本地 main@1141c91。功能与回归提交 1d3d1ae。已预检，无冲突，未合并、未推送。本任务无待办。
+- 交接｜见 [HANDOFF.md](HANDOFF.md)。[最终包](build/libs/mushoku_tensei_reborn-0.1.0.jar) 与 [实机和回归证据](runs/capture/rain-slowdown/) 在本机保留，Git 不跟踪构建和取证目录。
+- 已核对｜两术共用 CumulonimbusEntity，正式雨幕取 StormPlan.rain、退场衰减、云底和 MOTION_BLOCKING 高度图。云心区块退出追踪后 VISIBLE 仍维护可见风暴。范围与验收见 docs/specs/2026-12-28-rain-slowdown.md。
+- 已实现｜StormPlan 与 CumulonimbusEntity 按正式雨幕时间、同维度圆形雨区、云底与实体所在列遮挡面判定。StormRain 在服务端更新生物和乘客，临时移速与飞行速度各乘 0.5，重叠只计一次。离开世界清除自身修饰符。
+- 已同步｜玩家 README 说明避雨与创造豁免，中英文教科书与 K 面板共用的两术提示加入雨中半速，保留原按键和雷光松键冷却语义。未改页面布局、控件或图片。
+- 已补｜玩家涉水且仍淋雨时只对 NeoForge 游泳速度施加半速，避免深海探索者将步速与泳速相乘后重复扣减。全身潜到水面下按雨幕遮挡面恢复。
+- 已加检查｜StormPlanTest 锁定两种雨幕的首尾、退场、圆形边缘。StormRainGameTests 从服务端实体事件验证淋雨和恢复，契约检查成品三份关键类。
+- 初版撤修｜隔离副本只撤 StormRain.java，保留两项 GameTest。red.log 退出 1，雷光疾跑施法者期望 0.065 实得 0.13，豪雷内缘期望 0.05 实得 0.1。原字节恢复后 SHA-256 c4fbae2e… 与工作树一致，测试 92adb6f7… 未改。
+- 初版验证（增加生物输入修正前）｜同一隔离副本恢复后 runGameTestServer 退出 0，暴雨两批 2/2 通过，全部 src 文件与本工作树逐字节一致。见 runs/capture/rain-slowdown/{red,green,proof}.log。筛选未加载测试风术的注册类，日志有该测试资源报错、首次生成配置及外部公钥读取超时，均未影响暴雨测试。
+- 初版验证（增加生物输入修正前）｜JDK 21 + Wrapper 离线 test --tests "*StormPlanTest.rainExposureTracksOnlyTheFallingCurtainInBothStorms" compileGameTestJava build 通过，新增单测 1/1。python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar 源码和成品通过，SHA-256 FE0F1B5F371D5CDF51C358965F356A688E21BDA55965600888117039C56197C7。
+- 发现并修正验收误报｜panel.log 在 390 宽将“移出栏”按钮 (144,201) 当成介绍，快捷栏加入后的旧探针按面板宽度三分之一划界。仅调整 dev/panel 的介绍检查，要求已学术的移出栏按钮存在，按按钮实际右边界识别介绍，保留完整文字、裁切和交叠断言。未改产品 UI。
+- 已验证｜开发探针只采两术，中英 × 3 档熟练度 × 3 尺寸 × 教科书/K 面板共 72 组实机介绍全部通过，覆盖施法键、四项说明及雨中半速文本。见 panel-rows.log、descriptions.tsv。附加文本筛查第一次拼接换行遗漏词间空格，统一忽略分行空格后读取已有样本通过。
+- 初版核包（已被后续包替代）｜正式包 200 个产品类、86 份资源与常规构建、恢复后的 GameTest、文案探针和步速探针中的产品输出逐字节一致。只在临时 JAR 撤掉 StormRain.class，新契约精准报缺类，按原包恢复后通过。见 jar-audit.log。
+- 已实测｜隔离平坦世界中，生存施法者由客户端发送豪雷起手包，魔力从 100 降到 20，连续向前走 800 tick。雨前、露天、玻璃檐下、返回雨中、雨停后稳定步速依次为 0.215859、0.107930、0.215859、0.107930、0.215859 格/tick，两段雨中比值均为 0.5000003。见 walk.tsv、walk-result.txt、walk-transitions.log。全程未疾跑，传送后第 2 tick 未着地，不在预设五段共 210 个有效样本内。客户端已退出。
+- 深入检查｜原版 MoveControl 将移速交给 Mob.setSpeed，除地面加速度外还可能缩小前进输入。原属性断言覆盖不到这个乘算。新增两只猪并排走同种方块、仅一侧有屋顶的实际位移对照。
+- 真实失败｜walking-before.log 独立服退出 1。两只相同的猪走同种地面，30 tick 淋雨走 0.971277 格、遮雨走 3.885107 格，比值 0.25。原版 Mob.setSpeed 同时设置速度和前进量，地面移动乘算两次。NeoForge 没有位于 setSpeed 与 setZza 之间的事件。
+- 已修正｜StormMobMixin 仅处理 Mob.setSpeed 自动复制到 setZza 的地面输入，仅在存在本术移速修饰符时还原这一次输入，保留一次半速。不改玩家、原版基础值或显式横移输入。新增 Mixin 登记及 JAR 契约。
+- 已命中重复折减｜walking-red.log 仅将 StormMobMixin 的参数恢复为原样 speed，AI 速度比仍为 0.5，实走比例断言报 0.2499999989，Wrapper 退出 1。已恢复 14897144…，与分支 src 逐字节一致。
+- 已验证｜walking-green.log 恢复后相同的生物步行对照通过 1/1，AI 速度为一半且实走比值与 0.5 的差小于 0.001。走路用例只在新版本跑，未重开已验的施法者与面板场次。
+- 最终构建｜生物修正后 Wrapper compileGameTestJava build -x test、源码与正式 JAR 契约通过，未重跑未变的单测。正式包 201 类、87 资源与最终独立服、尸壳客户端产品输出逐字节一致，SHA-256 0779f311549233c298f74450adaf245d209222401f140f5438c53828ec2da682。只撤 StormMobMixin.class 的临时包被准确拒绝，恢复后通过，见 jar-final.log。
+- 已实测最终版｜雷光由生存施法端发起。30 tick 内尸壳在雨中前进 1.644177 格，玻璃屋顶下前进 3.288354 格，比值 0.5。客户端采到 35 个 tick 同时满足生存施法者和淋雨尸壳半速、遮雨尸壳全速。见 hostile-result.txt、husks.tsv。临时世界已关闭。
+- 版本复核｜最终版与玩家步行版的产品差异仅为 StormRain 新增 walkingInput(Mob,float)、StormMobMixin 及注册配置。原有方法的 javap 指令去除常量池编号后相同，步行、施法者与双语样本沿用，生物实走和最终包在新版本单独取证。
+- 冲突预检｜git merge-tree --write-tree main 1d3d1ae 退出 0，输出为该提交的树。产品 8 个文件，原有风暴只新增查询，两种语言只改两术提示，未改法术数据、操作、伤害、天气或渲染。见 scope.log，含交接提交的最终预检见 preflight.log。
+- 未验｜未重跑无关单测和全量 GameTest，未进个人存档，未测公网或使用独立运动逻辑的第三方生物。移速针对自身移动，未改击退、重力和外力。
 
 ### earth-lance-rectangular（独立分支验收，非合并结果）
 
