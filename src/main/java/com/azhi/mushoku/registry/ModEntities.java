@@ -2,6 +2,7 @@ package com.azhi.mushoku.registry;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
+import com.azhi.mushoku.magic.runtime.ExFlameEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -20,6 +21,12 @@ public final class ModEntities {
                     .updateInterval(1)
                     .sized(EntityType.SNOWBALL.getWidth(), EntityType.SNOWBALL.getHeight())
                     .build(Mushoku.MOD_ID + ":" + WATER_BALL_ID));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<ExFlameEntity>> EX_FLAME =
+            TYPES.register("fire_ex_flame", () -> EntityType.Builder
+                    .<ExFlameEntity>of(ExFlameEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(5).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(2, 2).build(Mushoku.MOD_ID + ":fire_ex_flame"));
 
     private static final String CUMULONIMBUS_ID = "cumulonimbus";
     public static final DeferredHolder<EntityType<?>, EntityType<CumulonimbusEntity>> CUMULONIMBUS =

@@ -10,6 +10,9 @@ mod/shaders/crystalbloom.wgsl at the same revision.
 
 Burning Place adapts the fire temperature ramp and rising heat from volcano.wgsl at the same revision.
 
+Ex-Flame adapts vc_fire_c and vc_heat from mod/shaders/volcano.wgsl
+at the same revision for the hot core, moving pockets of heat and rising tongues.
+
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
 

@@ -17,6 +17,7 @@ public final class SpellEffects {
         register(Spell.FORTRESS_EFFECT, PlayerChants::activateFortress);
         register(Spell.LANCE_EFFECT, PlayerChants::activateLance);
         register(Spell.BURNING_PLACE_EFFECT, BurningPlace::ignite);
+        register(Spell.EX_FLAME_EFFECT, ExFlameEntity::launch);
     }
     private SpellEffects() {}
 

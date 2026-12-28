@@ -57,6 +57,7 @@ public final class MagicUi {
             case Spell.LANCE -> text("lance_hint", chant);
             case Spell.FORTRESS -> text("earth_hint", Component.keybind("key.mushoku_tensei_reborn.fortress_mode"), chant);
             case Spell.BURNING_PLACE -> text("burning_hint", chant);
+            case Spell.EX_FLAME -> text("ex_flame_hint", chant);
             default -> text("hold_hint", chant);
         };
         return text("intro", hint);

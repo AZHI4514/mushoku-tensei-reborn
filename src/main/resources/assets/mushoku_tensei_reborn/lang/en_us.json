@@ -1,7 +1,9 @@
 {
   "spell.mushoku_tensei_reborn.earth_lance": "Earth Lance",
   "magic.mushoku_tensei_reborn.lance_blocked": "Earth Lance needs firm ground, headroom and permission to build.",
+  "spell.mushoku_tensei_reborn.fire_ex_flame": "Ex-Flame",
   "spell.mushoku_tensei_reborn.fire_burning_place": "Burning Place",
+  "ui.mushoku_tensei_reborn.ex_flame_hint": "Hold %s to hurl a fireball that burns foes and ignites the ground.",
   "ui.mushoku_tensei_reborn.burning_hint": "Hold %s to burn nearby foes with a ring of fire.",
   "ui.mushoku_tensei_reborn.lance_hint": "Hold %s to raise one pillar beneath you.",
   "ui.mushoku_tensei_reborn.lightning_hint": "Hold %s to charge a bolt, then release to start cooldown.",

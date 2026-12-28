@@ -31,14 +31,14 @@ public final class ChantResources {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
             for (String id : List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
-                    Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.BURNING_PLACE)) {
+                    Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.BURNING_PLACE, Spell.EX_FLAME)) {
                 var spell = ResourceLocation.parse(id);
                 var path = spell.withPath("chant/" + spell.getPath() + ".json");
                 try (var reader = manager.openAsReader(path)) {
                     var text = new ChantText(List.of(gson.fromJson(reader, ChantText.Line[].class)));
                     int duration = switch (id) {
                         case Spell.FORTRESS -> 240;
-                        case Spell.LANCE -> 160;
+                        case Spell.LANCE, Spell.EX_FLAME -> 160;
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM -> 400;
                         case Spell.LIGHTNING -> 600;
@@ -48,6 +48,7 @@ public final class ChantResources {
                     int expectedLines = switch (id) {
                         case Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING -> 8;
                         case Spell.DEEP_MIST -> 4;
+                        case Spell.EX_FLAME -> 5;
                         default -> 3;
                     };
                     if (text.lines().size() != expectedLines || text.lines().getLast().end() != duration)

@@ -18,7 +18,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 
-/** Both the palm flame and the paid ring are integrated at half resolution, up to the scene depth. */
+/** The two fire spells share one half-resolution volume target and composite up to scene depth. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class FireVolume extends RenderType {
     private static final RenderType VOLUME = pass(false), COMPOSITE = pass(true);
@@ -54,6 +54,19 @@ public final class FireVolume extends RenderType {
 
     static void draw(Minecraft mc, Vec3 origin, double radius, double age, FireRing.Flame fire, boolean first,
                      int seed, float[] distances) {
+        draw(mc, origin, radius, age, fire, first, seed, distances, distances == null ? 1 : 0, Vec3.ZERO);
+    }
+
+    static void orb(Minecraft mc, Vec3 origin, double radius, double age, int seed, Vec3 trail) {
+        draw(mc, origin, radius, age, new FireRing.Flame(0, 0, 1), false, seed, null, 2, trail);
+    }
+
+    static void plume(Minecraft mc, Vec3 origin, double radius, double age, int seed, float[] distances, double opacity) {
+        draw(mc, origin, radius, age, new FireRing.Flame(0, 0, opacity), false, seed, distances, 3, Vec3.ZERO);
+    }
+
+    private static void draw(Minecraft mc, Vec3 origin, double radius, double age, FireRing.Flame fire, boolean first,
+                             int seed, float[] distances, int shape, Vec3 trail) {
         var main = mc.getMainRenderTarget();
         int w = Math.max(1, main.width / 2), h = Math.max(1, main.height / 2);
         if (target == null || w != target.width || h != target.height) {
@@ -66,7 +79,7 @@ public final class FireVolume extends RenderType {
             if (profile == null) profile = new DynamicTexture(distances.length, 1, true);
             var pixels = profile.getPixels();
             for (int i = 0; i < distances.length; ++i)
-                pixels.setPixelRGBA(i, 0, 0xff000000 | Math.round(255 * distances[i] / FireRing.RADIUS));
+                pixels.setPixelRGBA(i, 0, 0xff000000 | Math.round(255 * distances[i] / (float) radius));
             profile.upload();
             profile.setFilter(true, false);
         }
@@ -76,7 +89,8 @@ public final class FireVolume extends RenderType {
         shader.setSampler("Profile", distances == null ? main.getDepthTextureId() : profile.getId());
         shader.safeGetUniform("Base").set((float) origin.x, (float) origin.y, (float) origin.z, (float) radius);
         shader.safeGetUniform("Flame").set((float) fire.burst(), (float) fire.swell(), (float) fire.strength(), (float) seed);
-        shader.safeGetUniform("Motion").set((float) age / 20, distances == null ? 1f : 0f, first ? 1f : 0f, 0f);
+        shader.safeGetUniform("Motion").set((float) age / 20, (float) shape, first ? 1f : 0f, 0f);
+        shader.safeGetUniform("Trail").set((float) trail.x, (float) trail.y, (float) trail.z);
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
         try {

@@ -32,7 +32,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
     private static final Map<String, String> HINTS = Map.of(
             Spell.WATER, "water_hint", Spell.STORM, "storm_hint", Spell.BLIZZARD, "blizzard_hint",
             Spell.DEEP_MIST, "mist_hint", Spell.LIGHTNING, "lightning_hint", Spell.LANCE, "lance_hint",
-            Spell.FORTRESS, "earth_hint", Spell.BURNING_PLACE, "burning_hint");
+            Spell.FORTRESS, "earth_hint", Spell.BURNING_PLACE, "burning_hint", Spell.EX_FLAME, "ex_flame_hint");
 
     private static SpellCatalog load(Path directory) throws IOException {
         var spells = new ArrayList<Spell>();
@@ -54,6 +54,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
 
     static String check(Minecraft mc, Path directory, Path evidence) throws IOException {
         var catalog = load(directory);
+        var spells = Boolean.getBoolean("mushoku.panel.exFlame") ? List.of(catalog.find(Spell.EX_FLAME)) : catalog.all();
         var chant = mapping(mc, "chant");
         var mode = mapping(mc, "fortress_mode");
         var rows = new ArrayList<String>();
@@ -66,7 +67,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
                 boolean rebound = mastery.shortened() > 0 && mastery.silent() == 0;
                 chant.setKey(rebound ? InputConstants.getKey("key.keyboard.f8") : chant.getDefaultKey());
                 mode.setKey(rebound ? InputConstants.getKey("key.keyboard.f9") : mode.getDefaultKey());
-                for (var spell : catalog.all()) {
+                for (var spell : spells) {
                     var progress = SpellProgress.EMPTY.grant(spell, catalog).withMastery(spell.school(), mastery);
                     MagicUi.view = SpellView.of(catalog, progress);
                     var cast = chant.getTranslatedKeyMessage();
@@ -94,7 +95,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             }
         }
         Files.write(evidence, rows);
-        if (rows.size() != 1 + 2 * 3 * HINTS.size() * 3 * 2) throw new AssertionError("Incomplete coverage");
+        if (rows.size() != 1 + 2 * 3 * spells.size() * 3 * 2) throw new AssertionError("Incomplete coverage");
         return "PASS " + (rows.size() - 1) + " spell descriptions. See " + evidence;
     }
 
@@ -128,12 +129,17 @@ final class PanelCheckDescriptions extends GuiGraphics {
     private final int left, right, top, bottom;
     private final ResourceLocation art;
     private final boolean panel;
+    private final PaperScreen.PaperButton barButton;
+    private boolean sawRemove;
     private int nextY, artRight;
 
     private PanelCheckDescriptions(Minecraft mc, PaperScreen screen, Spell spell, String sample) {
         super(mc, mc.renderBuffers().bufferSource());
         this.sample = sample;
         panel = screen instanceof MagicPanel;
+        barButton = panel ? screen.children().stream().filter(PaperScreen.PaperButton.class::isInstance)
+                .map(PaperScreen.PaperButton.class::cast)
+                .filter(b -> b.getMessage().equals(text("bar_remove"))).findFirst().orElseThrow() : null;
         boolean narrow = screen.width < 390;
         left = screen.left + (panel ? screen.w / 3 : 18);
         right = screen.left + (panel ? screen.w - 13 : (narrow ? screen.w : screen.w / 2) - 18);
@@ -153,6 +159,12 @@ final class PanelCheckDescriptions extends GuiGraphics {
         if (x >= left && x < right && y >= top && y < bottom) {
             var text = new StringBuilder();
             chars.accept((index, style, code) -> { text.appendCodePoint(code); return true; });
+            // The new shortcut button is under the thumbnail, inside the old text sampling rectangle.
+            // Exclude only its own label inside its widget, never an intro drawn into the illustration.
+            if (barButton != null && barButton.isMouseOver(x, y) && text.toString().equals(barButton.getMessage().getString())) {
+                sawRemove = true;
+                return super.drawString(font, chars, x, y, color, shadow);
+            }
             int end = x + font.width(chars);
             if ((panel && x < artRight) || y < nextY || end > right || y + font.lineHeight > bottom
                     || !containsPointInScissor(x, y) || !containsPointInScissor(end - 1, y + font.lineHeight - 1))
@@ -164,8 +176,10 @@ final class PanelCheckDescriptions extends GuiGraphics {
     }
 
     private void assertRows(List<String> expected) {
+        if (panel && sample.startsWith("zh_cn\t390\tFULL\t") && !sawRemove)
+            throw new AssertionError(sample + " missing separate remove button under thumbnail");
         int n = lines.size() - 3;
-        if ((panel && artRight == 0) || n < 1 || !expected.subList(1, 4).equals(lines.subList(n, lines.size()))
+        if (((panel || sample.contains("\t640\t")) && artRight == 0) || n < 1 || !expected.subList(1, 4).equals(lines.subList(n, lines.size()))
                 || !String.join("", lines.subList(0, n)).replace(" ", "").equals(expected.getFirst().replace(" ", "")))
             throw new AssertionError(sample + " expected " + expected + ", rendered " + lines);
     }
