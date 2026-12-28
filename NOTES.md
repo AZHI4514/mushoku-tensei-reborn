@@ -1,6 +1,34 @@
 # NOTES · 进度账本
 
-## 当前｜施法修复与 K 面板集成｜2026-12-28
+## 当前｜统一魔术描述监督｜2026-12-28
+
+- 接续入口｜D:/Develop/mushoku-task-unified-descriptions，feature/unified-magic-descriptions 基于 main@ba04f0a。主树 NOTES.md 原有未提交监督记录保留，本轮只在分支记账。用户要求不合并。
+- 上轮盘点代理第 18 轮已完成｜书页和 K 目录共 8 术，初、中、上、圣、王完整咏唱/冷却依次为 5/0、8/0.5、12/1、20/3、30/5 秒。原书页通用提示与目录分歧，水弹、豪雷缺专属提示。
+- 09:42 UTC 接管｜上轮实现代理已停，分支遗留 4 份客户端 Java 和中英语言 2 份草稿，尚无本轮测试修改、提交或构建证据。下方施法与面板集成记录是历史基线。
+- 09:43 UTC｜descriptions 第 2 轮确认草稿缺介绍标签、雷光缺松键提示，长文有叠行风险，负责产品和快速回归及隔离撤修。screencheck 准备独立客户端双屏文字检查。子代理各限 90 轮内。
+- 09:45 UTC｜screencheck 第 4 轮发现既有实机检查硬编码 burning_hint，准备适配原断言并隔离新增场次。descriptions 第 7 轮已对齐设定、操作和宽度约束。保留 K 目录已学状态旁的当前档位，书页旧时长旁会误导的档位随时长描述改写。
+- 09:46 UTC｜screencheck 第 9 轮排定专项实机检查，覆盖中英、三种熟练度和 640×480、390×240、320×240 三种实际显示范围。计划用 -PdescriptionsOnly 隔离，不重复旧版五尺寸功能场次。
+- 09:48 UTC｜descriptions 第 15 轮产品初版可构建。两处说明共用 PaperScreen.description，按完整模式和单次耗魔取值，按介绍行数安排后续三项。原 K 已学与档位状态不动。待契约与撤修。
+- 09:49 UTC｜package 负责分支包和筛选后的面板单测，完成后单独核对新包资源。旧版整套单测与独立服没有变化的部分不重跑。
+- 09:49 UTC｜package 第 3 轮初版 Wrapper 离线筛选构建通过，JDK 21.0.13.1，PanelLayoutTest 3/3，退出 0，190 份 src/main 清单前后相同 ef39e5a9…。初版包 eb14652f7d5b3264da33270bebd71b2aeedf0f0f505646f42fdae5deddae48c9。见 runs/capture/unified/package/build-record.log 和 panel.xml。
+- 09:50 UTC｜screencheck 第 19 轮已备好专项驱动，预计 288 组，截短档用 F8/F9 验证改键。待源码契约通过后放行。
+- 09:52 UTC｜descriptions 第 24 轮源码契约通过。隔离保留检查，撤 6 份修复、仅换回熟练度时长、仅去中文水弹按键分别为 36、1、1 项失败，退出均为 1，原字节恢复后同检查通过。证据 runs/capture/unified/contracts/proof.log。已放行实机。
+- 09:52 UTC｜descriptions 提交 `de42bd3`。四份客户端 Java、两份语言文件为最终产品，另有 tests/contracts.py 介绍回归检查。
+- 09:58 UTC｜screencheck 的开发态 descriptionsOnly 探针提交 `1fd9c75`。中英、8 术、3 熟练度、3 宽度、书页/K 面板共 288 组实机描述通过。与 `main@ba04f0a` 的 `git merge-tree` 无冲突。
+- 10:02 UTC｜额外设定表检查提交 `0de6c96`。`check_full_timing_sources` 解析《魔术设定.md》七阶完整咏唱/CD，核对 `ChantMode` 与 8 个正式法术 JSON。临时将 KING 冷却改为 99 tick 时 `timing-red.log` 报错，恢复后 `timing-green-after-restore.log` 通过。
+- 10:03 UTC｜监督复核完成。HEAD 为 `0de6c96`，产品范围仅书页/K 面板描述、双语语言键和契约，未改像素缩略图或其他 UI；当前仅三份监督账本未提交，暂不合并 main。
+- 10:08 UTC 接续｜沿用 `0de6c96` 和既有验证。evidence 限 15 轮，查 package 留下的成品记录。handoff_review 限 20 轮，查实机、撤修与冲突记录覆盖的版本。两人均只读，不重复测试。主代理仅调度、复核与记账。
+- 10:09 UTC｜handoff_review 第 6 轮完成。产品 `de42bd3` 后两笔只改开发探针和契约。实机记录 runs/capture/unified/screens/candidate.audit、candidate.result.txt 和 candidate.descriptions.tsv 覆盖最终产品，含 F8/F9 改键。撤修记录均命中原错并恢复通过。已提交代码与 main 无冲突，主树原有 NOTES.md 未提交，日后整合文档前须保留这份记录。
+- 10:09 UTC｜evidence 第 5 轮确认打包时六份产品文件对应候选版本。实机 manifestMatch 仅表示采样前后清单不变，尚未找到分支包内资源和成品契约结果。该代理继续至累计最多 30 轮，只补现有 JAR 未覆盖的核对。
+- 10:11 UTC｜evidence 累计第 11 轮完成。只补现有 JAR 的 check_jar 与包内核对。192 个类、86 份资源与正式构建输出逐字节一致，四个界面类和两份语言文件与通过实机检查的版本一致，无测试内容、开发探针或重复条目。证据见 [成品核对](runs/capture/unified/package/artifact-audit.log)，同目录保留本机脚本 artifact-audit.py。
+- 已完成｜本轮不重跑已有测试。分支有筛选构建、面板单测 3/3、源码及成品契约、隔离撤修与恢复和 288 组实机结果。全量单测与独立 GameTest 只有主树旧结果，不计入本分支。交接见 [HANDOFF.md](HANDOFF.md)。
+- 后续｜无本任务待办。保留独立分支和工作树，不合并、不推送。主树 NOTES.md 的旧记录保持原样。
+
+---
+
+以下为 main@ba04f0a 的历史交接存档。本次任务的进度与待办见分隔线上方。
+
+## 历史｜施法修复与 K 面板集成｜2026-12-28
 
 - **完成**｜本地 main 已合入最新修复与 K 面板分支，保留两树。产品和测试止于 b306a65，5b708ee 补文档与验证命令。未推送，远端 main 仍为 e2b846a。最后仅记录验收与交接。
 - **主树已验**｜JDK 21，Wrapper 构建和 129/129 单测通过，无失败、错误和跳过。独立 GameTest 106/106 全过并正常退出。源码、正式 JAR 契约及 9 份运行文件核对通过。成品 build/libs/mushoku_tensei_reborn-0.1.0.jar，SHA-256 为 17e9a2a8654ab4d103fcda8cd99dd01fbac2a255bc22fc0d989456820a0cec75。
