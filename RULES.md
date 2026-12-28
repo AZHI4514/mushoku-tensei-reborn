@@ -165,15 +165,16 @@
 | 类别 | 已在本分支核实的 ID |
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
-| 物品 / 物品标签 / 创造页 | `spell_book_water` / `water_book_dye` / `main` |
-| 水系法术 → 效果与实体 | `water_waterball` → `water_ball`；`water_cumulonimbus` → `cumulonimbus` |
+| 物品 / 物品标签 / 创造页 | `spell_book_<系>` / `<系>_book_dye` / `main`。六系为 water、fire、wind、earth、healing、detoxification |
+| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_deep_mist`、`water_blizzard_storm`。豪雷与雷光共用积雨云实体 |
+| 火系法术 → 同名效果 | `fire_burning_place`、`fire_ex_flame`、`fire_exodus_flame`。后两术各有同名实体，火书共用 `spell_threshold/fire.json`，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升 |
 | 当前伤害类型 | `water`；不把规划中的其他属性伤害或粒子当成已注册 |
-| C2S | `start_chant`、`interrupt_chant`、`select_spell`、`learn_from_book`、`vfx_sample` |
-| S2C | `chant_state`、`spell_view`、`open_spell_book`、`book_result`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
+| C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`learn_from_book`、`vfx_sample` |
+| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`deep_mist_view`、`burning_place_view`、`open_spell_book`、`book_result`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
 - `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。土砦模式请求保持第 3 版，不接受土枪作为土砦模式。
-- `spell_view` 第 3 版同步本人的九系三段进度，保留面板所需的硬直时长。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
+- `spell_view` 第 4 版同步本人的九系三段进度、所选术与最多 10 格快捷栏，保留面板所需的硬直时长。冷却按术 ID 分别同步。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
 - `chant_state` 第 3 版同步起手锁定的术阶、自动档及可用窗口。`interrupt_chant` 第 3 版区分主动松键与系统中断，施法档位、扣魔与计次由服务端判定。
 - `start_chant` 附带所选土砦模式，服务端仅在选中并学会土砦时使用。`earth_rise` 传递服务端锁定的结构、朝向、地面和咏唱阶段。
 
@@ -202,9 +203,13 @@
 | --- | --- | ---: | --- | --- |
 | `water_waterball` 水弹 | 初级 / 0 | 1 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |
 | `water_cumulonimbus` 豪雷积雨云 | 圣级 / 水系 100 次 | 80 | 400 / 60 | 固定单末雷，水平半径 6 格，一次 80 点水属性伤害 |
+| `fire_burning_place` 燃烧领域 | 初级 / 0 | 10 | 100 / 0 | 随身火环 |
+| `fire_ex_flame` 大火球 | 中级 / 火系 20 次 | 25 | 160 / 10 | 直径 2、射程 48 格，命中半径 6 格内 16 点火伤，点燃 6 秒 |
+| `fire_exodus_flame` 狱炎火弹 | 上级 / 火系 50 次 | 50 | 240 / 20 | 直径 5、射程 80 格，沿途每目标 36 点火伤一次，终点火海半径 10 格 |
 | `earth_lance` 土枪 | 土系中级 / 首版授术试玩 | 每次 10 | 160 / 松键起 10 | 脚下单段 3×3×4 长方体柱，向上顶起实体，永久土块 |
 | `earth_fortress` 土砦 | 土系上级 / 首版授术试玩 | 30 | 240 / 20 | 土墙或中空穹堡，永久原版土石掩体 |
 
+- 两门火弹均无爆炸，遵守放置保护和 `doFireTick` 铺火限制。熔穿独立于铺火，白名单内可熔的玩家建筑也可能受损。
 - 土魔术教科书可查看土枪与土砦，两术未配置学习门槛，先用授术命令试玩。
 - 水弹：右掌发射，首次撞块或命中非施法者即停，保留原版盾牌格挡；玻璃板和前方实体可遮挡。
 - 水弹地形例外：仅服务端改首个直接命中格，火/灵魂火按整格熄灭，熔岩源按实际液面凝为黑曜石；下界仍命中但不改块，不波及流水、流动熔岩或邻格。
@@ -221,7 +226,7 @@
 
 - 2026-12-27｜土枪｜土系中级 Earth Lance，K 显示文字、数值和插图｜首版暂不绘图的限制已由缩略图任务替代。
 - 2026-12-27｜土枪时序｜按住 R 咏唱 8 秒，每次耗魔 10，松键才开始 0.5 秒冷却｜保留原数值，连续追加已由本轮修复取消。
-- 2026-12-27｜土枪实体｜脚下生成 2×2×2 土块，单次向上顶升。生成中和落定后都能承托、阻挡所有实体，落成真实土块｜用户指定，区别于土砦避让生物。
+- 2026-12-27｜土枪实体｜单次向上顶升。旧 2×2×2 外形已由上方 3×3×4 长方体改判替代。生成中和落定后都能承托、阻挡所有实体，落成真实土块｜用户指定，区别于土砦避让生物。
 - 2026-12-27｜土枪表现｜按四份 Earth_Lance 动图做柱体生成，移植 AZHI4514/orbital-laser 的方块抬升及周围尘烟｜用户指定。
 
 - 2026-12-26｜土砦｜在土系上级加入 Earth Fortress，Alt 切换土墙、堡垒，保留 K 面板插画｜首版暂缓插画的限制已由缩略图任务替代。

@@ -1054,10 +1054,19 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 name = f"assets/{MOD_ID}/shaders/core/{shader}.{suffix}"
                 if name not in names or archive.read(name) != (shipped / name).read_bytes():
                     errors.append(f"正式 JAR 缺少或未更新 {name}")
-        if any(name.startswith(f"{PKG}/dev/") or name.startswith(f"{PKG}/client/ui/PanelCheck")
-               or name.startswith(f"{PKG}/magic/runtime/LanceLandingCheck")
-               for name in names):
-            errors.append("开发验收驱动混入正式 JAR")
+        # Some probes use production packages to exercise package-private methods.
+        # dev/ folder paths do not necessarily match the declared Java package.
+        probes = set()
+        for path in (root / "dev").rglob("*.java"):
+            java = JAVA_NON_CODE.sub(" ", path.read_text(encoding="utf-8"))
+            package = re.search(r"\bpackage\s+([\w.]+)\s*;", java)
+            prefix = package[1].replace(".", "/") + "/" if package else ""
+            probes.add(prefix + path.stem)
+        for name in sorted(names):
+            if name.endswith(".class") and (name.startswith((
+                    f"{PKG}/dev/", f"{PKG}/client/ui/PanelCheck", f"{PKG}/magic/runtime/LanceLandingCheck"))
+                    or name.removesuffix(".class").split("$")[0] in probes):
+                errors.append(f"开发验收驱动混入正式 JAR: {name}")
         tests = root / "src/gameTest"
         test_resources = {p.relative_to(tests / "resources").as_posix() for p in (tests / "resources").rglob("*")
                           if p.is_file() and not (shipped / p.relative_to(tests / "resources")).is_file()}
