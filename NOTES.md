@@ -6,6 +6,16 @@
 
 ### 本轮各代理记录（新在前）
 
+- 监督接续｜原 A/B/C 已停止，保留原工作树 1886a83 及未提交草稿。main@2133267 与基线 d61d0fe 仅两份监督文档有别，工作区另有上轮 NOTES 七行。复核设定 237–244 行与规格一致，圣级完整 CD 为 60 tick。
+- 接续分工｜A casting 本次限 53 轮，负责时序判定、特殊术与分支回归，B progress 限 46 轮，负责存档、成长、同步、指令和指引，C hud 限 50 轮，负责界面、输入、动作和咏文。均在 feature/chant-mastery 同树分文件提交。尚未验证、未合入。
+
+- B 23 轮｜/mushoku mastery get|set|reset 和双语回执已写，set 支持单段或 all。咏唱和土枪落地期间改动需要 A 的 busy 接口。命令权限、迁移、成长待测。
+
+- B 20 轮｜已写旧 known_spells 兼容读取与新 learned、mastery 保存，spell_view v3 同步本人，等待测试。验收可从 view.practice(WATER).mastery() 读数。
+- C 约 17 轮｜开始区分真实松 R 与打开界面、失焦取消。实机驱动用原 KeyMapping，避免按键中途切前台。
+
+- B 17 轮｜ChantMastery 三段成长、SpellProgress 按原属性归并和 SpellView 有效时间已实现。单术只记已学和所属，不再记次数。未编译，接续 NBT、网络与命令。
+
 - A casting 约 9 轮｜规格与计划提交 1886a83。复核七阶表、窗口、取消和特殊术要求无误。已区分正常松键和取消协议，拟按起手锁定同一次时间。
 
 - C hud 约 11 轮｜已核对 Spell Engine 1.21.1@42dc472 的 HudConfig、HudRenderHelper 源码，拟准星下、快捷栏上、两端装饰和最小像素宽度。已对齐 A/B 时间与进度接口。
