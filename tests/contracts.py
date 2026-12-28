@@ -169,6 +169,95 @@ def check_description_sources(panel: str, primer: str, paper: str, ui: str) -> l
     return errors
 
 
+FULL_RANK_NAMES = {
+    "初级": "BEGINNER", "中级": "INTERMEDIATE", "上级": "ADVANCED",
+    "圣级": "SAINT", "王级": "KING", "帝级": "EMPEROR", "神级": "GOD",
+}
+FORMAL_DESCRIPTION_SPELLS = (
+    "water_waterball", "water_deep_mist", "water_blizzard_storm",
+    "water_cumulonimbus", "water_lightning", "fire_burning_place",
+    "earth_lance", "earth_fortress",
+)
+
+
+def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
+    """Keep the displayed full timings tied to the setting table and rank rules.
+
+    The UI must not be able to pass by changing the spell JSON and the rank enum
+    together.  Parse the seven full rows from the setting bible, compare them to
+    ChantMode.FULL, then compare every shipped spell's rank and JSON timings to
+    that same table.
+    """
+    errors: list[str] = []
+    bible = root / "docs/setting-bible/魔术设定.md"
+    mode_path = root / "src/main/java" / PKG / "magic/core/ChantMode.java"
+    if not bible.is_file():
+        return ["设定存档缺少三种模式施法参数表"]
+    if not mode_path.is_file():
+        return ["ChantMode.java 缺失，无法核对完整咏唱表"]
+
+    bible_text = bible.read_text(encoding="utf-8")
+    marker = "三种模式的施法参数"
+    start = bible_text.find(marker)
+    lines = bible_text[start:].splitlines() if start >= 0 else []
+    table_rows = lines[2:9] if len(lines) >= 9 else []
+    if len(table_rows) != 7:
+        return ["设定存档缺少可解析的七阶完整咏唱/CD表"]
+    bible_rows: dict[str, tuple[int, int]] = {}
+    row_pattern = re.compile(
+        r"^(初级|中级|上级|圣级|王级|帝级|神级)\s+"
+        r"(\d+(?:\.\d+)?)s(?:\s*\+\s*魔法阵)?\s*/\s*CD\s*"
+        r"(\d+(?:\.\d+)?)s\s+"
+    )
+    for line in table_rows:
+        match = row_pattern.match(line.strip())
+        if not match:
+            continue
+        rank, chant, recovery = match.groups()
+        bible_rows[FULL_RANK_NAMES[rank]] = (round(float(chant) * 20), round(float(recovery) * 20))
+    expected_ranks = set(FULL_RANK_NAMES.values())
+    if set(bible_rows) != expected_ranks:
+        errors.append(f"设定存档完整咏唱表缺少阶位 {sorted(expected_ranks - set(bible_rows))}")
+        return errors
+
+    mode = mode_path.read_text(encoding="utf-8")
+    source_rows: dict[str, tuple[int, int]] = {}
+    for rank in expected_ranks - {"GOD"}:
+        match = re.search(
+            rf"case\s+{rank}\s*->\s*row\(\s*(\d+)\s*,\s*(\d+)\s*,", mode
+        )
+        if match:
+            source_rows[rank] = tuple(map(int, match.groups()))
+        else:
+            errors.append(f"ChantMode 缺少 {rank} 的完整咏唱映射")
+    god = re.search(r"case\s+GOD\b.*?new\s+Timing\(\s*(\d+)\s*,\s*(\d+)\s*\)", mode, re.S)
+    if god:
+        source_rows["GOD"] = tuple(map(int, god.groups()))
+    else:
+        errors.append("ChantMode 缺少 GOD 的完整咏唱映射")
+    for rank, expected in bible_rows.items():
+        actual = source_rows.get(rank)
+        if actual and actual != expected:
+            errors.append(f"ChantMode.FULL {rank} 为 {actual}，设定存档应为 {expected}")
+
+    for spell_name in FORMAL_DESCRIPTION_SPELLS:
+        path = spell_dir / f"{spell_name}.json"
+        try:
+            spell = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            errors.append(f"正式法术缺少可解析定义 {spell_name}.json")
+            continue
+        rank = str(spell.get("rank", "")).upper()
+        if rank not in expected_ranks:
+            errors.append(f"{spell_name}.json 的术阶无法映射到完整咏唱表: {rank}")
+            continue
+        expected = bible_rows[rank]
+        actual = (spell.get("chant_ticks"), spell.get("recovery_ticks"))
+        if actual != expected:
+            errors.append(f"{spell_name}.json 完整咏唱/CD 为 {actual}，设定存档应为 {expected}")
+    return errors
+
+
 def check(root: Path) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     notes: list[str] = []
@@ -236,6 +325,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     book_id = f"{MOD_ID}:spell_book_water"
     dye_tag = f"{MOD_ID}:water_book_dye"
     spell_dir = data / "spell"
+    errors.extend(check_full_timing_sources(root, spell_dir))
 
     def resource(path: Path) -> dict:
         try:
