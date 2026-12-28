@@ -2,14 +2,14 @@
 
 ## 当前状态
 
-- 在制。原三代理已中断，2026-12-28 03:20 UTC 接续自 main@2133267 和功能树 1886a83 的草稿。已按原分工重新派发，接续轮数预算为 A 53、B 46、C 50。首轮最后记为 A 约 9 轮、B 23 轮、C 约 17 轮，之后仍有未报轮数的草稿。
+- 在制。2026-12-28 03:40 UTC 再接续，旧代理已停。主树 c4c9d24 仅两份监督文档变动。功能树 c871c40 含 B 的进度、存档与指令，另有 A/C 草稿。分支上轮独立服第二次已过 92 项，尚未合入。最新状态看主树 NOTES 第一节。
 - 主树 D:/Develop/mushoku-tensei-reborn，基线 main@d61d0fe。唯一新增工作树 D:/Develop/mushoku-task-chant，分支 feature/chant-mastery。未推送，保留其他工作树及用户存档。
 - 用户要求主代理只指挥、记账、复核与统筹合并。每个子代理在 90 轮内结束，每个代理的最近回报见主树 NOTES.md 顶部。若换会话，先核对存活代理和分支未提交修改。
 - 每属性每段 20 次。完整达标后两个短档都能用，松 R 取 [表定时长, 表定时长+5) tick。先积截短，截短达标后再积无咏唱。依据和变更见功能树 RULES.md。
 
 ## 已改文件
 
-- A casting 负责 docs/specs、docs/plans 的 2026-12-28-chant-mastery、时序与施法生命周期、效果、网络和测试契约，负责分支 Gradle 集成。B progress 负责属性进度、旧存档迁移、指令、同步、双语、README。C hud 负责参考、客户端进度条、输入、咏文、界面与视觉。三人分文件提交，主树 NOTES 和 HANDOFF 由监督独占，功能树 RULES 已有 bc4cc01、b3001c0。
+- A casting 限本次 46 轮，负责 docs/specs、docs/plans 的 2026-12-28-chant-mastery、时序与施法生命周期、效果、网络、测试契约和分支 Gradle 集成。C hud 限 48 轮，负责客户端进度条、输入、咏文、界面、视觉和单测。B dual 限 72 轮，接手主树 runs/capture 下隔离实机验收，待合入后启动正式双端。主树 NOTES 和 HANDOFF 由监督独占，功能树 RULES 已有 bc4cc01、b3001c0。
 
 ## 待办
 
