@@ -1,6 +1,7 @@
 package com.azhi.mushoku.client.vfx;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.client.vfx.FortressFooting.Support;
 import com.azhi.mushoku.magic.core.CastingPose;
 import com.azhi.mushoku.magic.core.earth.EarthMotion;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Column;
@@ -37,13 +38,13 @@ import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
+import static com.azhi.mushoku.client.vfx.FortressFooting.BLOCK_SYNC_TICKS;
+import static com.azhi.mushoku.client.vfx.FortressFooting.RIDER_SYNC_TICKS;
+
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientFortress {
     private static final Map<UUID, View> VIEWS = new HashMap<>();
     private static final int RETRACT = 9;
-    private static final int BLOCK_SYNC_TICKS = 2;
-    // A mob update can take three ticks to arrive, then vanilla interpolates for three more.
-    private static final int RIDER_SYNC_TICKS = 6;
 
     private ClientFortress() {}
 
@@ -74,8 +75,7 @@ public final class ClientFortress {
             if (rise.phase() == Phase.INTERRUPTED) {
                 barrier.close();
             } else {
-                // The completion packet can precede vanilla's chunk changes. Bridge the
-                // same two ticks for physics and drawing so the player keeps footing.
+                // The completion packet can precede vanilla's chunk changes.
                 if (rise.lance()) {
                     received = Math.max(received, rise.born() + rise.duration());
                     barrier.update(level.getGameTime() - rise.born());
@@ -103,12 +103,16 @@ public final class ClientFortress {
             return rise.phase() != Phase.COMPLETED || now - received < BLOCK_SYNC_TICKS;
         }
 
+        boolean drawsBlocks(long now) {
+            if (rise.lance()) return solid(now);
+            return rise.phase() != Phase.COMPLETED || FortressFooting.afterCompletion(now - received) == Support.VIRTUAL;
+        }
+
         boolean done(long now) {
             return switch (rise.phase()) {
                 case CHANTING -> now - rise.born() > rise.duration() + 20L;
                 case COMPLETED -> {
-                    // The last interpolated frame still starts at the previous tick's feet.
-                    if (!rise.lance()) yield now - received > RIDER_SYNC_TICKS;
+                    if (!rise.lance()) yield FortressFooting.afterCompletion(now - received) == Support.EXPIRED;
                     yield continued ? !solid(now) : now - received >= EarthMotion.DUST_TICKS;
                 }
                 case INTERRUPTED -> now - received >= RETRACT;
@@ -147,7 +151,7 @@ public final class ClientFortress {
             double progress = rise.progress(view.age(now + (double) event.getPartialTick()));
             var cursor = new BlockPos.MutableBlockPos();
             dy = Math.max(dy, view.footing.lift(body, progress, rise.phase() == Phase.COMPLETED,
-                    c -> view.solid(now) || level.getBlockState(rise.position(c, c.top() - 1))
+                    c -> view.drawsBlocks(now) || level.getBlockState(rise.position(c, c.top() - 1))
                             .is(EarthPlacement.material(rise, c, c.top() - 1).getBlock()),
                     (x, y, z) -> !level.getBlockState(cursor.set(x, y, z)).canBeReplaced()));
         }
@@ -257,7 +261,8 @@ public final class ClientFortress {
         var camera = event.getCamera().getPosition();
         for (var view : VIEWS.values()) {
             var rise = view.rise;
-            if (!rise.lance() && !view.solid(mc.level.getGameTime())) continue;
+            boolean visible = view.drawsBlocks(mc.level.getGameTime());
+            if (!rise.lance() && !visible) continue;
             var foot = rise.origin().below(rise.stem());
             if (!rise.origin().closerToCenterThan(camera, 72) && !foot.closerToCenterThan(camera, 72)) continue;
             double age = view.age(now);
@@ -265,7 +270,7 @@ public final class ClientFortress {
             if (solid) {
                 // Match the same previous-to-current tick that vanilla interpolates for riders.
                 double blockAge = rise.lance() ? age - 1 : age;
-                if (view.solid(mc.level.getGameTime())) drawBlocks(mc, camera, rise, rise.progress(blockAge) * fade);
+                if (visible) drawBlocks(mc, camera, rise, rise.progress(blockAge) * fade);
             } else if (!view.continued && foot.closerToCenterThan(camera, 72)) {
                 EarthDust.draw(mc, camera, rise, view.surface, age, fade);
             }

@@ -6,6 +6,20 @@ import java.util.function.Predicate;
 
 /** Visual support for a remote body whose vanilla position still trails the rising wall. */
 record FortressFooting(int originY, List<Pillar> pillars) {
+    static final int BLOCK_SYNC_TICKS = 2;
+    // Three ticks for a mob update and three for vanilla position interpolation.
+    static final int RIDER_SYNC_TICKS = 6;
+
+    enum Support { VIRTUAL, TERRAIN, EXPIRED }
+
+    static Support afterCompletion(long ticksSincePacket) {
+        // A packet can arrive after the last draw of a tick. Allow two full ticks
+        // for the blocks, then require real support through the last interpolated frame.
+        long elapsed = ticksSincePacket - 1;
+        if (elapsed < BLOCK_SYNC_TICKS) return Support.VIRTUAL;
+        return elapsed <= RIDER_SYNC_TICKS ? Support.TERRAIN : Support.EXPIRED;
+    }
+
     record Pillar(int x, int z, Column column) {}
     record Body(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {}
     @FunctionalInterface interface Occupied { boolean at(int x, int y, int z); }
