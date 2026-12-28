@@ -1,5 +1,78 @@
 # NOTES · 进度账本
 
+## 当前｜施法修复与 K 面板集成｜2026-12-28
+
+- 起点｜已保存主树原有 06:33 记录。上段等待提交、暂不合并的安排已结束。原始 main 与远端 main 均为 e2b846a，两个目标分支均以它为基线。
+- 预检｜fix/chant-mist-lance-bugs@440fa61 与 feature/k-panel-backdrop@89f677a 各自可无冲突合入，同时集成只冲突 NOTES 和 HANDOFF。较早的 fix/casting-progression-and-recasts@120754f 与 440fa61 的 src 树同为 ddf92112，后者多一组契约。旧工作树的未提交记录保持原样。
+- 隔离合并一｜保留 06:33 记录及修复树的 dd49f47 门槛验证。施法源码与修复分支一致。
+- 隔离合并二｜保留两树的进度、规则与回归，重写交接。仅 NOTES、HANDOFF 有冲突。源码契约通过，112 对中英文键。
+- 下一步｜复核施法逻辑、三档窗口下新版 K 界面和两侧验证，再更新主树。
+
+## 历史｜K 面板按钮、标签与排布｜2026-12-28
+
+- 06:38 UTC｜用户指定接续原树 feature/k-panel-backdrop@38abddf，改造 K 面板两页的按钮、标签和布局，体现作品世界观。基线干净，main@e2b846a 不动。主代理只调度、复核、记账，不合并。
+- 06:47 UTC｜Layout 完成 K 面板专用 academyStyle 按钮、研习目录／熟练度档案页签、学派索引／阶位签标签与两页重排。仅 PaperButton 增加默认关闭的 K 面板配色入口，PrimerScreen 保持原配色。中文、英文语言键已补齐。`compileJava --offline` 和 `git diff --check` 通过，未重复旧的全量测试，待 QA 做局部红绿检查。
+- 07:00 UTC｜Panel QA 完成局部静态契约。先修正草稿中 `textbooks` 先用后定义的入口错误，新增 academyStyle 只由 MagicPanel 启用、书页保持默认样式、K 面板描述和缩略图入口、双语新标签、六本中文书名精确值检查。当前修复通过 `runs/capture/k-validation/qa-panel/green-final-after-restore.log`；临时撤回 5ad1e00 后按 `red-final-after-revert.log` 报 15 项缺失，再恢复通过。额外把 PaperScreen 全局样式强开，`shared-style-red.log` 报 2 项并恢复。未改正式源文件，未重复历史构建、单测、独立服或画面对照。
+
+- 06:42 UTC｜主代理接续监督：已派 Layout 与 Ornament 两代理，均限制 90 轮以内；Layout 负责两页按钮、标签、排布实现，Ornament 负责独立美术/语言审查，保留描述、模块与缩略图。待二者回报后再派 Panel QA，避免重复旧验证。
+- 06:44 UTC｜Ornament 第 3 轮｜审查 astrolabe 主色为 #e0f1eb / #20263f / #ad9e7a，建议 K 专用控件使用深靛 #20263f 或 #2e364d、黄铜 #ad9e7a、选中高光 #f0d58a、正文 #e9ddc1；与背景对比度分别约 11.04、5.64、10.34，保留 PaperButton/书页原样。建议新增“研习目录／熟练度档案／学派索引／阶位签”标签只用于 K 面板，描述键和像素缩略图不动。英文短标签建议 Spell Index／Mastery Ledger／Schools／Ranks，避免窄屏滚动。
+- 06:45 UTC｜Ornament 第 3 轮完成配色与标签审查：建议 K 专用深靛 #20263f、黄铜 #ad9e7a、选中高光 #f0d58a、正文 #e9ddc1；不改描述键、缩略图或书页。Layout 已确认 PaperButton 共用风险，准备默认关闭的 academyStyle。
+- 06:48 UTC｜Layout 提交 5ad1e00：K 面板两页按钮、标签、排布改为研习册风格，academyStyle 只在 MagicPanel 开启，书页默认不变；compileJava、JSON 与 diff 检查通过。已派 Panel QA（≤90 轮）做新范围局部审查并新增红绿静态检查，不重复旧全量验证。
+
+## K 面板背景与六本书名｜2026-12-28
+
+- **首轮完成**｜K 专属背景和六个中文书名已完成，首轮产品提交止于 fc212d4。首包常规三档和新包极窄场景均通过，沿用原布局。分支 feature/k-panel-backdrop 独立保留，未合并、未推送。首轮只读冲突预检记录见本树 runs/capture/k-validation/final-preflight.log。
+
+### 本轮 K 面板代理记录（新在前）
+
+- 监督归档｜基线 main@e2b846a，游戏改动只涉及 MagicPanel.java、astrolabe.png 和 zh_cn.json。增量沿用首包 125 项单测、102 项独立服、两套契约与三档 107 对帧，未重跑。最终分支只读预检由 B b_pack 记录两端提交、涉及路径和结果，不执行合并。
+- C c_narrow 第 15 轮完成｜runs/visual-check/branchNarrow/narrow-check.log 和 captures/2x-narrow-bg.png 对应新包 d6abe9ca…。隔离客户端单次取图，退出 0。300×480 强制 Unicode 2×，背景内 124,752 和外侧 19,248 个物理像素全部匹配，含右邻 5,424 个。仅验背景，原有极窄窗口的前景排版未改。
+- C c_narrow 第 13 轮｜核实新包 191 类、86 份资源，单独加载探针，不进个人存档。
+- B b_pack 累计第 7 轮暂结｜fc212d4 的 jar、delta 日志在 runs/capture/k-validation/fc212d4/。增量仅执行 compileJava 和 jar，成品 SHA-256 d6abe9ca9207a006cdfd5a2a053bf2fecad95b43bb7234d5b8f908d1f6c216bc。278 个文件仅 MagicPanel.class 变化，字节码差异限 drawPaper。放行 C 补极窄实机。
+- A a_crop 第 6 轮完成｜保留上任草稿，仅提交 fc212d4。runs/capture/k-art/crop-check/green.log 的方法级检查 124,476 组尺寸零失败，1,309 种常规尺寸的绘制参数与首版相同。极窄 138×226 的左右块改为 129+9，修正原先向右越界 7 个逻辑像素。
+- C c_narrow 第 4 轮｜首版对比图为 runs/visual-check/branch1/compare.png，自上而下为新 K、旧 K 和水书。上次没有极窄空底图，只准备新增单场景。
+- B b_pack 第 3 轮｜首包和存档一致，无在跑的打包或游戏。A a_crop 第 3 轮核实已留旧裁切 baseline.log、red.log，复用旧证据。
+- 06:26 UTC 监督接续｜旧代理已停止。沿用原树 aa30a1c 和三份监督文档、MagicPanel 草稿。用户要求不重复已完成的测试。A a_crop ≤24 轮收尾裁切，B b_pack ≤30 轮只做增量成品与最终预检，C c_narrow ≤35 轮只补极窄场景。主代理只调度、复核与记账。
+- 06:22 UTC 调度｜A a_review 累计 ≤38 轮只修背景裁切并先复现再验证。B b_finish 累计 ≤35 轮按新版本隔离日志，等放行。C c_finish 首段累计 ≤28 轮评估补采，先保留 branch1 证据。
+- C c_finish 第 22 轮｜branch1 的 samples.log、samples.txt 核实首包实机抽样。旧 K 与水书主色均为 #e9ddc1，新底 #e0f1eb。三档框线连续，小屏土砦星盘区正文／次要字对比 7.029／4.673。
+- A a_review 累计第 14 轮｜源码和 NeoForge 字节码复核，实窗 300×480 强制 Unicode 2× 可到逻辑宽 150，背景面板宽 138，右块宽 −7，左块超出面板。原版固定前景本就放不下，保持不改，仅修本轮新增的背景问题。
+- C c_finish 第 15 轮｜图像工具在本会话仅返回占位符，不能算肉眼看过原图。已请 C 按实际能力补充对照，原 PNG 可直接查看。
+- A a_review 第 11 轮结束｜常规逻辑尺寸从 320×240 起，四块绘制原比例衔接，离线核查 1,309 种面板宽高；极小窗口强制 Unicode 未验。绘制脚本及参考资料在 runs/capture/k-art，贴图与提交相符。
+- C c_finish 第 10 轮｜branch1 隔离客户端退出 0。compare.log 核实 2×、3×、4× 共 107 对帧，66 个前景、6 个空底、35 个书页、18 次书名、24 组法术图全部符合预期。正文与次要字抽样最低对比度 6.959 和 4.673。
+- B b_finish 第 8 轮结束｜正式包相对 main 仅改 K 面板绘制类、背景贴图与中文名，另 20 项仅构建换行差异。源文件只涉及三条产品路径，英文、八张法术图、纸面、书签、属性图和六封面保持一致。
+- B b_finish 第 5 轮｜main@e2b846a 干净且为 aa30a1c 祖先，预检树 36c7b016… 与功能树一致。branch1/identity.txt 与 audit.log 的 0f28c105… 一致，191 类、86 资源。隔离独立服首次生成 server.properties，未影响测试。
+- A a_review 第 4 轮｜核实仅 MagicPanel 背景、astrolabe.png 与六个中文书名有产品差异，八张像素图、共享 PaperScreen、书页与交互未动。继续查视觉边界。
+- B b_finish 第 2 轮｜runs/capture/k-validation/game.log 与 runs/gameTestServer/logs/latest.log 证实 102/102，通过后于 06:13:21 UTC 存盘退出，未重复启动。
+- C c_finish 第 3 轮｜发现仅有 main1，未留新版截图或在跑客户端。开始 branch1 首轮采图，沿用已核实的正式包和隔离探针。
+- 06:16 UTC 监督接续｜旧代理均已停止，沿用原树 aa30a1c 和未提交的三份监督记录。上轮 A 结束于 23 轮，B、C 末次回报分别第 12、20 轮。接班 A a_review ≤24 轮独立复审，B b_finish ≤30 轮核验成品、独立服及冲突，C c_finish ≤40 轮核对三档实机画面。主代理仅调度、核证、记账，不改 main。
+- C c_compare 第 20 轮｜compare.py、sheet.py 与 calibration.log 备妥，含全图、裁切接缝与书名字形校验。06:12 UTC 放行新客户端。
+- B b_release 第 12 轮｜ready.log 成品对账通过，单测 XML 125/125 无跳过，源码、JAR 契约及构建成功。独立 GameTest 进行中。
+- A a_backdrop 第 23 轮结束｜已交付 aa30a1c、原始贴图与合成预览。git diff --check 通过。已核 runs/visual-check/calibration.log 的 9 次模拟差异与基线。
+- B 验收起步｜runs/capture/k-validation/source.log 源码契约通过，build.log 的 test、build 在 19 秒成功。待 JAR 及游戏验收。
+- A a_backdrop 第 20 轮｜aa30a1c 只改 MagicPanel 的专属背景入口、资源引用，新增 astrolabe.png（494×232，20,081 字节）。runs/capture/k-art/review.log 为合成预检，1,309 种常用尺寸保留星盘，正文与次要字最低对比 6.96／4.67。首稿次要字 4.45 已调整。
+- 监督审核｜与 main 逐行核对产品改动，原面板布局和内容未动，drawPaper 分四块按原像素绘制，裁去页签右侧与标题下方的素底。06:11 UTC 放行 B 运行 Wrapper、独立服和成品审计。
+- A a_backdrop 第 13 轮｜首稿 runs/capture/k-art/astrolabe.png 已落盘，四角素边，金线靛框与浅玉星盘。接线前先对照基线内容与尺寸。
+- C c_compare 第 11 轮｜基线校准拆为 66 个 K 前景、6 个空底和 35 个书页，24 个法术样本按贴图透明度校验。9/9 个模拟差异均检出。原深墨／次要字最低对比 8.47／4.59。新包未启动。
+- A a_backdrop 第 11 轮｜核对无缩放绘制接口，拟用单张 494×232 像素星仪贴图，按可用宽高校正裁切并复核原字号与颜色的对比度。
+- B b_release 第 7 轮暂结｜runs/capture/k-validation/books-preflight.log 复核书名逐字节差异、原有画图与 263a122 预检。已补产品范围和成品检查，本次未启动 Gradle。等 A 提交。
+- C c_compare 第 6 轮｜三档 107 张基线齐全，目录与练习空底像素相同，屏幕外背景随原版菜单滚动。需单独处理半透明图标，成品后另做目视。
+- B b_release 第 4 轮｜复核 263a122 的文本只删六处“属性”。在本机完善源码保护范围与包核对。
+- A a_backdrop 第 6 轮｜已查 2×／4× 的前景留白，拟在 MagicPanel.drawPaper 中以原比例裁切图案，不改公用界面。
+- 06:04 UTC 监督接续｜新会话无在跑旧代理。main@e2b846a 干净，功能树 263a122 仅三份监督文档未提交。前任 A 已报 14 轮，B 24 轮，C 20 轮。核对书名六项逐字差异、107 帧基线、前任参考资料和本地验收入口后沿用原树，不重复开树、改名、采基线。
+- 接班分工｜A a_backdrop ≤58 轮负责原创背景和局部复核，B b_release ≤46 轮负责成品、构建、独立服及只读冲突检查，C c_compare ≤54 轮负责隔离客户端和画面对照。主代理仅调度、审查和记账，三人均须回报轮次。
+- C visual_check 第 20 轮｜runs/visual-check/main1 基线客户端正常退出。identity.txt 核对 191 类与 85 资源，隔离探针不入包。captures/frames.tsv 记载 107 帧，3 档下六书物品名和标题 18 次一致。
+- A backdrop 第 14 轮｜核对 Iron’s Spells ’n Spellbooks 铭文台像素压边和 Path of Exile 官网天赋树轨道分组，准备原创深靛金框、浅玉星仪纹理。
+- B books_check 第 24 轮暂结｜runs/capture/k-validation/accept.py 已备好。A 提交后等主代理放行，剩 41 轮。
+- B books_check 第 22 轮｜runs/capture/k-validation/books.log 初验 107 对语言键、8 张法术图、书纸、书签、属性图和六封面，除六处书名与其他文本换行外一致。263a122 冲突预检通过，待背景后复检。
+- C visual_check 第 15 轮｜主树 04364f5 至 e2b846a 的 src/main 一致，JAR 7f822143… 可作基线。拟同为 1280×960 分 2×、3×、4×，含 320×240 逻辑尺寸，单采空白背景比较前景。
+- B books_check 第 17 轮｜新树 classes prepareClientRun 成功，runs/capture/k-validation/prepare.log 已落盘。C 已获 runs/visual-check/client-cp.txt，112 路径均存在。待最终包对账。
+- B 已提交 263a122｜监督复核仅六个物品中文名各删除“属性”，无其他文本改动。
+- A backdrop 第 7 轮｜MagicPanel.drawPaper 复用水书 paper.png 左侧 40×32。拟仅换此入口背景，使用浅色玉石、深色金边和星仪纹，保留深色原字，正核对公开设计资料。
+- C visual_check 第 6 轮｜旧图缺少部分页面，准备在隔离客户端分别加载基线和新版正式内容，使用同组法术、控件及两档 GUI 缩放取图，不读个人存档。
+- B books_check 第 7 轮｜六本物品显示名由书页共用，只有 zh_cn.json 的六项需要改，称号和其他“属性”不动。准备新树客户端运行参数。
+- B books_check 第 2 轮｜已开工作树并核对两端同为 e2b846a，初始干净。接着核对六本中文名称与客户端准备。
+- 05:53 UTC 分工｜A backdrop ≤70 轮负责背景，B books_check ≤65 轮负责开树、书名和交付验收，C visual_check ≤75 轮负责客户端对照。主代理只指挥、复核和记账，接续累计轮次，均不得超过 90 轮。
+
 ## 历史 · 施法修复监督｜2026-12-28
 
 - **当时范围**｜交付树 `D:/Develop/mushoku-task-bugfix-20261228`，分支 `fix/chant-mist-lance-bugs`，基线 `main@e2b846a`。禁止合并或推送。
@@ -682,10 +755,3 @@
 - 下一步：等待三 Agent 提交，核对冲突，统一运行必要测试，再检查红绿证据和最终工作树。暂不合并 main。
 - `mist_instances` 检查确认 BlizzardStorm 与 CumulonimbusEntity 已支持同一施法者多实例，BurningPlace 仍是独立单环实现，未扩大本任务范围。浓雾改为每世界 List、每片独立 id，客户端按 id 保存。
 - `mastery_gate` 已提交 `dd49f47`。`ChantPlan.forCaster` 现要求 shortened 达到阈值才开放 silent，`runs/chant-qa/mastery-gate/red.log` 记录撤修后 3 项失败，`green.log` 记录恢复后 BUILD SUCCESSFUL。
-
-## 施法与 K 面板合并预检｜2026-12-28
-
-- 起点｜已保存主树原有 06:33 记录。上段等待提交、暂不合并的安排已结束。原始 main 与远端 main 均为 e2b846a，两个目标分支均以它为基线。
-- 预检｜fix/chant-mist-lance-bugs@440fa61 与 feature/k-panel-backdrop@89f677a 各自可无冲突合入，同时集成只冲突 NOTES 和 HANDOFF。较早的 fix/casting-progression-and-recasts@120754f 与 440fa61 的 src 树同为 ddf92112，后者多一组契约。旧工作树的未提交记录保持原样。
-- 下一步｜在隔离工作树合并账本，检查逐档练习、同人多次施法、单发土枪和新版 K 面板实际界面，验证后再更新主树。
-- 隔离合并一｜保留 06:33 记录及修复树的 dd49f47 门槛验证。施法源码与修复分支一致。

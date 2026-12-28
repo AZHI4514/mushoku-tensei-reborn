@@ -160,17 +160,24 @@ abstract class PaperScreen extends Screen {
         final boolean selected;
         int glyph = -1;
         Component caption, shortLabel;
+        /** Opt-in palette used by the K panel's academy-style controls. */
+        boolean academyStyle;
         PaperButton(int x,int y,int width,int height,Component label,boolean selected,Runnable action) {
             super(x,y,width,height,label,b -> action.run(),DEFAULT_NARRATION);
             this.selected = selected;
         }
         @Override protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
             int x=getX(), y=getY(), w=getWidth(), h=getHeight();
-            int fg = selected ? 0xfff4ecd4 : INK;
+            int fg = academyStyle ? (selected ? 0xfffff0c8 : INK) : (selected ? 0xfff4ecd4 : INK);
             var font = Minecraft.getInstance().font;
-            g.fill(x,y,x+w,y+h,selected ? GREEN : isHovered() && active ? 0xffddd7b8 : 0xffecdfbf);
-            g.renderOutline(x,y,w,h,selected ? INK : RULE);
-            if (isFocused()) g.renderOutline(x+2,y+2,w-4,h-4,selected ? 0xffffdf94 : 0xff476f93);
+            int fill = academyStyle
+                    ? selected ? 0xff27304e : isHovered() && active ? 0xffc9c3a8 : 0xffe3d9bc
+                    : selected ? GREEN : isHovered() && active ? 0xffddd7b8 : 0xffecdfbf;
+            int edge = academyStyle ? (selected ? 0xffe0b96b : 0xff89734d) : (selected ? INK : RULE);
+            g.fill(x,y,x+w,y+h,fill);
+            g.renderOutline(x,y,w,h,edge);
+            if (isFocused()) g.renderOutline(x+2,y+2,w-4,h-4,
+                    academyStyle ? (selected ? 0xffffe6a4 : 0xff6c8b9b) : (selected ? 0xffffdf94 : 0xff476f93));
             int inset = 3;
             if (glyph >= 0) {
                 icon(g,glyph,x+4,y+(caption == null ? (h-12)/2 : 4),12,fg);
