@@ -5,9 +5,7 @@ import com.azhi.mushoku.client.ChantGauge;
 import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.Spell;
-import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.SpellView;
-import com.azhi.mushoku.magic.core.DeepMist;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -170,36 +168,7 @@ final class MagicPanel extends PaperScreen {
         var learned=text(entry.learned()?"known":"unknown");
         line(g,learned,column,top+117);
         drawLabel(g,font,label(plan(entry).automatic()),column+font.width(learned)+5,top+114,right-5,top+128,MUTED);
-        wrap(g,text(entry.id().equals(Spell.LANCE)?"lance_cost":"mana",entry.mana()),column,top+134,available);
-        wrap(g,text("duration",seconds(entry)),column,top+151,available);
-        var recovery=cooldown(entry);
-        if (font.width(recovery)>available) drawLabel(g,font,recovery,column,top+165,right-5,top+179,INK);
-        else line(g,recovery,column,top+168);
-        if (entry.id().equals(Spell.LANCE)) {
-            wrap(g,text("lance_hint",Component.keybind("key.mushoku_tensei_reborn.chant")),column,top+185,available);
-            return;
-        }
-        if (entry.id().equals(Spell.BLIZZARD)) {
-            wrap(g,text("blizzard_hint"),column,top+185,available);
-            return;
-        }
-        if (entry.id().equals(Spell.BURNING_PLACE)) {
-            wrap(g,text("burning_hint",FireRing.RADIUS,
-                    seconds(FireRing.DURATION)),column,top+185,available);
-            return;
-        }
-        if (entry.id().equals(Spell.LIGHTNING)) {
-            wrap(g,text("lightning_hint",Component.keybind("key.mushoku_tensei_reborn.chant")),column,top+185,available);
-            return;
-        }
-        if (entry.id().equals(Spell.DEEP_MIST)) {
-            wrap(g,text("mist_hint",DeepMist.RADIUS,seconds(DeepMist.LIFETIME)),column,top+185,available);
-            return;
-        }
-        if (entry.id().equals(Spell.FORTRESS)) {
-            wrap(g,text("earth_hint",Component.keybind("key.mushoku_tensei_reborn.fortress_mode")),
-                    column,top+184,available);
-        }
+        description(g, entry, column, top + 134, available, top + h - 20);
     }
     private void paintPractice(GuiGraphics g) {
         int x=left+gridWidth()+21, right=left+w-13;

@@ -1,6 +1,7 @@
 package com.azhi.mushoku.client.ui;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -156,23 +157,22 @@ abstract class PaperScreen extends Screen {
     }
     void line(GuiGraphics g, Component text, int x, int y) { g.drawString(font,text,x,y,INK,false); }
     void wrap(GuiGraphics g, Component text, int x, int y, int width) { g.drawWordWrap(font,text,x,y,width,INK); }
-    static String seconds(SpellView.Entry entry) {
-        return seconds(entry.chantTicks());
-    }
-    static String seconds(int ticks) {
-        return java.math.BigDecimal.valueOf(ticks).divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString();
+
+    void description(GuiGraphics g, SpellView.Entry entry, int x, int y, int width, int bottom) {
+        // SpellView carries the next automatic cast. Both reference pages show full timings.
+        var full = ChantMode.FULL.timing(entry.rank());
+        var intro = MagicUi.introduction(entry);
+        wrap(g, intro, x, y, width);
+        y += font.split(intro, width).size() * font.lineHeight;
+        int gap = Math.clamp((bottom - y) / 3 - font.lineHeight, 1, 7);
+        int step = font.lineHeight + gap;
+        line(g, MagicUi.text("mana", entry.mana()), x, y + gap);
+        line(g, MagicUi.text("duration", seconds(full.chantTicks())), x, y + gap + step);
+        line(g, MagicUi.text("recovery", seconds(full.recoveryTicks())), x, y + gap + 2 * step);
     }
 
-    static Component cooldown(SpellView.Entry entry) {
-        String key = switch (entry.id()) {
-            case Spell.LANCE -> "lance_cooldown";
-            case Spell.LIGHTNING -> "lightning_cooldown";
-            case Spell.BLIZZARD -> "blizzard_recovery";
-            case Spell.DEEP_MIST -> "mist_recovery";
-            case Spell.BURNING_PLACE -> "burning_recovery";
-            default -> "recovery";
-        };
-        return MagicUi.text(key, seconds(entry.recoveryTicks()));
+    static String seconds(int ticks) {
+        return java.math.BigDecimal.valueOf(ticks).divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString();
     }
 
     PaperButton button(int x, int y, int width, int height, Component label, boolean selected, Runnable action) {

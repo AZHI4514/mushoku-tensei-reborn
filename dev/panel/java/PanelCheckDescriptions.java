@@ -1,0 +1,172 @@
+package com.azhi.mushoku.client.ui;
+
+import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.ChantMastery;
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellCatalog;
+import com.azhi.mushoku.magic.core.SpellProgress;
+import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.registry.ModItems;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.InteractionHand;
+
+import static com.azhi.mushoku.client.ui.MagicUi.text;
+
+/** Exercise the real client font, wrapping and chapter navigation without opening a world. */
+final class PanelCheckDescriptions extends GuiGraphics {
+    private static final Map<String, String> HINTS = Map.of(
+            Spell.WATER, "water_hint", Spell.STORM, "storm_hint", Spell.BLIZZARD, "blizzard_hint",
+            Spell.DEEP_MIST, "mist_hint", Spell.LIGHTNING, "lightning_hint", Spell.LANCE, "lance_hint",
+            Spell.FORTRESS, "earth_hint", Spell.BURNING_PLACE, "burning_hint");
+
+    private static SpellCatalog load(Path directory) throws IOException {
+        var spells = new ArrayList<Spell>();
+        try (var files = Files.newDirectoryStream(directory, "*.json")) {
+            for (var file : files) {
+                var data = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                spells.add(new Spell(data.get("id").getAsString(), data.get("name").getAsString(),
+                        Spell.School.valueOf(data.get("school").getAsString().toUpperCase(Locale.ROOT)),
+                        Spell.Rank.valueOf(data.get("rank").getAsString().toUpperCase(Locale.ROOT)),
+                        data.get("mana").getAsInt(), data.get("chant_ticks").getAsInt(),
+                        data.get("recovery_ticks").getAsInt(), data.get("activation").getAsString(), data.get("effect").getAsString()));
+            }
+        }
+        var catalog = new SpellCatalog(spells, Map.of());
+        if (spells.size() != HINTS.size() || HINTS.keySet().stream().anyMatch(id -> catalog.find(id) == null))
+            throw new AssertionError("Missing or unexpected shipped spell");
+        return catalog;
+    }
+
+    static String check(Minecraft mc, Path directory, Path evidence) throws IOException {
+        var catalog = load(directory);
+        var chant = mapping(mc, "chant");
+        var mode = mapping(mc, "fortress_mode");
+        var rows = new ArrayList<String>();
+        rows.add("language\twidth\tmode\tspell\tscreen\tvisible rows");
+        for (var lang : List.of("zh_cn", "en_us")) {
+            mc.getLanguageManager().setSelected(lang);
+            mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+            for (var mastery : List.of(ChantMastery.EMPTY, new ChantMastery(20, 20, 0), new ChantMastery(20, 20, 20))) {
+                // Keep both endpoints on the defaults and check rebinding during shortened casting.
+                boolean rebound = mastery.shortened() > 0 && mastery.silent() == 0;
+                chant.setKey(rebound ? InputConstants.getKey("key.keyboard.f8") : chant.getDefaultKey());
+                mode.setKey(rebound ? InputConstants.getKey("key.keyboard.f9") : mode.getDefaultKey());
+                for (var spell : catalog.all()) {
+                    var progress = SpellProgress.EMPTY.grant(spell, catalog).withMastery(spell.school(), mastery);
+                    MagicUi.view = SpellView.of(catalog, progress);
+                    var cast = chant.getTranslatedKeyMessage();
+                    var hint = spell.id().equals(Spell.FORTRESS)
+                            ? text("earth_hint", mode.getTranslatedKeyMessage(), cast) : text(HINTS.get(spell.id()), cast);
+                    var intro = text("intro", hint).getString();
+                    if (!intro.startsWith(lang.equals("zh_cn") ? "介绍：" : "Intro: ")
+                            || !intro.contains(cast.getString()) || spell.id().equals(Spell.FORTRESS)
+                            && !intro.contains(mode.getTranslatedKeyMessage().getString()))
+                        throw new AssertionError("Missing localized key prompt: " + intro);
+                    var expected = List.of(intro, text("mana", spell.mana()).getString(),
+                            text("duration", seconds(spell.chantTicks())).getString(),
+                            text("recovery", seconds(spell.recoveryTicks())).getString());
+                    for (int width : new int[]{640, 390, 320}) {
+                        for (var screen : open(mc, spell, width)) {
+                            String id = String.join("\t", lang, "" + width, mastery.automatic().name(), spell.id(), screen.getClass().getSimpleName());
+                            var trace = new PanelCheckDescriptions(mc, screen, spell, id);
+                            screen.render(trace, -1, -1, 0);
+                            trace.flush();
+                            trace.assertRows(expected);
+                            rows.add(id + "\t" + String.join(" | ", trace.lines));
+                        }
+                    }
+                }
+            }
+        }
+        Files.write(evidence, rows);
+        if (rows.size() != 1 + 2 * 3 * HINTS.size() * 3 * 2) throw new AssertionError("Incomplete coverage");
+        return "PASS " + (rows.size() - 1) + " spell descriptions. See " + evidence;
+    }
+
+    private static List<PaperScreen> open(Minecraft mc, Spell spell, int width) {
+        int height = width == 640 ? 480 : 240;
+        var book = new PrimerScreen(InteractionHand.MAIN_HAND, ModItems.book(spell.school()).get());
+        book.init(mc, width, height);
+        int chapter = MagicUi.view.inSchool(spell.school()).indexOf(MagicUi.view.find(spell.id()).orElseThrow());
+        for (int page = 0; page < chapter * (width < 390 ? 2 : 1); page++) {
+            book.children().stream().filter(PaperScreen.PaperButton.class::isInstance)
+                    .map(PaperScreen.PaperButton.class::cast).filter(b -> b.active && b.getMessage().equals(text("next")))
+                    .findFirst().orElseThrow().onPress();
+        }
+        var panel = new MagicPanel();
+        panel.init(mc, width, height);
+        return List.of(book, panel);
+    }
+
+    // The shipped definitions contain each rank's full timings, independently of SpellView.
+    private static String seconds(int ticks) {
+        return ticks % 20 == 0 ? Integer.toString(ticks / 20) : Double.toString(ticks / 20.0);
+    }
+
+    private static KeyMapping mapping(Minecraft mc, String name) {
+        return Arrays.stream(mc.options.keyMappings).filter(m -> m.getName().equals("key." + Mushoku.MOD_ID + "." + name))
+                .findFirst().orElseThrow();
+    }
+
+    private final List<String> lines = new ArrayList<>();
+    private final String sample;
+    private final int left, right, top, bottom;
+    private final ResourceLocation art;
+    private final boolean panel;
+    private int nextY, artRight;
+
+    private PanelCheckDescriptions(Minecraft mc, PaperScreen screen, Spell spell, String sample) {
+        super(mc, mc.renderBuffers().bufferSource());
+        this.sample = sample;
+        panel = screen instanceof MagicPanel;
+        boolean narrow = screen.width < 390;
+        left = screen.left + (panel ? screen.w / 3 : 18);
+        right = screen.left + (panel ? screen.w - 13 : (narrow ? screen.w : screen.w / 2) - 18);
+        top = screen.top + (panel ? 129 : 94);
+        bottom = screen.top + screen.h - (panel ? 14 : narrow ? 44 : 24);
+        art = PaperScreen.spellArt(spell.id());
+    }
+
+    @Override public void blit(ResourceLocation texture, int x, int y, int w, int h, float u, float v,
+                               int sw, int sh, int tw, int th) {
+        if (texture.equals(art)) artRight = x + w;
+        super.blit(texture, x, y, w, h, u, v, sw, sh, tw, th);
+    }
+
+    /** Both drawWordWrap and ordinary Components reach this overload, one visible row at a time. */
+    @Override public int drawString(Font font, FormattedCharSequence chars, int x, int y, int color, boolean shadow) {
+        if (x >= left && x < right && y >= top && y < bottom) {
+            var text = new StringBuilder();
+            chars.accept((index, style, code) -> { text.appendCodePoint(code); return true; });
+            int end = x + font.width(chars);
+            if ((panel && x < artRight) || y < nextY || end > right || y + font.lineHeight > bottom
+                    || !containsPointInScissor(x, y) || !containsPointInScissor(end - 1, y + font.lineHeight - 1))
+                throw new AssertionError(sample + " clipped or overlapping row at " + x + "," + y + ": " + text);
+            nextY = y + font.lineHeight;
+            lines.add(text.toString());
+        }
+        return super.drawString(font, chars, x, y, color, shadow);
+    }
+
+    private void assertRows(List<String> expected) {
+        int n = lines.size() - 3;
+        if ((panel && artRight == 0) || n < 1 || !expected.subList(1, 4).equals(lines.subList(n, lines.size()))
+                || !String.join("", lines.subList(0, n)).replace(" ", "").equals(expected.getFirst().replace(" ", "")))
+            throw new AssertionError(sample + " expected " + expected + ", rendered " + lines);
+    }
+}

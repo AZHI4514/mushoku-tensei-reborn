@@ -1,23 +1,24 @@
-# HANDOFF · 施法与 K 面板合入 main · 2026-12-28
+# HANDOFF · 统一书页与 K 面板的魔术介绍 · 2026-12-28
 
 ## 当前状态
 
-- 本地 main 已合入修复分支 fix/chant-mist-lance-bugs@440fa61 与面板分支 feature/k-panel-backdrop@89f677a，保留分支，未推送。远端 main 为 e2b846a。合并提交依次为 c87b534、913450f。b306a65 补面板修复和回归，5b708ee 补验收命令。此后仅更新进度与交接。
-- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的哈希见 [NOTES](NOTES.md)。本地主树强制重编和三套运行配置更新完成，129/129 单测、106/106 独立服、源码与 JAR 契约均通过。未加载测试驱动的普通客户端使用隔离目录启动、加载模组和资源后正常退出。
-- 本机 [证据目录](runs/capture/merge-20261228/) 包含 main-* 日志、final-check.log、[面板实机图](runs/capture/merge-20261228/K-panel.png) 和 [修复前后对照](runs/capture/merge-20261228/K-before-after.png)。对照图上旧下新。截图为同一版本的隔离菜单测例，未进个人存档，未验公网与第三方光影。
+- 工作树 `D:/Develop/mushoku-task-unified-descriptions`，分支 `feature/unified-magic-descriptions`，基于本地 `main@ba04f0a`。产品提交为 `de42bd3`，检查止于 `0de6c96`，后续仅记交接。按用户要求保留分支，未合并、未推送。
+- 教科书和 K 面板已统一 8 门正式魔术的中英文介绍。先用一句话说明玩法和按键，再列单次魔力、完整咏唱时间和完整冷却时间。已学状态、当前熟练度、其他界面、像素缩略图和施法行为保持原样。
+- 主代理只指挥、复核、记录各人进度，子代理各限 90 轮。先看本树 [进度账](NOTES.md) 开头及 [本轮范围](RULES.md)。主树的旧交接记录属于历史基线。
 
 ## 已改文件
 
-- 施法分支保留逐档练习、浓雾与火环按次同步、多云共存和土枪按一次只升一次。浓雾与火环使用第 2 版协议，联机两端都要更新。存档格式保持。
-- K 面板保留研习册背景、独立按钮、九系七阶、三段进度、八术插图与六个中文书名。MagicPanel、PanelLayout 和 PaperScreen 修正当前术空间、换系回目录的详情、极窄窗口的缩放与点击。
-- 入口在 [AGENTS](AGENTS.md)、[README](README.md)、tests/contracts.py、PanelLayoutTest 和 dev/panel/。外部 D:/Skill 的 merge-branch-runtime-repair 已更新，提交 d22cb86、9cb91cb，技能校验通过。
+- `de42bd3` 改动 MagicPanel、MagicUi、PaperScreen、PrimerScreen 和中英文语言文件。两屏共用 `PaperScreen.description`。同一提交在 `tests/contracts.py` 增加针对介绍的检查。
+- `1fd9c75` 只改 `dev/panel`。隔离客户端的 [运行记录](runs/capture/unified/screens/candidate.audit) 和 [逐项结果](runs/capture/unified/screens/candidate.descriptions.tsv) 对应产品 `de42bd3`。8 术 × 2 屏 × 2 语言 × 3 档熟练度 × 3 种尺寸共 288 组通过，含 F8/F9 改键。
+- `0de6c96` 只改 `tests/contracts.py`。从只读《魔术设定.md》解析七阶完整时长，对照 `ChantMode` 和 8 份正式法术 JSON。现有 8 术用到初、中、上、圣、王五阶。
+- [分支 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 已通过 [筛选构建和 3 项面板单测](runs/capture/unified/package/build-record.log)。[成品核对](runs/capture/unified/package/artifact-audit.log) 通过，192 个类、86 份资源与正式输出一致。本次改动的四个界面类与两份语言文件也与实机检查版本一致，开发探针未入包。日志、逐项记录和包保存在本机工作树。
 
 ## 待办
 
-- 本任务无待办和运行中的验收进程。若只核查本次结果，可查看 [主树审计](runs/capture/merge-20261228/main-audit.log) 和 [撤修及还原证据](runs/capture/merge-20261228/proof.log)。之后如有改动，按实际影响面重验。
+- 本任务已完成。与 `main@ba04f0a` 无代码冲突，保留分支，不合并。接续时只补了此前缺少的成品核对，未重复启动客户端或构建。全量单测和独立 GameTest 未在本分支重新执行。
 
 ## 踩过的坑
 
-- 旧修复树 fix/casting-progression-and-recasts@120754f 与 440fa61 的 src 相同，后者有额外契约。旧树的两份未提交记录未动。仅 NOTES 和 HANDOFF 发生过内容冲突，合并后的双语键逐项匹配两边的并集。
-- 原标题判断在面板宽 308 时给当前术留下 −4 像素。熟练度页选火再回目录会沿用水弹详情。保留检查只还原两份界面实现后，独立客户端明确报出这两项错误，恢复后五种尺寸均过。命令见 [开发与验证](README.md#开发与验证)。
-- 面板检查使用独立的项目缓存和构建目录。使用普通客户端输出核对正式包。候选树首启会生成 server.properties，主树独立服正常保存退出。临时工作树已撤除，候选运行记录在证据目录的 candidate/runs/。
+- 原草稿缺「介绍」标签和雷光松键提示，长句有叠行风险。保留检查，隔离撤回六份产品修复报 36 项，仅恢复按个人档位计时或仅去掉水弹按键各报 1 项。恢复原字节后检查通过，见 [撤修记录](runs/capture/unified/contracts/proof.log)。
+- 王级完整冷却应为 100 tick。临时改成 99 tick 时 [检查报错](runs/capture/unified/contracts/timing-red.log)，[恢复后通过](runs/capture/unified/contracts/timing-green-after-restore.log)。沿用既有结果。
+- 主树 `D:/Develop/mushoku-tensei-reborn/NOTES.md` 留有早期监督记录，尚未提交。未来如获合并授权，先保留并协调这份文档，避免覆盖。此前主树的全量验收只作历史参考，可查 `git show ba04f0a:HANDOFF.md`。

@@ -104,11 +104,158 @@ def check_recast_views(source: Path) -> list[str]:
 def check_lance_text(locale: str, translations: dict) -> list[str]:
     # 只拦截旧连段提示，允许修改单次施法的具体措辞。
     hint = translations.get(f"ui.{MOD_ID}.lance_hint", "")
-    cost = translations.get(f"ui.{MOD_ID}.lance_cost", "")
+    cost = translations.get(f"ui.{MOD_ID}.lance_cost", translations.get(f"ui.{MOD_ID}.mana", ""))
     if (re.search(r"土柱连续升高|to\s+keep\s+lifting\b", str(hint), re.I)
             or re.search(r"每段\s*%s|per\s+2×2×2\s+section\b", str(cost), re.I)):
         return [f"{locale} 土枪提示仍指引长按连段或按段扣魔，应为每次按键只升起一段"]
     return []
+
+
+DESCRIPTION_HINTS = {
+    "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
+    "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
+    "LANCE": "lance_hint", "FORTRESS": "earth_hint",
+}
+
+
+def check_description_text(locale: str, translations: dict) -> list[str]:
+    errors = []
+    fields = (("介绍：%s", "魔力：%s 点", "咏唱：%s 秒", "冷却：%s 秒") if locale == "zh_cn"
+              else ("Intro: %s", "Mana: %s", "Chant: %s s", "Cooldown: %s s"))
+    for field, template in zip(("intro", "mana", "duration", "recovery"), fields):
+        if translations.get(f"ui.{MOD_ID}.{field}") != template:
+            errors.append(f"{locale} 书页与 K 面板 {field} 应为 {template}")
+    hints = set()
+    for spell, key in DESCRIPTION_HINTS.items():
+        hint = translations.get(f"ui.{MOD_ID}.{key}", "")
+        slots = 2 if spell == "FORTRESS" else 1
+        if (not isinstance(hint, str) or hint.count("%s") != slots or hint.count("%") != slots
+                or not re.fullmatch(r"[^。.!?！？\n]+[。.!?！？]", hint)):
+            errors.append(f"{locale} {key} 应为一句介绍，含 {slots} 个按键占位符")
+        elif hint in hints or hint == translations.get(f"ui.{MOD_ID}.hold_hint"):
+            errors.append(f"{locale} {key} 缺少该术专属介绍")
+        else:
+            hints.add(hint)
+    return errors
+
+
+def check_description_sources(panel: str, primer: str, paper: str, ui: str) -> list[str]:
+    """快速拦截单边漏接、按键遗漏和误用熟练度时长。实测文字与换行由 dev/panel 覆盖。"""
+    def compact(java: str) -> str:
+        uncommented = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], java)
+        return re.sub(r"\s+", "", uncommented)
+
+    errors = []
+    for name, screen in (("K 面板", panel), ("教科书", primer)):
+        code = compact(screen)
+        if "spellArt(entry.id())" not in code:
+            errors.append(f"{name} 缩略图入口缺失")
+        if code.count("description(g,entry,") != 1:
+            errors.append(f"{name} 未使用统一四项法术描述")
+    paper, ui = compact(paper), compact(ui)
+    if "full=ChantMode.FULL.timing(entry.rank())" not in paper:
+        errors.append("法术描述未按术阶取完整咏唱和冷却")
+    fields = ("MagicUi.introduction(entry)", "wrap(g,intro,", 'text("mana",entry.mana())',
+              'text("duration",seconds(full.chantTicks()))', 'text("recovery",seconds(full.recoveryTicks()))')
+    positions = [paper.find(field) for field in fields]
+    if -1 in positions or positions != sorted(positions):
+        errors.append("统一描述应依次显示介绍、单次魔力、完整咏唱、完整冷却，不得使用熟练度自动档时间")
+    if f'chant=Component.keybind("key.{MOD_ID}.chant")' not in ui or 'text("intro",hint)' not in ui:
+        errors.append("统一介绍未使用介绍标签或可重绑的咏唱键")
+    for spell, key in DESCRIPTION_HINTS.items():
+        mode = f'Component.keybind("key.{MOD_ID}.fortress_mode"),' if spell == "FORTRESS" else ""
+        if f'caseSpell.{spell}->text("{key}",{mode}chant)' not in ui:
+            errors.append(f"{spell} 的介绍未接入 {key} 和对应按键")
+    return errors
+
+
+FULL_RANK_NAMES = {
+    "初级": "BEGINNER", "中级": "INTERMEDIATE", "上级": "ADVANCED",
+    "圣级": "SAINT", "王级": "KING", "帝级": "EMPEROR", "神级": "GOD",
+}
+FORMAL_DESCRIPTION_SPELLS = (
+    "water_waterball", "water_deep_mist", "water_blizzard_storm",
+    "water_cumulonimbus", "water_lightning", "fire_burning_place",
+    "earth_lance", "earth_fortress",
+)
+
+
+def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
+    """Keep the displayed full timings tied to the setting table and rank rules.
+
+    The UI must not be able to pass by changing the spell JSON and the rank enum
+    together.  Parse the seven full rows from the setting bible, compare them to
+    ChantMode.FULL, then compare every shipped spell's rank and JSON timings to
+    that same table.
+    """
+    errors: list[str] = []
+    bible = root / "docs/setting-bible/魔术设定.md"
+    mode_path = root / "src/main/java" / PKG / "magic/core/ChantMode.java"
+    if not bible.is_file():
+        return ["设定存档缺少三种模式施法参数表"]
+    if not mode_path.is_file():
+        return ["ChantMode.java 缺失，无法核对完整咏唱表"]
+
+    bible_text = bible.read_text(encoding="utf-8")
+    marker = "三种模式的施法参数"
+    start = bible_text.find(marker)
+    lines = bible_text[start:].splitlines() if start >= 0 else []
+    table_rows = lines[2:9] if len(lines) >= 9 else []
+    if len(table_rows) != 7:
+        return ["设定存档缺少可解析的七阶完整咏唱/CD表"]
+    bible_rows: dict[str, tuple[int, int]] = {}
+    row_pattern = re.compile(
+        r"^(初级|中级|上级|圣级|王级|帝级|神级)\s+"
+        r"(\d+(?:\.\d+)?)s(?:\s*\+\s*魔法阵)?\s*/\s*CD\s*"
+        r"(\d+(?:\.\d+)?)s\s+"
+    )
+    for line in table_rows:
+        match = row_pattern.match(line.strip())
+        if not match:
+            continue
+        rank, chant, recovery = match.groups()
+        bible_rows[FULL_RANK_NAMES[rank]] = (round(float(chant) * 20), round(float(recovery) * 20))
+    expected_ranks = set(FULL_RANK_NAMES.values())
+    if set(bible_rows) != expected_ranks:
+        errors.append(f"设定存档完整咏唱表缺少阶位 {sorted(expected_ranks - set(bible_rows))}")
+        return errors
+
+    mode = mode_path.read_text(encoding="utf-8")
+    source_rows: dict[str, tuple[int, int]] = {}
+    for rank in expected_ranks - {"GOD"}:
+        match = re.search(
+            rf"case\s+{rank}\s*->\s*row\(\s*(\d+)\s*,\s*(\d+)\s*,", mode
+        )
+        if match:
+            source_rows[rank] = tuple(map(int, match.groups()))
+        else:
+            errors.append(f"ChantMode 缺少 {rank} 的完整咏唱映射")
+    god = re.search(r"case\s+GOD\b.*?new\s+Timing\(\s*(\d+)\s*,\s*(\d+)\s*\)", mode, re.S)
+    if god:
+        source_rows["GOD"] = tuple(map(int, god.groups()))
+    else:
+        errors.append("ChantMode 缺少 GOD 的完整咏唱映射")
+    for rank, expected in bible_rows.items():
+        actual = source_rows.get(rank)
+        if actual and actual != expected:
+            errors.append(f"ChantMode.FULL {rank} 为 {actual}，设定存档应为 {expected}")
+
+    for spell_name in FORMAL_DESCRIPTION_SPELLS:
+        path = spell_dir / f"{spell_name}.json"
+        try:
+            spell = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            errors.append(f"正式法术缺少可解析定义 {spell_name}.json")
+            continue
+        rank = str(spell.get("rank", "")).upper()
+        if rank not in expected_ranks:
+            errors.append(f"{spell_name}.json 的术阶无法映射到完整咏唱表: {rank}")
+            continue
+        expected = bible_rows[rank]
+        actual = (spell.get("chant_ticks"), spell.get("recovery_ticks"))
+        if actual != expected:
+            errors.append(f"{spell_name}.json 完整咏唱/CD 为 {actual}，设定存档应为 {expected}")
+    return errors
 
 
 def check(root: Path) -> tuple[list[str], list[str]]:
@@ -178,6 +325,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     book_id = f"{MOD_ID}:spell_book_water"
     dye_tag = f"{MOD_ID}:water_book_dye"
     spell_dir = data / "spell"
+    errors.extend(check_full_timing_sources(root, spell_dir))
 
     def resource(path: Path) -> dict:
         try:
@@ -227,7 +375,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                            mana=10, chant_ticks=100, recovery_ticks=0, activation="chant", effect=fire_id).items():
         if type(fire.get(key)) is not type(value) or fire.get(key) != value:
             errors.append(f"fire_burning_place.json 的 {key} 应为 {value}")
-    required_keys.update(f"ui.{MOD_ID}.burning_{key}" for key in ("recovery", "hint"))
     if not (assets / "textures/gui/magic/fire_burning_place.png").is_file():
         errors.append("燃烧领域缺少书页及面板共用插图")
     # 服务端和客户端都需要碰撞。仅放在 client 列表或漏注册配置都会使一端穿墙。
@@ -257,7 +404,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                            mana=20, chant_ticks=160, recovery_ticks=10, activation="chant", effect=mist_id).items():
         if type(mist.get(key)) is not type(value) or mist.get(key) != value:
             errors.append(f"water_deep_mist.json 的 {key} 应为 {value}")
-    required_keys.update({f"ui.{MOD_ID}.mist_hint", f"ui.{MOD_ID}.mist_recovery"})
     if not (tex / "gui/magic/deep_mist.png").is_file():
         errors.append("缺少浓雾图鉴插图")
     earth = resource(spell_dir / "earth_fortress.json")
@@ -268,7 +414,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(earth.get(key)) is not type(value) or earth.get(key) != value:
             errors.append(f"earth_fortress.json 的 {key} 应为 {value}")
     required_keys.update({f"key.{MOD_ID}.fortress_mode", f"magic.{MOD_ID}.earth_wall", f"magic.{MOD_ID}.earth_dome",
-                          f"magic.{MOD_ID}.earth_blocked", f"ui.{MOD_ID}.earth_hint"})
+                          f"magic.{MOD_ID}.earth_blocked"})
     lance_id = f"{MOD_ID}:earth_lance"
     lance = resource(spell_dir / "earth_lance.json")
     for key, value in dict(id=lance_id, name=f"spell.{MOD_ID}.earth_lance", school="earth", rank="intermediate",
@@ -276,14 +422,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(lance.get(key)) is not type(value) or lance.get(key) != value:
             errors.append(f"earth_lance.json 的 {key} 应为 {value}")
     required_keys.add(f"magic.{MOD_ID}.lance_blocked")
-    required_keys.update(f"ui.{MOD_ID}.lance_{key}" for key in ("cost", "cooldown", "hint"))
     blizzard_id = f"{MOD_ID}:water_blizzard_storm"
     blizzard = resource(spell_dir / "water_blizzard_storm.json")
     for key, value in dict(id=blizzard_id, name=f"spell.{MOD_ID}.water_blizzard_storm", school="water", rank="advanced",
                            mana=30, chant_ticks=240, recovery_ticks=20, activation="chant", effect=blizzard_id).items():
         if type(blizzard.get(key)) is not type(value) or blizzard.get(key) != value:
             errors.append(f"water_blizzard_storm.json 的 {key} 应为 {value}")
-    required_keys.update(f"ui.{MOD_ID}.blizzard_{key}" for key in ("hint", "recovery"))
     for texture in ("gui/magic/blizzard_storm", "blizzard/powder"):
         if not (assets / "textures" / f"{texture}.png").is_file():
             errors.append(f"缺少吹雪贴图 textures/{texture}.png")
@@ -295,17 +439,17 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         required_keys.update(f"magic.{MOD_ID}.{kind}.{key}" for key in names.split())
     required_keys.update(f"magic.{MOD_ID}.{key}" for key in
                          "title learned already_known practice_needed unavailable learn_first chanting invalid_selection mana recovering".split())
-    required_keys.add(f"key.{MOD_ID}.magic_panel")
+    required_keys.update({f"key.{MOD_ID}.magic_panel", f"key.{MOD_ID}.chant"})
     required_keys.update(f"commands.{MOD_ID}.mastery.{key}" for key in ("busy", "report"))
     required_keys.update(f"magic.{MOD_ID}.chantmode.{key}" for key in ("full", "shortened", "silent"))
-    required_keys.update(f"ui.{MOD_ID}.{key}" for key in ("recovery", "hold_hint"))
-    ui_keys = ("empty_book catalog practice current none sync learn known unknown empty untitled count mana duration "
-               "cast_hint panel_hint unavailable wrong_book insufficient chanting school_rank previous next schools "
+    ui_keys = ("empty_book catalog practice current none sync learn known unknown empty untitled count hold_hint "
+               "panel_hint unavailable wrong_book insufficient chanting school_rank previous next schools "
                "total title selection").split()
     required_keys.update(f"ui.{MOD_ID}.{key}" for key in ui_keys)
     for loc in ("en_us", "zh_cn"):
         translations = resource(lang_dir / f"{loc}.json")
         errors.extend(check_lance_text(loc, translations))
+        errors.extend(check_description_text(loc, translations))
         missing = required_keys.difference(translations)
         if missing:
             errors.append(f"{loc} 缺少魔术或书的语言键 {sorted(missing)}")
@@ -360,15 +504,11 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if (background not in panel_code or png[:8] != b"\x89PNG\r\n\x1a\n"
             or int.from_bytes(png[16:20], "big") != 494 or int.from_bytes(png[20:24], "big") != 232):
         errors.append("K 面板星仪背景缺失、未接入或不是 494×232 PNG")
-    panel_refs = (
-        "spellArt(entry.id())", "entry.id().equals(Spell.LANCE)?\"lance_cost\":\"mana",
-        "text(\"duration\"", "\"lance_hint\"", "\"blizzard_hint\"", "\"burning_hint\"",
-        "\"lightning_hint\"", "\"mist_hint\"", "\"earth_hint\"")
-    for ref in panel_refs:
-        if ref not in panel_code:
-            errors.append(f"K 面板描述或缩略图入口缺失 {ref}")
-    for ref in ("case Spell.WATER", "case Spell.BLIZZARD", "case Spell.STORM", "case Spell.LIGHTNING",
-                "case Spell.DEEP_MIST", "case Spell.LANCE", "case Spell.BURNING_PLACE", "case Spell.FORTRESS"):
+    magic_ui = source / "client/ui/MagicUi.java"
+    ui_code = magic_ui.read_text(encoding="utf-8") if magic_ui.is_file() else ""
+    errors.extend(check_description_sources(panel_code, primer_code, paper_code, ui_code))
+    for spell_key in DESCRIPTION_HINTS:
+        ref = f"case Spell.{spell_key}"
         if ref not in paper_code:
             errors.append(f"PaperScreen 法术缩略图入口缺失 {ref}")
     panel_keys = ("academy_title", "panel_catalog", "panel_practice", "panel_school_index", "panel_rank_tabs")
@@ -451,7 +591,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             if ref not in text:
                 errors.append(f"{path.relative_to(root)} 缺少豪雷积雨云引用 {ref}")
     storm_keys = {f"spell.{MOD_ID}.water_cumulonimbus", f"spell.{MOD_ID}.water_lightning",
-                  f"ui.{MOD_ID}.flashing", f"ui.{MOD_ID}.lightning_cooldown", f"ui.{MOD_ID}.lightning_hint",
+                  f"ui.{MOD_ID}.flashing",
                   f"commands.{MOD_ID}.mana",
                   *(f"commands.{MOD_ID}.spell.{k}" for k in ("learned", "already", "all", "unknown")),
                   f"entity.{MOD_ID}.cumulonimbus"}
@@ -536,9 +676,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or not (shipped / name).is_file() or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
-        for cls in ("client/ui/MagicPanel", "client/ui/PaperScreen", "client/ui/PanelLayout"):
+        for cls in ("client/ui/MagicPanel", "client/ui/PaperScreen", "client/ui/PanelLayout",
+                    "client/ui/MagicUi", "client/ui/PrimerScreen"):
             if f"{PKG}/{cls}.class" not in names:
-                errors.append(f"正式 JAR 缺少 K 面板实现 {cls}")
+                errors.append(f"正式 JAR 缺少书页或 K 面板实现 {cls}")
         for cls in ("magic/core/ChantMode", "magic/core/ChantPlan", "magic/core/ChantMastery",
                     "magic/core/SpellProgress", "magic/core/SpellView", "magic/runtime/MasteryCommands",
                     "magic/runtime/PlayerChants", "magic/runtime/ChantPackets", "magic/runtime/PlayerSpells",
