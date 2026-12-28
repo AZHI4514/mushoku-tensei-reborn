@@ -1,3 +1,27 @@
+# HANDOFF · Deep Mist 更新 · 2026-12-28
+
+## 当前状态
+
+- 独立 worktree 为 `D:/Develop/mushoku-task-deep-mist-update`，分支为 `feature/deep-mist-update`，基线为 `main@ba04f0a`。
+- 提交 `24ad412` 已完成两项需求。浓雾持续时间为 600 tick（30 秒）。雾内 `Enemy` 敌对生物对玩家的检测距离为 1 格，远距离目标会被拦截并在逐 tick 检查中清除。
+- 仅修改浓雾核心时长、服务端雾场索敌逻辑、对应测试和浓雾说明。未改施法耗魔、咏唱、范围、视觉或协议格式。
+
+## 已验证
+
+- `compileJava`、`compileTestJava`、`test`、`python tests/contracts.py`、正式 JAR 契约和 `build` 均通过。
+- 独立 `runGameTestServer` 通过 107/107。新增测试验证远距离玩家不可被雾内僵尸检测，1 格内仍可检测，并验证 600 tick 同步过期边界。
+- `git diff --check` 通过。`git merge-tree --write-tree main HEAD` 无冲突。正式 JAR 为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，SHA-256 为 `831E4FA30A21338C28530D40A6B46F040CDE0C0DADF1C0F6ECF9347867A9C9F6`。
+
+## 待办
+
+- 不合并到 `main`，不推送。等待用户检查分支结果后再决定后续动作。
+
+## 踩坑
+
+- NeoForge 的 `Enemy` 是标记接口，实体方法必须通过 `LivingEntity` 调用并单独做 `instanceof Enemy` 判定。首次编译错误已修正，后续编译和 GameTest 均通过。
+
+---
+
 # HANDOFF · 施法与 K 面板合入 main · 2026-12-28
 
 ## 当前状态
