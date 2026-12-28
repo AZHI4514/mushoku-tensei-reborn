@@ -74,11 +74,12 @@
 - 产品修改集中在 `LancePlan.java`，将现有 3×3 底、十字肩和 1/2/4 分层改为九列同高、4 格高的 3×3×4 长方体。其他土枪行为保持原实现。
 - 现已更新 `EarthMotionTest`、土枪 GameTest 的形状期望和 `docs/specs/2026-12-28-earth-lance-shape.md`。新增 `tests/contracts.py::check_lance_geometry` 作为防尖顶回归门槛。
 - 已验证｜源码契约和 `EarthMotionTest` 通过；只运行土枪类的 16 个 GameTest 全过；`dev/lance` 客户端迟到完成包探针通过。撤掉 `LancePlan.java` 的本轮修复时契约退出 1，恢复后再次通过且文件哈希不变。
+- 已提交｜`148a266`。与当前 `main@1141c91` 合并预检无冲突，`git diff --check` 通过，工作区干净。日志和撤修复红绿证据在 `runs/capture/earth-lance-rectangular/`。
 
 ## 接续顺序
 
-1. 提交本分支的产品、测试、契约和账本改动。
-2. `git diff --check`、`git merge-tree --write-tree main HEAD` 和工作区状态核对。不要合并或推送。
+1. 保留分支和工作树，等待用户决定是否合并。
+2. 若后续 `main` 发生变化，先重新做冲突预检，不复用本次候选树哈希。
 
 ## 已知取舍
 
