@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
@@ -27,10 +28,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
@@ -39,12 +42,15 @@ public final class ClientFortress {
     private static final Map<UUID, View> VIEWS = new HashMap<>();
     private static final int RETRACT = 9;
     private static final int BLOCK_SYNC_TICKS = 2;
+    // A mob update can take three ticks to arrive, then vanilla interpolates for three more.
+    private static final int RIDER_SYNC_TICKS = 6;
 
     private ClientFortress() {}
 
     private static final class View {
         final EarthDust.Surface surface;
         final EarthCollision barrier;
+        final FortressFooting footing;
         EarthRise rise;
         long received;
         boolean continued;
@@ -54,6 +60,11 @@ public final class ClientFortress {
             this.surface = new EarthDust.Surface(rise);
             this.received = level.getGameTime();
             this.barrier = new EarthCollision(level, rise);
+            this.footing = rise.lance() ? null : new FortressFooting(rise.origin().getY(),
+                    rise.columns().stream().filter(c -> !c.roof()).map(c -> {
+                        var pos = rise.position(c, 0);
+                        return new FortressFooting.Pillar(pos.getX(), pos.getZ(), c);
+                    }).toList());
             barrier.update(received - rise.born());
         }
 
@@ -95,11 +106,52 @@ public final class ClientFortress {
         boolean done(long now) {
             return switch (rise.phase()) {
                 case CHANTING -> now - rise.born() > rise.duration() + 20L;
-                case COMPLETED -> rise.lance() && !continued
-                        ? now - received >= EarthMotion.DUST_TICKS : !solid(now);
+                case COMPLETED -> {
+                    // The last interpolated frame still starts at the previous tick's feet.
+                    if (!rise.lance()) yield now - received > RIDER_SYNC_TICKS;
+                    yield continued ? !solid(now) : now - received >= EarthMotion.DUST_TICKS;
+                }
                 case INTERRUPTED -> now - received >= RETRACT;
             };
         }
+    }
+
+    // The dispatcher already scopes the pose to one entity. Never push across a
+    // cancellable event: Post can be skipped. Recompute the inverse without shared
+    // stack state so nested renders don't affect each other or the debug hitbox.
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void beforeRider(RenderLivingEvent.Pre<?, ?> event) { renderLift(event, 1); }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void afterRider(RenderLivingEvent.Post<?, ?> event) { renderLift(event, -1); }
+
+    private static void renderLift(RenderLivingEvent<?, ?> event, int sign) {
+        if (VIEWS.isEmpty()) return;
+        var entity = event.getEntity();
+        var level = Minecraft.getInstance().level;
+        if (level == null || entity.level() != level || entity.isControlledByLocalInstance()
+                || entity.isPassenger() || entity.isVehicle() || entity.isSpectator()
+                || entity.noPhysics || !entity.isAlive()) return;
+        // LevelRenderer interpolates xOld/yOld/zOld, not the just-received packet position.
+        double t = 1.0 - event.getPartialTick();
+        var box = entity.getBoundingBox().move((entity.xOld - entity.getX()) * t,
+                (entity.yOld - entity.getY()) * t, (entity.zOld - entity.getZ()) * t);
+        long now = level.getGameTime();
+        double dy = 0;
+        for (var view : VIEWS.values()) {
+            var rise = view.rise;
+            if (view.footing == null || rise.phase() == Phase.INTERRUPTED
+                    || (rise.phase() == Phase.CHANTING && now - rise.born() > rise.motionTicks() + RIDER_SYNC_TICKS)
+                    || !rise.origin().closerToCenterThan(box.getCenter(), 12)) continue;
+            var body = new FortressFooting.Body(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+            double progress = rise.progress(view.age(now + (double) event.getPartialTick()));
+            var cursor = new BlockPos.MutableBlockPos();
+            dy = Math.max(dy, view.footing.lift(body, progress, rise.phase() == Phase.COMPLETED,
+                    c -> view.solid(now) || level.getBlockState(rise.position(c, c.top() - 1))
+                            .is(EarthPlacement.material(rise, c, c.top() - 1).getBlock()),
+                    (x, y, z) -> !level.getBlockState(cursor.set(x, y, z)).canBeReplaced()));
+        }
+        if (dy > 0) event.getPoseStack().translate(0, sign * dy, 0);
     }
 
     @SubscribeEvent public static void receive(EarthRise.Received event) {
@@ -141,7 +193,7 @@ public final class ClientFortress {
         if (VIEWS.isEmpty()) EarthDust.release();
         for (var view : VIEWS.values()) {
             var rise = view.rise;
-            if (rise.lance() && rise.phase() == Phase.COMPLETED && now - view.received < 6) {
+            if (rise.lance() && rise.phase() == Phase.COMPLETED && now - view.received < RIDER_SYNC_TICKS) {
                 if (view.solid(now)) view.barrier.update(now - rise.born());
                 if (now >= view.received) supportRemoteRiders(level, rise);
             }
@@ -205,6 +257,7 @@ public final class ClientFortress {
         var camera = event.getCamera().getPosition();
         for (var view : VIEWS.values()) {
             var rise = view.rise;
+            if (!rise.lance() && !view.solid(mc.level.getGameTime())) continue;
             var foot = rise.origin().below(rise.stem());
             if (!rise.origin().closerToCenterThan(camera, 72) && !foot.closerToCenterThan(camera, 72)) continue;
             double age = view.age(now);
