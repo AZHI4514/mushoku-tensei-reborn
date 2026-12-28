@@ -3,7 +3,7 @@
 ## 当前状态
 
 - 主树 D:/Develop/mushoku-tensei-reborn，原功能树 D:/Develop/mushoku-task-chant。属性咏唱在 203f5ef 合入，土砦抬升修复 56e298c 已移植为 3fb466d，随后正常合并 feature/chant-mastery 至本地 main@3d851b9，合并前后文件树相同，未推送。
-- 04:35 UTC。C c_visual 第 15 轮已提交 7750bca。A a_integrate 第 13 轮暂结，已无冲突合入 main@5740973 并完成两树验收。B b_dual 从第 9 轮接续，已放行 04。A/B/C 轮数上限依次为 62、68、48，主代理只指挥、审查和记录。最新状态见 NOTES 顶部。
+- 04:43 UTC。7750bca 已合入 main@5740973，后续 36bcdc2 仅记账。两树已验收。接班 A a_close 第 7/50 轮暂结待放行，B b_verify04 第 6/48 轮跟进 04，C c_review 第 6/32 轮独立复核。主代理只指挥、审查和记录。最新状态见 NOTES 顶部。
 
 ## 已改文件
 
@@ -11,7 +11,7 @@
 
 ## 待办
 
-- 第一项查 runs/capture/chant-dual-04、driver-run.log 和进程，勿重复启动。第四轮以 5740973 的包重编对账，按矩阵和截图比对 03 后交 A 核销计划末项并合入。若有实际异常先修复再复验。两树 124/124、101/101、构建、两套契约已通过，主树 9 份运行参数和 12,642 次松键判定见 runs/capture/chant-integration/main-5740973-*。
+- 先查 runs/capture/chant-dual-04/driver-run.log 和进程，勿重复启动。首次入服 25 秒超时现场在 join-timeout，隔离驱动改 90 秒后已入服，17 场水术结束，04:42:36 UTC 启动重登。核对 2× 和 3× 图证、土砦矩阵和实际画面。若有实际异常先修复再复验，否则交 A 核销计划末项并合入。两树 124/124、101/101、构建、两套契约已通过，主树 9 份运行参数和 12,642 次松键判定见 runs/capture/chant-integration/main-5740973-*。
 
 ## 踩过的坑
 
