@@ -1,5 +1,6 @@
 package com.azhi.mushoku.client.ui;
 
+import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.ChantGauge;
 import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.ChantMode;
@@ -10,9 +11,12 @@ import com.azhi.mushoku.magic.core.DeepMist;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import static com.azhi.mushoku.client.ui.MagicUi.*;
 
 final class MagicPanel extends PaperScreen {
+    private static final ResourceLocation BACKDROP = ResourceLocation.fromNamespaceAndPath(
+            Mushoku.MOD_ID, "textures/gui/magic/astrolabe.png");
     private Spell.School school = Spell.School.WATER;
     private Spell.Rank rank = Spell.Rank.BEGINNER;
     private boolean initial = true;
@@ -21,8 +25,14 @@ final class MagicPanel extends PaperScreen {
 
     MagicPanel() { super(text("catalog")); }
     @Override void drawPaper(GuiGraphics g) {
-        // Leave the right-hand corner ornament to the primer.
-        g.blit(PAPER, left+5, top+5, w-10, h-10, 0, 0, 40, 32, 64, 32);
+        // Crop the plain strips beside the tabs and below the header to keep the dial and rim pixel-perfect.
+        int tw = 494, th = 232;
+        int tabs = 145, header = 32;
+        int u = tw - w + tabs, v = th - h + header;
+        g.blit(BACKDROP, left, top, 0, 0, tabs, header, tw, th);
+        g.blit(BACKDROP, left + tabs, top, u, 0, w - tabs, header, tw, th);
+        g.blit(BACKDROP, left, top + header, 0, v, tabs, h - header, tw, th);
+        g.blit(BACKDROP, left + tabs, top + header, u, v, w - tabs, h - header, tw, th);
     }
     private int sidebar() { return Math.clamp(w / 4, 74, 105); }
     private int detailX() { return left+sidebar()+18; }
