@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -147,6 +146,7 @@ public final class EarthCollision {
     public void update(long elapsed) {
         int tick = (int) Math.clamp(elapsed, 0, rise.motionTicks());
         if (tick == age) return;
+        boolean accelerated = rise.motionTicks() < EarthRise.MOTION_TICKS || tick > age + 1;
         age = tick;
         if (rise.lance()) {
             liftLance(tick, null);
@@ -168,28 +168,41 @@ public final class EarthCollision {
                     add(next, x, plate.y() + y, z, x + size, plate.y() + y + size, z + size);
             }
         }
+        // As with the lance, sweep against the old world before publishing the new solid.
+        liftFortressEntities(next, accelerated);
         cells = next;
-        // A fortress is a rising solid surface. Push every colliding entity
-        // just as a vanilla block would, including entities present before the
-        // first exposed cell appears.
-        liftFortressEntities();
         checkArrows();
     }
 
-    private void liftFortressEntities() {
+    private void liftFortressEntities(Long2ObjectMap<VoxelShape> next, boolean accelerated) {
         for (var entity : level.getEntities((Entity) null, bounds,
-                e -> !e.noPhysics && e.isControlledByLocalInstance())) {
+                e -> !e.noPhysics && !e.isPassenger() && (!level.isClientSide || e.isControlledByLocalInstance()))) {
             var box = entity.getBoundingBox();
-            var feet = new AABB(box.minX, box.minY, box.minZ, box.maxX, box.minY + 1, box.maxZ);
-            // Sweep down from one block above the entity's feet. This is the
-            // same displacement calculation used for a vanilla upward-moving
-            // block and works for entities already inside the rising footprint.
-            double lift = 1 + Shapes.collide(Direction.Axis.Y, box.move(0, 1, 0),
-                    level.getBlockCollisions(entity, feet), -1);
-            if (lift <= 1e-7 || !level.noCollision(entity, box.move(0, lift, 0))) continue;
-            entity.move(MoverType.PISTON, new Vec3(0, lift, 0));
+            double lift = fortressLift(next, box);
+            if (lift <= 1e-7 || !level.noCollision(entity, box.move(0, lift, 0))
+                    || entity.getPassengersAndSelf().anyMatch(rider -> !headroom(rider, lift))) continue;
+            // Vanilla caps pistons at 0.51 blocks per game tick. A silent wall can
+            // travel several blocks in one tick, so use the lance's swept move.
+            entity.move(accelerated ? MoverType.SHULKER_BOX : MoverType.PISTON, new Vec3(0, lift, 0));
+            if (entity instanceof ServerPlayer player && player.connection != null) player.connection.resetPosition();
             entity.setOnGround(true);
         }
+    }
+
+    /** Follow only the new plates touching the rider, never an unrelated ceiling. */
+    private static double fortressLift(Long2ObjectMap<VoxelShape> next, AABB box) {
+        double lift = 0;
+        for (int y = Mth.floor(box.minY); y < box.maxY + lift; y++)
+            for (int x = Mth.floor(box.minX); x < box.maxX; x++)
+                for (int z = Mth.floor(box.minZ); z < box.maxZ; z++) {
+                    var cell = next.get(BlockPos.asLong(x, y, z));
+                    if (cell == null) continue;
+                    for (var part : cell.toAabbs()) {
+                        if (part.move(x, y, z).intersects(box.move(0, lift, 0)))
+                            lift = y + part.maxY - box.minY;
+                    }
+                }
+        return lift;
     }
 
     /** Split moving boxes at grid planes so vanilla finds the first occupied cell and face. */

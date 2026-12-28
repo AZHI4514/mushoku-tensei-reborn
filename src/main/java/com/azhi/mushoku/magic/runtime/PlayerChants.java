@@ -208,8 +208,11 @@ public final class PlayerChants {
 
     static boolean activateFortress(ServerPlayer player) {
         var session = ACTIVE.get(player.getUUID());
-        return session != null && session.owner == player && session.earth != null
-                && EarthFortress.activate(player, session.earth);
+        if (session == null || session.owner != player || session.earth == null) return false;
+        // A silent release can finish while the default 80-tick rise is still moving.
+        // Bring riders to the last frame before the final occupancy/placement check.
+        session.barrier.update(session.earth.motionTicks());
+        return EarthFortress.activate(player, session.earth);
     }
 
     static boolean activateStorm(ServerPlayer player) {
