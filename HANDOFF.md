@@ -19,7 +19,7 @@
 
 - 本轮已完成。用户未授权整合。只读预检 `git merge-tree --write-tree --name-only main HEAD` 无冲突，输出树与 HEAD 相同。含文档交付版的本机预检见 `preflight.log` 与 `sibling.log`。
 - 另行比较 `feature/ex-flame@374d324`。两支各自基于 1141c91，若今后同时整合，共有 7 个产品文件需要人工处理。保留 `Spell` 两术、`ModEntities` 两实体、`ChantResources` 两套咏文，`ClientChant` 两种前推动作及同一火系判定，`ChantOverlay` 两种镜头统一调用，火书 `spell_threshold/fire.json` 同时保留 intermediate 20 和 advanced 50，`orbital-laser.txt` 保留两处归属。不可互相覆盖。
-- 同时整合时还要处理四处面板驱动、`ChantWindowGameTests`、`tests/contracts.py` 和四份顶层文档。预检不保证运行兼容。将来若获授权，核对两种法术同时上栏、分别学会、冷却独立、射弹和终点行为互不串用。实际冲突按届时 main 和两支版本重新确认。
+- 同时整合时还要处理四处面板驱动、`ChantWindowGameTests`、`tests/contracts.py` 和三份冲突的顶层文档（HANDOFF、README、RULES）。NOTES 可自动组合，仍应核对两边的记录。这次合计 16 个冲突文件。预检不保证运行兼容。将来若获授权，核对两种法术同时上栏、分别学会、冷却独立、射弹和终点行为互不串用。实际冲突按届时 main 和两支版本重新确认。
 
 ## 踩过的坑与证据
 

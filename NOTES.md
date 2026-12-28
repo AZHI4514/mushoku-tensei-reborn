@@ -6,6 +6,7 @@
 - **可用**｜[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [12.5 秒实机](runs/capture/exodus/exodus-flame.mp4) · [取样图](runs/capture/exodus/preview.jpg) · [书页](runs/capture/exodus/PrimerScreen.png) · [K 面板](runs/capture/exodus/MagicPanel.png)。本机输出由 Git 忽略。
 - **已验证**｜13 项定向单测，7 个不同的 GameTest 场景，双语介绍 36 组和快捷栏图标，实际火海与穿墙前后对照、构建及 JAR 契约。对账见 [audit.log](runs/capture/exodus/audit.log)，最终实机见 [visual-final.log](runs/capture/exodus/visual-final.log)。早期失败与恢复见本节下方，未将遇错的初版算作最终通过。
 - **边界**｜未跑无关的全量套件，未测公网、第三方光影或领地模组。旁观镜头使用同一集成服中的另一位模拟施法者。天然方块按标签和硬度判断，无法区分同种玩家放置方块。末端实火须可达、有支撑且开启 doFireTick。
+- **冲突预检**｜对 main@1141c91 退出 0，结果等于本分支树。对另树 feature/ex-flame@374d324 有 16 个冲突文件，含 7 个产品文件、6 个驱动和测试文件、3 份顶层文档。[主树预检](runs/capture/exodus/preflight.log) · [大火球交叉预检](runs/capture/exodus/sibling.log)。
 - **下一步**｜无本轮实现待办。对当前 main 无冲突，与另一个大火球分支有冲突，未经授权不要合并。证据详见本轮交接。
 
 ### 本次开发过程
