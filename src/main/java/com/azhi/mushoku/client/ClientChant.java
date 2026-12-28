@@ -32,6 +32,7 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
+    private static final ResourceLocation BLIZZARD_EFFECT = ResourceLocation.parse(Spell.BLIZZARD_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
     private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
     private static final Set<ResourceLocation> EARTH_EFFECTS = Set.of(
@@ -55,6 +56,7 @@ public final class ClientChant {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
         Pose sample(double age) {
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
+            if (BLIZZARD_EFFECT.equals(effect)) return CastingPose.blizzard(age, clock.duration());
             return CastingPose.chant(age, clock.duration(), WATER_EFFECT.equals(effect));
         }
         Pose pose(double now) {
@@ -158,6 +160,11 @@ public final class ClientChant {
     public static double waterProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && WATER_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double blizzardProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && BLIZZARD_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double stormProgress(Player player, float partial) {

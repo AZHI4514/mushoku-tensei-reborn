@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 
 abstract class PaperScreen extends Screen {
     static final int INK = 0xff283c35, MUTED = 0xff526657, RULE = 0xffad9e7a, GREEN = 0xff375b50;
+    private static final ResourceLocation BLIZZARD_ART = art("blizzard_storm");
     static final ResourceLocation PAPER = art("paper"), CUBE = art("water_cube"), CUMULONIMBUS = art("cumulonimbus"),
             LIGHTNING_ART = art("lightning"), LANCE_ART = art("earth_lance"), FORTRESS_ART = art("earth_fortress"),
             BOOKMARK = art("bookmark"), ICONS = art("schools");
@@ -111,6 +112,7 @@ abstract class PaperScreen extends Screen {
     static ResourceLocation spellArt(String id) {
         return switch (id) {
             case Spell.WATER -> CUBE;
+            case Spell.BLIZZARD -> BLIZZARD_ART;
             case Spell.STORM -> CUMULONIMBUS;
             case Spell.LIGHTNING -> LIGHTNING_ART;
             case Spell.LANCE -> LANCE_ART;

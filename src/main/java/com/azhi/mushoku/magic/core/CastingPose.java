@@ -85,6 +85,18 @@ public final class CastingPose {
                 lift * (-.42 + .82 * pull + .26 * seat));
     }
 
+    /** Draw in cold with both hands, then sweep out as the shards break away. */
+    public static Pose blizzard(double elapsed, int duration) {
+        double lift = smooth(elapsed / TRANSITION_TICKS);
+        double p = elapsed / duration;
+        double breath = Math.sin(elapsed * .155);
+        double gather = smooth(p / .65);
+        double sweep = smooth((p - .94) / .06);
+        double coil = (.28 + .42 * gather + .1 * breath) * (1 - sweep);
+        return new Pose(lift, lift * breath * .42, lift * sweep, lift * (.55 + .31 * gather - .56 * sweep),
+                lift * coil, lift * (.13 * gather - .24 * sweep));
+    }
+
     public static Pose chant(double elapsed, int duration, boolean water) {
         double age = Math.clamp(elapsed, 0, duration);
         double lift = smooth(age / TRANSITION_TICKS);

@@ -1,0 +1,10 @@
+[
+  {"start": 0, "end": 25, "lead": "King of", "stress": "Frost,", "tail": "", "zh": "霜之王、"},
+  {"start": 25, "end": 62, "lead": "supreme ruler of the", "stress": "arctic lands,", "tail": "", "zh": "极北之地的至高统治者、"},
+  {"start": 62, "end": 92, "lead": "sovereign wrapped in", "stress": "all white", "tail": "", "zh": "裹于纯白、"},
+  {"start": 92, "end": 132, "lead": "whose frigid cold", "stress": "robs all heat.", "tail": "", "zh": "以极寒夺尽热量的君主啊。"},
+  {"start": 132, "end": 159, "lead": "", "stress": "Freeze", "tail": "thy enemy,", "zh": "冻结敌人吧，"},
+  {"start": 159, "end": 184, "lead": "oh", "stress": "glacial king", "tail": "", "zh": "司掌死亡的"},
+  {"start": 184, "end": 211, "lead": "who governs", "stress": "death!", "tail": "", "zh": "冰河之王。"},
+  {"start": 211, "end": 240, "lead": "", "stress": "Blizzard Storm!", "tail": "", "zh": "吹雪！"}
+]
