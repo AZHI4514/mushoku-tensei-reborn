@@ -123,6 +123,7 @@ Minecraft 1.21.1 / NeoForge 21.1.267 / Java 21。构建时使用仓库里的 Gra
 浓雾和燃烧领域的同步消息已升级到第 2 版。联机时客户端和服务端须一起换用新版模组，存档格式不变。
 
 改动面板时先运行 `python tests/contracts.py` 和 `.\gradlew.bat test --tests "*PanelLayoutTest"`。在有图形环境的机器上用 `.\gradlew.bat --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient` 验证实际控件和绘制。它在独立的 `runs/panelCheck/` 目录启动客户端，在主菜单测试五种尺寸下的切页、当前术和火系详情，完成后自动退出。失败或缺少本轮结果会使任务失败。
+涉及浓雾服务端索敌时，契约还会检查可见性事件、换目标事件、1 格 `Enemy` 距离和逐 tick 清理，并要求对应的远近 GameTest。请从当前候选树运行脚本，不要用另一工作树的脚本配合 `--root`。
 
 Windows 下运行 `./gradlew.bat runClient` 试玩；它使用当前工作区的 `build/classes` 和 `build/resources`，需要先关闭旧客户端再重新启动。外部启动器要使用最近一次 `./gradlew.bat build` 生成的 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，不要继续引用旧 `mods` 目录里的副本。`./gradlew.bat build` 编译、运行单元测试并写入 `build/libs/`；另用 `./gradlew.bat runGameTestServer` 运行服务端场景，用 `python tests/contracts.py` 核对资源。
 

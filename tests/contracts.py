@@ -169,6 +169,49 @@ def check_description_sources(panel: str, primer: str, paper: str, ui: str) -> l
     return errors
 
 
+def check_deep_mist_hostile_detection(root: Path, source: Path) -> list[str]:
+    """Guard the server-side Deep Mist stealth path before a runtime handoff.
+
+    The GameTest proves the behavior in NeoForge, while this fast contract
+    catches a partial merge that keeps the lifetime or client packet but drops
+    one of the server event and stale-target paths.
+    """
+    runtime_path = source / "magic/runtime/DeepMistField.java"
+    test_path = root / "src/gameTest/java/com/azhi/mushoku/magic/runtime/DeepMistGameTests.java"
+    if not runtime_path.is_file():
+        return ["DeepMistField.java 缺失，无法检查雾内敌对生物索敌限制"]
+    runtime = runtime_path.read_text(encoding="utf-8")
+    test = test_path.read_text(encoding="utf-8") if test_path.is_file() else ""
+
+    def compact(text: str) -> str:
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], text))
+
+    code = compact(runtime)
+    game_test = compact(test)
+    required_runtime = {
+        "LivingVisibilityEvent": "缺少可见性事件路径",
+        "LivingChangeTargetEvent": "缺少换目标事件路径",
+        "instanceofEnemy": "未限制为 Enemy 敌对生物",
+        "DETECTION_DISTANCE=1.0": "索敌距离常量不是 1 格",
+        "distanceToSqr(player)>DETECTION_DISTANCE*DETECTION_DISTANCE": "缺少 1 格距离判定",
+        "getEntitiesOfClass(Mob.class": "缺少逐 tick 的既有目标扫描",
+        "hostile.setTarget(null)": "缺少逐 tick 清除远距离目标",
+        "clearDistantTargets(level,views)": "LevelTick 未调用既有目标清理",
+    }
+    errors = [f"Deep Mist 服务端索敌契约 {message}" for token, message in required_runtime.items()
+              if token not in code]
+    required_test = {
+        "hostileMobInMistOnlyDetectsPlayersWithinOneBlock": "缺少一格索敌 GameTest",
+        "DeepMistField.visibility(farVisibility)": "GameTest 未验证远距离可见性",
+        "DeepMistField.visibility(nearVisibility)": "GameTest 未验证一格内可见性",
+        "getVisibilityModifier()==0": "GameTest 未断言远距离不可见",
+        "getVisibilityModifier()==1": "GameTest 未断言近距离可见",
+    }
+    errors.extend(f"Deep Mist 索敌 GameTest {message}" for token, message in required_test.items()
+                  if token not in game_test)
+    return errors
+
+
 FULL_RANK_NAMES = {
     "初级": "BEGINNER", "中级": "INTERMEDIATE", "上级": "ADVANCED",
     "圣级": "SAINT", "王级": "KING", "帝级": "EMPEROR", "神级": "GOD",
@@ -355,6 +398,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(spell.get(key)) is not type(value) or spell.get(key) != value:
             errors.append(f"water_waterball.json 的 {key} 应为 {value}")
     source = root / "src/main/java" / PKG
+    errors.extend(check_deep_mist_hostile_detection(root, source))
     errors.extend(check_recast_views(source))
     for path, references in [
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
