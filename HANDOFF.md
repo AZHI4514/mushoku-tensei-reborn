@@ -3,7 +3,7 @@
 ## 当前状态
 
 - 主树 D:/Develop/mushoku-tensei-reborn，原功能树 D:/Develop/mushoku-task-chant。属性咏唱在 203f5ef 合入，土砦抬升修复 56e298c 已移植为 3fb466d，随后正常合并 feature/chant-mastery 至本地 main@3d851b9，合并前后文件树相同，未推送。
-- 04:10 UTC 接续分工为 A integration ≤58 轮、B dual ≤72 轮、C review ≤49 轮。主代理只指挥、审查和记录，实时进展见 NOTES 顶部。保留原树和分支。
+- 04:19 UTC 接续，主树 HEAD 为 301d356，除监督记录外与功能树一致。A integration ≤42 轮、B dual ≤52 轮、C audit ≤38 轮。主代理只指挥、审查和记录，实时进展见 NOTES 顶部。保留原树和分支。
 
 ## 已改文件
 
@@ -11,7 +11,7 @@
 
 ## 待办
 
-- 第一项核实 A 在 runs/capture/chant-integration/ 的两树验收和合并后主树运行参数。B 接续独立 chant-dual-03 做土砦快速抬升旁观实测。C 只读核验设定、进阶、特殊施法与失败清理，按结论处理，最后核销验收计划。
+- 上轮 A 第 16 轮已完成，两树 119/119、101/101、构建和两套契约通过，主树 9 份运行参数和 JAR 12,642 次松键判定已验。见 runs/capture/chant-integration/main-3d851b9-*。第三轮双端已正常退出，勿重复启动。先看 B 对 runs/capture/chant-dual-03 的九组土砦及旁观数据复核和 C 终审，再由 A 在原树完成计划最后一项及合入。
 
 ## 踩过的坑
 
