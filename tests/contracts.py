@@ -159,6 +159,27 @@ def check_storm_formation(source: Path) -> list[str]:
     return errors
 
 
+def check_lance_geometry(source: Path) -> list[str]:
+    """Keep Earth Lance a rectangular prism instead of allowing a pointed outline back in."""
+    path = source / "magic/core/earth/LancePlan.java"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    code = re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], text))
+    errors = []
+    required = (
+        "publicstaticfinalintHEIGHT=4",
+        "for(intx=-1;x<=1;x++){",
+        "for(intz=-1;z<=1;z++){",
+        "columns.add(newColumn(x,z,0,HEIGHT,0,false));",
+    )
+    missing = [token for token in required if token not in code]
+    if missing:
+        errors.append(f"土枪必须由九列同高的 3×3×4 长方体组成，缺少 {missing}")
+    if ("switch(Math.abs(x)+Math.abs(z))" in code or "Math.abs(x)+Math.abs(z)" in code
+            or re.search(r"inttop=", code)):
+        errors.append("土枪列高不能按中心、肩和角分级，否则会重新形成尖顶")
+    return errors
+
+
 def check_lance_text(locale: str, translations: dict) -> list[str]:
     # 只拦截旧连段提示，允许修改单次施法的具体措辞。
     hint = translations.get(f"ui.{MOD_ID}.lance_hint", "")
@@ -581,6 +602,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_deep_mist_hostile_detection(root, source))
     errors.extend(check_recast_views(source))
     errors.extend(check_storm_formation(source))
+    errors.extend(check_lance_geometry(source))
     errors.extend(check_merged_feature_wiring(root, source))
     for path, references in [
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),

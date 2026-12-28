@@ -5,8 +5,19 @@
 - 预检｜本地 main@1141c91 和四树干净。大火球 374d324、狱炎火弹 2b0f1db、土枪 25dc9ce、暴雨 a4e15f7 同基线，分别预检均等于来源树。远端 main@1c06337，没有同名远端功能分支。
 - 隔离整合｜大火球首支合入候选，双火术合计 16 个文件冲突。待合并火书双门槛、注册和表现，核对土枪和暴雨，再做候选回归、撤修证明与主树交付。
 - 已整合｜双火术分别注册，保留两套咏文、动作、图标、双级门槛、许可及检查。加入本次账本后实际额外冲突 NOTES，人工保留历史。
+- 已整合｜土枪源码、单测和服务端检查自动合入，核对九列均高 4 格。冲突仅涉及交接和进度。双火术源码契约已通过。
 
 ## 之前各分支记录
+
+### earth-lance-rectangular（独立分支验收，非合并结果）
+
+- 已建立｜独立工作树 `D:/Develop/mushoku-task-earth-lance-rectangular`，分支 `feature/earth-lance-rectangular`，基于当前 `main@1141c91`。主树未改动，按用户要求暂不合并。
+- 已改动｜土枪 `LancePlan` 保留 3×3 底和 4 格高度，把原 1/2/4 分层十字尖顶改成九列等高的 3×3×4 长方体。施法时序、材质、尘雾、碰撞、抬升、扣魔、冷却和落块未改。
+- 已补检查｜`EarthMotionTest`、`EarthLanceGameTests` 更新为 36 块平顶柱断言；`tests/contracts.py` 新增长方体几何门槛，直接拦截分级列高和尖顶回退。
+- 已验证｜`python tests/contracts.py` 通过；定向 `test --tests "*EarthMotionTest"` 通过；临时恢复 main 尖顶 `LancePlan.java` 时契约退出 1 并报长方体门槛，恢复前后生产文件 SHA-256 均为 `FDD330133C0AF6B8EB90B18D8111D81BA1970B6C2408917F33DFD35379343660`；恢复后契约再次通过。
+- 已验证｜隔离 Gradle 配置只编译土枪 GameTest，16/16 通过；`dev/lance` 真实客户端探针通过，迟到完成包、顶面碰撞和玩家位置校正均正常。日志在 `runs/capture/earth-lance-rectangular/`。
+- 已提交｜产品提交 `148a266`，交接提交 `a1b8e35`（将土枪改为平顶长方体柱并记录验收）。与当前 `main@1141c91` 的 `git merge-tree --write-tree` 退出 0；`git diff --check` 通过，工作区干净。
+- 交接｜独立工作树和分支保留，不合并、不推送。成品核对结论是土枪已完整更新为 3×3×4 长方体，其他行为未改。
 
 ### exodus-flame（独立分支验收，非合并结果）
 

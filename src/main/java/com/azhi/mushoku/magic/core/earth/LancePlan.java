@@ -4,7 +4,7 @@ import com.azhi.mushoku.magic.core.earth.FortressPlan.Column;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A flat lifting column braced by a cross-shaped shoulder on a square foot. */
+/** A flat lifting rectangular prism on a square foot. */
 public final class LancePlan {
     public static final int TICKS = 20;
     public static final int HEIGHT = 4;
@@ -14,12 +14,7 @@ public final class LancePlan {
         var columns = new ArrayList<Column>();
         for (int x = -1; x <= 1; x++) {
             for (int z = -1; z <= 1; z++) {
-                int top = switch (Math.abs(x) + Math.abs(z)) {
-                    case 0 -> HEIGHT;
-                    case 1 -> 2;
-                    default -> 1;
-                };
-                columns.add(new Column(x, z, 0, top, 0, false));
+                columns.add(new Column(x, z, 0, HEIGHT, 0, false));
             }
         }
         return List.copyOf(columns);
