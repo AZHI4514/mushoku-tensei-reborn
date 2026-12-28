@@ -15,6 +15,7 @@
 - 已完成验证｜`test`、`build`、正式 JAR 契约、独立 GameTest 113/113、`PanelLayoutTest`、面板真实客户端五尺寸双语检查和土枪真实客户端迟到完成包检查全部通过。日志在 `runs/capture/merge-20261228/`。
 - 已完成取证｜跨功能门槛撤修复红绿验证记录在 `merged-wiring-red.log`、`merged-wiring-green.log` 和 `merged-wiring-proof.log`。恢复后的生产文件与原文件字节一致。
 - README 图片已换成 `docs/player-media/` 中的最终实机玩法取证，skill 已记录该类跨功能合并门槛。
+- 当前主树 HEAD 为 `404ba4a`，三个来源工作树仍保留且均干净，未推送到 `origin/main`。
 
 ## 交接
 
