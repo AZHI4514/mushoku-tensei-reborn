@@ -257,11 +257,12 @@ public final class ClientFortress {
         if (VIEWS.isEmpty() || (!solid && event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER)) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        double now = mc.level.getGameTime() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        long gameTime = mc.level.getGameTime();
+        double now = gameTime + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
         var camera = event.getCamera().getPosition();
         for (var view : VIEWS.values()) {
             var rise = view.rise;
-            boolean visible = view.drawsBlocks(mc.level.getGameTime());
+            boolean visible = view.drawsBlocks(gameTime);
             if (!rise.lance() && !visible) continue;
             var foot = rise.origin().below(rise.stem());
             if (!rise.origin().closerToCenterThan(camera, 72) && !foot.closerToCenterThan(camera, 72)) continue;
@@ -270,14 +271,14 @@ public final class ClientFortress {
             if (solid) {
                 // Match the same previous-to-current tick that vanilla interpolates for riders.
                 double blockAge = rise.lance() ? age - 1 : age;
-                if (visible) drawBlocks(mc, camera, rise, rise.progress(blockAge) * fade);
+                if (visible) drawBlocks(mc, camera, rise, rise.progress(blockAge) * fade, !view.solid(gameTime));
             } else if (!view.continued && foot.closerToCenterThan(camera, 72)) {
                 EarthDust.draw(mc, camera, rise, view.surface, age, fade);
             }
         }
     }
 
-    private static void drawBlocks(Minecraft mc, Vec3 camera, EarthRise rise, double progress) {
+    private static void drawBlocks(Minecraft mc, Vec3 camera, EarthRise rise, double progress, boolean missingOnly) {
         var buffers = mc.renderBuffers().bufferSource();
         var type = RenderType.entitySolid(TextureAtlas.LOCATION_BLOCKS);
         var pose = new PoseStack();
@@ -295,11 +296,14 @@ public final class ClientFortress {
                 if (!c.roof() && worldY + 1 <= rise.origin().getY() + bottom + .001) continue;
                 if (rise.lance() && Math.abs(worldY - camera.y) > 72) continue;
                 if (y < 0 && !mc.level.getBlockState(rise.position(c, y)).is(Blocks.DIRT)) continue;
+                var material = EarthPlacement.material(rise, c, y);
+                // The final visual bridge only fills cells still waiting for the terrain update.
+                if (missingOnly && mc.level.getBlockState(rise.position(c, y)).is(material.getBlock())) continue;
                 pose.pushPose();
                 pose.translate(plate.x() - camera.x - outset, worldY - camera.y, plate.z() - camera.z - outset);
                 float width = scale + (float) (2 * outset);
                 pose.scale(width, scale, width);
-                mc.getBlockRenderer().renderSingleBlock(EarthPlacement.material(rise, c, y), pose, buffers, light,
+                mc.getBlockRenderer().renderSingleBlock(material, pose, buffers, light,
                         OverlayTexture.NO_OVERLAY, ModelData.EMPTY, type);
                 pose.popPose();
             }
