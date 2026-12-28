@@ -5,7 +5,7 @@ uniform sampler2D Surface;
 uniform vec4 Center; // cloud base relative to eye, radius
 uniform vec4 Gust;   // intensity, travelled distance, unit heading in XZ
 uniform vec2 Ground; // height encoding and fallback
-uniform vec4 Layer;  // grid width, density, vertical layer count, forming flag
+uniform vec4 Layer;  // grid width, density, vertical layer count, activation blend
 out vec2 uv;
 flat out vec4 tint;
 flat out float bend;
@@ -40,7 +40,7 @@ void main() {
     float halfLayers = floor(Layer.z * 0.5);
     float loft = max(0.0, Position.y + halfLayers);
     // The chant only lifts a few grass blades. The mature storm carries fragments into the air.
-    if (Layer.w > 0.5 && loft > 0.5) return;
+    if (Layer.w <= 0.0 && loft > 0.5) return;
     vec3 seed = scatter(vec3(Position.xz + vec2(Position.y * 13.0, Position.y * -7.0),
                               dot(wind, vec2(29.0, 41.0)) + loft * 17.0));
     float density = Layer.y * mix(1.0, 0.42, smoothstep(0.0, max(1.0, Layer.z - 1.0), loft));
@@ -71,7 +71,7 @@ void main() {
     float dist = length(eye);
     float fade = smoothstep(0.25, 6.0, margin) * smoothstep(2.2, 4.2, dist);
     if (loft <= 0.5) fade *= smoothstep(0.0, 0.15, clearance) * (1.0 - smoothstep(0.98, 1.4, clearance));
-    else fade *= smoothstep(8.0, 30.0, margin) * (1.0 - smoothstep(reach * 0.82, reach, length(offset)));
+    else fade *= Layer.w * smoothstep(8.0, 30.0, margin) * (1.0 - smoothstep(reach * 0.82, reach, length(offset)));
     float opacity = Gust.x * fade * mix(1.0, 0.42, smoothstep(0.0, max(1.0, Layer.z - 1.0), loft));
     if (opacity < 0.008) return;
 

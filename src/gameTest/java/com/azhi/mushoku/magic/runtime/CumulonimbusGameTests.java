@@ -271,6 +271,44 @@ public class CumulonimbusGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "gametest_empty", batch = "cumulonimbus_view")
+    public static void shortChantActivationSnapshotsKeepFormationFrame(GameTestHelper h) {
+        for (var params : List.of(StormParams.DEFAULT, StormParams.LIGHTNING)) {
+            for (var mode : ChantMode.values()) checkActivation(h, params, mode);
+        }
+        h.succeed();
+    }
+
+    private static void checkActivation(GameTestHelper h, StormParams params, ChantMode mode) {
+        boolean lightning = params == StormParams.LIGHTNING;
+        var rank = lightning ? Spell.Rank.KING : Spell.Rank.SAINT;
+        int duration = mode.timing(rank).chantTicks();
+        int release = switch (mode) {
+            case FULL -> ChantMode.SHORTENED.timing(rank).chantTicks();
+            case SHORTENED, SILENT -> ChantMode.SILENT.timing(rank).chantTicks();
+        };
+        long born = 100, activated = born + release;
+        var plan = new StormPlan(4514, params);
+        var view = new StormView(ResourceLocation.withDefaultNamespace("overworld"), UUID.randomUUID(), BlockPos.ZERO,
+                184, 184 - params.wallDrop(), 184 + params.thickness(), 4514, born, duration, lightning,
+                activated, StormView.UNSET, -1, activated + params.clearEnd(), List.of());
+        String label = rank + " " + mode;
+        for (long offset : new long[]{-1, 0, 3, params.rainStart() - 1}) {
+            long now = activated + offset;
+            double handoff = now - born;
+            var sample = view.frame(plan, now - born, offset, handoff);
+            var preview = plan.forming(now - born, duration, 0);
+            h.assertTrue(sample.cloud().equals(preview) && sample.condensation() == plan.formingRain(now - born, duration, 0),
+                    label + " activation skipped the forming cloud at offset " + offset);
+            h.assertTrue(sample.rainRadius(params) == preview.radius(params), label + " condensation jumped to full width");
+            var next = view.frame(plan, now - born + 0.5, offset + 0.5, handoff);
+            if (now < born + duration) h.assertTrue(next.cloud().spread() > preview.spread()
+                    && next.cloud().spread() < 1, label + " missing interpolated frame at " + offset);
+        }
+        h.assertTrue(view.age(activated, 0) == 0 && view.cloud(plan, activated + params.rainStart(), 0).equals(plan.active(params.rainStart(), -1)),
+                label + " changed the established storm clock");
+    }
+
     private static void checkCondensation(GameTestHelper h, StormParams params, ChantMode mode) {
         boolean lightning = params == StormParams.LIGHTNING;
         var rank = lightning ? Spell.Rank.KING : Spell.Rank.SAINT;
@@ -289,12 +327,13 @@ public class CumulonimbusGameTests {
         h.assertTrue(rain > 0 && edge < params.radius(), label + "missing early condensation");
         h.assertTrue(cancelled.condensation(plan, stop, 0) == rain, label + "rain jumped on cancellation");
         for (long tick = stop; tick < cancelled.expiresAt(); tick++) {
-            var fading = cancelled.cloud(plan, tick, 0.5f);
-            double next = cancelled.condensation(plan, tick, 0.5f);
+            var sample = cancelled.frame(plan, tick - born + 0.5, -1, -1);
+            var fading = sample.cloud();
+            double next = sample.condensation();
             double elapsed = tick - stop + 0.5;
             h.assertTrue(next < rain && next == plan.formingRain(stop - born, duration, elapsed),
                     label + "rain after " + elapsed + " ticks: " + rain + " -> " + next);
-            h.assertTrue(cancelled.rainRadius(plan, fading) == fading.radius(params) && fading.radius(params) < edge,
+            h.assertTrue(sample.rainRadius(params) == fading.radius(params) && fading.radius(params) < edge,
                     label + "condensation outran its receding cloud");
             rain = next;
             edge = fading.radius(params);
@@ -338,9 +377,10 @@ public class CumulonimbusGameTests {
                 helper.assertTrue(remote.equals(initial) && !buffer.isReadable(), "Snapshot changed or restarted on crossing");
                 long now = level.getGameTime();
                 var plan = storm.plan();
-                var cloud = remote.cloud(plan, now, 0);
+                var frame = remote.frame(plan, now - remote.born(), remote.age(now, 0), -1);
+                var cloud = frame.cloud();
                 helper.assertTrue(cloud.radius(plan.params()) == plan.params().radius()
-                        && remote.rainRadius(plan, cloud) == plan.params().radius() && remote.condensation(plan, now, 0) == 0
+                        && frame.rainRadius(plan.params()) == plan.params().radius() && remote.condensation(plan, now, 0) == 0
                         && plan.rain(remote.age(now, 0)) == 1, "Missing mature cloud or rain outside the column");
                 helper.assertTrue(remote.expiresAt() == initial.activated() + plan.params().clearEnd()
                         && remote.strikes().isEmpty(), "Untracked storm lost its deadline or invented a strike");

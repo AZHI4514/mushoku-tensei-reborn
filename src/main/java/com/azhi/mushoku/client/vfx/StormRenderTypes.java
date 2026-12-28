@@ -200,7 +200,7 @@ public final class StormRenderTypes extends RenderType {
                 (float) Math.cos(heading), (float) -Math.sin(heading));
     }
 
-    static void leaves(ClientStorm.View v, Vec3 camera, double intensity, StormWind wind, boolean forming) {
+    static void leaves(ClientStorm.View v, Vec3 camera, double intensity, StormWind wind, double activation) {
         if (leafCells == null) leafCells = weatherCells(LEAF_GRID, LEAF_LAYERS, 2);
         float density = switch (Minecraft.getInstance().options.particles().get()) {
             case ALL -> 1.0f;
@@ -213,7 +213,7 @@ public final class StormRenderTypes extends RenderType {
                 (float) (v.cz - camera.z), (float) v.plan.params().radius());
         GUST.setupRenderState();
         try {
-            shader.safeGetUniform("Layer").set((float) LEAF_GRID, density, (float) LEAF_LAYERS, forming ? 1f : 0f);
+            shader.safeGetUniform("Layer").set((float) LEAF_GRID, density, (float) LEAF_LAYERS, (float) activation);
             leafCells.bind();
             leafCells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
         } finally {

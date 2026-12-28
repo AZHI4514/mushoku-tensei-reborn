@@ -101,6 +101,26 @@ def check_recast_views(source: Path) -> list[str]:
     return errors
 
 
+def check_storm_formation(source: Path) -> list[str]:
+    """逐帧曲线由单测覆盖，这里检查渲染、环境和电火花没有绕开同一份快照。"""
+    def code(name: str) -> str:
+        path = source / f"{name}.java"
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", text))
+
+    errors = []
+    view = code("magic/runtime/StormView")
+    storm = code("client/vfx/ClientStorm")
+    if "plan.activationFrame(" not in view or "plan.active(" in view:
+        errors.append("豪雷和雷光的激活快照应从咏唱帧继续成形，不能直接切到整朵云")
+    if ("view.state.frame(view.plan,view.clock.elapsed(partial),age,view.handoff)" not in storm
+            or "view.handoff=view.clock.elapsed(partial)" not in storm or "view.clock.tick(" not in storm
+            or "view.frame.rainRadius(" not in storm or "view.state.cloud(" in storm
+            or "view.state.frame(view.plan,view.clock.elapsed(0),age,view.handoff)" not in storm):
+        errors.append("云体、凝雨和雷光电火花应共用含收包延迟的连续形成过程")
+    return errors
+
+
 def check_lance_text(locale: str, translations: dict) -> list[str]:
     # 只拦截旧连段提示，允许修改单次施法的具体措辞。
     hint = translations.get(f"ui.{MOD_ID}.lance_hint", "")
@@ -400,6 +420,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     source = root / "src/main/java" / PKG
     errors.extend(check_deep_mist_hostile_detection(root, source))
     errors.extend(check_recast_views(source))
+    errors.extend(check_storm_formation(source))
     for path, references in [
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
         (source / "registry/ModItems.java", ['registerItem("spell_book_water"', 'new SpellBook(properties, Spell.School.WATER)']),
@@ -730,6 +751,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/ChantGauge", "client/ChantOverlay", "client/ChantInput", "client/ChantWords"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少属性咏唱实现 {cls}")
+        for cls in ("magic/core/storm/StormPlan$Frame", "magic/runtime/StormView",
+                    "client/vfx/ClientStorm", "client/vfx/StormClock", "client/vfx/StormRenderTypes"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少豪雷与雷光的渐进成形实现 {cls}")
         for cls in ("magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
                     "client/vfx/ClientDeepMist"):
             if f"{PKG}/{cls}.class" not in names:

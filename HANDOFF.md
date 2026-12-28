@@ -1,22 +1,24 @@
-# HANDOFF · 两分支合入 main · 2026-12-28
+# HANDOFF · 豪雷积雨云与雷光缩短咏唱特效 · 2026-12-28
 
 ## 当前状态
 
-- 本地 `main` 已合入 `feature/unified-magic-descriptions` 与 `feature/deep-mist-update`。两个分支均保留，未推送，当前 `main` 为 `6a34d9c`，代码合并提交为 `d5e3ffb`，回归契约提交为 `620e1e7`。
-- 统一介绍分支让教科书和 K 面板复用同一套八术中英文介绍，显示单次耗魔、完整咏唱和完整冷却，并保留独立描述契约、设定时长契约和隔离客户端检查。
-- Deep Mist 分支把浓雾总生命周期改为 600 tick（30 秒），并限制雾内敌对生物对玩家的索敌距离为 1 格，包含可见性事件、换目标事件和逐 tick 清理既有远距离目标。
+- 工作树 `D:/Develop/mushoku-task-chant-vfx-optimization`，独立分支 `feature/chant-vfx-optimization`，从本地 `main@1c06337` 建立。功能与检查提交 `64d0e49`，已完成且未合并、未推送。主工作树 `D:/Develop/mushoku-tensei-reborn` 未改动。
+- 快速查看 [17 秒实机视频](runs/capture/chant-vfx-optimization/formation.mp4) 或 [取样图](runs/capture/chant-vfx-optimization/formation.jpg)。[本轮进度与验证](NOTES.md) 顶部记录正式包、版本、错误、撤修和恢复结果。取证目录由 Git 忽略。
+- 两术缩短时逐渐成形。提前成功时从正在播放的一帧继续扩展，豪雷约 0.5 秒，雷光约 0.7 秒。仅补显示，结算时刻及玩法未变。
 
-## 合并与验证
+## 已改文件
 
-- 代码路径无冲突。合并时只有 `NOTES.md`、`HANDOFF.md` 的交接记录需要人工合并。
-- 合并后已从当前 `main` 工作树重新执行 `clean test build`、独立 `runGameTestServer`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar`、`*PanelLayoutTest` 和两次隔离客户端面板检查。单测、构建、契约均通过，GameTest 为 107/107，布局通过，真实面板通过五种尺寸，介绍探针通过 288 组。
-- 新增快速契约会检查 Deep Mist 的敌对生物限制路径，避免只保留文案或 GameTest 而丢掉服务端运行逻辑。
+- `StormPlan`、`StormView` 提供部分 tick 取样及提前成功过渡，保留原快照字段和编解码。`StormClock` 与 `ClientStorm` 维护每朵云的视觉进度，同步云体、明暗、凝雨、风雾、雷光云核和火花。`StormRenderTypes` 与 `storm_gust.vsh` 平滑引入高空草叶。
+- `StormFormationTest`、`CumulonimbusGameTests`、`tests/contracts.py` 分别覆盖连续曲线与校时、快照与中断、渲染入口与成品。新版本定向单测 25 项、独立 GameTest 4 项、构建与源码及成品契约通过。另有 10 组实机与独立双端采样。
+- 本机证据集中在 `runs/capture/chant-vfx-optimization/`。查 `proof.log` 看两次撤修失败与哈希恢复，`audit.log` 看逐帧与 JAR 核对，`scope.log` 和 `preflight.log` 看范围及冲突预检。
 
 ## 待办
 
-- 撤回修复的红绿证据在 `runs/capture/merge-20261228/deep-mist-contract-red.log` 和 `deep-mist-contract-green.log`。skill 已更新，补充候选树脚本来源和服务端状态路径检查。
+- 本轮无待修项。用户明确要求只报告，不合入 main。保留本分支和工作树。之后如获合并授权，先看最新 main 是否变化，再按仓库合并规则处理。
+- 接续时读 `NOTES.md`、`RULES.md`、本文件，再检查 `git status --short --branch`。沿用版本匹配的证据，避免重跑。
 
 ## 踩过的坑
 
-- 直接从主树调用契约脚本并用 `--root` 指向分支会执行主树脚本，产生旧契约误报。分支预检必须使用候选树自己的 `tests/contracts.py`。
-- 客户端介绍探针日志出现一次 sessionserver 超时警告，但探针仍返回 288 组通过并正常退出。它是环境网络告警，不是面板断言失败。
+- 提前松键成功后 `chantTicks` 仍是起手总长，直接使用激活态会让半成品一帧变满。晚到快照需衔接当帧，周期同步不重新起播，新进入的旁观者直接取当前进度。
+- 游戏时钟在相邻渲染帧间会前跳或回退，直接用它算形成进度会回缩。视觉时钟的速度修正限制在 ±10%，伤害、末雷及降雨仍按原时间线。
+- 截图接口会抹平 alpha，透明度检查要读实际渲染纹理。普通截图可核对 RGB。本轮在独立回环测试服验证，未测公网和第三方光影。外部公钥请求有超时，未影响实机测试。
