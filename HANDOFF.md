@@ -7,6 +7,10 @@
 - burning · D:/Develop/mushoku-task-burning · feature/burning-place · 火初级燃烧领域，已派发。
 - mist · D:/Develop/mushoku-task-mist · feature/deep-mist · 混合术浓雾，已派发。
 
+- 三分支已回报五段动图分析（路径见 NOTES），正在按首组选项制作试玩版，数值待反馈。各分支均已访问 orbital-laser@bd5351c，注意其 java/ 许可另列。
+
+- 已收到用户回复。固定参数（魔力/咏唱 tick/硬直 tick）为吹雪 30/240/20、燃烧领域 10/100/0、浓雾 20/160/10。其他采用首组试玩，见 RULES.md。
+
 ## 已改文件
 
 - 主树只改三账。三分支各自负责同名规格、计划、实现、测试与素材对照。逐项进度见 NOTES.md 首节。

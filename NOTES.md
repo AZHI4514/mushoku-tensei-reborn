@@ -8,6 +8,13 @@
 - 浓雾｜mist → D:/Develop/mushoku-task-mist · feature/deep-mist，基于 5178ea4，已派发。看 Deep_Mist（512×288，108 帧）。
 - 已核对｜素材位于 D:/BlockbenchAssets/magic_animate_effect/，五份为动画 WebP。设定第 50、69、134、216、221 行及 orbital-laser HEAD bd5351c 已核实。待回收视觉依据、功能提交和验证。
 
+- 分镜审查｜blizzard 约 8 轮，runs/blizzard/{0,1,2}.jpg，5.61、4.83、11.49 秒。分离冰砾、掠过的大切面、随后扩散的粉雾。参考 Crystal Bloom、Hurricane。
+- 分镜审查｜burning 约 7 轮，runs/burning/analysis.jpg，7.41 秒。1.95 秒短暗后 2.01 秒爆燃，后续有起伏。参考 volcano.wgsl 的火色与热度。
+- 分镜审查｜mist 约 7 轮，runs/capture/mist/ref.jpg，8.35 秒。前期局部亮光和蓝灰薄层，后期翻滚成乳白遮蔽。参考 Earthquake、Hurricane。
+- 试玩方案（待反馈）｜吹雪 30/240/20、半径 12、伤害上限 16，燃烧领域 10/100/10、随身半径 3、10 秒，浓雾暂按水中级混合术 20/160/20、原地半径 16、20 秒。三项依次为魔力、咏唱和硬直 tick。水系中上级门槛暂拟 20/50 次。非原作定值或用户拍板。
+
+- 用户已定｜耗魔/咏唱/硬直按 tick 为吹雪 30/240/20、燃烧领域 10/100/0、浓雾 20/160/10，取代上行初拟硬直。玩法参数与门槛先按首组试玩，实测后再平衡。
+
 ## 当前监督轮｜2026-12-27
 
 - 基线｜前任监督从 `main@aa84cfc` 分出三个独立 worktree，主代理只调度、记账、复核、合并与验收。各子代理最多 90 轮，换会话先看 HANDOFF.md 和实际 Git 状态。
