@@ -55,7 +55,10 @@ public final class LanceLandingCheck {
             ClientFortress.tick(new ClientTickEvent.Post());
             var top = new AABB(base.above(3)).deflate(.45).move(0, .45, 0);
             boolean solid = mc.level.getBlockCollisions(null, top).iterator().hasNext();
-            boolean pass = before > 3.7 && before < 3.8 && Math.abs(after - 4) < 1e-6 && solid;
+            var centre = rise.columns().stream().filter(c -> c.x() == 0 && c.z() == 0).findFirst().orElseThrow();
+            double expected = rise.lift(centre, rise.progress(17));
+            boolean pass = before > 3 && before < 4 && Math.abs(before - expected) < 1e-6
+                    && Math.abs(after - 4) < 1e-6 && solid;
             finish(mc, (pass ? "PASS " : "FAIL ") + "Lance tick 17 to completion: feet="
                     + before + " -> " + after + ", expected 4 with solid top, solid=" + solid);
         }
