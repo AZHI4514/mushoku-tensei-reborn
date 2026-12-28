@@ -2,10 +2,21 @@
 
 ## 属性咏唱监督｜2026-12-28
 
-- **进度**｜本地 main 已在 04364f5 合入 feature/chant-mastery@c5b2441，游戏代码已验收，未推送。04 已退出，26/26 场判定通过，未开 05。当前待合入两份回归检查并验证本机防重入口，沿用 D:/Develop/mushoku-task-chant。
+- **已完成**｜本地 main 在 04364f5 合入最后的游戏改动，在 89e0612 无冲突合入 feature/chant-mastery@354a35d 的两份回归检查，未推送。原功能树保留。正式包与全验版本一致，增量验证已过，本机防重 19/19。04 已退出，未开 05。无待合入、在跑或待复验事项。
 
 ### 本轮各代理记录（新在前）
 
+- 监督结项｜已核实功能树为主树祖先，两树仅监督文档和计划勾选有别。04364f5 通过 125 项单测、102 项独立服测试、构建和两套契约。正式包 19 组时间与 CD、神级两项禁用、12,642 个松键判定均符合设定。89e0612 只增补回归检查。04 的 26 场判定通过，后续土砦与凝雨修复仅做自动化验证，未重跑双端。
+- B b_finish 第 14 轮完成｜同一套模拟检查换回旧入口，第二次相同输入再次调用构建和独立服，恢复最终入口后 19/19。见主树 runs/capture/chant-integration/guard-regression-old-052205.log 和 guard-regression-restored-052219.log。只读复查分别复用 89e0612 增量、04364f5 全验。以上脚本、日志仅本机保留。
+- B b_finish 第 11 轮｜主树 runs/capture/chant-integration/guard-regression-final-052057.log 固定三份脚本的 SHA-256。原 12 项加 7 项模拟共 19/19，覆盖缺单测、缺增量结论、只预览变更、进程失败、拦截自动重试、主动重试和复用。只补本机模拟脚本，未重跑 Gradle 或游戏。待复核旧入口对照。
+- A a_delivery 第 5 轮复核后完成｜主树 runs/capture/chant-dual-04/hud-detail.png 的七组进度条逐像素匹配实机原图放大。该轮至今进度条、施法档位与指令源码不变。新测试档水弹完整 20 后紫框 5–9 tick、金框 40–44 tick，按满 100 tick 走完整。未启动游戏。
+- B b_finish 第 5 轮｜主树 python -B runs/capture/chant-integration/resume_check.py feature/chant-mastery 只读检查退出 0，分列 89e0612 的定向验证和 04364f5 的全验。仅监督记录有变更时未重跑。正在核对最终脚本的隔离模拟。
+- 05:18 UTC 接续｜旧代理均已停止。原树 354a35d 干净且已是 main@89e0612 祖先，无冲突。主树仅上轮 NOTES、HANDOFF 未提交，保留。B b_finish ≤40 轮核对最终本机防重脚本，A a_delivery ≤22 轮复核试玩指令和 04 原图。主代理只调度、复核和记账，不重做已验项目。
+- 上轮 B b_guard 交接｜主树 runs/capture/chant-integration/guard-regression-red.log 复现原入口同输入模拟调用两轮构建和独立服，guard-regression-check.log 12 项模拟通过。accept.ps1、resume_check.py 最后写入 05:16:03 UTC，晚于该日志，待确认最终文件。
+- C c_merge 第 21 轮完成｜主树 runs/capture/chant-integration/main-89e0612-{jar,gameTestClasses,delta}.log。源码和正式包契约通过，增量仅 compileGameTestJava 实际执行。测试类 f60c7c6f… 与 A 的对照版一致，注册与遍历接线经 javap 核实。191 正式类、85 资源匹配原 JAR。未重复构建、单测、独立服或双端。
+- B b_guard 第 19 轮｜增量日志缺件时返回 INCOMPLETE，落盘后复用 89e0612 定向结果并另列 04364f5 全验成绩。待隔离模拟并发、失败和变更。
+- C c_merge 第 14 轮｜本地 main@89e0612 双亲 7fe71ab 和 354a35d，预检和合并的树同为 3c0e0f5e，仅合入 tests/contracts.py、CumulonimbusGameTests.java，无冲突。增量验证进行中。
+- B b_guard 第 12 轮｜已对齐 C 的主树增量证据命名。防重入口需保留单测、独立服原始记录和增量覆盖范围，避免误报为新全验。
 - A a_storm 第 9 轮完成｜原树 354a35d 只增补 CumulonimbusGameTests，新增精确衰减断言。最终测试类 F60C7C6F… 见原树 runs/chant-qa/storm-proof/final-{red,restored}.log。只退回 formationAge，豪雷、雷光各三档均在取消后 0.5 tick 增雨，恢复后 6/6 通过。未另跑整服。
 - C c_merge 第 6 轮｜04364f5、7111468 和原功能树的 src/main 内容相同，JAR 7f822143… 与已有审计一致。七阶、八术、属性成长、迁移、权限、键鼠和重登已对照。增量只涉及两个检查文件，拟合并后用 --jar 核源码与成品，编译 GameTest 并和 A 的目标类比对。
 - A a_storm 第 4 轮｜原树 storm-proof/red.log 记录 6 组取消后半 tick 增雨错误，green.log 恢复后 6/6。上轮最后一次改动晚于这份字节码，A 正按提交版本核对。
