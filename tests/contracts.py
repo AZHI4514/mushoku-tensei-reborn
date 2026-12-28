@@ -185,6 +185,18 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     metadata = (resources / MOD_METADATA).read_text(encoding="utf-8")
     if not re.search(r'\[\[mixins\]\]\s*config\s*=\s*"' + re.escape(EARTH_MIXINS) + '"', metadata):
         errors.append(f"{MOD_METADATA} 未加载 {EARTH_MIXINS}")
+    # FortressFootingTest 覆盖插值时序。这里核对客户端是否接入同一显示判定，避免退回碰撞时钟。
+    fortress = source / "client/vfx/ClientFortress.java"
+    text = fortress.read_text(encoding="utf-8") if fortress.is_file() else ""
+    code = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", text))
+    if ("FortressFooting.afterCompletion(now-received)==Support.VIRTUAL" not in code
+            or "FortressFooting.afterCompletion(now-received)==Support.EXPIRED" not in code
+            or "->view.drawsBlocks(now)||" not in code or "visible=view.drawsBlocks(" not in code):
+        errors.append("ClientFortress 土砦绘制、脚底支撑和视图清理未共同使用完成后的显示时序")
+    skip_matching = "if(missingOnly&&mc.level.getBlockState(rise.position(c,y)).is(material.getBlock()))"
+    if (not re.search(r"if\(visible\)\{?drawBlocks\([^;]+,!view\.solid\(\w+\)\);", code)
+            or not re.search(re.escape(skip_matching) + r"\{?continue;", code)):
+        errors.append("ClientFortress 土砦补帧缺少同位置同材质的跳过判定，可能与真实墙块重绘")
     mist_id = f"{MOD_ID}:water_deep_mist"
     mist = resource(spell_dir / "water_deep_mist.json")
     for key, value in dict(id=mist_id, name=f"spell.{MOD_ID}.water_deep_mist", school="water", rank="intermediate",
