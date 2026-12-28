@@ -1,0 +1,367 @@
+package com.azhi.mushoku.magic.runtime;
+
+import com.azhi.mushoku.magic.core.ChantMastery;
+import com.azhi.mushoku.magic.core.ChantMode;
+import com.azhi.mushoku.magic.core.ChantPlan;
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellProgress;
+import com.mojang.authlib.GameProfile;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+import static com.azhi.mushoku.magic.core.Spell.School.*;
+import static com.azhi.mushoku.magic.runtime.PlayerChants.*;
+
+@GameTestHolder("mushoku_tensei_reborn")
+@PrefixGameTestTemplate(false)
+public class ChantWindowGameTests {
+    private static final ChantMastery OPEN = new ChantMastery(20, 0, 0);
+    private static final ChantMastery SHORT = new ChantMastery(20, 20, 0);
+    private static final ChantMastery SILENT = new ChantMastery(20, 20, 20);
+    private static final BlockPos FOOT = new BlockPos(7, 3, 7);
+
+    private static ServerPlayer caster(GameTestHelper h, String id, ChantMastery mastery) {
+        var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "WindowCaster"));
+        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(FOOT)));
+        var catalog = SpellData.catalog();
+        var spell = catalog.find(id);
+        p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(spell, catalog).withMastery(spell.school(), mastery));
+        return p;
+    }
+
+    private static void advance(ServerPlayer p, int ticks) {
+        for (int i = 0; i < ticks; i++) tick(new PlayerTickEvent.Post(p));
+    }
+
+    private static void settled(GameTestHelper h, ServerPlayer p, int mana, ChantMastery expected) {
+        var progress = PlayerSpells.current(p);
+        var spell = SpellData.catalog().find(progress.selected());
+        h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == mana && progress.mastery(spell.school()).equals(expected),
+                "Unexpected charge or progress for " + spell.id() + " " + progress.mastery(spell.school()));
+    }
+
+    /** Switch to an inexpensive spell so a lack of mana cannot accidentally look like cooldown. */
+    private static void recovery(GameTestHelper h, ServerPlayer p, int cd) {
+        PlayerMana.fill(p);
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.WATER));
+        PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.WATER)));
+        h.runAfterDelay(cd - 1, () -> {
+            start(p);
+            h.assertTrue(!active(p), "Recovered before " + cd + " ticks");
+        });
+        h.runAfterDelay(cd, () -> {
+            start(p);
+            h.assertTrue(active(p), "Recovery exceeded " + cd + " ticks");
+            interrupt(p, false);
+        });
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void networkSnapshotsRoundTripIntentAndTiming(GameTestHelper h) {
+        var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+        try {
+            for (boolean release : List.of(true, false)) {
+                var packet = new ChantPackets.Interrupt(release);
+                ChantPackets.Interrupt.CODEC.encode(buf, packet);
+                h.assertTrue(packet.equals(ChantPackets.Interrupt.CODEC.decode(buf)) && !buf.isReadable(), "Release state");
+            }
+            for (var mastery : List.of(ChantMastery.EMPTY, OPEN, SHORT, SILENT)) {
+                var plan = ChantPlan.forCaster(Spell.Rank.KING, mastery);
+                var packet = new ChantPackets.State(11, ChantPackets.Phase.CHANTING,
+                        ResourceLocation.parse(Spell.LIGHTNING), ResourceLocation.parse(Spell.LIGHTNING_EFFECT),
+                        plan.start(plan.automatic()), 4, plan);
+                ChantPackets.State.CODEC.encode(buf, packet);
+                h.assertTrue(packet.equals(ChantPackets.State.CODEC.decode(buf)) && !buf.isReadable(), "Chant plan");
+            }
+        } finally { buf.release(); }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void allShippedSpellsUseTheSpeccedFullTiming(GameTestHelper h) {
+        for (String id : List.of(Spell.WATER, Spell.BURNING_PLACE, Spell.DEEP_MIST, Spell.LANCE,
+                Spell.FORTRESS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING)) {
+            var spell = SpellData.catalog().find(id);
+            h.assertTrue(ChantMode.FULL.timing(spell).equals(ChantMode.FULL.timing(spell.rank())),
+                    "Wrong full chant or cooldown in spell data: " + id);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void missedLockedAndCancelledWindowsNeverLaunch(GameTestHelper h) {
+        var p = caster(h, Spell.WATER, new ChantMastery(19, 0, 0));
+        start(p);
+        advance(p, 5);
+        interrupt(p, true);
+        settled(h, p, 100, new ChantMastery(19, 0, 0));
+        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(WATER, OPEN));
+        for (int elapsed : new int[]{4, 10, 39, 45, 99}) {
+            start(p);
+            advance(p, elapsed);
+            interrupt(p, true);
+            settled(h, p, 100, OPEN);
+        }
+        List<Runnable> cancellations = List.of(() -> interrupt(p, false),
+                () -> death(new LivingDeathEvent(p, p.damageSources().generic())),
+                () -> logout(new PlayerEvent.PlayerLoggedOutEvent(p)),
+                () -> dimensionChanged(new PlayerEvent.PlayerChangedDimensionEvent(p, Level.OVERWORLD, Level.NETHER)));
+        for (var cancel : cancellations) {
+            start(p);
+            advance(p, 40);
+            h.assertTrue(active(p), "Missed release imposed recovery");
+            cancel.run();
+            interrupt(p, true);
+            settled(h, p, 100, OPEN);
+        }
+        start(p);
+        advance(p, 9);
+        PlayerMana.set(p, 0);
+        interrupt(p, true);
+        settled(h, p, 0, OPEN);
+        h.assertTrue(h.getLevel().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(3)).isEmpty(),
+                "Failed cast still launched");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void actualReleaseWinsOverTrainingStageAndDeterminesCooldown(GameTestHelper h) {
+        for (int elapsed : new int[]{5, 9, 40, 44}) {
+            var p = caster(h, Spell.WATER, OPEN);
+            start(p);
+            advance(p, elapsed);
+            interrupt(p, true);
+            interrupt(p, true);
+            advance(p, 100);
+            settled(h, p, 99, new ChantMastery(20, 1, 0));
+            var shots = h.getLevel().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(3));
+            h.assertTrue(shots.size() == 1 && shots.getFirst().getOwner() == p, "Window at " + elapsed + " misfired");
+            shots.forEach(Entity::discard);
+            recovery(h, p, elapsed <= 9 ? 10 : 4);
+        }
+        h.runAfterDelay(11, h::succeed);
+    }
+
+    private static void autoBall(GameTestHelper h, ServerPlayer p, int ticks) {
+        start(p);
+        advance(p, ticks - 1);
+        h.assertTrue(active(p), "Water ball unavailable or launched too early");
+        advance(p, 1);
+        h.assertTrue(!active(p), "Water ball did not launch at " + ticks);
+        h.getLevel().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(3),
+                shot -> shot.getOwner() == p).forEach(Entity::discard);
+    }
+
+    @GameTest(template = "gametest_fortress", batch = "chant_training", timeoutTicks = 125)
+    public static void trainBothStagesWithoutEditingMasteryBetweenCasts(GameTestHelper h) {
+        var p = caster(h, Spell.WATER, new ChantMastery(19, 0, 0));
+        autoBall(h, p, 100);
+        settled(h, p, 99, OPEN);
+        start(p);
+        advance(p, 40);
+        interrupt(p, true);
+        settled(h, p, 98, new ChantMastery(20, 1, 0));
+        h.runAfterDelay(4, () -> {
+            for (int i = 1; i < 20; i++) autoBall(h, p, 100);
+            settled(h, p, 79, SHORT);
+            SpellCommands.grant(p, SpellData.catalog().find(Spell.DEEP_MIST));
+            PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.DEEP_MIST)));
+            start(p);
+            advance(p, 6);
+            interrupt(p, true);
+            settled(h, p, 59, new ChantMastery(20, 20, 1));
+            PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.WATER)));
+        });
+        // Mist has 20 ticks of silent recovery. Subsequent shortened water balls need 4 ticks each.
+        for (int i = 0; i < 19; i++) h.runAfterDelay(24 + i * 4, () -> autoBall(h, p, 40));
+        h.runAfterDelay(100, () -> {
+            settled(h, p, 40, SILENT);
+            autoBall(h, p, 5);
+            settled(h, p, 39, new ChantMastery(20, 20, 21));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_fortress", batch = "chant_elems")
+    public static void masteryReplacesSlowerAutomaticCastsAcrossEffects(GameTestHelper h) {
+        var fire = caster(h, Spell.BURNING_PLACE, SHORT);
+        start(fire);
+        advance(fire, 39);
+        h.assertTrue(active(fire) && BurningPlace.current(fire) == null, "Early ring");
+        advance(fire, 1);
+        h.assertTrue(!active(fire), "Shortened ring did not fire at 40 ticks");
+        advance(fire, 100);
+        settled(h, fire, 90, new ChantMastery(20, 21, 0));
+        h.assertTrue(BurningPlace.current(fire) != null && PlayerSpells.current(fire).practice(WATER) == 0,
+                "Short fire did not ignite or affected water");
+        BurningPlace.logout(new PlayerEvent.PlayerLoggedOutEvent(fire));
+        recovery(h, fire, 4);
+
+        var mist = caster(h, Spell.DEEP_MIST, SILENT);
+        start(mist);
+        advance(mist, 5);
+        h.assertTrue(active(mist) && DeepMistField.current(mist) == null, "Early mist");
+        advance(mist, 1);
+        settled(h, mist, 80, new ChantMastery(20, 20, 21));
+        h.assertTrue(DeepMistField.current(mist) != null, "Silent mist missing");
+        recovery(h, mist, 20);
+
+        var ice = caster(h, Spell.BLIZZARD, SHORT);
+        var pig = h.spawn(EntityType.PIG, FOOT.south(2));
+        pig.setNoGravity(true);
+        pig.setNoAi(true);
+        start(ice);
+        advance(ice, 8);
+        interrupt(ice, true);
+        settled(h, ice, 70, new ChantMastery(20, 20, 1));
+        recovery(h, ice, 40);
+        h.runAfterDelay(41, () -> {
+            h.assertTrue(!pig.isAlive(), "Early silent blizzard produced no damage");
+            h.succeed();
+        });
+    }
+
+    private static void floor(GameTestHelper h) {
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++)
+            h.setBlock(FOOT.offset(x, -1, z), Blocks.GRASS_BLOCK);
+    }
+
+    @GameTest(template = "gametest_fortress", batch = "chant_storm", timeoutTicks = 220)
+    public static void cloudActivationUsesActualModeAndLightningWaitsForKeyUp(GameTestHelper h) {
+        checkCloud(h, Spell.STORM, OPEN, 400, false, 60);
+        checkCloud(h, Spell.STORM, OPEN, 164, true, 40);
+        checkCloud(h, Spell.STORM, SILENT, 10, false, 100);
+        checkCloud(h, Spell.LIGHTNING, OPEN, 240, true, 80);
+        checkCloud(h, Spell.LIGHTNING, SILENT, 14, false, 200);
+        h.runAfterDelay(201, h::succeed);
+    }
+
+    private static void checkCloud(GameTestHelper h, String id, ChantMastery mastery, int ticks, boolean early, int cd) {
+        var p = caster(h, id, mastery);
+        p.setXRot(90);
+        start(p);
+        var column = new AABB(p.blockPosition()).inflate(4, 384, 4);
+        var clouds = h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class, column, c -> c.owner().equals(p.getUUID()));
+        h.assertTrue(clouds.size() == 1, "Cloud not locked on start");
+        var cloud = clouds.getFirst();
+        advance(p, ticks - 1);
+        h.assertTrue(active(p) && !cloud.active() && p.getData(PlayerMana.MANA) == 100, "Early storm");
+        advance(p, 1);
+        if (early) interrupt(p, true);
+        h.assertTrue(cloud.active() && !cloud.cancelled(), "Failed to activate locked cloud");
+        cloud.discard();
+        if (id.equals(Spell.LIGHTNING) && !early) {
+            advance(p, 10);
+            h.assertTrue(active(p), "Expiry of a completed cloud started cooldown before release");
+            interrupt(p, true);
+        }
+        var expected = early ? new ChantMastery(20, 1, 0)
+                : mastery.equals(SILENT) ? new ChantMastery(20, 20, 21) : new ChantMastery(21, 0, 0);
+        settled(h, p, id.equals(Spell.STORM) ? 20 : 0, expected);
+        recovery(h, p, cd);
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void releasedLanceSettlesOnlyOnLandingAndCannotChargeTwice(GameTestHelper h) {
+        floor(h);
+        var p = caster(h, Spell.LANCE, OPEN);
+        start(p);
+        advance(p, 6);
+        interrupt(p, true);
+        advance(p, 19);
+        h.assertTrue(!active(p) && busy(p) && p.getData(PlayerMana.MANA) == 90
+                && PlayerSpells.current(p).mastery(EARTH).equals(OPEN), "Paid lance must still be moving");
+        advance(p, 41);
+        settled(h, p, 90, new ChantMastery(20, 1, 0));
+        h.assertTrue(h.getBlockState(FOOT.above()).is(Blocks.DIRT) && h.getBlockState(FOOT.above(2)).isAir(),
+                "Started a second lance section on key-up");
+        recovery(h, p, 20);
+        h.runAfterDelay(21, h::succeed);
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void twoReleasedLancesCanFinishAtDifferentFeet(GameTestHelper h) {
+        floor(h);
+        var p = caster(h, Spell.LANCE, OPEN);
+        start(p);
+        advance(p, 60);
+        interrupt(p, true);
+        var other = FOOT.east(4);
+        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(other)));
+        h.runAfterDelay(10, () -> {
+            advance(p, 10);
+            start(p);
+            advance(p, 6);
+            interrupt(p, true);
+            h.assertTrue(p.getData(PlayerMana.MANA) == 80 && !active(p) && busy(p), "Second stroke refused");
+            advance(p, 4);
+            h.assertTrue(h.getBlockState(FOOT.above()).is(Blocks.DIRT) && h.getBlockState(other).isAir()
+                    && PlayerSpells.current(p).mastery(EARTH).equals(new ChantMastery(20, 1, 0)),
+                    "The second lance replaced the first landing or settled too early");
+            advance(p, 16);
+            h.assertTrue(h.getBlockState(other.above()).is(Blocks.DIRT), "Second lance did not land");
+            settled(h, p, 80, new ChantMastery(20, 2, 0));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void blockedOrCancelledFirstLanceSectionRefundsWithoutPractice(GameTestHelper h) {
+        floor(h);
+        for (var release : List.of(true, false)) {
+            var p = caster(h, Spell.LANCE, SHORT);
+            start(p);
+            advance(p, release ? 6 : 60);
+            interrupt(p, release);
+            if (release) h.setBlock(FOOT.above(), Blocks.STONE);
+            advance(p, 21);
+            settled(h, p, 100, SHORT);
+            h.assertTrue(h.getLevel().noCollision(new AABB(h.absolutePos(FOOT))), "Lingering lance collision");
+            h.setBlock(FOOT.above(), Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void silentFortressRechecksPlacementAfterTemporaryCollision(GameTestHelper h) {
+        floor(h);
+        var p = caster(h, Spell.FORTRESS, SILENT);
+        p.setYRot(0);
+        var base = FOOT.south(4);
+        start(p);
+        advance(p, 7);
+        h.assertTrue(active(p) && h.getBlockState(base).isAir()
+                && !h.getLevel().noCollision(new AABB(h.absolutePos(base))), "Missing moving wall");
+        h.setBlock(base.above(2), Blocks.STONE);
+        advance(p, 1);
+        settled(h, p, 100, SILENT);
+        h.assertTrue(h.getLevel().noCollision(new AABB(h.absolutePos(base))), "Blocked wall not cleared");
+        h.setBlock(base.above(2), Blocks.AIR);
+        start(p);
+        advance(p, 8);
+        settled(h, p, 70, new ChantMastery(20, 20, 21));
+        h.assertTrue(!h.getBlockState(base.above(4)).isAir(), "Silent wall not placed");
+        recovery(h, p, 40);
+        h.runAfterDelay(41, h::succeed);
+    }
+}

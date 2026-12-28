@@ -1,5 +1,6 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.Mana;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
@@ -18,6 +19,7 @@ import static com.azhi.mushoku.magic.runtime.ChantPackets.Phase;
 final class EarthLance {
     private final ServerPlayer owner;
     private final Spell spell;
+    private final ChantMode mode;
     private final BlockPos foot;
     private final Set<UUID> viewers = new HashSet<>();
     private EarthRise rise;
@@ -26,15 +28,16 @@ final class EarthLance {
     private int age;
     private boolean exhausted;
 
-    private EarthLance(ServerPlayer owner, Spell spell) {
+    private EarthLance(ServerPlayer owner, Spell spell, ChantMode mode) {
         this.owner = owner;
         this.spell = spell;
+        this.mode = mode;
         // Nearest grid intersection is the centre of the even-sized footprint.
         foot = BlockPos.containing(owner.getX() - .5, owner.getY() + .001, owner.getZ() - .5);
     }
 
-    static EarthLance begin(ServerPlayer owner, Spell spell) {
-        var lance = new EarthLance(owner, spell);
+    static EarthLance begin(ServerPlayer owner, Spell spell, ChantMode mode) {
+        var lance = new EarthLance(owner, spell, mode);
         return lance.startSection() ? lance : null;
     }
 
@@ -92,7 +95,7 @@ final class EarthLance {
         }
         endSection(Phase.COMPLETED);
         if (stem == 0) {
-            owner.setData(PlayerSpells.KNOWN, owner.getData(PlayerSpells.KNOWN).recordCast(spell));
+            owner.setData(PlayerSpells.KNOWN, owner.getData(PlayerSpells.KNOWN).recordCast(spell, mode));
             PlayerSpells.sync(owner);
         }
         stem += LancePlan.HEIGHT;

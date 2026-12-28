@@ -28,7 +28,7 @@
 - 沿用 NeoForge 21.1、Minecraft 1.21.1、JDK 21、GeckoLib 4.7。单工作树同分支，不新增正式术或魔法阵，不修改设定存档。神级没有可操作内容。
 - 纯 Java 的 ChantMode 表示 FULL、SHORTENED、SILENT 并给出 timing，ChantPlan 固定起手档位、开放区间与判定。ChantMastery 提供 automatic、windowsUnlocked，SpellProgress 仅在成功时按实际模式记录，SpellView 提供本人的时间和练习。
 - 玩家附件 known_spells 原地升级。spell_view 采用新协议传每系进度。chant_state 升至 v3，下发锁定的术阶、自动档及窗口信息给本人和附近观察者。interrupt_chant 升至 v3，区分主动松键和系统中断，客户端无权指定施法档位或消耗。start_chant、select_spell 继续沿用。
-- 用户已定每段 20 次、两窗同时开放、宽度 5 tick。视觉参考与原创范围在计划登记，不引入第三方资产。
+- 用户已定每段 20 次、两窗同时开放、宽度 5 tick。视觉参考为 Spell Engine 1.21.1 的 [HudConfig](https://github.com/ZsoltMolnarrr/SpellEngine/blob/42dc472183d8c139e741961eefda05eddc7630f8/common/src/main/java/net/spell_engine/config/HudConfig.java) 中 overXPBar 下中锚点和 [HudRenderHelper](https://github.com/ZsoltMolnarrr/SpellEngine/blob/42dc472183d8c139e741961eefda05eddc7630f8/common/src/main/java/net/spell_engine/client/gui/HudRenderHelper.java) 的细横条、两端装饰与逐帧填充。原创像素条位于准星下方与行动栏之间，避开经验条和魔力条，短窗保留最小像素宽度和亮框。未复制外部代码或贴图。
 
 ## 验收
 
