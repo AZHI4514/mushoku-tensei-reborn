@@ -1,8 +1,13 @@
 # NOTES · 进度账本
 
+## 当前｜K 面板按钮、标签与排布｜2026-12-28
+
+- 06:38 UTC｜用户指定接续原树 feature/k-panel-backdrop@38abddf，改造 K 面板两页的按钮、标签和布局，体现作品世界观。基线干净，main@e2b846a 不动。主代理只调度、复核、记账，不合并。
+- 06:47 UTC｜Layout 完成 K 面板专用 academyStyle 按钮、研习目录／熟练度档案页签、学派索引／阶位签标签与两页重排。仅 PaperButton 增加默认关闭的 K 面板配色入口，PrimerScreen 保持原配色。中文、英文语言键已补齐。`compileJava --offline` 和 `git diff --check` 通过，未重复旧的全量测试，待 QA 做局部红绿检查。
+
 ## K 面板背景与六本书名｜2026-12-28
 
-- **当前**｜K 专属背景和六个中文书名已完成，产品提交止于 fc212d4。首包常规三档和新包极窄场景均通过，沿用原布局。分支 feature/k-panel-backdrop 独立保留，未合并、未推送。最终只读冲突预检记录见本树 runs/capture/k-validation/final-preflight.log。
+- **首轮完成**｜K 专属背景和六个中文书名已完成，首轮产品提交止于 fc212d4。首包常规三档和新包极窄场景均通过，沿用原布局。分支 feature/k-panel-backdrop 独立保留，未合并、未推送。首轮只读冲突预检记录见本树 runs/capture/k-validation/final-preflight.log。
 
 ### 本轮 K 面板代理记录（新在前）
 
@@ -703,3 +708,7 @@
 - 已验证｜标准 Wrapper `test build` 成功，JUnit 93/93，`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 通过，独立 `runGameTestServer` 67/67 全部通过并正常关闭。
 - 已验证｜`runs/capture/art-review-20261227-final/verify.py` 在恢复默认 `build/classes/java/main` 和 `build/resources/main` 后通过，正式 JAR 含 144 个主类和 69 份资源，哈希为 `0e627e783fa6e9893a5b097b558f0a24dacb217bf20c0d506d72d0e725c19c27`。
 - 说明｜该核对脚本第一次运行时因隔离实机脚本把输出写入 `build/artreviewfinal`，默认输出目录为空而提前失败。没有代码错误，随后用标准 Wrapper 重建并完成同一核对。
+
+- 06:42 UTC｜主代理接续监督：已派 Layout 与 Ornament 两代理，均限制 90 轮以内；Layout 负责两页按钮、标签、排布实现，Ornament 负责独立美术/语言审查，保留描述、模块与缩略图。待二者回报后再派 Panel QA，避免重复旧验证。
+- 06:44 UTC｜Ornament 第 3 轮｜审查 astrolabe 主色为 #e0f1eb / #20263f / #ad9e7a，建议 K 专用控件使用深靛 #20263f 或 #2e364d、黄铜 #ad9e7a、选中高光 #f0d58a、正文 #e9ddc1；与背景对比度分别约 11.04、5.64、10.34，保留 PaperButton/书页原样。建议新增“研习目录／熟练度档案／学派索引／阶位签”标签只用于 K 面板，描述键和像素缩略图不动。英文短标签建议 Spell Index／Mastery Ledger／Schools／Ranks，避免窄屏滚动。
+- 06:45 UTC｜Ornament 第 3 轮完成配色与标签审查：建议 K 专用深靛 #20263f、黄铜 #ad9e7a、选中高光 #f0d58a、正文 #e9ddc1；不改描述键、缩略图或书页。Layout 已确认 PaperButton 共用风险，准备默认关闭的 academyStyle。
