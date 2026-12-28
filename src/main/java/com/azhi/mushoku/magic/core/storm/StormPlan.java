@@ -1,5 +1,7 @@
 package com.azhi.mushoku.magic.core.storm;
 
+import com.azhi.mushoku.magic.core.ChantMode;
+import com.azhi.mushoku.magic.core.Spell;
 import java.util.List;
 import java.util.SplittableRandom;
 
@@ -7,10 +9,14 @@ import java.util.SplittableRandom;
 public final class StormPlan {
     private final StormParams params;
     private final List<Bolt> bolts;
+    private final int shortenedTicks, silentTicks;
 
     public StormPlan(long seed, StormParams params) {
         this.params = params;
         this.bolts = bolts(seed, params);
+        var rank = params == StormParams.LIGHTNING ? Spell.Rank.KING : Spell.Rank.SAINT;
+        shortenedTicks = ChantMode.SHORTENED.timing(rank).chantTicks();
+        silentTicks = ChantMode.SILENT.timing(rank).chantTicks();
     }
 
     public StormParams params() { return params; }
@@ -61,14 +67,34 @@ public final class StormPlan {
         return new Cloud(width, wall, width * fade, 0.7 * width);
     }
 
-    /**
-     * Continuous formation progress shared by the deck, condensation and lightning core.
-     * The elapsed value is deliberately a double so render partial ticks can fill the gap
-     * between server ticks when a shortened chant advances more quickly.
-     */
-    public double formationProgress(double elapsed, int duration) {
-        if (duration <= 0) return elapsed < 0 ? 0 : 1;
-        return Math.clamp(elapsed / (double) duration, 0, 1);
+    private double formationProgress(double elapsed, int duration) {
+        double t = Math.clamp(elapsed / duration, 0, 1);
+        // The silent window opens very early in a shortened chant. Gather a visible
+        // nucleus by then, while leaving room to grow if the player keeps holding.
+        if (duration == shortenedTicks) t += (1 - t) * 0.30 * smooth(elapsed / (1.25 * silentTicks));
+        return t;
+    }
+
+    /** Only the condensation follows the moving edge. Mature rain keeps its original footprint. */
+    public record Frame(Cloud cloud, double condensation, double activation) {
+        public double rainRadius(StormParams params) {
+            return activation < 1 ? cloud.radius(params) : params.radius();
+        }
+    }
+
+    /** A successful early release completes the remaining growth over one silent chant. */
+    public Frame activationFrame(double elapsed, int duration, double age, int retiredAt, double transitionAge) {
+        double blend = smooth(transitionAge / silentTicks);
+        // The visual handoff may overlap rain on a late packet. Convergence, retirement
+        // and clearing always use the unmodified storm age.
+        if (duration <= 0 || retiredAt >= 0 || age >= params.convergeEnd() || blend >= 1) {
+            return new Frame(active(age, retiredAt), 0, 1);
+        }
+        var preview = forming(elapsed, duration, 0);
+        double width = preview.spread() + (1 - preview.spread()) * blend;
+        double wall = preview.wallDrop() + (1 - preview.wallDrop()) * blend;
+        var cloud = new Cloud(width, wall, width, 0.7 * width);
+        return new Frame(cloud, formingRain(elapsed, duration, 0) * (1 - blend), blend);
     }
 
     public Cloud active(double age, int retiredAt) {

@@ -57,6 +57,9 @@ public final class ClientStorm {
         final UUID id;
         final StormSurface surface = new StormSurface();
         StormView state;
+        final StormClock clock;
+        double handoff = -1;
+        StormPlan.Frame frame;
         final StormPlan plan;
         final double cx, cz, base, wall, top, ground;
         UUID lightning;
@@ -64,7 +67,8 @@ public final class ClientStorm {
         BoltShape shape;
         boolean shocked;
 
-        View(StormView snapshot) {
+        View(StormView snapshot, long now) {
+            clock = new StormClock(now - snapshot.born());
             id = snapshot.id();
             plan = new StormPlan(snapshot.seed(), snapshot.lightning() ? StormParams.LIGHTNING : StormParams.DEFAULT);
             cx = snapshot.foot().getX() + 0.5;
@@ -120,8 +124,15 @@ public final class ClientStorm {
         if (level == null || !level.dimension().location().equals(snapshot.dimension())) return;
         var view = views.computeIfAbsent(snapshot.id(), id -> {
             var old = remnants.remove(id);
-            return old == null ? new View(snapshot) : old;
+            return old == null ? new View(snapshot, level.getGameTime()) : old;
         });
+        // Record the transition once. A periodic sync or a late observer must not
+        // start the same animation again.
+        if (view.state.forming() && view.state.cancelled() == StormView.UNSET
+                && (!snapshot.forming() || snapshot.cancelled() != StormView.UNSET)) {
+            float partial = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            view.handoff = view.clock.elapsed(partial);
+        }
         view.state = snapshot;
         for (var strike : snapshot.strikes()) view.accept(strike);
         pending.removeIf(message -> {
@@ -161,10 +172,11 @@ public final class ClientStorm {
         });
         for (var view : views.values()) {
             double age = view.age(level, 0);
+            if (level.tickRateManager().runsNormally()) view.clock.tick(level.getGameTime() - view.state.born());
             var p = view.plan.params();
             // Forming clouds have age -1. Stop sparks immediately on cancellation or explicit retirement.
             if (view.state.lightning() && view.state.cancelled() == StormView.UNSET && view.state.retiredAt() < 0
-                    && (view.state.forming() || age >= 0 && age < p.finale())
+                    && age < p.finale()
                     && level.getGameTime() % 4 == 0 && view.visibility(cam) > 0.02) {
                 lightningPreludeParticles(level, view, age);
             }
@@ -184,7 +196,8 @@ public final class ClientStorm {
     }
 
     private static void lightningPreludeParticles(ClientLevel level, View view, double age) {
-        var core = view.core(view.state.cloud(view.plan, level.getGameTime(), 0), age);
+        var frame = view.state.frame(view.plan, view.clock.elapsed(0), age, view.handoff);
+        var core = view.core(frame.cloud(), age);
         if (core.radius() <= 0) return;
         int count = ClientWater.budget(4);
         peakParticles = Math.max(peakParticles, count);
@@ -292,13 +305,12 @@ public final class ClientStorm {
             double age = view.age(level, partial);
             double fade = view.fade(age);
             double proximity = view.visibility(cam);
-            var cloud = view.state.cloud(view.plan, level.getGameTime(), partial);
+            view.frame = view.state.frame(view.plan, view.clock.elapsed(partial), age, view.handoff);
+            var cloud = view.frame.cloud();
             newShade = Math.max(newShade, cloud.darkness() * proximity);
-            double condensation = view.state.forming()
-                    ? view.state.condensation(view.plan, level.getGameTime(), partial)
-                    : view.plan.rain(age) * fade;
-            newFogRain = Math.max(newFogRain, Math.max(condensation, cloud.windStrength() * (view.state.forming() ? 0.12 : 0))
-                    * proximity * 0.75);
+            double moisture = Math.max(view.frame.condensation(), view.plan.rain(age) * fade);
+            double mist = cloud.windStrength() * 0.12 * (1 - view.frame.activation());
+            newFogRain = Math.max(newFogRain, Math.max(moisture, mist) * proximity * 0.75);
         }
         // Darken the world under the storm before the storm itself is drawn on top.
         if (newShade > 0.002) box(buffers.getBuffer(StormRenderTypes.SHADE), 0x000000, 0.55 * newShade);
@@ -312,33 +324,30 @@ public final class ClientStorm {
             scorch(buffers, level, view, age, cam);
             double intensity = view.landed(age) ? BoltShape.intensity(view.plan.finale(), age) : 0;
             if (intensity > 0) newFlash = Math.max(newFlash, flashOf(view, age, cam) * intensity);
-            var cloud = view.state.cloud(view.plan, level.getGameTime(), partial);
-            double elapsed = level.getGameTime() - view.state.born() + (double) partial;
+            var cloud = view.frame.cloud();
+            double elapsed = view.clock.elapsed(partial);
             var wind = StormWind.at(view.state.seed(), elapsed);
             // The column grows and recedes with the deck, even during an interrupted chant.
             // A forming storm gets a restrained condensation curtain and a few lifted blades before activation.
             double proximity = view.visibility(cam);
             double vapour = cloud.windStrength() * proximity;
             double visibility = view.fade(age) * proximity;
-            boolean forming = view.state.forming();
+            double activation = view.frame.activation();
             var core = view.core(cloud, age);
             var renderCloud = view.state.lightning() ? LightningCore.deck(cloud, view.plan.convergence(age)) : cloud;
-            double cancelAge = view.state.cancelAge(level.getGameTime(), partial);
-            double gust = (forming
-                    ? 0.16 * cloud.windStrength() * (1 - 0.35 * Math.min(cancelAge / view.plan.params().cancelTicks(), 1))
-                    : view.plan.gust(age) * visibility);
-            double rain = (forming
-                    ? view.state.condensation(view.plan, level.getGameTime(), partial)
-                    : view.plan.rain(age) * visibility);
+            double cancelAge = view.state.cancelAge(elapsed, view.handoff);
+            double breeze = 0.16 * cloud.windStrength() * (1 - 0.35 * Math.min(cancelAge / view.plan.params().cancelTicks(), 1));
+            double gust = Mth.lerp(activation, breeze, view.plan.gust(age) * visibility);
+            double rain = view.frame.condensation() + view.plan.rain(age) * visibility;
             if (vapour > 0.002 || gust > 0.002 || rain > 0) view.surface.refresh(level, view, cam);
             StormRenderTypes.cloud(buffers, view, cam, intensity, full, renderCloud, core, elapsed, age, wind, vapour);
             volumePasses++;
             if (gust > 0.002) {
-                StormRenderTypes.leaves(view, cam, gust, wind, forming);
+                StormRenderTypes.leaves(view, cam, gust, wind, activation);
                 gustPasses++;
             }
             if (rain > 0) {
-                StormRenderTypes.weather(view, cam, forming ? 0 : age, rain, view.state.rainRadius(view.plan, cloud), wind);
+                StormRenderTypes.weather(view, cam, age, rain, view.frame.rainRadius(view.plan.params()), wind);
                 weatherPasses++;
             }
             if (!view.landed(age) || age >= view.plan.finale().tick() + 40) continue;

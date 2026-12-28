@@ -26,35 +26,31 @@ public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, doub
 
     public boolean forming() { return activated == UNSET; }
 
-    /** The deck and its condensation stop growing together, even on a very short chant. */
-    public double formationAge(long now, float partial) {
-        if (!forming()) return -1;
-        return cancelled == UNSET ? now - born + (double) partial : cancelled - born;
+    /** Sample the visual clock independently of the authoritative age of the storm.
+     * A negative handoff means this viewer did not see the preceding chant. */
+    public StormPlan.Frame frame(StormPlan plan, double elapsed, double stormAge, double handoff) {
+        if (!forming()) {
+            double start = Math.max(activated - born, handoff);
+            return plan.activationFrame(elapsed, chantTicks, stormAge, retiredAt, elapsed - start);
+        }
+        double fadeAge = cancelAge(elapsed, handoff);
+        double growth = elapsed - fadeAge;
+        return new StormPlan.Frame(plan.forming(growth, Math.max(1, chantTicks), fadeAge),
+                plan.formingRain(growth, chantTicks, fadeAge), 0);
     }
 
-    public double cancelAge(long now, float partial) {
-        return cancelled == UNSET ? 0 : Math.max(0, now - cancelled + (double) partial);
+    public double cancelAge(double elapsed, double handoff) {
+        if (cancelled == UNSET) return 0;
+        double stop = handoff < 0 ? cancelled - born : handoff;
+        return Math.max(0, elapsed - stop);
     }
 
     public StormPlan.Cloud cloud(StormPlan plan, long now, float partial) {
-        if (activated != UNSET) {
-            double stormAge = age(now, partial);
-            // A short chant can finish before the activation snapshot reaches the client.
-            // Keep sampling the formation clock while the local clock is still before the
-            // authoritative activation tick, instead of showing a complete cloud early.
-            if (stormAge < 0 && chantTicks > 0)
-                return plan.forming(Math.clamp(now - born + (double) partial, 0, chantTicks), chantTicks, 0);
-            return plan.active(stormAge, retiredAt);
-        }
-        return plan.forming(formationAge(now, partial), Math.max(1, chantTicks), cancelAge(now, partial));
+        return frame(plan, now - born + (double) partial, age(now, partial), -1).cloud();
     }
 
     public double condensation(StormPlan plan, long now, float partial) {
-        return forming() ? plan.formingRain(formationAge(now, partial), chantTicks, cancelAge(now, partial)) : 0;
-    }
-
-    public double rainRadius(StormPlan plan, StormPlan.Cloud cloud) {
-        return forming() ? cloud.radius(plan.params()) : plan.params().radius();
+        return frame(plan, now - born + (double) partial, age(now, partial), -1).condensation();
     }
 
     private void write(RegistryFriendlyByteBuf buf) {
