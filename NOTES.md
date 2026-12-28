@@ -1,3 +1,8 @@
+## 当前｜两分支合并验收｜2026-12-28
+
+- `feature/unified-magic-descriptions` 与 `feature/deep-mist-update` 已在隔离候选树完成合并预检。源码无冲突，文档冲突已合并保留两边的验证记录。
+- 统一介绍覆盖教科书、K 面板、双语键、完整施法时长契约和真实面板探针。Deep Mist 覆盖 600 tick 生命周期、雾内敌对生物 1 格索敌及对应单测/GameTest。
+- 新增 `tests/contracts.py` 的 Deep Mist 服务端路径契约，并按要求执行撤修复红绿验证后再恢复。
 # NOTES · 进度账本
 
 ## 当前｜统一魔术描述监督｜2026-12-28
@@ -802,3 +807,4 @@
 - 下一步：等待三 Agent 提交，核对冲突，统一运行必要测试，再检查红绿证据和最终工作树。暂不合并 main。
 - `mist_instances` 检查确认 BlizzardStorm 与 CumulonimbusEntity 已支持同一施法者多实例，BurningPlace 仍是独立单环实现，未扩大本任务范围。浓雾改为每世界 List、每片独立 id，客户端按 id 保存。
 - `mastery_gate` 已提交 `dd49f47`。`ChantPlan.forCaster` 现要求 shortened 达到阈值才开放 silent，`runs/chant-qa/mastery-gate/red.log` 记录撤修后 3 项失败，`green.log` 记录恢复后 BUILD SUCCESSFUL。
+

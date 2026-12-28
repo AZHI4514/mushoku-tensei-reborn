@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -134,7 +135,36 @@ public class DeepMistGameTests {
         });
     }
 
-    @GameTest(template = "gametest_empty", timeoutTicks = 440)
+    @GameTest(template = "gametest_empty")
+    public static void hostileMobInMistOnlyDetectsPlayersWithinOneBlock(GameTestHelper h) {
+        var level = h.getLevel();
+        var caster = caster(h);
+        DeepMistField.activate(caster);
+        var zombie = EntityType.ZOMBIE.create(level);
+        h.assertTrue(zombie != null, "Could not create hostile test mob");
+        zombie.setNoAi(true);
+        zombie.setPos(caster.position().add(0, 0, 0.5));
+        level.addFreshEntity(zombie);
+
+        caster.setPos(zombie.position().add(0, 0, 2));
+        zombie.setTarget(caster);
+        h.assertTrue(zombie.getTarget() == null, "Distant player was detected inside Deep Mist");
+        var farVisibility = new net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent(
+                caster, zombie, 1);
+        DeepMistField.visibility(farVisibility);
+        h.assertTrue(farVisibility.getVisibilityModifier() == 0, "Deep Mist did not hide a distant player");
+
+        caster.setPos(zombie.position().add(0, 0, .75));
+        zombie.setTarget(caster);
+        h.assertTrue(zombie.getTarget() == caster, "Player within one block was hidden by Deep Mist");
+        var nearVisibility = new net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent(
+                caster, zombie, 1);
+        DeepMistField.visibility(nearVisibility);
+        h.assertTrue(nearVisibility.getVisibilityModifier() == 1, "Close player visibility was reduced");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", timeoutTicks = 640)
     public static void lateObserverSharesOriginalClockAndExpiry(GameTestHelper h) {
         var level = h.getLevel();
         var p = caster(h);
@@ -168,20 +198,20 @@ public class DeepMistGameTests {
                 DeepMistView.CODEC.encode(buf, received.stream().filter(original::equals).findFirst().orElseThrow());
                 var remote = DeepMistView.CODEC.decode(buf);
                 h.assertTrue(original.equals(remote) && !buf.isReadable() && remote.dimension().equals(level.dimension().location())
-                        && !remote.expired(remote.born() + 399) && remote.expired(remote.born() + 400),
+                        && !remote.expired(remote.born() + 599) && remote.expired(remote.born() + 600),
                         "Invalid Deep Mist wire format or lifetime");
             } finally {
                 buf.release();
             }
         });
-        h.runAfterDelay(402, () -> {
+        h.runAfterDelay(602, () -> {
             received.clear();
             DeepMistField.login(new PlayerEvent.PlayerLoggedInEvent(viewer));
             h.assertTrue(DeepMistField.current(other).isEmpty() && received.size() == 1
                     && received.equals(DeepMistField.current(p)) && received.getFirst().born() == original.born() + 20,
                     "First expiry removed a newer mist or kept a stale one");
         });
-        h.runAfterDelay(422, () -> {
+        h.runAfterDelay(622, () -> {
             received.clear();
             DeepMistField.login(new PlayerEvent.PlayerLoggedInEvent(viewer));
             h.assertTrue(DeepMistField.current(p).isEmpty() && received.isEmpty(), "Expired mist persisted on server");
