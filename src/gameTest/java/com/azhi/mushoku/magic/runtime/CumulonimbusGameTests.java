@@ -1,5 +1,6 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.storm.StormParams;
@@ -262,28 +263,42 @@ public class CumulonimbusGameTests {
     }
 
     @GameTest(template = "gametest_empty", batch = "cumulonimbus_view")
-    public static void interruptedSilentChantsFadeFromTheLastCondensationFrame(GameTestHelper h) {
+    public static void interruptedChantsFadeFromTheLastCondensationFrame(GameTestHelper h) {
         for (var params : List.of(StormParams.DEFAULT, StormParams.LIGHTNING)) {
-            boolean lightning = params == StormParams.LIGHTNING;
-            int duration = lightning ? 14 : 10;
-            var plan = new StormPlan(4514, params);
-            long born = 100, stop = born + 2;
-            var view = new StormView(h.getLevel().dimension().location(), UUID.randomUUID(), BlockPos.ZERO,
-                    184, 184 - params.wallDrop(), 184 + params.thickness(), 4514, born, duration, lightning,
-                    StormView.UNSET, stop, -1, stop + params.cancelTicks(), List.of());
-            double first = view.condensation(plan, stop, 0);
-            double edge = plan.forming(2, duration, 0).radius(params);
-            h.assertTrue(first > 0 && edge < params.radius(), "Missing early condensation");
-            long later = born + duration;
-            var fading = view.cloud(plan, later, 0.5f);
-            double rain = view.condensation(plan, later, 0.5f);
-            h.assertTrue(rain < first && rain == plan.formingRain(2, duration, later - stop + 0.5),
-                    "Condensation grew after an interrupted silent chant");
-            h.assertTrue(view.rainRadius(plan, fading) == fading.radius(params) && fading.radius(params) < edge,
-                    "Condensation outran its receding cloud");
-            h.assertTrue(view.condensation(plan, view.expiresAt(), 0) == 0, "Expired cloud still condensing");
+            for (var mode : ChantMode.values()) checkCondensation(h, params, mode);
         }
         h.succeed();
+    }
+
+    private static void checkCondensation(GameTestHelper h, StormParams params, ChantMode mode) {
+        boolean lightning = params == StormParams.LIGHTNING;
+        var rank = lightning ? Spell.Rank.KING : Spell.Rank.SAINT;
+        int duration = mode.timing(rank).chantTicks();
+        long born = 100, stop = born + (mode == ChantMode.SILENT ? 2 : duration / 4);
+        var plan = new StormPlan(4514, params);
+        var forming = new StormView(ResourceLocation.withDefaultNamespace("overworld"), UUID.randomUUID(), BlockPos.ZERO,
+                184, 184 - params.wallDrop(), 184 + params.thickness(), 4514, born, duration, lightning,
+                StormView.UNSET, StormView.UNSET, -1, born + duration + params.cancelTicks(), List.of());
+        var cancelled = new StormView(forming.dimension(), forming.id(), forming.foot(), forming.base(), forming.wall(),
+                forming.top(), forming.seed(), born, duration, lightning, StormView.UNSET, stop, -1,
+                stop + params.cancelTicks(), List.of());
+        String label = rank + " " + mode + " ";
+        double rain = forming.condensation(plan, stop, 0);
+        double edge = forming.cloud(plan, stop, 0).radius(params);
+        h.assertTrue(rain > 0 && edge < params.radius(), label + "missing early condensation");
+        h.assertTrue(cancelled.condensation(plan, stop, 0) == rain, label + "rain jumped on cancellation");
+        for (long tick = stop; tick < cancelled.expiresAt(); tick++) {
+            var fading = cancelled.cloud(plan, tick, 0.5f);
+            double next = cancelled.condensation(plan, tick, 0.5f);
+            double elapsed = tick - stop + 0.5;
+            h.assertTrue(next < rain && next == plan.formingRain(stop - born, duration, elapsed),
+                    label + "rain after " + elapsed + " ticks: " + rain + " -> " + next);
+            h.assertTrue(cancelled.rainRadius(plan, fading) == fading.radius(params) && fading.radius(params) < edge,
+                    label + "condensation outran its receding cloud");
+            rain = next;
+            edge = fading.radius(params);
+        }
+        h.assertTrue(cancelled.condensation(plan, cancelled.expiresAt(), 0) == 0, label + "expired cloud still condensing");
     }
 
     @GameTest(template = "gametest_empty", batch = "cumulonimbus_view", timeoutTicks = 180)
