@@ -1,6 +1,9 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.ChantMode;
+import com.azhi.mushoku.magic.core.ChantPlan;
+import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import java.util.Optional;
 import net.neoforged.bus.api.Event;
@@ -28,7 +31,11 @@ public final class ChantPackets {
         public Type<Start> type() { return TYPE; }
     }
 
-    public record Interrupt() implements CustomPacketPayload {
+    /** The client reports only whether the key was released. The server times the release. */
+    public record Interrupt(boolean released) implements CustomPacketPayload {
+        public Interrupt() { this(true); }
+        static final StreamCodec<RegistryFriendlyByteBuf, Interrupt> CODEC =
+                StreamCodec.composite(ByteBufCodecs.BOOL, Interrupt::released, Interrupt::new);
         public static final Type<Interrupt> TYPE = id("interrupt_chant");
         public Type<Interrupt> type() { return TYPE; }
     }
@@ -43,14 +50,30 @@ public final class ChantPackets {
     public enum Phase { CHANTING, COMPLETED, INTERRUPTED }
 
     public record State(int casterId, Phase phase, ResourceLocation spell, ResourceLocation effect,
-                        int totalTicks, int remainingTicks) implements CustomPacketPayload {
+                        int totalTicks, int remainingTicks, ChantPlan plan) implements CustomPacketPayload {
         public static final Type<State> TYPE = id("chant_state");
-        private static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, State::casterId,
-                StreamCodec.of((buf, phase) -> buf.writeEnum(phase), buf -> buf.readEnum(Phase.class)), State::phase,
-                ResourceLocation.STREAM_CODEC, State::spell, ResourceLocation.STREAM_CODEC, State::effect,
-                ByteBufCodecs.VAR_INT, State::totalTicks,
-                ByteBufCodecs.VAR_INT, State::remainingTicks, State::new);
+        static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.ofMember(State::write, State::read);
+
+        private void write(RegistryFriendlyByteBuf buf) {
+            buf.writeVarInt(casterId);
+            buf.writeEnum(phase);
+            buf.writeResourceLocation(spell);
+            buf.writeResourceLocation(effect);
+            buf.writeVarInt(totalTicks);
+            buf.writeVarInt(remainingTicks);
+            buf.writeEnum(plan.rank());
+            buf.writeEnum(plan.automatic());
+            buf.writeBoolean(plan.canShorten());
+            buf.writeBoolean(plan.canSilence());
+        }
+
+        private static State read(RegistryFriendlyByteBuf buf) {
+            return new State(buf.readVarInt(), buf.readEnum(Phase.class), buf.readResourceLocation(),
+                    buf.readResourceLocation(), buf.readVarInt(), buf.readVarInt(),
+                    new ChantPlan(buf.readEnum(Spell.Rank.class), buf.readEnum(ChantMode.class),
+                            buf.readBoolean(), buf.readBoolean()));
+        }
+
         public Type<State> type() { return TYPE; }
     }
 
@@ -68,8 +91,9 @@ public final class ChantPackets {
                 (packet, ctx) -> PlayerSpells.select((ServerPlayer) ctx.player(), packet.requested()));
         registrar.versioned("3").playToServer(Start.TYPE, Start.CODEC,
                 (packet, ctx) -> PlayerChants.start((ServerPlayer) ctx.player(), packet.mode()));
-        registrar.playToServer(Interrupt.TYPE, StreamCodec.unit(new Interrupt()),
-                (packet, ctx) -> PlayerChants.interrupt((ServerPlayer) ctx.player()));
-        registrar.playToClient(State.TYPE, State.CODEC, (packet, ctx) -> NeoForge.EVENT_BUS.post(new StateReceived(packet)));
+        registrar.versioned("3").playToServer(Interrupt.TYPE, Interrupt.CODEC,
+                (packet, ctx) -> PlayerChants.interrupt((ServerPlayer) ctx.player(), packet.released()));
+        registrar.versioned("3").playToClient(State.TYPE, State.CODEC,
+                (packet, ctx) -> NeoForge.EVENT_BUS.post(new StateReceived(packet)));
     }
 }

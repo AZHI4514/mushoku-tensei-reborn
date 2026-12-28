@@ -1,6 +1,7 @@
 package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.ChantText;
 import com.azhi.mushoku.magic.core.Spell;
 import com.google.gson.Gson;
@@ -17,14 +18,17 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ChantResources {
-    private static Map<ResourceLocation, ChantText> chants = Map.of();
+    private static Map<ResourceLocation, ChantWords> chants = Map.of();
     private ChantResources() {}
 
-    static ChantText lookup(ResourceLocation spell) { return spell == null ? null : chants.get(spell); }
+    static ChantText lookup(ResourceLocation spell, ChantMode mode) {
+        var words = chants.get(spell);
+        return words == null ? null : words.forMode(mode);
+    }
 
     @SubscribeEvent public static void register(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
-            var loaded = new HashMap<ResourceLocation, ChantText>();
+            var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
             for (String id : List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.BURNING_PLACE)) {
@@ -48,7 +52,7 @@ public final class ChantResources {
                     };
                     if (text.lines().size() != expectedLines || text.lines().getLast().end() != duration)
                         throw new IllegalArgumentException("Incomplete chant");
-                    loaded.put(spell, text);
+                    loaded.put(spell, ChantWords.of(text));
                 } catch (Exception error) {
                     LogUtils.getLogger().error("Cannot display chant {}", path, error);
                 }

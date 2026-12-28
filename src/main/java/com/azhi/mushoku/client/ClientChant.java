@@ -27,7 +27,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -55,7 +57,7 @@ public final class ClientChant {
                 : "magic.mushoku_tensei_reborn.earth_dome");
     }
 
-    private record Motion(ChantClock clock, ResourceLocation spell, ResourceLocation effect,
+    private record Motion(ChantClock clock, ChantGauge gauge, ResourceLocation spell, ResourceLocation effect,
                           Handoff transition, double since, ChantPackets.Phase phase) {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
         Pose sample(double age) {
@@ -81,14 +83,14 @@ public final class ClientChant {
         }
         Motion finish(double now, ChantPackets.Phase result) {
             if (releasing()) return this;
-            return new Motion(clock, spell, effect, capture(now), now, result);
+            return new Motion(clock, gauge, spell, effect, capture(now), now, result);
         }
     }
 
     private static final Map<Integer, Motion> CASTERS = new HashMap<>();
     private static ClientLevel level;
     private static long animationTick;
-    private static boolean held;
+    private static final ChantInput INPUT = new ChantInput();
 
     private ClientChant() {}
 
@@ -103,7 +105,7 @@ public final class ClientChant {
             while (NEXT.consumeClick()) { /* Discard presses queued in the previous world. */ }
             while (MODE.consumeClick()) { /* Discard inputs from the previous world. */ }
             mode = Mode.WALL;
-            held = false;
+            INPUT.reset();
         }
     }
 
@@ -119,17 +121,19 @@ public final class ClientChant {
             return;
         }
         var self = Minecraft.getInstance().player;
-        if (self != null && self.getId() == state.casterId() && !held) return;
+        if (self != null && self.getId() == state.casterId() && !INPUT.held()) return;
         CASTERS.compute(state.casterId(), (id, old) -> {
-            if (old != null && !old.releasing() && old.spell.equals(state.spell())) {
-                return new Motion(old.clock.refresh(state.remainingTicks(), tick), old.spell, old.effect,
+            if (old != null && !old.releasing() && old.spell.equals(state.spell())
+                    && state.remainingTicks() != state.totalTicks()) {
+                return new Motion(old.clock.refresh(state.remainingTicks(), tick), old.gauge, old.spell, old.effect,
                         old.transition, old.since, old.phase);
             }
             // A late observer samples the current pose directly, without replaying the lift.
             boolean restart = state.remainingTicks() == state.totalTicks();
             var clock = restart ? ChantClock.restart(state.totalTicks(), now)
                     : new ChantClock(state.totalTicks(), state.remainingTicks(), tick);
-            return new Motion(clock, state.spell(), state.effect(), restart && old != null ? old.capture(now) : Handoff.IDLE,
+            var gauge = new ChantGauge(state.plan(), state.totalTicks());
+            return new Motion(clock, gauge, state.spell(), state.effect(), restart && old != null ? old.capture(now) : Handoff.IDLE,
                     restart ? now : tick, state.phase());
         });
     }
@@ -161,7 +165,7 @@ public final class ClientChant {
     static ChantText.Reading reading(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         if (motion == null || player.level() != level || !player.isAlive()) return null;
-        var text = ChantResources.lookup(motion.spell);
+        var text = ChantResources.lookup(motion.spell, motion.gauge.automatic);
         if (text == null) return null;
         double now = animationTick + (double) partial;
         double sampleAt = motion.releasing() ? motion.since : now;
@@ -204,9 +208,54 @@ public final class ClientChant {
     }
 
     public static boolean mayOpenMagicScreen(Minecraft mc) {
-        if (mc.screen != null || mc.player == null || !mc.player.isAlive() || KEY.isDown() || held) return false;
+        if (mc.screen != null || mc.player == null || !mc.player.isAlive() || KEY.isDown() || INPUT.held()) return false;
         var motion = CASTERS.get(mc.player.getId());
         return motion == null || motion.releasing();
+    }
+
+    record GaugeFrame(ChantGauge gauge, double elapsed) {}
+
+    static GaugeFrame gauge(Minecraft mc, float partial) {
+        var player = mc.player;
+        if (player == null || player.level() != level || mc.getCameraEntity() != player || mc.options.hideGui
+                || !inGame(mc) || !INPUT.held() || !KEY.isDown()) return null;
+        var motion = CASTERS.get(player.getId());
+        if (motion == null || motion.releasing()) return null;
+        return new GaugeFrame(motion.gauge, INPUT.elapsed(animationTick + (double) partial));
+    }
+
+    private static boolean inGame(Minecraft mc) {
+        return mc.screen == null && mc.getOverlay() == null && mc.isWindowActive() && !mc.isPaused()
+                && mc.player.isAlive() && !mc.player.isSpectator() && KEY.isConflictContextAndModifierActive();
+    }
+
+    @SubscribeEvent
+    public static void screenOpened(ScreenEvent.Init.Pre event) {
+        INPUT.interrupt();
+        release();
+    }
+
+    // Report a real key-up in the frame it happened. Waiting for the next tick can
+    // turn a release on the fifth lit tick into a miss. Polling still covers a
+    // remapped controller or a loss of focus that clears the mapping silently.
+    @SubscribeEvent
+    public static void key(InputEvent.Key event) {
+        if (!KEY.matches(event.getKey(), event.getScanCode())) return;
+        if (event.getAction() == GLFW.GLFW_RELEASE) release();
+        // Vanilla queues a click on auto-repeat, even if a screen cancelled this hold.
+        if (event.getAction() == GLFW.GLFW_REPEAT) KEY.consumeClick();
+    }
+
+    @SubscribeEvent
+    public static void mouse(InputEvent.MouseButton.Post event) {
+        if (event.getAction() == GLFW.GLFW_RELEASE && KEY.matchesMouse(event.getButton())) release();
+    }
+
+    private static void release() {
+        if (!INPUT.held()) return;
+        var mc = Minecraft.getInstance();
+        if (level == null || mc.level != level || mc.player == null || mc.getConnection() == null) return;
+        dispatch(mc, INPUT.poll(animationTick, false, false, inGame(mc)));
     }
 
     @SubscribeEvent
@@ -222,7 +271,6 @@ public final class ClientChant {
         useLevel(mc.level);
         if (level == null || mc.player == null) return;
         if (!mc.isPaused() && level.tickRateManager().runsNormally()) animationTick++;
-        boolean down = KEY.isDown() && mc.screen == null;
         while (MODE.consumeClick()) {
             if (MagicUi.fortressSelected() && mayOpenMagicScreen(mc) && !mc.player.isSpectator()) {
                 mode = mode == Mode.WALL ? Mode.FORTRESS : Mode.WALL;
@@ -230,18 +278,9 @@ public final class ClientChant {
                         Component.translatable("spell.mushoku_tensei_reborn.earth_fortress"), modeLabel()), true);
             }
         }
-        while (KEY.consumeClick()) {
-            if (down && !held && mc.player.isAlive()) {
-                if (MagicUi.fortressSelected()) PacketDistributor.sendToServer(new ChantPackets.Start(mode));
-                else PacketDistributor.sendToServer(new ChantPackets.Start());
-                held = true;
-            }
-        }
-        if (held && (!down || !mc.player.isAlive())) {
-            PacketDistributor.sendToServer(new ChantPackets.Interrupt());
-            CASTERS.computeIfPresent(mc.player.getId(), (id, old) -> old.finish(animationTick, ChantPackets.Phase.INTERRUPTED));
-            held = false;
-        }
+        boolean pressed = false;
+        while (KEY.consumeClick()) pressed = true;
+        dispatch(mc, INPUT.poll(animationTick, pressed, KEY.isDown(), inGame(mc)));
         while (NEXT.consumeClick()) {
             if (mc.screen == null && mc.player.isAlive()) PacketDistributor.sendToServer(new ChantPackets.Select(Optional.empty()));
         }
@@ -252,5 +291,27 @@ public final class ClientChant {
             return motion.releasing() && animationTick - motion.since >=
                     Math.max(CastingPose.FOLLOW_THROUGH_TICKS, ChantText.FADE_TICKS);
         });
+    }
+
+    private static void dispatch(Minecraft mc, ChantInput.Action action) {
+        switch (action) {
+            case START -> {
+                if (MagicUi.fortressSelected()) {
+                    PacketDistributor.sendToServer(new ChantPackets.Start(mode));
+                } else {
+                    PacketDistributor.sendToServer(new ChantPackets.Start());
+                }
+            }
+            // A real release can succeed. Preserve the hand motion until the server sends the outcome.
+            case RELEASE -> {
+                PacketDistributor.sendToServer(new ChantPackets.Interrupt());
+            }
+            case CANCEL -> {
+                PacketDistributor.sendToServer(new ChantPackets.Interrupt(false));
+                CASTERS.computeIfPresent(mc.player.getId(),
+                        (id, old) -> old.finish(animationTick, ChantPackets.Phase.INTERRUPTED));
+            }
+            case NONE -> { }
+        }
     }
 }

@@ -4,11 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Personal display data. Per-spell practice stays in the saved progress on the server. */
+/** Personal display data with effective timings for the next automatic cast. */
 public record SpellView(List<Entry> entries, List<Practice> schools, Optional<String> selected) {
     public record Entry(String id, String name, Spell.School school, Spell.Rank rank, int mana,
                         int chantTicks, int recoveryTicks, boolean learned) {}
-    public record Practice(long count, Optional<Spell.Rank> title) {}
+    public record Practice(ChantMastery mastery, Optional<Spell.Rank> title) {
+        public long count() { return mastery.total(); }
+    }
 
     public SpellView {
         entries = List.copyOf(entries);
@@ -20,11 +22,13 @@ public record SpellView(List<Entry> entries, List<Practice> schools, Optional<St
         var entries = new ArrayList<Entry>();
         var schools = new ArrayList<Practice>();
         for (var school : Spell.School.values()) {
-            schools.add(new Practice(progress.practice(school), progress.title(school, catalog)));
+            var mastery = progress.mastery(school);
+            schools.add(new Practice(mastery, progress.title(school, catalog)));
             for (var rank : Spell.Rank.values()) {
                 for (var spell : catalog.at(school, rank)) {
+                    var timing = ChantPlan.forCaster(rank, mastery).automatic().timing(spell);
                     entries.add(new Entry(spell.id(), spell.name(), school, rank, spell.mana(),
-                            spell.chantTicks(), spell.recoveryTicks(), progress.knows(spell)));
+                            timing.chantTicks(), timing.recoveryTicks(), progress.knows(spell)));
                 }
             }
         }

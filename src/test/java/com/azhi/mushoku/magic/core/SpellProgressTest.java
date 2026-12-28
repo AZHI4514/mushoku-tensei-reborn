@@ -24,7 +24,7 @@ class SpellProgressTest {
         assertEquals(INSUFFICIENT, p.eligibility(high, catalog));
         assertSame(p, p.learn(high, catalog));
         p = p.recordCast(b);
-        assertEquals(1, p.known().get(a.id()).count());
+        assertEquals(3, p.mastery(School.WATER).full());
         assertEquals(CAN_LEARN, p.eligibility(high, catalog));
         assertEquals(CAN_LEARN, p.recordCast(a).eligibility(high, catalog));
         assertEquals(Rank.BEGINNER, p.title(School.WATER, catalog).orElseThrow());
@@ -39,7 +39,7 @@ class SpellProgressTest {
     @Test void personalViewUsesSchoolTotalsAndLiveDefinitions() {
         var progress = SpellProgress.EMPTY.learn(a, catalog).learn(b, catalog).learn(c, catalog);
         var first = SpellView.of(catalog, progress);
-        assertEquals(new SpellView.Practice(0, java.util.Optional.of(Rank.BEGINNER)), first.practice(School.WATER));
+        assertEquals(new SpellView.Practice(ChantMastery.EMPTY, java.util.Optional.of(Rank.BEGINNER)), first.practice(School.WATER));
         assertEquals(a.id(), first.selected().orElseThrow());
         assertTrue(first.at(School.FIRE, Rank.BEGINNER).isEmpty());
         assertFalse(first.find(high.id()).orElseThrow().learned());
@@ -79,7 +79,7 @@ class SpellProgressTest {
         var none = p.reconcile(new SpellCatalog(List.of(), Map.of()));
         assertNull(none.selected());
         assertEquals(a.id(), none.reconcile(catalog).selected());
-        assertEquals(1, none.known().get(b.id()).count());
+        assertEquals(1, none.mastery(School.WATER).full());
         var changed = sample(b.id(), School.EARTH, Rank.BEGINNER);
         assertEquals(UNAVAILABLE, p.eligibility(changed, new SpellCatalog(List.of(changed), Map.of())));
     }

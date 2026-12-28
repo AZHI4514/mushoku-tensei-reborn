@@ -10,7 +10,7 @@ import static com.azhi.mushoku.magic.core.SpellProgress.Eligibility.*;
 /** Slice 2c: the water saint threshold of 100 and the shipped cumulonimbus definition. */
 class SaintThresholdTest {
     final Spell ball = new Spell(Spell.WATER, "ball", School.WATER, Rank.BEGINNER, 1, 100, 0, "chant", Spell.WATER_EFFECT);
-    final Spell storm = new Spell(Spell.STORM, "storm", School.WATER, Rank.SAINT, 80, 400, 100, "chant", Spell.STORM_EFFECT);
+    final Spell storm = new Spell(Spell.STORM, "storm", School.WATER, Rank.SAINT, 80, 400, 60, "chant", Spell.STORM_EFFECT);
     final Spell wind = new Spell("sample:wind", "wind", School.WIND, Rank.BEGINNER, 1, 100, 0, "chant", "sample:effect");
     final SpellCatalog catalog = new SpellCatalog(List.of(ball, storm, wind), Map.of(new Cell(School.WATER, Rank.SAINT), 100L));
 
@@ -36,7 +36,7 @@ class SaintThresholdTest {
         assertTrue(after.knows(storm));
         assertEquals(Rank.SAINT, after.title(School.WATER, catalog).orElseThrow());
         assertEquals(ball.id(), after.selected());
-        assertEquals(1, after.recordCast(storm).known().get(storm.id()).count());
+        assertEquals(101, after.recordCast(storm).mastery(School.WATER).full());
         assertEquals(101, after.recordCast(storm).practice(School.WATER));
     }
 
@@ -49,7 +49,7 @@ class SaintThresholdTest {
         var fresh = SpellProgress.EMPTY;
         var granted = fresh.grant(storm, catalog);
         assertTrue(granted.knows(storm));
-        assertEquals(0, granted.known().get(storm.id()).count());
+        assertEquals(ChantMastery.EMPTY, granted.mastery(School.WATER));
         assertEquals(storm.id(), granted.selected());
         assertEquals(Rank.SAINT, granted.title(School.WATER, catalog).orElseThrow());
         assertSame(granted, granted.grant(storm, catalog));

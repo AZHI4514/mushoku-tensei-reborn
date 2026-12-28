@@ -230,6 +230,9 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     required_keys.update(f"magic.{MOD_ID}.{key}" for key in
                          "title learned already_known practice_needed unavailable learn_first chanting invalid_selection mana recovering".split())
     required_keys.add(f"key.{MOD_ID}.magic_panel")
+    required_keys.update(f"commands.{MOD_ID}.mastery.{key}" for key in ("busy", "report"))
+    required_keys.update(f"magic.{MOD_ID}.chantmode.{key}" for key in ("full", "shortened", "silent"))
+    required_keys.update(f"ui.{MOD_ID}.{key}" for key in ("recovery", "hold_hint"))
     ui_keys = ("empty_book catalog practice current none sync learn known unknown empty untitled count mana duration "
                "cast_hint panel_hint unavailable wrong_book insufficient chanting school_rank previous next schools "
                "total title selection").split()
@@ -279,7 +282,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     storm_effect = f"{MOD_ID}:cumulonimbus"
     storm = resource(spell_dir / "water_cumulonimbus.json")
     storm_expected = dict(id=storm_id, name=f"spell.{MOD_ID}.water_cumulonimbus", school="water", rank="saint",
-                          mana=80, chant_ticks=400, recovery_ticks=100, activation="chant", effect=storm_effect)
+                          mana=80, chant_ticks=400, recovery_ticks=60, activation="chant", effect=storm_effect)
     for key, value in storm_expected.items():
         if type(storm.get(key)) is not type(value) or storm.get(key) != value:
             errors.append(f"water_cumulonimbus.json 的 {key} 应为 {value}")
@@ -299,7 +302,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         (source / "magic/runtime/SpellEffects.java", ["register(Spell.STORM_EFFECT, PlayerChants::activateStorm)"]),
         (source / "magic/core/Spell.java", [f'LIGHTNING = "{MOD_ID}:water_lightning"', f'LIGHTNING_EFFECT = "{MOD_ID}:lightning"']),
         (source / "magic/runtime/SpellEffects.java", ["register(Spell.LIGHTNING_EFFECT, PlayerChants::activateLightning)"]),
-        (source / "magic/runtime/PlayerChants.java", ["CumulonimbusEntity.beginLightning(player, spell.chantTicks())"]),
+        (source / "magic/runtime/PlayerChants.java", ["CumulonimbusEntity.beginLightning(player, duration)"]),
         (source / "client/vfx/StormRenderTypes.java", ['safeGetUniform("LightningCore")']),
         (source / "magic/runtime/StormStrikes.java", ['"storm_strikes"']),
         (source / "magic/runtime/StormView.java", ['"storm_view"']),
@@ -399,6 +402,12 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for cls in ("magic/core/ChantMode", "magic/core/ChantPlan", "magic/core/ChantMastery",
+                    "magic/core/SpellProgress", "magic/core/SpellView", "magic/runtime/MasteryCommands",
+                    "magic/runtime/PlayerChants", "magic/runtime/ChantPackets", "magic/runtime/PlayerSpells",
+                    "client/ChantGauge", "client/ChantOverlay", "client/ChantInput", "client/ChantWords"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少属性咏唱实现 {cls}")
         for cls in ("magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
                     "client/vfx/ClientDeepMist"):
             if f"{PKG}/{cls}.class" not in names:

@@ -5,7 +5,7 @@
   "rank": "saint",
   "mana": 80,
   "chant_ticks": 400,
-  "recovery_ticks": 100,
+  "recovery_ticks": 60,
   "activation": "chant",
   "effect": "mushoku_tensei_reborn:cumulonimbus"
 }
