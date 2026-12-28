@@ -104,7 +104,7 @@ public class ChantWindowGameTests {
     @GameTest(template = "gametest_empty")
     public static void allShippedSpellsUseTheSpeccedFullTiming(GameTestHelper h) {
         for (String id : List.of(Spell.WATER, Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.DEEP_MIST, Spell.LANCE,
-                Spell.FORTRESS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING)) {
+                Spell.FORTRESS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING, Spell.EXODUS)) {
             var spell = SpellData.catalog().find(id);
             h.assertTrue(ChantMode.FULL.timing(spell).equals(ChantMode.FULL.timing(spell.rank())),
                     "Wrong full chant or cooldown in spell data: " + id);

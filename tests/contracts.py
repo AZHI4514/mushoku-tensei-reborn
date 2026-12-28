@@ -30,6 +30,7 @@ JAVA_NON_CODE = re.compile(
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 SHADERS = {
     "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
+    "exodus_flame": ({"SceneDepth", "Profile"}, {"Base", "Axis", "Motion"}),
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
                            {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "LightningCore", "Gust", "Ground"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
@@ -56,6 +57,43 @@ def validate_chant(rows, duration: int, count: int):
             raise ValueError(f"第 {i} 组缺英文重读或中文")
     if end != duration:
         raise ValueError("咒文未覆盖咏唱全程")
+
+
+def check_exodus(source: Path, data: Path, assets: Path, root: Path) -> list[str]:
+    errors = []
+    name = "fire_exodus_flame"
+    spell_id = f"{MOD_ID}:{name}"
+
+    def load(path):
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    try:
+        spell = load(data / "spell" / f"{name}.json")
+        for key, value in dict(id=spell_id, name=f"spell.{MOD_ID}.{name}", school="fire", rank="advanced",
+                               mana=50, chant_ticks=240, recovery_ticks=20, activation="chant", effect=spell_id).items():
+            if spell.get(key) != value:
+                errors.append(f"狱炎火弹 {key} 应为 {value}")
+        if load(data / "spell_threshold/fire.json").get("advanced") != 50:
+            errors.append("狱炎火弹应在火系成功 50 次后可学")
+        lines = load(assets / "chant" / f"{name}.json")
+        en = " ".join(row[k] for row in lines for k in ("lead", "stress", "tail") if row[k])
+        zh = "".join(row["zh"] for row in lines)
+        bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8")
+        if not any(f'狱炎火弹 Exodus Flame："{en}"' in line and f"「{zh}」" in line for line in bible.splitlines()):
+            errors.append("狱炎火弹完整双语咒文与设定不符")
+        for lang, label in (("zh_cn", "狱炎火弹"), ("en_us", "Exodus Flame")):
+            if load(assets / f"lang/{lang}.json").get(spell["name"]) != label:
+                errors.append(f"狱炎火弹 {lang} 法术名不符")
+        terrain = (source / "magic/runtime/ExodusTerrain.java").read_text(encoding="utf-8")
+        if re.search(r"BlockPos\.betweenClosed\(\s*\w+\s*\)", JAVA_NON_CODE.sub("", terrain)):
+            errors.append("狱炎火弹扫掠边界错误，1.21.1 的 betweenClosed 需要最小和最大方块坐标")
+        if "ExodusFlameEntity::launch" not in (source / "magic/runtime/SpellEffects.java").read_text(encoding="utf-8"):
+            errors.append("狱炎火弹未接入服务端施法")
+        if not (assets / "textures/gui/magic/fire_exodus_flame.png").is_file():
+            errors.append("缺少狱炎火弹插画")
+    except (OSError, KeyError, ValueError, TypeError) as exc:
+        errors.append(f"狱炎火弹资源或接线错误 {exc}")
+    return errors
 
 
 def check_recast_views(source: Path) -> list[str]:
@@ -135,6 +173,7 @@ DESCRIPTION_HINTS = {
     "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
     "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
+    "EXODUS": "exodus_hint",
 }
 
 
@@ -239,6 +278,7 @@ FULL_RANK_NAMES = {
 FORMAL_DESCRIPTION_SPELLS = (
     "water_waterball", "water_deep_mist", "water_blizzard_storm",
     "water_cumulonimbus", "water_lightning", "fire_burning_place", "fire_ex_flame",
+    "fire_exodus_flame",
     "earth_lance", "earth_fortress",
 )
 
@@ -521,6 +561,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
+                                  ("fire_exodus_flame", 240, 8),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3)):
@@ -554,6 +595,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if model.get("textures", {}).get("layer0") != f"{MOD_ID}:item/spell_book_water":
         errors.append("教科书模型应使用本模组的水属性封面")
     required_keys = {f"magic.{MOD_ID}.empty_bar", expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
+    errors.extend(check_exodus(source, data, assets, root))
     fire_id = f"{MOD_ID}:fire_burning_place"
     fire = resource(spell_dir / "fire_burning_place.json")
     for key, value in dict(id=fire_id, name=f"spell.{MOD_ID}.fire_burning_place", school="fire", rank="beginner",
@@ -869,6 +911,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/fire_ex_flame.json",
                      f"assets/{MOD_ID}/geo/fire_ex_flame.geo.json",
                      f"assets/{MOD_ID}/animations/fire_ex_flame.animation.json",
+                     f"data/{MOD_ID}/tags/block/exodus_meltable.json",
+                     f"assets/{MOD_ID}/chant/fire_exodus_flame.json",
                      *textbook_resources,
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
@@ -886,6 +930,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
         for art in ("gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
+                    "gui/magic/fire_exodus_flame", "entity/exodus_core",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
@@ -917,6 +962,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for cls in ("magic/runtime/BlizzardStorm", "magic/runtime/BlizzardBurst", "client/vfx/ClientBlizzard"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少吹雪类 {cls}")
+        for cls in ("magic/runtime/ExodusFlameEntity", "magic/runtime/ExodusTerrain", "magic/core/fire/ExodusFlame",
+                    "client/ExodusFlameModel", "client/ExodusFlameRenderer", "client/vfx/ClientExodus", "client/vfx/ExodusVolume"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少狱炎火弹实现 {cls}")
         for cls in ("magic/runtime/BurningPlace", "magic/runtime/BurningPlaceView", "magic/core/fire/FireRing",
                     "client/vfx/ClientBurningPlace", "client/vfx/FireVolume"):
             if f"{PKG}/{cls}.class" not in names:

@@ -62,7 +62,7 @@ public final class ChantOverlay {
             pose.translate(delta.x, delta.y, delta.z);
             float scale = player.getScale();
             pose.scale(scale, scale, scale);
-            var ink = new Ink(mc.font, pose, buffers, reading, ClientChant.isEarth(player), ClientChant.fire(player));
+            var ink = new Ink(mc.font, pose, buffers, reading, ClientChant.isEarth(player), ClientChant.fireChant(player));
             double distance = delta.length() / scale;
             if (distance < 24) {
                 for (int index = 0; index < ChantText.RUNE_COUNT; index++) {
@@ -94,7 +94,7 @@ public final class ChantOverlay {
         if (reading == null) return;
         var graphics = event.getGuiGraphics();
         var pose = graphics.pose();
-        var ink = new Ink(mc.font, pose, graphics.bufferSource(), reading, ClientChant.isEarth(mc.player), ClientChant.fire(mc.player));
+        var ink = new Ink(mc.font, pose, graphics.bufferSource(), reading, ClientChant.isEarth(mc.player), ClientChant.fireChant(mc.player));
         float width = graphics.guiWidth(), height = graphics.guiHeight();
         var palm = FirstPersonCastingArms.cameraPalm(mc.player, partial);
         pose.pushPose();

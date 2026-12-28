@@ -29,29 +29,39 @@ public final class PanelCheck {
     private static final List<String> failures = new ArrayList<>();
     private static boolean finished;
     private static int frames;
+    private static List<PaperScreen> pages;
+    private static int page, shown;
 
     @SubscribeEvent public static void frame(RenderFrameEvent.Post event) throws Exception {
         var mc = Minecraft.getInstance();
         if (finished) return;
+        if (Boolean.getBoolean("mushoku.panel.pages")) {
+            capturePages(mc);
+            return;
+        }
         if (++frames < 2400 && (mc.getOverlay() != null || !(mc.screen instanceof TitleScreen))) return;
         finished = true;
         var report = Path.of(System.getProperty("mushoku.panel.report"));
         try {
             if (!(mc.screen instanceof TitleScreen) || mc.level != null) throw new IllegalStateException("No clean main menu");
             var spells = System.getProperty("mushoku.panel.spells");
-            if (spells != null && !Boolean.getBoolean("mushoku.panel.exFlame")) {
-                Files.writeString(report, PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv")));
-                return;
+            String outcome = null;
+            if (spells != null) {
+                outcome = PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv"));
+                if ((!Boolean.getBoolean("mushoku.panel.exodus") && !Boolean.getBoolean("mushoku.panel.exFlame"))
+                        || Boolean.getBoolean("mushoku.panel.zhOnly")) {
+                    Files.writeString(report, outcome);
+                    return;
+                }
             }
             var water = beginner(Spell.WATER, Spell.School.WATER);
             var fire = beginner(Spell.BURNING_PLACE, Spell.School.FIRE);
             var catalog = new SpellCatalog(List.of(water, fire), Map.of());
             MagicUi.view = SpellView.of(catalog, SpellProgress.EMPTY.grant(water, catalog).grant(fire, catalog)
                     .select(Spell.WATER, catalog));
-            if (Boolean.getBoolean("mushoku.panel.exFlame")) {
+            if (outcome != null) {
                 PanelCheckBar.check(mc);
-                var result = PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv"));
-                Files.writeString(report, result + " Nine HUD thumbnails and cooldowns passed.");
+                Files.writeString(report, outcome + " + HUD thumbnails, capacity and cooldowns");
                 return;
             }
             for (var lang : List.of("en_us", "zh_cn")) {
@@ -71,7 +81,39 @@ public final class PanelCheck {
             mc.stop();
         }
         Files.writeString(report,
-                failures.isEmpty() ? "PASS current spell, fire details and bar clicks at five panel sizes in English and Chinese, nine HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
+                failures.isEmpty() ? "PASS current spell, fire details and bar clicks at five panel sizes in English and Chinese, all HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
+    }
+
+    // Real screens need a presented frame each. A draw trace alone leaves the old menu in the main target.
+    private static void capturePages(Minecraft mc) throws Exception {
+        var report = Path.of(System.getProperty("mushoku.panel.report"));
+        if (++frames > 2400) throw new AssertionError("No visible page");
+        if (mc.getOverlay() != null) return;
+        if (pages == null) {
+            if (!(mc.screen instanceof TitleScreen)) return;
+            var catalog = PanelCheckDescriptions.load(Path.of(System.getProperty("mushoku.panel.spells")));
+            var spell = catalog.find(Spell.EXODUS);
+            var progress = SpellProgress.EMPTY.grant(spell, catalog);
+            MagicUi.view = SpellView.of(catalog, progress);
+            pages = PanelCheckDescriptions.open(mc, spell, mc.getWindow().getGuiScaledWidth());
+            mc.setScreen(pages.getFirst());
+            return;
+        }
+        if (mc.screen != pages.get(page) || ++shown < 8) return;
+        var file = report.resolveSibling(mc.screen.getClass().getSimpleName() + ".png");
+        try (var frame = net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            frame.writeToFile(file);
+        }
+        if (++page == pages.size()) {
+            finished = true;
+            boolean distinct = Files.mismatch(report.resolveSibling("PrimerScreen.png"),
+                    report.resolveSibling("MagicPanel.png")) != -1;
+            Files.writeString(report, distinct ? "PASS distinct book and panel frames" : "FAIL duplicate menu frames");
+            mc.stop();
+        } else {
+            shown = 0;
+            mc.setScreen(pages.get(page));
+        }
     }
 
     private static Spell beginner(String id, Spell.School school) {

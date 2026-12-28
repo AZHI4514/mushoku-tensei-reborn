@@ -1,0 +1,10 @@
+[
+  {"start": 0, "end": 30, "lead": "Raging spirit of", "stress": "flame,", "tail": "", "zh": "狂暴的炎之精灵、"},
+  {"start": 30, "end": 56, "lead": "bastard of", "stress": "hell!", "tail": "", "zh": "地狱之子！"},
+  {"start": 56, "end": 94, "lead": "Rise to the", "stress": "land", "tail": "of man", "zh": "升上人类之地，"},
+  {"start": 94, "end": 122, "lead": "and swing your", "stress": "fist!", "tail": "", "zh": "挥动你的拳！"},
+  {"start": 122, "end": 158, "lead": "Strike down my", "stress": "sworn foe", "tail": "", "zh": "击倒我之宿敌，"},
+  {"start": 158, "end": 183, "lead": "and consume them", "stress": "within", "tail": "", "zh": "以黑暗"},
+  {"start": 183, "end": 206, "lead": "", "stress": "darkness!", "tail": "", "zh": "吞噬他。"},
+  {"start": 206, "end": 240, "lead": "", "stress": "Exodus Flame!", "tail": "", "zh": "狱炎火弹！"}
+]

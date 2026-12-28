@@ -14,7 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Render the production HUD against deterministic owner snapshots, without joining a world. */
 final class PanelCheckBar extends GuiGraphics {
     private static final List<String> SPELLS = List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
-            Spell.STORM, Spell.LIGHTNING, Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.LANCE, Spell.FORTRESS);
+            Spell.STORM, Spell.LIGHTNING, Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.EXODUS, Spell.LANCE, Spell.FORTRESS);
     private final List<ResourceLocation> art = new ArrayList<>();
     private final List<Integer> widths = new ArrayList<>();
     private final List<Integer> markers = new ArrayList<>();

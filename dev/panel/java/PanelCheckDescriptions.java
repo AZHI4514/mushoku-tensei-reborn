@@ -31,10 +31,11 @@ import static com.azhi.mushoku.client.ui.MagicUi.text;
 final class PanelCheckDescriptions extends GuiGraphics {
     private static final Map<String, String> HINTS = Map.of(
             Spell.WATER, "water_hint", Spell.STORM, "storm_hint", Spell.BLIZZARD, "blizzard_hint",
+            Spell.EXODUS, "exodus_hint",
             Spell.DEEP_MIST, "mist_hint", Spell.LIGHTNING, "lightning_hint", Spell.LANCE, "lance_hint",
             Spell.FORTRESS, "earth_hint", Spell.BURNING_PLACE, "burning_hint", Spell.EX_FLAME, "ex_flame_hint");
 
-    private static SpellCatalog load(Path directory) throws IOException {
+    static SpellCatalog load(Path directory) throws IOException {
         var spells = new ArrayList<Spell>();
         try (var files = Files.newDirectoryStream(directory, "*.json")) {
             for (var file : files) {
@@ -54,12 +55,17 @@ final class PanelCheckDescriptions extends GuiGraphics {
 
     static String check(Minecraft mc, Path directory, Path evidence) throws IOException {
         var catalog = load(directory);
-        var spells = Boolean.getBoolean("mushoku.panel.exFlame") ? List.of(catalog.find(Spell.EX_FLAME)) : catalog.all();
+        boolean exFlame = Boolean.getBoolean("mushoku.panel.exFlame");
+        boolean exodus = Boolean.getBoolean("mushoku.panel.exodus");
+        var samples = catalog.all().stream().filter(s -> (!exFlame && !exodus)
+                || (exFlame && Spell.EX_FLAME.equals(s.id())) || (exodus && Spell.EXODUS.equals(s.id()))).toList();
+        if (samples.isEmpty()) throw new AssertionError("No matching spells");
         var chant = mapping(mc, "chant");
         var mode = mapping(mc, "fortress_mode");
         var rows = new ArrayList<String>();
         rows.add("language\twidth\tmode\tspell\tscreen\tvisible rows");
-        for (var lang : List.of("zh_cn", "en_us")) {
+        var languages = Boolean.getBoolean("mushoku.panel.zhOnly") ? List.of("zh_cn") : List.of("zh_cn", "en_us");
+        for (var lang : languages) {
             mc.getLanguageManager().setSelected(lang);
             mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
             for (var mastery : List.of(ChantMastery.EMPTY, new ChantMastery(20, 20, 0), new ChantMastery(20, 20, 20))) {
@@ -67,7 +73,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
                 boolean rebound = mastery.shortened() > 0 && mastery.silent() == 0;
                 chant.setKey(rebound ? InputConstants.getKey("key.keyboard.f8") : chant.getDefaultKey());
                 mode.setKey(rebound ? InputConstants.getKey("key.keyboard.f9") : mode.getDefaultKey());
-                for (var spell : spells) {
+                for (var spell : samples) {
                     var progress = SpellProgress.EMPTY.grant(spell, catalog).withMastery(spell.school(), mastery);
                     MagicUi.view = SpellView.of(catalog, progress);
                     var cast = chant.getTranslatedKeyMessage();
@@ -88,6 +94,11 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             screen.render(trace, -1, -1, 0);
                             trace.flush();
                             trace.assertRows(expected);
+                            if (Spell.EXODUS.equals(spell.id()) && lang.equals("zh_cn")) {
+                                var introRows = trace.lines.subList(0, trace.lines.size() - 3);
+                                if (introRows.stream().anyMatch(row -> row.matches("^[，、。].*|^.$|^.。$")))
+                                    throw new AssertionError("Exodus orphaned punctuation or final character: " + introRows);
+                            }
                             rows.add(id + "\t" + String.join(" | ", trace.lines));
                         }
                     }
@@ -95,11 +106,11 @@ final class PanelCheckDescriptions extends GuiGraphics {
             }
         }
         Files.write(evidence, rows);
-        if (rows.size() != 1 + 2 * 3 * spells.size() * 3 * 2) throw new AssertionError("Incomplete coverage");
+        if (rows.size() != 1 + languages.size() * 3 * samples.size() * 3 * 2) throw new AssertionError("Incomplete coverage");
         return "PASS " + (rows.size() - 1) + " spell descriptions. See " + evidence;
     }
 
-    private static List<PaperScreen> open(Minecraft mc, Spell spell, int width) {
+    static List<PaperScreen> open(Minecraft mc, Spell spell, int width) {
         int height = width == 640 ? 480 : 240;
         var book = new PrimerScreen(InteractionHand.MAIN_HAND, ModItems.book(spell.school()).get());
         book.init(mc, width, height);
@@ -128,7 +139,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
     private final String sample;
     private final int left, right, top, bottom;
     private final ResourceLocation art;
-    private final boolean panel;
+    private final boolean panel, hasArtPage;
     private final PaperScreen.PaperButton barButton;
     private boolean sawRemove;
     private int nextY, artRight;
@@ -141,6 +152,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
                 .map(PaperScreen.PaperButton.class::cast)
                 .filter(b -> b.getMessage().equals(text("bar_remove"))).findFirst().orElseThrow() : null;
         boolean narrow = screen.width < 390;
+        hasArtPage = panel || !narrow;
         left = screen.left + (panel ? screen.w / 3 : 18);
         right = screen.left + (panel ? screen.w - 13 : (narrow ? screen.w : screen.w / 2) - 18);
         top = screen.top + (panel ? 129 : 94);
@@ -179,7 +191,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
         if (panel && sample.startsWith("zh_cn\t390\tFULL\t") && !sawRemove)
             throw new AssertionError(sample + " missing separate remove button under thumbnail");
         int n = lines.size() - 3;
-        if (((panel || sample.contains("\t640\t")) && artRight == 0) || n < 1 || !expected.subList(1, 4).equals(lines.subList(n, lines.size()))
+        if ((hasArtPage && artRight == 0) || n < 1 || !expected.subList(1, 4).equals(lines.subList(n, lines.size()))
                 || !String.join("", lines.subList(0, n)).replace(" ", "").equals(expected.getFirst().replace(" ", "")))
             throw new AssertionError(sample + " expected " + expected + ", rendered " + lines);
     }
