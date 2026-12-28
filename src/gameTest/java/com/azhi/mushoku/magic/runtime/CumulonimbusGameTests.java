@@ -271,6 +271,30 @@ public class CumulonimbusGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "gametest_empty", batch = "cumulonimbus_view")
+    public static void shortChantActivationSnapshotsKeepFormationFrame(GameTestHelper h) {
+        for (var sample : List.of(new FormationSample(StormParams.DEFAULT, 400, false),
+                new FormationSample(StormParams.DEFAULT, 160, false), new FormationSample(StormParams.DEFAULT, 10, false),
+                new FormationSample(StormParams.LIGHTNING, 600, true), new FormationSample(StormParams.LIGHTNING, 240, true),
+                new FormationSample(StormParams.LIGHTNING, 14, true))) {
+            var plan = new StormPlan(4514, sample.params());
+            long born = 100, activated = born + sample.duration();
+            var view = new StormView(ResourceLocation.withDefaultNamespace("overworld"), UUID.randomUUID(), BlockPos.ZERO,
+                    184, 172, 208, 4514, born, sample.duration(), sample.lightning(), activated, StormView.UNSET, -1,
+                    activated + sample.params().clearEnd(), List.of());
+            double elapsed = sample.duration() * .5 + .25;
+            var cloud = view.cloud(plan, born + (long) elapsed, (float) (elapsed - (long) elapsed));
+            var expected = plan.forming(elapsed, sample.duration(), 0);
+            h.assertTrue(cloud.equals(expected) && cloud.spread() < 1,
+                    sample.label() + " revealed the final cloud frame before local activation");
+        }
+        h.succeed();
+    }
+
+    private record FormationSample(StormParams params, int duration, boolean lightning) {
+        String label() { return params == StormParams.LIGHTNING ? "lightning/" + duration : "storm/" + duration; }
+    }
+
     private static void checkCondensation(GameTestHelper h, StormParams params, ChantMode mode) {
         boolean lightning = params == StormParams.LIGHTNING;
         var rank = lightning ? Spell.Rank.KING : Spell.Rank.SAINT;

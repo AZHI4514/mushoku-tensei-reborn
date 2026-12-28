@@ -54,11 +54,21 @@ public final class StormPlan {
     }
 
     public Cloud forming(double elapsed, int duration, double sinceCancel) {
-        double progress = Math.clamp(elapsed / duration, 0, 1);
+        double progress = formationProgress(elapsed, duration);
         double fade = 1 - smooth(sinceCancel / params.cancelTicks());
         double width = (0.12 + 0.88 * smooth(progress)) * fade;
         double wall = smooth((progress - 0.25) / 0.75) * fade;
         return new Cloud(width, wall, width * fade, 0.7 * width);
+    }
+
+    /**
+     * Continuous formation progress shared by the deck, condensation and lightning core.
+     * The elapsed value is deliberately a double so render partial ticks can fill the gap
+     * between server ticks when a shortened chant advances more quickly.
+     */
+    public double formationProgress(double elapsed, int duration) {
+        if (duration <= 0) return elapsed < 0 ? 0 : 1;
+        return Math.clamp(elapsed / (double) duration, 0, 1);
     }
 
     public Cloud active(double age, int retiredAt) {
@@ -79,7 +89,7 @@ public final class StormPlan {
     /** A small condensation curtain during the chant. This is visual moisture only and never changes the rain schedule. */
     public double formingRain(double elapsed, int duration, double sinceCancel) {
         if (duration <= 0) return 0;
-        double progress = Math.clamp(elapsed / duration, 0, 1);
+        double progress = formationProgress(elapsed, duration);
         double fade = 1 - smooth(sinceCancel / params.cancelTicks());
         double gather = smooth((progress - 0.08) / 0.92);
         return fade * (0.018 + 0.075 * gather);

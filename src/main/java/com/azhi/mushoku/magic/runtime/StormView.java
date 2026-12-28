@@ -37,7 +37,15 @@ public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, doub
     }
 
     public StormPlan.Cloud cloud(StormPlan plan, long now, float partial) {
-        if (activated != UNSET) return plan.active(age(now, partial), retiredAt);
+        if (activated != UNSET) {
+            double stormAge = age(now, partial);
+            // A short chant can finish before the activation snapshot reaches the client.
+            // Keep sampling the formation clock while the local clock is still before the
+            // authoritative activation tick, instead of showing a complete cloud early.
+            if (stormAge < 0 && chantTicks > 0)
+                return plan.forming(Math.clamp(now - born + (double) partial, 0, chantTicks), chantTicks, 0);
+            return plan.active(stormAge, retiredAt);
+        }
         return plan.forming(formationAge(now, partial), Math.max(1, chantTicks), cancelAge(now, partial));
     }
 

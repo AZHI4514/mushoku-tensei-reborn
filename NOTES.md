@@ -1,5 +1,14 @@
 # NOTES · 进度账本
 
+## 当前｜豪雷与雷光缩短咏唱特效｜2026-12-28
+
+- 已创建独立 worktree `D:/Develop/mushoku-task-chant-vfx-optimization` 和分支 `feature/chant-vfx-optimization`，基于 `main@1c06337`。主树未改，当前不合并。
+- 已实现｜`StormPlan` 用一个连续的 `formationProgress` 取样供云盘和凝雨共用。`StormView` 在激活包早于本地时钟到达时继续取形成帧，避免短档从未完成帧直接显示完整云体。未改伤害、耗魔、服务器结算、雷击或其他法术。
+- 已加检查｜`CumulonimbusGameTests.shortChantActivationSnapshotsKeepFormationFrame` 覆盖豪雷 400/160/10 tick 和雷光 600/240/14 tick。`tests/contracts.py` 新增形成路径契约。
+- 已验证｜`python tests/contracts.py`、定向 JUnit `StormPlanTest`/`LightningCoreTest`、`compileGameTestJava`、独立 GameTest Server 108/108、`build` 和正式 JAR 契约均通过。JAR SHA-256 为 `45155CC3C83C0334BADD46647C42A75AD5F9B4A95A8C486447DFF430CEE74085`。
+- 已证明｜临时撤回 `StormView` 激活前形成分支时，新增契约退出 1 并报“激活快照在本地时钟之前时未保持形成帧”；恢复后契约退出 0。证据在 `runs/capture/chant-vfx-optimization/contracts-{red,green-after-restore}.log`。
+- 待办｜提交本分支改动，做 `main` 冲突预检和最终范围审查，保持分支与主树分离。
+
 ## 当前｜两分支合并验收｜2026-12-28
 
 - `feature/unified-magic-descriptions` 与 `feature/deep-mist-update` 已在隔离候选树完成合并预检。源码无冲突，文档冲突已合并保留两边的验证记录。
