@@ -295,8 +295,7 @@ public final class ClientStorm {
             var cloud = view.state.cloud(view.plan, level.getGameTime(), partial);
             newShade = Math.max(newShade, cloud.darkness() * proximity);
             double condensation = view.state.forming()
-                    ? view.plan.formingRain(view.state.formationAge(level.getGameTime(), partial), view.state.chantTicks(),
-                            view.state.cancelled() == StormView.UNSET ? 0 : level.getGameTime() - view.state.cancelled())
+                    ? view.state.condensation(view.plan, level.getGameTime(), partial)
                     : view.plan.rain(age) * fade;
             newFogRain = Math.max(newFogRain, Math.max(condensation, cloud.windStrength() * (view.state.forming() ? 0.12 : 0))
                     * proximity * 0.75);
@@ -324,13 +323,12 @@ public final class ClientStorm {
             boolean forming = view.state.forming();
             var core = view.core(cloud, age);
             var renderCloud = view.state.lightning() ? LightningCore.deck(cloud, view.plan.convergence(age)) : cloud;
-            double cancelAge = view.state.cancelled() == StormView.UNSET ? 0
-                    : level.getGameTime() - view.state.cancelled() + partial;
+            double cancelAge = view.state.cancelAge(level.getGameTime(), partial);
             double gust = (forming
                     ? 0.16 * cloud.windStrength() * (1 - 0.35 * Math.min(cancelAge / view.plan.params().cancelTicks(), 1))
                     : view.plan.gust(age) * visibility);
             double rain = (forming
-                    ? view.plan.formingRain(view.state.formationAge(level.getGameTime(), partial), view.state.chantTicks(), cancelAge)
+                    ? view.state.condensation(view.plan, level.getGameTime(), partial)
                     : view.plan.rain(age) * visibility);
             if (vapour > 0.002 || gust > 0.002 || rain > 0) view.surface.refresh(level, view, cam);
             StormRenderTypes.cloud(buffers, view, cam, intensity, full, renderCloud, core, elapsed, age, wind, vapour);
@@ -340,7 +338,7 @@ public final class ClientStorm {
                 gustPasses++;
             }
             if (rain > 0) {
-                StormRenderTypes.weather(view, cam, forming ? 0 : age, rain, wind);
+                StormRenderTypes.weather(view, cam, forming ? 0 : age, rain, view.state.rainRadius(view.plan, cloud), wind);
                 weatherPasses++;
             }
             if (!view.landed(age) || age >= view.plan.finale().tick() + 40) continue;
