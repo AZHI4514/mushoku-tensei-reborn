@@ -1,6 +1,9 @@
 {
   "spell.mushoku_tensei_reborn.earth_lance": "土枪",
   "magic.mushoku_tensei_reborn.lance_blocked": "土枪上方受阻、地面不稳或此处无法建造。",
+  "spell.mushoku_tensei_reborn.fire_burning_place": "燃烧领域",
+  "ui.mushoku_tensei_reborn.burning_recovery": "硬直　%s 秒",
+  "ui.mushoku_tensei_reborn.burning_hint": "环火随身 %2$s 秒，灼烧 %1$s 格内的近身目标。",
   "ui.mushoku_tensei_reborn.lance_cost": "耗魔　每段 %s 点（2×2×2）",
   "ui.mushoku_tensei_reborn.lance_cooldown": "冷却　松键后 %s 秒",
   "ui.mushoku_tensei_reborn.lance_hint": "按住 %s，脚下土柱连续升高并托起实体。",

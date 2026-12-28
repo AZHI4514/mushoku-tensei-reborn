@@ -1,0 +1,12 @@
+{
+    "vertex": "mushoku_tensei_reborn:burning_place",
+    "fragment": "mushoku_tensei_reborn:burning_place",
+    "samplers": [{ "name": "SceneDepth" }, { "name": "Profile" }],
+    "uniforms": [
+        { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] },
+        { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] },
+        { "name": "Base", "type": "float", "count": 4, "values": [ 0, 0, 0, 3 ] },
+        { "name": "Flame", "type": "float", "count": 4, "values": [ 0, 0, 0, 0 ] },
+        { "name": "Motion", "type": "float", "count": 4, "values": [ 0, 0, 1, 0 ] }
+    ]
+}

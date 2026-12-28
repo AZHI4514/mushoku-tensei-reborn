@@ -1,6 +1,7 @@
 package com.azhi.mushoku.client.ui;
 
 import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.SpellView;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -129,6 +130,14 @@ final class MagicPanel extends PaperScreen {
             wrap(g,text("duration",seconds(entry)),column,top+151,available);
             wrap(g,text("lance_cooldown",seconds(entry.recoveryTicks())),column,top+168,available);
             wrap(g,text("lance_hint",Component.keybind("key.mushoku_tensei_reborn.chant")),column,top+185,available);
+            return;
+        }
+        if (entry.id().equals(Spell.BURNING_PLACE)) {
+            wrap(g,text("mana",entry.mana()),column,top+134,available);
+            wrap(g,text("duration",seconds(entry)),column,top+151,available);
+            wrap(g,text("burning_recovery",seconds(entry.recoveryTicks())),column,top+168,available);
+            wrap(g,text("burning_hint",FireRing.RADIUS,
+                    seconds(FireRing.DURATION)),column,top+185,available);
             return;
         }
         if (entry.id().equals(Spell.LIGHTNING)) {

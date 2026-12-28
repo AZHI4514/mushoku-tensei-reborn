@@ -26,7 +26,7 @@ public final class ChantResources {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
             var loaded = new HashMap<ResourceLocation, ChantText>();
             var gson = new Gson();
-            for (String id : List.of(Spell.WATER, Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE)) {
+            for (String id : List.of(Spell.WATER, Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.BURNING_PLACE)) {
                 var spell = ResourceLocation.parse(id);
                 var path = spell.withPath("chant/" + spell.getPath() + ".json");
                 try (var reader = manager.openAsReader(path)) {
