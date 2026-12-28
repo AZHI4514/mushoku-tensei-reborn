@@ -51,16 +51,20 @@ public final class LanceLandingCheck {
             double before = mc.player.getY() - base.getY();
             ClientFortress.receive(new EarthRise.Received(rise.stage(ChantPackets.Phase.COMPLETED)));
             double after = mc.player.getY() - base.getY();
-            // Still on tick 17. A further client update must not rewind the support.
+            // Reproduce a late position sample just inside the top block, while
+            // the client clock is still on tick 17. Support must not rewind.
+            mc.player.setPos(mc.player.getX(), base.getY() + 3.87, mc.player.getZ());
             ClientFortress.tick(new ClientTickEvent.Post());
+            double corrected = mc.player.getY() - base.getY();
             var top = new AABB(base.above(3)).deflate(.45).move(0, .45, 0);
             boolean solid = mc.level.getBlockCollisions(null, top).iterator().hasNext();
             var centre = rise.columns().stream().filter(c -> c.x() == 0 && c.z() == 0).findFirst().orElseThrow();
             double expected = rise.lift(centre, rise.progress(17));
             boolean pass = before > 3 && before < 4 && Math.abs(before - expected) < 1e-6
-                    && Math.abs(after - 4) < 1e-6 && solid;
+                    && Math.abs(after - 4) < 1e-6 && solid && Math.abs(corrected - 4) < 1e-6;
             finish(mc, (pass ? "PASS " : "FAIL ") + "Lance tick 17 to completion: feet="
-                    + before + " -> " + after + ", expected 4 with solid top, solid=" + solid);
+                    + before + " -> " + after + ", expected 4 with solid top, solid=" + solid
+                    + ", late feet=3.87 -> " + corrected);
         }
     }
 

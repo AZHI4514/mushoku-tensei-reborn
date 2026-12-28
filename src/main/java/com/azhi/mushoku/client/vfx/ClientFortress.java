@@ -198,7 +198,7 @@ public final class ClientFortress {
         for (var view : VIEWS.values()) {
             var rise = view.rise;
             if (rise.lance() && rise.phase() == Phase.COMPLETED && now - view.received < RIDER_SYNC_TICKS) {
-                supportRemoteRiders(level, rise);
+                supportRiders(level, rise);
             }
             if (rise.phase() != Phase.CHANTING) continue;
             view.barrier.update(now - rise.born());
@@ -216,17 +216,19 @@ public final class ClientFortress {
         }
     }
 
-    // The last vanilla entity position interpolation can still be targeting a
-    // point below the settled top. Only correct visible feet over actual support.
-    private static void supportRemoteRiders(ClientLevel level, EarthRise rise) {
+    // A late position update can put local or remote feet just inside the
+    // settled block. Correct only that overlap, while the top still exists.
+    private static void supportRiders(ClientLevel level, EarthRise rise) {
         for (var c : rise.columns()) {
             var top = rise.position(c, c.top());
             var edge = new AABB(top).move(0, -.5, 0);
             if (!level.getBlockCollisions(null, new AABB(top.below())).iterator().hasNext()) continue;
-            for (var e : level.getEntities((Entity) null, edge, e -> !e.isSpectator()
-                    && !e.isPassenger() && !e.isControlledByLocalInstance())) {
-                double y = e.getBoundingBox().minY;
-                if (y >= edge.minY && y < top.getY()) e.setPos(e.getX(), e.getY() + top.getY() - y, e.getZ());
+            for (var e : level.getEntities((Entity) null, edge,
+                    e -> !e.isSpectator() && !e.isPassenger() && !e.noPhysics)) {
+                var feet = e.getBoundingBox();
+                double dy = top.getY() - feet.minY;
+                if (dy <= 0 || dy > .5 || level.getBlockCollisions(e, feet.move(0, dy, 0)).iterator().hasNext()) continue;
+                e.setPos(e.getX(), e.getY() + dy, e.getZ());
             }
         }
     }
