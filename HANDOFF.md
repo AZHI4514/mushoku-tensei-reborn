@@ -11,12 +11,11 @@
 ## 已改文件
 
 - 主树三账、README、三门魔术的实现、规格、测试与资源文件。进展见 NOTES 首节。
-- 本地取证根目录 runs/capture/three-spells-20261228。combined.py 已生成隔离场景 three-spells-dual-03，尚未跑实机。完成后从主树运行该取证目录下的 probe.py dual-03 和 audit.py。
+- 集成点 main@562378f，主树 test build 102/102、独立服 78/78、源码及 JAR 契约、audit.py 均已通过。证据根目录 runs/capture/three-spells-20261228。隔离场景 three-spells-dual-03 已启动，核对 driver-run.log 和各端日志后再决定是否重跑。
 
 ## 待办
 
-- 所有分支提交已收齐，先查 git status 和最近合并记录，再看 runs/capture/three-spells-20261228/verify-build.log 及 verify-games.log，决定哪些验证需补跑。主树源码契约已验，其他以实际结果为准。
-- 合并后在 main 重新生成 client、server、gameTestServer 运行参数，Wrapper test build、源码与成品契约、独立 runGameTestServer。使用主树下 runs/capture/three-spells-dual-03/dual.py 做双端实测，读截图和日志并验证退出。最后复查标准输出并对账正式包。
+- 等待双端完成，从主树执行 python -X utf8 runs/capture/three-spells-20261228/probe.py dual-03，核对截屏、日志、受击数值和退出。复查标准输出、audit.py、工作树状态与正式包。若需代码修复交原代理在对应工作树执行。
 
 ## 踩过的坑
 
