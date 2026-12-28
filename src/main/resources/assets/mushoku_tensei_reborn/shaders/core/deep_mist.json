@@ -1,0 +1,12 @@
+{
+    "vertex": "mushoku_tensei_reborn:deep_mist",
+    "fragment": "mushoku_tensei_reborn:deep_mist",
+    "samplers": [{ "name": "SceneDepth" }],
+    "uniforms": [
+        { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] },
+        { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] },
+        { "name": "MistCenter", "type": "float", "count": 4, "values": [ 0, 0, 0, 0 ] },
+        { "name": "MistPhase", "type": "float", "count": 4, "values": [ 0, 0, 0, 0 ] },
+        { "name": "MistMotion", "type": "float", "count": 4, "values": [ 0, 0, 1, 1 ] }
+    ]
+}
