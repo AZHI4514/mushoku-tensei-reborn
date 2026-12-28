@@ -1,5 +1,16 @@
 # NOTES · 进度账本
 
+## 当前｜土枪长方体外形｜2026-12-28
+
+- 已建立｜独立工作树 `D:/Develop/mushoku-task-earth-lance-rectangular`，分支 `feature/earth-lance-rectangular`，基于当前 `main@1141c91`。主树未改动，按用户要求暂不合并。
+- 已改动｜土枪 `LancePlan` 保留 3×3 底和 4 格高度，把原 1/2/4 分层十字尖顶改成九列等高的 3×3×4 长方体。施法时序、材质、尘雾、碰撞、抬升、扣魔、冷却和落块未改。
+- 已补检查｜`EarthMotionTest`、`EarthLanceGameTests` 更新为 36 块平顶柱断言；`tests/contracts.py` 新增长方体几何门槛，直接拦截分级列高和尖顶回退。
+- 已验证｜`python tests/contracts.py` 通过；定向 `test --tests "*EarthMotionTest"` 通过；临时恢复 main 尖顶 `LancePlan.java` 时契约退出 1 并报长方体门槛，恢复前后生产文件 SHA-256 均为 `FDD330133C0AF6B8EB90B18D8111D81BA1970B6C2408917F33DFD35379343660`；恢复后契约再次通过。
+- 已验证｜隔离 Gradle 配置只编译土枪 GameTest，16/16 通过；`dev/lance` 真实客户端探针通过，迟到完成包、顶面碰撞和玩家位置校正均正常。日志在 `runs/capture/earth-lance-rectangular/`。
+- 待收尾｜提交分支后检查与当前 `main` 的冲突、`git diff --check` 和工作区状态。不要合并或推送。
+
+# NOTES · 进度账本
+
 ## 当前｜三分支合入 main｜2026-12-28
 
 - 合并目标为 `feature/chant-vfx-optimization`、`feature/earth-lance-shape`、`feature/spell-cooldowns-bar`，三者共同基线为 `main@1c06337`。

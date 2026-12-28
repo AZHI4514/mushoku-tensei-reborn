@@ -58,8 +58,7 @@ public class EarthLanceGameTests {
     private static void checkColumn(GameTestHelper h, boolean landed) {
         // East-facing local grid. Build the expected footprint independently of LancePlan.
         for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
-            int top = !landed || Math.abs(x) > 1 || Math.abs(z) > 1 ? 0
-                    : x == 0 && z == 0 ? 4 : x == 0 || z == 0 ? 2 : 1;
+            int top = !landed || Math.abs(x) > 1 || Math.abs(z) > 1 ? 0 : 4;
             var c = new Column(z, x, 0, top, 0, false);
             for (int y = 0; y <= 4; y++) {
                 var pos = FOOT.offset(x, y, z);
@@ -124,8 +123,8 @@ public class EarthLanceGameTests {
     @GameTest(template = "gametest_fortress")
     public static void lanceLeavesOverhangsAndUsesAnUnaccentedFlatTop(GameTestHelper h) {
         var p = prepare(h);
-        var corner = FOOT.south().east().above();
-        var shoulder = FOOT.west().above(2);
+        var corner = FOOT.south().east().above(4);
+        var shoulder = FOOT.west().above(4);
         h.setBlock(corner, Blocks.GLASS);
         h.setBlock(shoulder, Blocks.GLASS);
         start(p);
@@ -195,8 +194,8 @@ public class EarthLanceGameTests {
             double fraction = Math.min(i / 20.0, 1);
             double lift = .65 * fraction + .35 * EarthMotion.lift(fraction, 0);
             h.assertTrue(Math.abs(p.getY() - from.y - lift * 4) < 1e-5, "Caster off centre lift at step " + i);
-            h.assertTrue(Math.abs(pig.getY() - from.y - lift * 2) < 1e-5, "Mob off shoulder at step " + i);
-            h.assertTrue(Math.abs(item.getY() - from.y - lift) < 1e-5, "Item off corner at step " + i);
+            h.assertTrue(Math.abs(pig.getY() - from.y - lift * 4) < 1e-5, "Mob off rectangular column at step " + i);
+            h.assertTrue(Math.abs(item.getY() - from.y - lift * 4) < 1e-5, "Item off rectangular column at step " + i);
             h.assertTrue(p.getData(PlayerMana.MANA) == 90, "Held key charged again at step " + i);
             h.assertTrue(PlayerSpells.current(p).practice(Spell.School.EARTH) == (i < LancePlan.TICKS ? 0 : 1),
                     "Wrong practice count at step " + i);

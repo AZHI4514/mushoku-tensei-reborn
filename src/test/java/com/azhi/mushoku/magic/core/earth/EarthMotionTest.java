@@ -35,7 +35,7 @@ class EarthMotionTest {
         }
     }
 
-    @Test void lanceHasASquareFootCrossShoulderAndFlatLift() {
+    @Test void lanceIsAThreeByThreeRectangularColumnWithAFlatLift() {
         int[][] heights = new int[3][3];
         int[] layers = new int[4];
         for (var c : LancePlan.COLUMNS) {
@@ -44,12 +44,13 @@ class EarthMotionTest {
             assertTrue(Math.abs(c.x()) <= 1 && Math.abs(c.z()) <= 1);
             assertEquals(0, heights[c.x() + 1][c.z() + 1], "Two columns share a cell");
             heights[c.x() + 1][c.z() + 1] = c.top();
+            assertEquals(LancePlan.HEIGHT, c.top(), "Every footprint column must reach the same flat top");
             for (int y = 0; y < c.top(); y++) layers[y]++;
         }
-        assertArrayEquals(new int[]{9, 5, 1, 1}, layers, "Earth Lance must leave sixteen blocks");
-        assertArrayEquals(new int[]{1, 2, 1}, heights[0]);
-        assertArrayEquals(new int[]{2, 4, 2}, heights[1]);
-        assertArrayEquals(new int[]{1, 2, 1}, heights[2]);
+        assertArrayEquals(new int[]{9, 9, 9, 9}, layers, "Earth Lance must leave a 3x3x4 rectangular prism");
+        assertArrayEquals(new int[]{4, 4, 4}, heights[0]);
+        assertArrayEquals(new int[]{4, 4, 4}, heights[1]);
+        assertArrayEquals(new int[]{4, 4, 4}, heights[2]);
     }
 
     @Test void lanceNeverDropsOrPausesBetweenThrusts() {
