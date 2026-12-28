@@ -71,7 +71,9 @@ public final class ClientDeepMist extends RenderType {
 
     private record Bank(Vec3 center, DeepMist.Frame frame, double seconds, long seed) {}
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
+    // NORMAL draws fire rings and other players' flames behind the mist.
+    // LOWEST draws the first-person palm flame in front of the distant fog.
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || shader == null) return;
         var mc = Minecraft.getInstance();
