@@ -124,6 +124,8 @@ Minecraft 1.21.1 / NeoForge 21.1.267 / Java 21。构建时使用仓库里的 Gra
 
 浓雾和燃烧领域的同步消息已升级到第 2 版。联机时客户端和服务端须一起换用新版模组，存档格式不变。
 
+改动土枪落定时，用 `.\gradlew.bat --project-cache-dir .gradle/lanceCheck -I dev/lance/check.gradle runClient`。它在 `runs/lanceCheck/` 新建独立超平坦测试世界，模拟客户端还在第 17 刻就收到完成包，检查玩家立即站上 4 格高的柱顶，临时碰撞不会回落。检查后自动退出。
+
 改动面板时先运行 `python tests/contracts.py` 和 `.\gradlew.bat test --tests "*PanelLayoutTest"`。在有图形环境的机器上用 `.\gradlew.bat --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient` 验证实际控件和绘制。它在独立的 `runs/panelCheck/` 目录启动客户端，在主菜单测试五种尺寸下的切页、当前术和火系详情，完成后自动退出。失败或缺少本轮结果会使任务失败。
 涉及浓雾服务端索敌时，契约还会检查可见性事件、换目标事件、1 格 `Enemy` 距离和逐 tick 清理，并要求对应的远近 GameTest。请从当前候选树运行脚本，不要用另一工作树的脚本配合 `--root`。
 

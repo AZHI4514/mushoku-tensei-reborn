@@ -1,0 +1,69 @@
+package com.azhi.mushoku.magic.runtime;
+
+import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.client.vfx.ClientFortress;
+import com.azhi.mushoku.magic.core.earth.LancePlan;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/** Replay the early completion packet before vanilla has delivered the final blocks. */
+@EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
+public final class LanceLandingCheck {
+    private static boolean started, done;
+    private static int ticks;
+
+    @SubscribeEvent public static void tick(ClientTickEvent.Pre event) throws Exception {
+        var mc = Minecraft.getInstance();
+        if (done) return;
+        if (++ticks > 1800) {
+            finish(mc, "FAIL no grounded player in test world");
+        } else if (!started && mc.screen instanceof TitleScreen title && mc.getOverlay() == null) {
+            started = true;
+            var settings = new LevelSettings("Lift", GameType.SURVIVAL, false, Difficulty.PEACEFUL,
+                    false, new GameRules(), WorldDataConfiguration.DEFAULT);
+            mc.createWorldOpenFlows().createFreshLevel("Lift", settings, new WorldOptions(235711L, false, false),
+                    a -> a.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT)
+                            .value().createWorldDimensions(), title);
+        } else if (started && mc.screen == null && mc.getOverlay() == null && mc.level != null
+                && mc.player != null && mc.player.onGround()) {
+            var base = mc.player.blockPosition();
+            var rise = new EarthRise(mc.level.dimension().location(), UUID.randomUUID(), base,
+                    Direction.EAST, EarthRise.Form.LANCE, 0, LancePlan.COLUMNS,
+                    mc.level.getGameTime() - 17, 20, ChantPackets.Phase.CHANTING);
+            ClientFortress.receive(new EarthRise.Received(rise));
+            double before = mc.player.getY() - base.getY();
+            ClientFortress.receive(new EarthRise.Received(rise.stage(ChantPackets.Phase.COMPLETED)));
+            double after = mc.player.getY() - base.getY();
+            // Still on tick 17. A further client update must not rewind the support.
+            ClientFortress.tick(new ClientTickEvent.Post());
+            var top = new AABB(base.above(3)).deflate(.45).move(0, .45, 0);
+            boolean solid = mc.level.getBlockCollisions(null, top).iterator().hasNext();
+            boolean pass = before > 3.7 && before < 3.8 && Math.abs(after - 4) < 1e-6 && solid;
+            finish(mc, (pass ? "PASS " : "FAIL ") + "Lance tick 17 to completion: feet="
+                    + before + " -> " + after + ", expected 4 with solid top, solid=" + solid);
+        }
+    }
+
+    private static void finish(Minecraft mc, String result) throws Exception {
+        done = true;
+        Files.writeString(Path.of(System.getProperty("mushoku.lance.report")), result);
+        mc.stop();
+    }
+}

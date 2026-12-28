@@ -76,13 +76,12 @@ public final class ClientFortress {
             if (rise.phase() == Phase.INTERRUPTED) {
                 barrier.close();
             } else {
-                // The completion packet can precede vanilla's chunk changes.
+                // Seat riders before the real blocks can push them sideways. The client's
+                // level clock may still be several ticks behind the completion packet.
+                barrier.update(rise.motionTicks());
                 if (rise.lance()) {
-                    received = Math.max(received, rise.born() + rise.duration());
-                    barrier.update(level.getGameTime() - rise.born());
                     level.playLocalSound(rise.origin(), SoundEvents.GRAVEL_PLACE, SoundSource.BLOCKS, .8f, .7f, false);
                 } else {
-                    barrier.update(rise.motionTicks());
                     level.playLocalSound(rise.origin(), SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 1.3f, .57f, false);
                 }
             }
@@ -199,8 +198,7 @@ public final class ClientFortress {
         for (var view : VIEWS.values()) {
             var rise = view.rise;
             if (rise.lance() && rise.phase() == Phase.COMPLETED && now - view.received < RIDER_SYNC_TICKS) {
-                if (view.solid(now)) view.barrier.update(now - rise.born());
-                if (now >= view.received) supportRemoteRiders(level, rise);
+                supportRemoteRiders(level, rise);
             }
             if (rise.phase() != Phase.CHANTING) continue;
             view.barrier.update(now - rise.born());
@@ -271,7 +269,7 @@ public final class ClientFortress {
             double fade = view.fade(now);
             if (solid) {
                 // Match the same previous-to-current tick that vanilla interpolates for riders.
-                double blockAge = rise.lance() ? age - 1 : age;
+                double blockAge = rise.lance() && rise.phase() != Phase.COMPLETED ? age - 1 : age;
                 if (visible) drawBlocks(mc, camera, rise, rise.progress(blockAge) * fade, !view.solid(gameTime));
             } else if (!view.continued && foot.closerToCenterThan(camera, 72)) {
                 EarthDust.draw(mc, camera, rise, view.surface, age, fade);
