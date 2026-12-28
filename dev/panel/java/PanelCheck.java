@@ -5,7 +5,6 @@ import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellCatalog;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
-import com.azhi.mushoku.magic.core.fire.FireRing;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -35,8 +34,14 @@ public final class PanelCheck {
         if (finished) return;
         if (++frames < 2400 && (mc.getOverlay() != null || !(mc.screen instanceof TitleScreen))) return;
         finished = true;
+        var report = Path.of(System.getProperty("mushoku.panel.report"));
         try {
             if (!(mc.screen instanceof TitleScreen) || mc.level != null) throw new IllegalStateException("No clean main menu");
+            var spells = System.getProperty("mushoku.panel.spells");
+            if (spells != null) {
+                Files.writeString(report, PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv")));
+                return;
+            }
             var water = beginner(Spell.WATER, Spell.School.WATER);
             var fire = beginner(Spell.BURNING_PLACE, Spell.School.FIRE);
             var catalog = new SpellCatalog(List.of(water, fire), Map.of());
@@ -53,7 +58,7 @@ public final class PanelCheck {
         } finally {
             mc.stop();
         }
-        Files.writeString(Path.of(System.getProperty("mushoku.panel.report")),
+        Files.writeString(report,
                 failures.isEmpty() ? "PASS current spell and fire details at five panel sizes" : String.join("\n", failures));
     }
 
@@ -107,7 +112,7 @@ public final class PanelCheck {
         }
 
         @Override public void drawWordWrap(Font font, FormattedText text, int x, int y, int width, int color) {
-            var hint = MagicUi.text("burning_hint", FireRing.RADIUS, PaperScreen.seconds(FireRing.DURATION));
+            var hint = MagicUi.text("intro", MagicUi.text("burning_hint", Component.keybind("key." + Mushoku.MOD_ID + ".chant")));
             if (text.getString().equals(hint.getString())) fireHint = true;
             super.drawWordWrap(font, text, x, y, width, color);
         }
