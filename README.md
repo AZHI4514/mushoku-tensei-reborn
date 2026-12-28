@@ -2,7 +2,7 @@
 
 把魔术带进 Minecraft 的玩法模组。现在可以学习多种属性法术，完成咏唱、切换目标、观察法术成长，并在世界里留下真正的魔术效果。
 
-![施法画面](docs/plans/media/2026-12-06-slice-2b-in-game.png)
+![豪雷与雷光逐渐成形](docs/player-media/storm-formation.jpg)
 
 ## 现在可以玩什么
 
@@ -11,7 +11,7 @@
 - `V` 循环快捷栏里的法术，按住 `R` 咏唱。快捷栏最多放 10 门法术，每门法术独立冷却。
 - `F5` 查看第一人称与第三人称的施法动作。
 
-![魔力与快捷栏](docs/plans/media/2026-12-06-slice-2b-narrow-hud.png)
+![独立冷却快捷栏](docs/player-media/spell-bar-cooldowns.png)
 
 ## 已完成的法术
 
@@ -23,7 +23,9 @@
 
 豪雷和雷光会从咏唱开始逐渐成形。土枪会像千斤顶一样托起脚下的实体，留下可挖掘的土柱。浓雾会留在原地，燃烧领域可以同时维持多道火环。
 
-![研习册](docs/specs/media/2026-12-06-slice-2b-magic-ui.png)
+![研习册](docs/player-media/spell-bar-catalog.png)
+
+![土枪托起实体](docs/player-media/earth-lance-shortened.png)
 
 ## 正在制作
 

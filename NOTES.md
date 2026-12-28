@@ -5,6 +5,10 @@
 - 合并目标为 `feature/chant-vfx-optimization`、`feature/earth-lance-shape`、`feature/spell-cooldowns-bar`，三者共同基线为 `main@1c06337`。
 - 豪雷/雷光与土枪已合入，快捷栏正在收尾。代码与测试组合无冲突，文档由主树人工整合。
 - 待办顺序：完成快捷栏合并，新增一条跨功能合并门槛契约，做撤修复红绿验证，运行 `test`、`build`、独立 `runGameTestServer`、契约、面板和土枪探针，重写玩家 README，最后记录成品哈希。
+- 已完成｜三支合并提交为 `f9851fe`、`bc8aa42`、`de4c21c`。组合源码无冲突，交接文档和 README 已人工整理。
+- 已验证｜契约、跨功能门槛、`test`、`build`、`PanelLayoutTest`、正式 JAR 契约、独立 GameTest 113/113、面板真实客户端和土枪真实客户端均通过。面板与土枪日志在 `runs/capture/merge-20261228/`。
+- 已证明｜`merged-wiring-red.log` 在临时移除服务器快捷栏成员校验后退出 1 并命中目标断言，恢复后的 `merged-wiring-green.log` 退出 0，`PlayerSpells.java` 恢复前后 SHA-256 相同。
+- 已更新｜README 使用 `docs/player-media/` 中三个功能分支最终实机取证的四张玩法图片，不再引用旧规格截图。merge-branch-runtime-repair skill 与 checklist 已增加跨功能玩家路径门槛及红绿验证流程。
 
 # NOTES · 进度账本
 

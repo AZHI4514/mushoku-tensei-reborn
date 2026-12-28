@@ -321,6 +321,57 @@ def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
     return errors
 
 
+def check_merged_feature_wiring(root: Path, source: Path) -> list[str]:
+    """Guard the player-visible path shared by the three newly merged features.
+
+    Individual branch contracts can all pass while a merge drops the hand-off
+    between the bar selection, the server cast, the per-spell recovery packet,
+    and the HUD.  This small check keeps that path together and also verifies
+    that Earth Lance still pays and refunds through the same server-owned
+    lifecycle used by the merged spell entry point.
+    """
+    def compact(path: Path) -> str:
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], text))
+
+    errors: list[str] = []
+    progress = compact(source / "magic/core/SpellProgress.java")
+    spells = compact(source / "magic/runtime/PlayerSpells.java")
+    chants = compact(source / "magic/runtime/PlayerChants.java")
+    hud = compact(source / "client/ui/SpellBarHud.java")
+    ui = compact(source / "client/ui/MagicUi.java")
+    lance = compact(source / "magic/runtime/EarthLance.java")
+
+    required = {
+        "快捷栏必须是十格并保存法术 ID": (progress, ("List<String>bar", "BAR_SIZE=10", "bar.stream().filter")),
+        "V 循环必须只从快捷栏选择并由服务端复核": (spells, (
+            "previous.next(catalog)", "previous.bar().contains(requested.get().toString())",
+            "previous.knows(catalog.find(requested.get().toString()))")),
+        "施法入口必须读取已选法术并按术 ID 检查独立冷却": (chants, (
+            "progress.selected()", "progress.knows(spell)", "cooldowns.getOrDefault(spell.id(),0L)")),
+        "成功施法必须写入对应术 ID 并同步冷却 HUD": (chants, (
+            "cooldowns.put(spell.id(),now+ticks)",
+            "newSpellUiPackets.Cooldown(ResourceLocation.parse(spell.id()),now+ticks,ticks)")),
+        "快捷栏 HUD 必须按法术 ID 读取计时并标出当前术": (hud, (
+            "cooldowns.put(cooldown.spell().toString(),cooldown)", "cooldowns.get(id)",
+            "id.equals(view.selected().orElse(null))")),
+        "客户端必须接收冷却消息并在断线时清空": (ui, (
+            "caseSpellUiPackets.Cooldowncooldown->SpellBarHud.receive(cooldown)",
+            "SpellBarHud.clear()")),
+        "土枪必须在服务端扣魔、落块并在受阻时精确退款": (lance, (
+            "PlayerMana.spend(owner,spell.mana())", "EarthPlacement.place(owner,rise)",
+            "Mana.restore(owner.getData(PlayerMana.MANA),spell.mana(),PlayerMana.cap(owner))")),
+    }
+    for message, (code, tokens) in required.items():
+        missing = [token for token in tokens if token not in code]
+        if missing:
+            errors.append(f"合并接线 {message} 缺少 {missing}")
+
+    if "recover();if(lance.moving())LANDING.computeIfAbsent" not in chants:
+        errors.append("土枪松键必须先按独立术冷却结算，再把仍在抬升的柱体交给落地队列")
+    return errors
+
+
 def check(root: Path) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     notes: list[str] = []
@@ -421,6 +472,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_deep_mist_hostile_detection(root, source))
     errors.extend(check_recast_views(source))
     errors.extend(check_storm_formation(source))
+    errors.extend(check_merged_feature_wiring(root, source))
     for path, references in [
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
         (source / "registry/ModItems.java", ['registerItem("spell_book_water"', 'new SpellBook(properties, Spell.School.WATER)']),

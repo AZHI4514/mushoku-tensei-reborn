@@ -12,6 +12,9 @@
 - `NOTES.md`、`RULES.md`、`HANDOFF.md` 和玩家 README 由主树人工整理，未丢弃产品改动。
 - `tests/contracts.py` 保留三支已有检查，并新增跨功能接线检查。该检查须在候选主树通过，临时撤回对应生产修复时在目标断言处失败，恢复原文件后再次通过。
 - 合并后从当前主树重新生成 Gradle 运行元数据和正式 JAR，不复用功能分支的 build 输出。
+- 已完成验证｜`test`、`build`、正式 JAR 契约、独立 GameTest 113/113、`PanelLayoutTest`、面板真实客户端五尺寸双语检查和土枪真实客户端迟到完成包检查全部通过。日志在 `runs/capture/merge-20261228/`。
+- 已完成取证｜跨功能门槛撤修复红绿验证记录在 `merged-wiring-red.log`、`merged-wiring-green.log` 和 `merged-wiring-proof.log`。恢复后的生产文件与原文件字节一致。
+- README 图片已换成 `docs/player-media/` 中的最终实机玩法取证，skill 已记录该类跨功能合并门槛。
 
 ## 交接
 
