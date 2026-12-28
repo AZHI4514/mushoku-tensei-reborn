@@ -42,7 +42,7 @@
 ## 合并和交接前的回归检查
 
 - 修复问题后，先用针对原症状的检查验证。需要证明能拦回退时，保留检查，在隔离副本仅撤回相应修复，确认原断言失败，恢复原文件再验证通过。编译失败、缺依赖、无有效样本不能代替目标断言。将版本和结果写入 NOTES。
-- K 面板布局、页签或共用控件有改动时，先跑 `python tests/contracts.py` 和 Wrapper 的 `test --tests "*PanelLayoutTest"`。有图形环境再用 `.\gradlew.bat --offline -I dev/panel/check.gradle runClient` 检查真实面板，不进入个人世界。仅凭源码入口、旧截图或服务端结果不能认定新版界面通过。
+- K 面板布局、页签或共用控件有改动时，先跑 `python tests/contracts.py` 和 Wrapper 的 `test --tests "*PanelLayoutTest"`。有图形环境再用 `.\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient` 检查真实面板，不进入个人世界。仅凭源码入口、旧截图或服务端结果不能认定新版界面通过。
 
 ## 多分支合并后的运行修复 Skill
 

@@ -1,4 +1,4 @@
-// .\gradlew.bat --offline -I dev/panel/check.gradle runClient
+// .\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient
 // Dedicated game and class directories. The production jar never sees the probe.
 allprojects { project ->
     layout.buildDirectory.set(file('build/panelCheck'))
