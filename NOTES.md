@@ -6,8 +6,9 @@
 - 统一介绍覆盖教科书、K 面板、双语键、完整施法时长契约和真实面板探针。Deep Mist 覆盖 600 tick 生命周期、雾内敌对生物 1 格索敌及对应单测/GameTest。
 - 新增 `tests/contracts.py` 的 Deep Mist 服务端路径契约，并按要求执行撤修复红绿验证后再恢复。
 - 已合入｜本地 `main` 依次合入 `feature/unified-magic-descriptions` 和 `feature/deep-mist-update`，再提交 Deep Mist 服务端路径契约，当前 HEAD 为 `620e1e7`。两条来源分支保留，未推送。
-- 已验证｜主树 `clean test build`、独立 GameTest 107/107、正式 JAR 契约、`PanelLayoutTest`、五尺寸面板探针和 288 组双语介绍探针均通过。证据在 `runs/capture/merge-20261228/`。
+- 已验证｜主树 `clean test build`、独立 GameTest 107/107、正式 JAR 契约、`PanelLayoutTest`、五尺寸面板探针和 288 组双语介绍探针均通过。证据在 `runs/capture/merge-20261228/`。主树 JAR SHA-256 为 `C57AA878FB01F39D234847F102C8EB62919048AE2296281A8784FE6E3DE3384D`。
 - 已证明｜只撤回 `DeepMistField.java` 时新契约退出 1 并报 8 个服务端路径缺口，恢复文件 SHA-256 为 `A173A0B1B47090CFD1274B12AC3280991E4A18C73FF5E1B5BAF0AC6FF39BA2BA`，恢复后同契约退出 0。skill 已补入该流程。
+- 环境记录｜介绍客户端探针出现一次 sessionserver 读取超时警告，但仍完成 288 组断言并以 0 退出，未形成产品失败。
 
 ## 本轮｜统一魔术描述监督｜2026-12-28
 
