@@ -2,22 +2,30 @@
 
 ## 当前状态
 
-- 主树 D:/Develop/mushoku-tensei-reborn。共同功能基线 main@5178ea4。用户指定主代理只调度、记账、审查、合并与验收。子代理各最多 90 轮，接续先查代理状态和实际 git worktree list，勿重建或覆盖原工作树。
-- blizzard · D:/Develop/mushoku-task-blizzard · feature/blizzard-storm · 吹雪，水上级 50 次，30/240/20，12 格全向冰砾，同一目标上限 16。
-- burning · D:/Develop/mushoku-task-burning · feature/burning-place · 燃烧领域，火初级直接读书，10/100/0，3 格随身环火 10 秒。
-- mist · D:/Develop/mushoku-task-mist · feature/deep-mist · 浓雾，水中级混合术 20 次，20/160/10，原地半径 16 格，20 秒。依次为耗魔、咏唱 tick、硬直 tick。门槛和范围均按已确认的试玩方案。
-- 浓雾 c696917 → c863f84，绘制补丁 8972543 → f2e6285。吹雪 ea73794 → eeb4e88。燃烧领域 f9f5ba9 → 562378f。三分支单测各 96/96，独立服依次 70/70、71/71、71/71。水系门槛 20/50/100/200 均保留。三名接续代理在原工作树只读核验，吹雪、燃烧领域、浓雾本次各限 17、18、12 轮。
+- 已完成。主树 D:/Develop/mushoku-tensei-reborn，本地 main 功能合并点 562378f。三个分支均以 main@5178ea4 为基线，均已合入，原工作树保留。无遗留冲突、未合并文件或正在运行的本轮代理。未推送远端。
+- 监督负责调度、记账、审查、合并和验收。每名子代理上限 90 轮。下表最后一栏是本次接续的只读复核轮数。旧会话的阶段数详见 NOTES，未精确统计的累计值不作定数。
+
+| 名称与工作树（D:/Develop/ 下） | 分支及合并记录 | 试玩规则 | 接续复核 |
+| --- | --- | --- | --- |
+| 吹雪 · mushoku-task-blizzard | feature/blizzard-storm · ea73794 → eeb4e88 | 水上级 50 次，30/240/20，12 格全向冰砾，每目标至多 16 点 | 约 12 轮，累计约 53 轮 |
+| 燃烧领域 · mushoku-task-burning | feature/burning-place · f9f5ba9 → 562378f | 火初级直接读书，10/100/0，半径 3 格随身环火 10 秒 | 约 15 轮，累计约 63 轮 |
+| 浓雾 · mushoku-task-mist | feature/deep-mist · c696917 → c863f84，8972543 → f2e6285 | 混合术试列水中级 20 次，20/160/10，定点半径 16 格 20 秒 | 10 轮，包含此前修正后的合成顺序核对 |
+
+- 数值依次为耗魔、咏唱 tick、硬直 tick。五份动画在 D:/BlockbenchAssets/magic_animate_effect/。设定与游戏取值边界见 RULES.md，原动画未入包。
 
 ## 已改文件
 
-- 主树三账、README、三门魔术的实现、规格、测试与资源文件。接续只读复核已结束，吹雪约 12 轮（累计约 53）、燃烧领域约 15 轮（累计约 63）、浓雾 10 轮。均核过用户动图、设定、专用文件及 dual-03 保存证据，未提出正式代码改动。
-- 集成点 main@562378f，主树 test build 102/102、独立服 78/78、源码及 JAR 契约、audit.py 均已通过。证据根目录 runs/capture/three-spells-20261228。dual-03 两端退出后已用测试角色正常 stop 存盘。
+- 变更范围可用 `git diff --stat 5178ea4..main` 复查。三术的规格、计划、服务端、同步、客户端动画、图鉴、双语咏文、书与面板、学习门槛和测试已合入。水书练习门槛依次为 20/50/100/200。orbital-laser 的适用着色器来源和 MIT 许可在正式包 META-INF/licenses/orbital-laser.txt。
+- 交付包 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，SHA-256 为 `b8c1fb503cc821616a58b5fd7cc09c7bd642c97e070d4d27b6c2a4f5eb80f49f`。主树三套运行参数重建、JUnit 102/102、独立 GameTest 78/78、源码与 JAR 契约均通过。44 个分支独有文件、共同 JSON 键值、9 份启动元数据与正式包 167 个类、85 份资源复核通过。见 `runs/capture/three-spells-20261228/final-*.log`。
+- 最新双端证据为 `runs/capture/three-spells-dual-04/`。施法者 58 张、旁观者 704 张。先看 three-spells.jpg、combo.jpg、books.jpg，逐帧见 frames.txt 和对应 PNG。probe.log、driver-run.log、check-compile.txt 分别记录画面和角色状态、进程退出、验收编译与正式包对账。
+- dual-04 已验证燃烧领域起点目标 100→97、移动后另一目标 100→92，玻璃后与远处在起点均为 100。吹雪墙后、无遮挡、超距三者为 100/84/100。浓雾跨维返回按原时钟散场，雾中可见近身掌焰，重施耗尽后拒绝施法。补魔后在雾中施吹雪，五格目标 100→84，最终水系练习 5 次。双端和服务器均退出码 0，三个维度已保存。
 
 ## 待办
 
-- dual-04 已启动，回环 25590，先建平台再定位，检查 runs/capture/three-spells-dual-04/driver-run.log。不要重复启动。此场比 stable.py 模板多出补魔后雾中施吹雪和旁观者最后发 stop。随后从主树执行 python -X utf8 runs/capture/three-spells-20261228/probe.py dual-04，核对截图、日志、生命与火焰时长、audit.py 和正式包。需要修复则交对应工作树。
+- 本轮无未完成的开发、合并或验收项。下次从用户的新任务或试玩反馈继续。不要按旧过程记录重复建树、重合并或重跑已学角色。
 
 ## 踩过的坑
 
-- 只在本地、隔离平地与回环地址实测，不碰个人档、既有其他工作树或两份 stash。旧三项美术与本轮无关。
-- 水中、上级都改同一水系门槛和旧测试，必须同时保留 20/50/100/200；公共文件不得整份取一侧。重跑双端用 runs/capture/three-spells-20261228/combined.py 加新名字，如 dual-04，避免复用已学角色。
+- dual-03 先定位再造路，起点未点燃，旧日志只有取整坐标。双端已退，驱动超时后用相同测试服的角色正常 stop。dual-04 改成先搭平台再定位，精确 Y=-60.0，原始问题未复现，未改正式逻辑。旧截图为竖屏，首选 dual-04 的 16:9 原图。
+- dual-04 有测试传送的移动警告，首次进下界时日志记录落后 2785 ms，恢复后已核对原机位画面。旁观端断连是测试角色发 stop 后服端正常关闭。仅在本机隔离服和客户端验过，未覆盖所有硬件或外部模组组合。
+- 若需重新取证，用独立回环端口、新存档与独立 Gradle 项目缓存。stable.py 生成基础场景，完整动作以 dual-04/StormA.txt 和 StormB.txt 为准，末段另有雾内吹雪及停服。主树重建后可能清掉上次验收编译目录，按该场 it.gradle 单独编译即可，勿把辅助类放入正式包。其他工作树、个人存档和原有 stash 保持原样。
