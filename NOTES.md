@@ -1,5 +1,13 @@
 # NOTES · 进度账本
 
+## 当前监督轮｜三门魔术｜2026-12-28
+
+- 任务接续｜根目录 main 及 origin/main 在 5178ea4，初查根工作区干净。代理列表、历史会话、worktree 与分支记录仅见上轮美术，无三术中的在制分支。保留既有工作树、存档与两份 stash。
+- 吹雪｜blizzard → D:/Develop/mushoku-task-blizzard · feature/blizzard-storm，基于 5178ea4，已派发。看 Blizzard_Storm、_2、_3 三段（512×288，82、115、275 帧）。
+- 燃烧领域｜burning → D:/Develop/mushoku-task-burning · feature/burning-place，基于 5178ea4，已派发。看 Burning_Place（512×288，108 帧）。
+- 浓雾｜mist → D:/Develop/mushoku-task-mist · feature/deep-mist，基于 5178ea4，已派发。看 Deep_Mist（512×288，108 帧）。
+- 已核对｜素材位于 D:/BlockbenchAssets/magic_animate_effect/，五份为动画 WebP。设定第 50、69、134、216、221 行及 orbital-laser HEAD bd5351c 已核实。待回收视觉依据、功能提交和验证。
+
 ## 当前监督轮｜2026-12-27
 
 - 基线｜前任监督从 `main@aa84cfc` 分出三个独立 worktree，主代理只调度、记账、复核、合并与验收。各子代理最多 90 轮，换会话先看 HANDOFF.md 和实际 Git 状态。
