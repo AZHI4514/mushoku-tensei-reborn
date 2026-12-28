@@ -29,7 +29,7 @@ JAVA_NON_CODE = re.compile(
 )
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 SHADERS = {
-    "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion"}),
+    "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
                            {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "LightningCore", "Gust", "Ground"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
@@ -134,7 +134,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 DESCRIPTION_HINTS = {
     "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
-    "LANCE": "lance_hint", "FORTRESS": "earth_hint",
+    "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
 }
 
 
@@ -238,9 +238,76 @@ FULL_RANK_NAMES = {
 }
 FORMAL_DESCRIPTION_SPELLS = (
     "water_waterball", "water_deep_mist", "water_blizzard_storm",
-    "water_cumulonimbus", "water_lightning", "fire_burning_place",
+    "water_cumulonimbus", "water_lightning", "fire_burning_place", "fire_ex_flame",
     "earth_lance", "earth_fortress",
 )
+
+
+def check_ex_flame(root: Path) -> list[str]:
+    """Keep the authoring assets, bilingual text, client and server entry points together."""
+    java = root / "src/main/java" / PKG
+    resources = root / "src/main/resources"
+    assets = resources / "assets" / MOD_ID
+    data = resources / "data" / MOD_ID
+    errors = []
+
+    def load(file):
+        return json.loads(file.read_text(encoding="utf-8"))
+
+    try:
+        spell = load(data / "spell/fire_ex_flame.json")
+        key = f"spell.{MOD_ID}.fire_ex_flame"
+        spell_id = f"{MOD_ID}:fire_ex_flame"
+        if spell != dict(id=spell_id, name=key, school="fire", rank="intermediate", mana=25,
+                         chant_ticks=160, recovery_ticks=10, activation="chant", effect=spell_id):
+            errors.append("大火球应为火系中级，耗魔 25、咏唱 160、冷却 10 tick")
+        if load(data / "spell_threshold/fire.json").get("intermediate") != 20:
+            errors.append("大火球火系学习门槛应为 20")
+        for lang, name in (("zh_cn", "大火球"), ("en_us", "Ex-Flame")):
+            if load(assets / f"lang/{lang}.json").get(key) != name:
+                errors.append(f"{lang} 大火球名称错误")
+        lines = load(assets / "chant/fire_ex_flame.json")
+        zh = "".join(line["zh"] for line in lines)
+        en = " ".join(line[k] for line in lines for k in ("lead", "stress", "tail") if line[k])
+        bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8")
+        if f'大火球 Ex-Flame："{en}" →「{zh}」' not in bible.replace("\xa0", " "):
+            errors.append("大火球中英文咒文与设定存档不符")
+        model = load(assets / "geo/fire_ex_flame.geo.json")["minecraft:geometry"][0]
+        cubes = model["bones"][0]["cubes"]
+        for i in range(3):
+            span = max(c["origin"][i] + c["size"][i] for c in cubes) - min(c["origin"][i] for c in cubes)
+            if not 30 <= span <= 34:
+                errors.append(f"大火球模型第 {i} 轴直径应约为 32 像素")
+        anim = load(assets / "animations/fire_ex_flame.animation.json")["animations"]["animation.fire_ex_flame.flight"]
+        if not anim["loop"] or {b["name"] for b in model["bones"]} != set(anim["bones"]):
+            errors.append("大火球模型骨骼与循环动画不匹配")
+        for stem, size in (("entity", (model["description"]["texture_width"], model["description"]["texture_height"])),
+                           ("gui/magic", (96, 96))):
+            png = (assets / f"textures/{stem}/fire_ex_flame.png").read_bytes()
+            if png[:8] != b"\x89PNG\r\n\x1a\n" or tuple(int.from_bytes(png[i:i+4], "big") for i in (16, 20)) != size:
+                errors.append(f"大火球 {stem} 贴图尺寸不匹配")
+    except (OSError, TypeError, ValueError, KeyError, IndexError) as exc:
+        errors.append(f"大火球资源不完整 {exc}")
+
+    for path, tokens in {
+        "magic/runtime/SpellEffects": ("register(Spell.EX_FLAME_EFFECT,ExFlameEntity::launch)",),
+        "magic/runtime/ExFlameEntity": ("ExFlameImpact.apply(", "ExFlame.contact("),
+        "magic/runtime/ExFlameImpact": ("target.hurt(fire,ExFlame.DAMAGE)", "target.igniteForSeconds(ExFlame.BURN_SECONDS)",
+                                       "BaseFireBlock.getState(", "BlockPlacement.commit(", "GameRules.RULE_DOFIRETICK"),
+        "client/ChantResources": ("Spell.EX_FLAME",),
+        "client/vfx/FlameProjection": ("PALM_RADIUS",),
+        "client/ExFlameRenderer": ("registerEntityRenderer(ModEntities.EX_FLAME.get(),ExFlameRenderer::new)",
+                                   "ClientExFlame.view(ball,partial).centre()", "ClientExFlame.view(ball,partialTick).radius()"),
+        "client/vfx/ClientExFlame": ("FlameProjection.at(distance)", "FireVolume.orb(mc,view.centre().subtract(eye),view.radius()", "FireVolume.plume("),
+    }.items():
+        file = java / f"{path}.java"
+        code = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", file.read_text(encoding="utf-8"))) if file.exists() else ""
+        for token in tokens:
+            if token not in code:
+                errors.append(f"大火球接线缺失 {path} {token}")
+        if ".explode(" in code:
+            errors.append(f"大火球不得爆炸 {path}")
+    return errors
 
 
 def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
@@ -440,6 +507,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     dye_tag = f"{MOD_ID}:water_book_dye"
     spell_dir = data / "spell"
     errors.extend(check_full_timing_sources(root, spell_dir))
+    errors.extend(check_ex_flame(root))
 
     def resource(path: Path) -> dict:
         try:
@@ -454,7 +522,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
-                                  ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3),
+                                  ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
@@ -797,6 +865,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             f"data/{MOD_ID}/tags/item/{school}_book_dye.json",
             f"assets/{MOD_ID}/models/item/spell_book_{school}.json")]
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
+                     f"data/{MOD_ID}/spell_threshold/fire.json",
+                     f"assets/{MOD_ID}/chant/fire_ex_flame.json",
+                     f"assets/{MOD_ID}/geo/fire_ex_flame.geo.json",
+                     f"assets/{MOD_ID}/animations/fire_ex_flame.animation.json",
                      *textbook_resources,
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
@@ -813,6 +885,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
         for art in ("gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
+                    "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
@@ -848,6 +921,11 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/ClientBurningPlace", "client/vfx/FireVolume"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少燃烧领域实现 {cls}")
+        for cls in ("magic/core/fire/ExFlame", "magic/runtime/ExFlameEntity", "magic/runtime/ExFlameImpact",
+                    "magic/runtime/BlockPlacement", "client/ExFlameRenderer", "client/ExFlameRenderer$Model",
+                    "client/vfx/ClientExFlame", "client/vfx/FlameProjection"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少大火球实现 {cls}")
         license_path = "META-INF/licenses/orbital-laser.txt"
         if license_path not in names or archive.read(license_path) != (shipped / license_path).read_bytes():
             errors.append("正式 JAR 未包含土砦运动及沙尘的 Orbital Laser 许可")

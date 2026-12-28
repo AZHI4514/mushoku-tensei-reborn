@@ -39,7 +39,7 @@ public final class PanelCheck {
         try {
             if (!(mc.screen instanceof TitleScreen) || mc.level != null) throw new IllegalStateException("No clean main menu");
             var spells = System.getProperty("mushoku.panel.spells");
-            if (spells != null) {
+            if (spells != null && !Boolean.getBoolean("mushoku.panel.exFlame")) {
                 Files.writeString(report, PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv")));
                 return;
             }
@@ -48,6 +48,12 @@ public final class PanelCheck {
             var catalog = new SpellCatalog(List.of(water, fire), Map.of());
             MagicUi.view = SpellView.of(catalog, SpellProgress.EMPTY.grant(water, catalog).grant(fire, catalog)
                     .select(Spell.WATER, catalog));
+            if (Boolean.getBoolean("mushoku.panel.exFlame")) {
+                PanelCheckBar.check(mc);
+                var result = PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv"));
+                Files.writeString(report, result + " Nine HUD thumbnails and cooldowns passed.");
+                return;
+            }
             for (var lang : List.of("en_us", "zh_cn")) {
                 mc.getLanguageManager().setSelected(lang);
                 mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
@@ -65,7 +71,7 @@ public final class PanelCheck {
             mc.stop();
         }
         Files.writeString(report,
-                failures.isEmpty() ? "PASS current spell, fire details and bar clicks at five panel sizes in English and Chinese, eight HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
+                failures.isEmpty() ? "PASS current spell, fire details and bar clicks at five panel sizes in English and Chinese, nine HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
     }
 
     private static Spell beginner(String id, Spell.School school) {

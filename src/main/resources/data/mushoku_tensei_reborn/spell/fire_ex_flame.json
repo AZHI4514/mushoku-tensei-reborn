@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:fire_ex_flame",
+  "name": "spell.mushoku_tensei_reborn.fire_ex_flame",
+  "school": "fire",
+  "rank": "intermediate",
+  "mana": 25,
+  "chant_ticks": 160,
+  "recovery_ticks": 10,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:fire_ex_flame"
+}

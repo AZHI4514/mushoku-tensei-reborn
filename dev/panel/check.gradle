@@ -1,5 +1,6 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient
 // Add -PdescriptionsOnly to check both spell descriptions instead of tab navigation.
+// -PexFlameOnly checks just the new chapter and all HUD thumbnails.
 // Dedicated game and class directories. The production jar never sees the probe.
 allprojects { project ->
     layout.buildDirectory.set(file('build/panelCheck'))
@@ -11,7 +12,8 @@ allprojects { project ->
         neoForge.runs.client {
             gameDirectory = run
             systemProperty 'mushoku.panel.report', report.absolutePath
-            if (project.hasProperty('descriptionsOnly')) {
+            if (project.hasProperty('exFlameOnly')) systemProperty 'mushoku.panel.exFlame', 'true'
+            if (project.hasProperty('descriptionsOnly') || project.hasProperty('exFlameOnly')) {
                 systemProperty 'mushoku.panel.spells', file('src/main/resources/data/mushoku_tensei_reborn/spell').absolutePath
             }
             programArguments.addAll '--username', 'PanelCheck', '--width', '1280', '--height', '960'

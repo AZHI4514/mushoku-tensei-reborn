@@ -5,7 +5,8 @@ uniform sampler2D SceneDepth;
 uniform sampler2D Profile;
 uniform vec4 Base;   // relative to camera, radius
 uniform vec4 Flame;  // opening flare, repeat swell, strength, seed
-uniform vec4 Motion; // age in seconds, palm, first person, composite
+uniform vec4 Motion; // seconds, shape (ring/palm/ball/plume), first person, composite
+uniform vec3 Trail;  // unit vector pointing back along the flight path, zero while held
 in vec2 uv;
 in vec4 nearPoint;
 in vec4 farPoint;
@@ -32,9 +33,56 @@ vec3 fireColor(float t) {
     return sqrt(1.0 - exp(-linear * vec3(2.0, 1.1, 0.58)));
 }
 
+// Ex-Flame. Adapted from volcano.wgsl vc_heat: advected coarse and fine heat
+// pockets, gated by slower noise, with a streak of hotter gas rising between them.
+vec2 exFlame(vec3 p) {
+    float t = Motion.x;
+    bool ball = Motion.y < 2.5;
+    float r = length(p.xz);
+    float back = max(0.0, dot(p, Trail));
+    vec3 q = p - Trail * (back * 0.58);
+    float dist = length(q);
+    if (ball && dist > 1.55 || !ball && r > 1.0) return vec2(0.0);
+    float twist = 0.9 * t + 0.8 * p.y;
+    q.xz = mat2(cos(twist), -sin(twist), sin(twist), cos(twist)) * q.xz;
+    q *= ball ? 2.5 : 6.4;
+    q -= t * (vec3(0.0, 3.2, 0.0) + 4.0 * Trail);
+    float n1 = fireNoise(q + Flame.w);
+    float n2 = fireNoise(q * 2.74 + vec3(1.7, 0.21 * t, 0.0));
+    float gate = fireNoise(q * vec3(0.41, 0.205, 0.41) + vec3(0, -0.05 * t, 0.19 * t));
+    float n = 0.6 * n1 + 0.4 * n2 + 0.42 * (gate - 0.5);
+    if (ball) {
+        float d = dist + 0.085 * back;
+        float edge = 0.86 + 0.38 * n;
+        float hot = 1.25 - 0.53 * d + 0.63 * (n - 0.5);
+        float density = 1.0 - smoothstep(edge - 0.20, edge + 0.05, d);
+        // Let the hot rotating facets show under a thinner envelope in flight.
+        if (dot(Trail, Trail) > 0.5 && back < 0.95) density *= 0.22;
+        float halo = 0.12 * (1.0 - smoothstep(0.82, 1.48, d));
+        return vec2(density + halo, hot);
+    }
+
+    // A low front spreads from the point of contact before the central flame rises.
+    float angle = fract(atan(p.z, p.x) * 0.15915494 + 1.0);
+    float wall = textureLod(Profile, vec2(angle, 0.5), 0.0).r;
+    float front = 0.12 + 0.88 * smoothstep(0.0, 0.48, t);
+    float limit = min(front, wall);
+    if (r >= limit) return vec2(0.0);
+    float y = max(p.y, 0.0);
+    float tongue = fireNoise(q * vec3(1.6, 0.68, 1.6) - vec3(0, 2.0 * t, 0));
+    float column = exp(-14.0 * r * r) * smoothstep(0.04, 0.65, t);
+    float lip = exp(-50.0 * (r - front) * (r - front));
+    float height = (0.14 + 0.23 * lip + 1.10 * column) * (0.46 + 0.86 * tongue);
+    float envelope = (1.0 - smoothstep(limit - 0.12, limit, r)) * smoothstep(-0.23, 0.02, p.y);
+    float skin = 1.0 - smoothstep(0.45, 1.16, y / height);
+    float heat = 0.52 + 0.48 * column + 0.23 * lip + 0.9 * (n - 0.5) - 0.31 * y / height;
+    return vec2(skin * envelope * (0.38 + 1.24 * smoothstep(0.20, 0.63, n)), heat);
+}
+
 // Coordinates are in units of the current flame's radius. The small palm flame
 // tapers up from the hand. The large one starts on the body and sweeps outward.
 vec2 sampleFire(vec3 p) {
+    if (Motion.y > 1.5) return exFlame(p);
     float r = length(p.xz);
     if (r > 1.0) return vec2(0);
     float t = Motion.x;
@@ -100,9 +148,16 @@ void main() {
     vec4 hit = mix(nearPoint, farPoint, texture(SceneDepth, uv).r);
     float limit = length(hit.xyz / hit.w - start) / Base.w;
     vec3 inv = 1.0 / mix(ray, vec3(0.00001), lessThan(abs(ray), vec3(0.00001)));
-    bool palm = Motion.y > 0.5;
-    vec3 a = (vec3(-1.0, palm ? -0.4 : -0.015, -1.0) - origin) * inv;
-    vec3 b = (vec3(1.0, palm ? 2.8 : 1.5, 1.0) - origin) * inv;
+    bool palm = Motion.y == 1.0;
+    bool ball = Motion.y == 2.0;
+    vec3 lower = vec3(-1.0, palm ? -0.4 : (Motion.y > 2.5 ? -0.23 : -0.015), -1.0);
+    vec3 upper = vec3(1.0, palm ? 2.8 : 1.5, 1.0);
+    if (ball) {
+        lower = vec3(-1.55) + min(Trail * 1.8, vec3(0.0));
+        upper = vec3(1.55) + max(Trail * 1.8, vec3(0.0));
+    }
+    vec3 a = (lower - origin) * inv;
+    vec3 b = (upper - origin) * inv;
     vec3 lo = min(a, b), hi = max(a, b);
     float first = max(0.0, max(max(lo.x, lo.y), lo.z));
     float last = min(limit, min(min(hi.x, hi.y), hi.z));
@@ -119,7 +174,7 @@ void main() {
     vec4 total = vec4(0.0);
     for (int i = 0; i < 28; ++i, t += stride) {
         vec2 sampleValue = sampleFire(origin + t * ray);
-        float alpha = 1.0 - exp(-sampleValue.x * stride * (palm ? 4.7 : 3.8));
+        float alpha = 1.0 - exp(-sampleValue.x * stride * (palm ? 4.7 : (Motion.y > 2.5 ? 8.0 : 3.8)));
         total += vec4(fireColor(sampleValue.y), 1.0) * alpha * (1.0 - total.a);
         if (total.a > 0.985) break;
     }

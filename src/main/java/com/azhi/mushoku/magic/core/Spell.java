@@ -22,6 +22,9 @@ public record Spell(String id, String name, School school, Rank rank, int mana, 
     public static final String BURNING_PLACE = "mushoku_tensei_reborn:fire_burning_place";
     public static final String BURNING_PLACE_EFFECT = BURNING_PLACE;
 
+    public static final String EX_FLAME = "mushoku_tensei_reborn:fire_ex_flame";
+    public static final String EX_FLAME_EFFECT = EX_FLAME;
+
     public enum School { WATER, FIRE, WIND, EARTH, HEALING, DETOXIFICATION, DIVINE, BARRIER, SUMMONING }
     public enum Rank { BEGINNER, INTERMEDIATE, ADVANCED, SAINT, KING, EMPEROR, GOD }
     public record Cell(School school, Rank rank) {}

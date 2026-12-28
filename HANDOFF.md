@@ -1,68 +1,29 @@
-# HANDOFF · 三分支合入 main · 2026-12-28
+# HANDOFF · 火系中级大火球 Ex-Flame · 2026-12-28
 
 ## 当前状态
 
-- `feature/chant-vfx-optimization` 与 `feature/earth-lance-shape` 已合入本地 `main`。
-- 正在整合 `feature/spell-cooldowns-bar`。产品源码、资源和测试自动合并，交接文档冲突已由当前账本统一记录。
-- 下一步运行完整测试、独立 GameTest、契约、正式 JAR、面板和土枪真实客户端检查，再更新玩家 README 与合并门槛 skill。
+独立树 D:/Develop/mushoku-task-ex-flame，分支 feature/ex-flame，基线为本地 main@1141c91。功能和测试提交 afc1ce4，之后只更新交接。已完成，只做冲突预检，未合并、未推送。以 [NOTES 顶部](NOTES.md) 为本轮记录，旧 main 的合并授权不适用。
 
-## 本轮合并门槛
-
-- 三条分支都以 `main@1c06337` 为基线。单分支预检无冲突，组合预检显示产品 Java、资源和测试路径无内容冲突。
-- `NOTES.md`、`RULES.md`、`HANDOFF.md` 和玩家 README 由主树人工整理，未丢弃产品改动。
-- `tests/contracts.py` 保留三支已有检查，并新增跨功能接线检查。该检查须在候选主树通过，临时撤回对应生产修复时在目标断言处失败，恢复原文件后再次通过。
-- 合并后从当前主树重新生成 Gradle 运行元数据和正式 JAR，不复用功能分支的 build 输出。
-- 已完成验证｜`test`、`build`、正式 JAR 契约、独立 GameTest 113/113、`PanelLayoutTest`、面板真实客户端五尺寸双语检查和土枪真实客户端迟到完成包检查全部通过。日志在 `runs/capture/merge-20261228/`。
-- 已完成取证｜跨功能门槛撤修复红绿验证记录在 `merged-wiring-red.log`、`merged-wiring-green.log` 和 `merged-wiring-proof.log`。恢复后的生产文件与原文件字节一致。
-- README 图片已换成 `docs/player-media/` 中的最终实机玩法取证，skill 已记录该类跨功能合并门槛。
-- 当前主树 HEAD 为 `404ba4a`，三个来源工作树仍保留且均干净，未推送到 `origin/main`。
-
-## 交接
-
-- 快捷栏分支为视图协议 4，提供每术独立冷却、十格编辑、V 循环与 HUD 蓝色冷却条。
-- 土枪分支为 3×3 底、十字肩、4 格高的 16 块平顶柱，客户端完成包迟到和抬升中碰撞均有回归。
-- 豪雷/雷光分支为渐进成形和独立视觉时钟，保持服务端伤害、降雨、雷击和冷却时序。
-
-# HANDOFF · 三分支合入 main · 2026-12-28
-
-## 当前状态
-
-- `feature/chant-vfx-optimization` 已合入本地 `main`，合并提交为当前合并提交之前的父提交。豪雷与雷光的渐进形成、视觉时钟和校时回归已进入候选主树。
-- 正在合并 `feature/earth-lance-shape`。代码、GameTest、单元测试、契约和 `dev/lance` 已自动合并。交接账本冲突已保留两支的验证摘要并补入本轮合并状态。
-- 下一步合入 `feature/spell-cooldowns-bar`，解决同样的交接文档冲突，运行完整测试、独立 GameTest、契约、成品包和面板/土枪探针。
-
-## 本轮合并门槛
-
-- 三条分支都从 `main@1c06337` 分出。单分支预检无冲突；组合预检显示产品 Java、资源和测试路径无内容冲突，`NOTES.md`、`RULES.md`、`HANDOFF.md` 以及最终玩家 README 需要人工整理。
-- `tests/contracts.py` 将保留三支的检查，并新增合并后跨功能接线检查。必须在候选主树通过，临时撤回对应修复时在目标断言处失败，恢复原文件后再次通过。
-- 合并后只从当前主树重新生成 Gradle 运行元数据和正式 JAR，不复用任何功能分支的 build 输出。
-
-## 仍需确认
-
-- 三个功能在同一主树中的完整运行路径，特别是土枪抬升与快捷栏独立冷却同时存在时的施法入口。
-- 玩家 README 只保留玩法、按键、截图和已完成/制作中内容，不再放开发过程和错误修复叙述。
-
-# HANDOFF · 豪雷积雨云与雷光缩短咏唱特效 · 2026-12-28
-
-## 当前状态
-
-- 工作树 `D:/Develop/mushoku-task-chant-vfx-optimization`，独立分支 `feature/chant-vfx-optimization`，从本地 `main@1c06337` 建立。功能与检查提交 `64d0e49`，已完成且未合并、未推送。主工作树 `D:/Develop/mushoku-tensei-reborn` 未改动。
-- 快速查看 [17 秒实机视频](runs/capture/chant-vfx-optimization/formation.mp4) 或 [取样图](runs/capture/chant-vfx-optimization/formation.jpg)。[本轮进度与验证](NOTES.md) 顶部记录正式包、版本、错误、撤修和恢复结果。取证目录由 Git 忽略。
-- 两术缩短时逐渐成形。提前成功时从正在播放的一帧继续扩展，豪雷约 0.5 秒，雷光约 0.7 秒。仅补显示，结算时刻及玩法未变。
+- [试玩包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [21 秒实机录像](runs/capture/ex-flame/Ex-Flame.mp4) · [四帧实机图](runs/capture/ex-flame/Ex-Flame.jpg)
+- 火系练习 20 次后读火书，K 加入快捷栏，V 选中，瞄准并按住 R。耗魔 25，直径约 2 格，射程 48 格，半径 6 格，16 点火伤并点燃生物 6 秒。完整、截短、无咏唱为 8、3、0.3 秒，冷却 0.5、0.5、1 秒。书页和目录均展示完整档。
+- 命中铺原版火，不爆炸。仅在有权限、从落点可见且能支撑火焰的空气格点火，避开生物占位、雨水和保护区。关闭 doFireTick 时不铺地火。后续火势由原版处理，建筑仍可能烧毁。
 
 ## 已改文件
 
-- `StormPlan`、`StormView` 提供部分 tick 取样及提前成功过渡，保留原快照字段和编解码。`StormClock` 与 `ClientStorm` 维护每朵云的视觉进度，同步云体、明暗、凝雨、风雾、雷光云核和火花。`StormRenderTypes` 与 `storm_gust.vsh` 平滑引入高空草叶。
-- `StormFormationTest`、`CumulonimbusGameTests`、`tests/contracts.py` 分别覆盖连续曲线与校时、快照与中断、渲染入口与成品。新版本定向单测 25 项、独立 GameTest 4 项、构建与源码及成品契约通过。另有 10 组实机与独立双端采样。
-- 本机证据集中在 `runs/capture/chant-vfx-optimization/`。查 `proof.log` 看两次撤修失败与哈希恢复，`audit.log` 看逐帧与 JAR 核对，`scope.log` 和 `preflight.log` 看范围及冲突预检。
+- [规格](docs/specs/2026-12-28-ex-flame.md)和[计划](docs/plans/2026-12-28-ex-flame.md)列明素材、玩法和验收。资源和实体 ID 为 mushoku_tensei_reborn:fire_ex_flame。咒文逐字对照只读设定第 222 行，五段共 160 tick。
+- ExFlame 负责形成曲线和球体扫掠。ExFlameEntity 同步飞行和短暂落点火柱。ExFlameImpact 只在首次接触结算。BlockPlacement 从 EarthPlacement 抽出，火、土复用 NeoForge 快照、落块事件和否决回滚。
+- ExFlameRenderer 加载独立 GeckoLib 模型、双色区贴图和循环动画。ClientExFlame、FlameProjection、FireVolume 与 burning_place 着色器负责投影、聚火、尾焰与铺火。Orbital Laser 参考版本 bd5351c9，许可已入包。书页、K、HUD 共用 96×96 插图，介绍支持改键。
+- 检查在 tests/contracts.py、ExFlameTest、FlameProjectionTest、ExFlameGameTests、ChantWindowGameTests 和 dev/panel。只核对大火球和 HUD 时使用 dev/panel/check.gradle 的 -PexFlameOnly。
 
 ## 待办
 
-- 本轮无待修项。用户明确要求只报告，不合入 main。保留本分支和工作树。之后如获合并授权，先看最新 main 是否变化，再按仓库合并规则处理。
-- 接续时读 `NOTES.md`、`RULES.md`、本文件，再检查 `git status --short --branch`。沿用版本匹配的证据，避免重跑。
+本轮无待修项。未获新的合并指示前保留工作树和分支。接续时先读 NOTES、RULES、HANDOFF，核对工作区和最新 main。功能预检结果树与 afc1ce4 一致，含交接的结果在 [preflight.log](runs/capture/ex-flame/preflight.log)。
+
+- 本机 [证据目录](runs/capture/ex-flame/) 被 Git 忽略。Wrapper 离线 test 分 7 + 133 + 1 个不同样本通过。首次独立服 118/119，针对唯一失败和点燃撤修定向跑 2/2，累计 119 项均通过。最终只改本人近距显示后执行 build -x test，正式 JAR 契约和字节核对均通过。
+- 真实面板 36 组和 9 枚 HUD 图标通过。首轮回环双端覆盖中断、移动、出入跟踪、遮挡、连续施法，最终近镜修正只补本人完整与无咏唱出手。第一次双端画面的第一人称出手帧已被新版录像替代。未测公网或第三方光影。复核 audit.py 时先将 handoff/caster/frames.zip 解压到原目录。
 
 ## 踩过的坑
 
-- 提前松键成功后 `chantTicks` 仍是起手总长，直接使用激活态会让半成品一帧变满。晚到快照需衔接当帧，周期同步不重新起播，新进入的旁观者直接取当前进度。
-- 游戏时钟在相邻渲染帧间会前跳或回退，直接用它算形成进度会回缩。视觉时钟的速度修正限制在 ±10%，伤害、末雷及降雨仍按原时间线。
-- 截图接口会抹平 alpha，透明度检查要读实际渲染纹理。普通截图可核对 RGB。本轮在独立回环测试服验证，未测公网和第三方光影。外部公钥请求有超时，未影响实机测试。
+- 旧面板探针误读插图下方的“移出栏”。只豁免真实控件矩形内的同名文字，保留正文裁切检查。隔离撤修与恢复见 panel-proof.log。
+- GameTest 默认有屏障上盖。向上测 48 格要显式 skyAccess 并断言净空。server-proof.log 另证单撤点燃时，目标受 16 点伤害但没有燃烧，断言准确失败。
+- 首包位置可能在眼前。模型、焰尾与体积层必须共用投影，只有本人的近镜会缩放。view-proof.log 和 audit.log 记录撤修断言、原字节恢复与实机亮火色抽样。撤修红灯不能用缺依赖或编译错误替代。
