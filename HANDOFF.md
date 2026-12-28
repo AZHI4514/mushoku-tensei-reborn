@@ -1,23 +1,24 @@
-# HANDOFF · 属性咏唱监督 · 2026-12-28
+# HANDOFF · 施法修复监督 · 2026-12-28
 
 ## 当前状态
 
-- 本轮已交付。功能分支已完整合入本地 main，无冲突，工作树保留。主树成品为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`。七阶 19 对时长与冷却、神级禁用两项及 12,642 次松键判定见 `runs/capture/chant-integration/main-04364f5-timing.log`。
-- 主树 D:/Develop/mushoku-tensei-reborn 的本地 main@04364f5 已合入 D:/Develop/mushoku-task-chant 的 feature/chant-mastery@c5b2441。未推送。主树 runs/capture/chant-integration/main-04364f5-* 有构建、125/125 单测、102/102 独立 GameTest、源码及 JAR 契约通过记录。04:59:37 UTC 已退出。
-- 本地 main 在 89e0612 又合入原功能树 feature/chant-mastery@354a35d 的两份检查，未触碰正式源码，未推送。主树 runs/capture/chant-integration/main-89e0612-delta.log 核实与 04364f5 正式内容一致，JAR 仍为 7f822143…，源码和 JAR 契约、增量测试编译均通过。
+- 交付树为 `D:/Develop/mushoku-task-bugfix-20261228` 的 `fix/chant-mist-lance-bugs`，基线为本地 `main@e2b846a`。只预检冲突，保留分支，不合并、不推送。主代理只指挥、记录和复核，分工与进度见本树 [NOTES](NOTES.md) 顶部。
+- e5d4657 已收齐三项修复，定向回归还原通过。新增契约已完成红绿对照，旧版隔离树报 5 项目标缺口，恢复树通过。
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `1568762a8b6dbaf2d2b2649b2903a6ff934d962f4aa4a1f06cb249e6dd86127f`。浓雾和燃烧领域的同步协议升为第 2 版，联机两端需一同更新。存档结构未改。
 
 ## 已改文件
 
-- 规格和计划为 docs 下同名 2026-12-28-chant-mastery.md。203f5ef 属性咏唱，3d851b9 土砦抬升，5740973 旁观显示，04364f5 补齐晚包、插值末帧、重复墙块和两术凝雨。自动验证与双端证据分开，详见 NOTES。
-- 1585316 增加 tests/contracts.py 土砦显示检查，354a35d 扩展 CumulonimbusGameTests 的三档凝雨快照。撤修及还原证据在原树 runs/chant-qa/footing-contract-*.log 和 storm-proof/final-{red,restored}.log。六组快照断言定向执行，主树编译得到相同字节码，外层注册和调用静态检查。未再启动整服。
-- 交接收尾仅跟踪 NOTES 和 HANDOFF。A a_delivery 核对了 [试玩指引](README.md#三段咏唱与松键时机) 和本机 `runs/capture/chant-dual-04/hud-detail.png` 的七组实机对照。B b_finish 在本机 `runs/capture/chant-integration/` 复现旧入口重复调用，恢复后 19/19 项隔离模拟通过，见 `guard-regression-old-052205.log`、`guard-regression-restored-052219.log`。脚本与日志不进 Git 或正式包。
+- dd49f47 先修基本门槛，714470b 保留接手时未提交的草稿，9af3ad1 落实规则。e5d4657 收齐 `src` 和 README。完整 20 次后只可练截短，截短 20 次后才可练无咏唱。练习计数、松键窗口、HUD 和下调进度联动。
+- 浓雾、燃烧领域、豪雷和雷光各自存续。水弹、吹雪、土砦已有独立实体或结构。土枪一次按键只耗 10 点升起一座 2×2×2 土柱，保留原有冷却、松键练习、碰撞与受阻退款。中英文提示已修改。
+- B regress 第 17 轮完成，保留 9 项测试撤回 5 个运行类的修复，旧行为逐项触发断言，恢复后 9/9，见 [GameTest 对照](runs/bugfix-proof/summary.log)。C evidence 第 15 轮完成，门槛错计、调低前置、双窗和 HUD 见 [门槛对照](runs/gate-proof/)，恢复后 4/4。
+- `tests/contracts.py` 增补了客户端实例 UUID 与土枪单次提示检查。红绿证据为 `runs/bugfix-proof/contracts-red-new.log`、`contracts-green-new.log`。
 
 ## 待办
 
-- 本任务无待办，所有代理均已结束。若只需查验历史结果，在主树运行 `python -B runs/capture/chant-integration/resume_check.py feature/chant-mastery`。该本机入口只读，分别列出 89e0612 增量与 04364f5 全验。若有新任务，按新任务改动范围安排验证。
+- 仅核对最终提交状态、差异和与 main 的冲突预检，保持不合并、不推送。
 
 ## 踩过的坑
 
-- runs/capture/chant-dual-04/driver-run.log 末尾 success，probe-04.log 判定 26/26，640 张原图。该轮旧包第 25 场另有三帧旁观下沉，之后才修复。土砦与凝雨修复通过自动化验证，未重跑双端。进度条源码自 04 后未变。
-
-- 《魔术设定.md》原文只读。每属性每段 20 次，两个松键区间同时开放，各含起点计 5 tick。圣级完整 CD 60 tick。土枪、雷光保持特例。双端已在键盘和重绑鼠标回调验证 9/10 与 44/45 tick，未用外设或实测公网。旧实机不要冒充新提交的验证。不要操作个人存档或测试外进程。
+- 同一任务先后存在两棵工作树。参考树 `D:/Develop/mushoku-fix-recasts@120754f` 和本树的 `src` 均为 `ddf9211246ee56bc191e5abe06d239142768bbef`，构建输入相同。复用参考树构建、`build/test-results/test/` 的 126/126 单测、`runs/gameTestServer/logs/latest.log` 的 106/106 独立服和 [浓雾实机图](runs/bugfix-proof-client/mist-recast.png)，没有重开完整验收或实机。定向用例属于其中一部分，不叠加计数。
+- 本树 `runs/deep-mist-green.log` 是旧草稿的失败记录。6 项沿用双窗前置，1 项仍期望土枪抬升四格。默认的本树测试输出不代表正式版。参考树的实机测试只用于浓雾，其他改动依据自动化检查和代码复核。
+- 主树 `NOTES.md` 在本轮接手前就有未提交记录，保留原状。以后如获授权合并，先保留这份记录，防止 Git 因同一文件有本地改动而中止。旧参考树及其中未提交的监督记录也未改动。
