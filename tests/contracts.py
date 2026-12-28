@@ -356,7 +356,6 @@ def check_ex_flame(root: Path) -> list[str]:
         "magic/runtime/ExFlameEntity": ("ExFlameImpact.apply(", "ExFlame.contact("),
         "magic/runtime/ExFlameImpact": ("target.hurt(fire,ExFlame.DAMAGE)", "target.igniteForSeconds(ExFlame.BURN_SECONDS)",
                                        "BaseFireBlock.getState(", "BlockPlacement.commit(", "GameRules.RULE_DOFIRETICK"),
-        "client/ChantResources": ("Spell.EX_FLAME",),
         "client/vfx/FlameProjection": ("PALM_RADIUS",),
         "client/ExFlameRenderer": ("registerEntityRenderer(ModEntities.EX_FLAME.get(),ExFlameRenderer::new)",
                                    "ClientExFlame.view(ball,partial).centre()", "ClientExFlame.view(ball,partialTick).radius()"),
@@ -448,6 +447,23 @@ def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
         if actual != expected:
             errors.append(f"{spell_name}.json 完整咏唱/CD 为 {actual}，设定存档应为 {expected}")
     return errors
+
+
+def check_chant_reload(source: Path, expected: set[str]) -> list[str]:
+    """Only the reload loop reads the files. The timing switches also mention the spell IDs."""
+    try:
+        spell = (source / "magic/core/Spell.java").read_text(encoding="utf-8")
+        loader = (source / "client/ChantResources.java").read_text(encoding="utf-8")
+    except OSError as exc:
+        return [f"无法核对客户端咏文载入清单 {exc}"]
+    spell = JAVA_NON_CODE.sub(lambda m: " " if m[0].startswith("/") else m[0], spell)
+    ids = dict(re.findall(r'\bString\s+(\w+)\s*=\s*"([\w:./-]+)"', spell))
+    loop = re.search(r"\bfor\s*\(\s*(?:String|var)\s+\w+\s*:\s*List\s*\.\s*of\s*\(([^()]*)\)\s*\)",
+                     JAVA_NON_CODE.sub(" ", loader))
+    if not loop:
+        return ["无法解析 ChantResources 的客户端咏文载入清单"]
+    loaded = {ids.get(key) for key in re.findall(r"\bSpell\s*\.\s*(\w+)", loop[1])}
+    return [f"客户端咏文载入清单缺少 {name}" for name in sorted(expected - loaded)]
 
 
 def check_entity_names(source: Path, languages: dict[str, dict]) -> list[str]:
@@ -635,6 +651,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_storm_formation(source))
     errors.extend(check_lance_geometry(source))
     errors.extend(check_merged_feature_wiring(root, source))
+    chants = {f"{MOD_ID}:{p.stem}" for p in spell_dir.glob("*.json") if resource(p).get("activation") == "chant"}
+    errors.extend(check_chant_reload(source, chants))
     errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))
     for path, references in [
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
