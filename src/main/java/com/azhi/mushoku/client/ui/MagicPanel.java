@@ -25,9 +25,12 @@ final class MagicPanel extends PaperScreen {
 
     MagicPanel() { super(text("catalog")); }
     @Override void drawPaper(GuiGraphics g) {
+        if (w < 2 || h < 2) return;
         // Crop the plain strips beside the tabs and below the header to keep the dial and rim pixel-perfect.
         int tw = 494, th = 232;
-        int tabs = 145, header = 32;
+        // On tiny windows reserve the nine-pixel rim, splitting evenly if even the rims cannot fit.
+        int tabs = Math.min(145, Math.max(w / 2, w - 9));
+        int header = Math.min(32, Math.max(h / 2, h - 9));
         int u = tw - w + tabs, v = th - h + header;
         g.blit(BACKDROP, left, top, 0, 0, tabs, header, tw, th);
         g.blit(BACKDROP, left + tabs, top, u, 0, w - tabs, header, tw, th);
