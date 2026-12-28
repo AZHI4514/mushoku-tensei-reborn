@@ -2,18 +2,17 @@
 
 ## 当前状态
 
-- 属性咏唱分支 feature/chant-mastery@d921a5d 已于 03:51 UTC 无冲突合入本地 main@203f5ef，未推送。主树 D:/Develop/mushoku-tensei-reborn，原唯一功能树 D:/Develop/mushoku-task-chant。分支过 119/119 单测、94/94 独立服、源码和 JAR 契约。合并后取证以主树 NOTES.md 第一节最新一行与实测日志为准。
-- 主代理仅指挥、记录、复核和统筹合并，细项交子代理。中断后核对代理、两树工作区和正在运行的测试，继续沿用原树。每名子代理 90 轮以内，当前三人的独立预算和分工如下。
+- 主树 D:/Develop/mushoku-tensei-reborn，唯一原功能树 D:/Develop/mushoku-task-chant，分支 feature/chant-mastery@d921a5d 无冲突合入本地 main@203f5ef，未推送。两树均已过 119 单测、94 独立服、build 与两套契约。新增的土砦碰撞复测暴露问题，修复与复验完成前不能交付。
+- 本轮 A integration 限 55 轮，B dual 限 56 轮，C collision 限 58 轮。主代理只指挥、记录、审核和统筹合入。接续时先看 NOTES 当前和两树工作区，查运行中的测试和日志，不重复建树。
 
 ## 已改文件
 
-- A integration（55 轮内）接续 67c203f 施法、八术结算、测试契约和计划，负责分支与主树验收及执行合并。B dual（70 轮内）接续 c871c40 属性存档、命令和指引的双端验证，主树 runs/capture/chant-review、chant-dual-02 仅为隔离测试。C review（52 轮内）接续 8fcdb7b HUD 和输入，独立复核完整功能，发现问题先反馈。监督独占主树 NOTES、HANDOFF。
-- 规格与计划同名 2026-12-28-chant-mastery.md。功能树 RULES.md 记录用户已定每属性每段 20 次，完整达标后同时开放两个窗口，松 R 在 [表定时长, 表定时长+5) tick 内命中，先练截短后练无咏唱。
+- 规格和计划为 docs 下同名 2026-12-28-chant-mastery.md。A 复核全阶、存档、指令、特殊施法和合并结果。B 核实 runs/capture/chant-dual-02 的帧、日志及退出，原测试运行已结束。C 在原分支接续 ChantWindowGameTests.java，核实自动无咏唱和短窗土砦抬升。监督独占主树 NOTES 与 HANDOFF。
 
 ## 待办
 
-- A 正在重建主树三套运行参数和正式包，日志 runs/capture/chant-integration/main-203f5ef-*.log。B 已获准启动 runs/capture/chant-dual-02 双端测试，对照键盘第 9/10 tick 和鼠标第 44/45 tick 松键的画面及服务端结算。C 复核中。若发现偏差，在原分支闭环，合回主树后重验。确认后补计划实机勾选、查 Git 和结束进程，记主树交接。
+- 第一项核对 C 的复现结论和修复。原树 runs/chant-qa/fortress-repro.log 新增 3 项中 2 项失败。待 C 提交后交 A 验分支和合回主树、重建三套运行参数、test build、独立 runGameTestServer 及两套契约，脚本在主树 runs/capture/chant-integration/。B 核图完成后核实新版本是否需要再做实机，按实际结果勾计划。
 
 ## 踩过的坑
 
-- 只读设定《魔术设定.md》237–244 行。圣级完整 CD 从旧 100 改为 60 tick，土枪连续抬升、雷光蓄满待放仍需保留。避免把旧日志当成新提交的验证。松键需区分键盘、鼠标回调和轮询，不能拿模拟按键映射当物理键盘。不要操作个人存档或测试以外的进程。
+- 《魔术设定.md》原文只读。每属性每段 20 次，两个松键区间同时开放，各含起点计 5 tick。圣级完整 CD 60 tick。土枪、雷光保持特例。双端已在键盘和重绑鼠标回调验证 9/10 与 44/45 tick，未用外设或实测公网。旧实机不要冒充新提交的验证。不要操作个人存档或测试外进程。

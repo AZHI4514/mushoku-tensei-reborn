@@ -2,9 +2,20 @@
 
 ## 属性咏唱监督｜2026-12-28
 
-- **进度**｜main@203f5ef 已合入，A 和 B 正在验证。C 在原分支复现无咏唱土砦抬升速度与实体碰撞风险，尚未结论。
+- **进度**｜七阶参数及主树首轮回归核对完毕。dual-02 实机窗口吻合，继续核图。C 处理短时土砦站人测试。
 
 ### 本轮各代理记录（新在前）
+
+- B dual 第 6 轮｜hud-detail.png 亮框只在窗口内点亮。手动命中后下一次服务器 tick 末剩余 CD 为 9/3，自动命中同 tick 为 10/4，符合无咏唱与截短的冷却。隔离测试进程已退出。
+- A integration 第 8 轮｜原表 19 对时间、窗口、旧档、九系命令、雷光、土枪复核无新增缺口。已请 C 核实短窗落块前最后一帧抬升。
+
+- C collision 接续第 5 轮｜原树 runs/chant-qa/fortress-repro.log 的 97 项中，自动无咏唱与短窗的土砦抬升站人测试第 1 tick 失败，低顶保护通过。待查是否为测试条件或正式碰撞问题。
+- B dual 接续第 3 轮｜主树 runs/capture/chant-dual-02，键盘回调 tick 9/10、重绑鼠标回调 44/45 分别命中无咏唱、取消、命中截短、取消。第 7 tick 打开背包未扣魔。重登魔力 59，水 20/21/22、火 13/13/13，吹雪 8/40。两端、重登及专服均退出 0。
+- A integration 接续第 3 轮｜主树 runs/capture/chant-integration/main-203f5ef-gt.log 确认独立服 94/94，存盘退出成功。合并点至 e9852c0 仅两份监督文档，40 份功能文件保留。
+- 03:56 UTC 监督接续｜上次三代理已停，main@e9852c0 保留 NOTES 进度，feature/chant-mastery@d921a5d 保留 C 的 ChantWindowGameTests 50 行草稿。沿用原树。A integration ≤55 轮，B dual ≤56 轮，C collision ≤58 轮，负责复审与集成、双端核图、碰撞复现和修复。
+
+- B dual 第 18 轮｜双端驱动的全部 186 个正式类、85 个资源与主树 JAR 字节相同，3 个测试驱动文件未混入正式包。旁观端已就绪。
+- A integration 第 23 轮｜main@203f5ef 的三套启动参数和 9 份运行文件已重建检查。JUnit 119/119，build、源码及 JAR 契约通过，主树成品对账一致。分支和主树的包仅有 21 份文本换行差异。
 
 - C review 第 17 轮｜8 tick 土砦相对原 80 tick 升起加快，个别 tick 增高超过活塞每 tick 推升能力。原有无咏唱测试未覆盖升起时站人，已派 C 补实测并按结果处置。
 - B dual 第 13 轮｜主树 runs/capture/chant-dual-02/driver-run.log 记录 203f5ef 与回环专服已启动。监督核对合并树 f5198ff 与预检相同。
