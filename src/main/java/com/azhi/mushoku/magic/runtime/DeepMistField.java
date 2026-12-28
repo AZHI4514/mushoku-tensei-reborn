@@ -1,17 +1,25 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.DeepMist;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent.LivingVisibilityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -20,6 +28,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Transient, server-owned fog fields. No chunk tickets, status effects or global weather changes. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
 public final class DeepMistField {
+    private static final double DETECTION_DISTANCE = 1.0;
     private static final Map<ServerLevel, List<DeepMistView>> FIELDS = new HashMap<>();
 
     private DeepMistField() {}
@@ -40,6 +49,49 @@ public final class DeepMistField {
                 .filter(view -> view.owner().equals(caster.getUUID())).toList();
     }
 
+    private static boolean inside(DeepMistView view, Vec3 position) {
+        double x = position.x - view.origin().x;
+        double z = position.z - view.origin().z;
+        return x * x + z * z <= (double) DeepMist.RADIUS * DeepMist.RADIUS
+                && position.y >= view.origin().y - 2 && position.y <= view.origin().y + 9;
+    }
+
+    private static boolean inside(ServerLevel level, Vec3 position) {
+        long now = level.getGameTime();
+        return FIELDS.getOrDefault(level, List.of()).stream()
+                .anyMatch(view -> !view.expired(now) && inside(view, position));
+    }
+
+    private static boolean restricted(LivingEntity hostile, ServerPlayer player) {
+        if (!(hostile instanceof Enemy)) return false;
+        if (!(hostile.level() instanceof ServerLevel level) || !inside(level, hostile.position())) return false;
+        return hostile.distanceToSqr(player) > DETECTION_DISTANCE * DETECTION_DISTANCE;
+    }
+
+    @SubscribeEvent public static void visibility(LivingVisibilityEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || !(event.getLookingEntity() instanceof LivingEntity hostile)) return;
+        if (restricted(hostile, player)) event.modifyVisibility(0);
+    }
+
+    @SubscribeEvent public static void target(LivingChangeTargetEvent event) {
+        if (!(event.getEntity() instanceof LivingEntity hostile)
+                || !(event.getNewAboutToBeSetTarget() instanceof ServerPlayer player)) return;
+        if (restricted(hostile, player)) event.setNewAboutToBeSetTarget(null);
+    }
+
+    private static void clearDistantTargets(ServerLevel level, List<DeepMistView> views) {
+        for (var view : views) {
+            var origin = view.origin();
+            var area = new AABB(origin.x - DeepMist.RADIUS, origin.y - 2, origin.z - DeepMist.RADIUS,
+                    origin.x + DeepMist.RADIUS, origin.y + 9, origin.z + DeepMist.RADIUS);
+            for (Mob hostile : level.getEntitiesOfClass(Mob.class, area, mob -> mob instanceof Enemy)) {
+                if (!inside(view, hostile.position()) || !(hostile.getTarget() instanceof ServerPlayer player)) continue;
+                if (hostile.distanceToSqr(player) > DETECTION_DISTANCE * DETECTION_DISTANCE) hostile.setTarget(null);
+            }
+        }
+    }
+
     private static void sync(PlayerEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer viewer)) return;
         var level = viewer.serverLevel();
@@ -58,6 +110,7 @@ public final class DeepMistField {
         if (views == null) return;
         views.removeIf(view -> view.expired(level.getGameTime()));
         if (views.isEmpty()) FIELDS.remove(level);
+        else clearDistantTargets(level, views);
     }
 
     @SubscribeEvent public static void unload(LevelEvent.Unload event) {
