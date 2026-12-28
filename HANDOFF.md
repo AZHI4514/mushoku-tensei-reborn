@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 交付树为 `D:/Develop/mushoku-task-bugfix-20261228` 的 `fix/chant-mist-lance-bugs`，基线为本地 `main@e2b846a`。只预检冲突，保留分支，不合并、不推送。主代理只指挥、记录和复核，分工与进度见本树 [NOTES](NOTES.md) 顶部。
+- 交付树为 `D:/Develop/mushoku-task-bugfix-20261228` 的 `fix/chant-mist-lance-bugs`，基线为本地 `main@e2b846a`。最终提交为 `01dcd9d`，工作树干净。`git merge-tree --write-tree` 与 `git diff --check` 均通过，保留分支，不合并、不推送。主代理只指挥、记录和复核，分工与进度见本树 [NOTES](NOTES.md) 顶部。
 - e5d4657 已收齐三项修复，定向回归还原通过。新增契约已完成红绿对照，旧版隔离树报 5 项目标缺口，恢复树通过。
 - [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `1568762a8b6dbaf2d2b2649b2903a6ff934d962f4aa4a1f06cb249e6dd86127f`。浓雾和燃烧领域的同步协议升为第 2 版，联机两端需一同更新。存档结构未改。
 
@@ -15,7 +15,7 @@
 
 ## 待办
 
-- 仅核对最终提交状态、差异和与 main 的冲突预检，保持不合并、不推送。
+- 无待办。按用户要求保持当前分支，不合并、不推送。
 
 ## 踩过的坑
 

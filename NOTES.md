@@ -5,7 +5,7 @@
 - **进行中**｜交付树 `D:/Develop/mushoku-task-bugfix-20261228`，分支 `fix/chant-mist-lance-bugs`，基线 `main@e2b846a`。禁止合并或推送。
 - **已实现**｜e5d4657 收齐逐档门槛、重复施法及单段土枪，`src`、构建配置与 120754f 相同。已有正式包归集至本树 `build/libs/`。同版验收与双片雾实机证据已核实，隔离定向撤修和恢复已完成。
 - **已完成**｜A 的客户端实例与土枪提示契约已写入 `tests/contracts.py`。修复树检查通过，隔离旧版检查按预期报出 5 项缺口，再恢复后通过。证据为 `runs/bugfix-proof/contracts-red-new.log` 和 `contracts-green-new.log`。
-- **下一步**｜只做最终提交状态、差异和冲突预检，不合并 main。
+- **已完成**｜最终分支 `01dcd9d` 干净。与 `main` 的合并基点为 `e2b846a`，`git merge-tree --write-tree` 无冲突，`git diff --check` 通过。未合并 main。
 
 ### 代理进度（新在前）
 
