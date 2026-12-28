@@ -9,6 +9,7 @@
 - 已验证｜契约、跨功能门槛、`test`、`build`、`PanelLayoutTest`、正式 JAR 契约、独立 GameTest 113/113、面板真实客户端和土枪真实客户端均通过。面板与土枪日志在 `runs/capture/merge-20261228/`。
 - 已证明｜`merged-wiring-red.log` 在临时移除服务器快捷栏成员校验后退出 1 并命中目标断言，恢复后的 `merged-wiring-green.log` 退出 0，`PlayerSpells.java` 恢复前后 SHA-256 相同。
 - 已更新｜README 使用 `docs/player-media/` 中三个功能分支最终实机取证的四张玩法图片，不再引用旧规格截图。merge-branch-runtime-repair skill 与 checklist 已增加跨功能玩家路径门槛及红绿验证流程。
+- 成品｜主树正式包为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，SHA-256 `9D8B784AEB9B6EC0D8A5A2992BEF1166990F50B154EDF2283EE55C5033A640F9`。最终契约复跑退出 0，工作区干净。
 
 # NOTES · 进度账本
 
