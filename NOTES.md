@@ -4,7 +4,7 @@
 
 - **已实现**｜独立 worktree `D:/Develop/mushoku-task-deep-mist-update`、分支 `feature/deep-mist-update` 基于 `main@ba04f0a`。浓雾生命周期由 400 tick（20 秒）改为 600 tick（30 秒）。雾场内的 `Enemy` 敌对生物通过 `LivingVisibilityEvent` 和 `LivingChangeTargetEvent` 限制玩家检测距离为 1 格，并逐 tick 清除超过 1 格的既有玩家目标。
 - **已验证**｜`compileJava`、`compileTestJava`、`test`、`python tests/contracts.py`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 均通过。独立 `runGameTestServer` 通过 107/107，包含新增的 1 格索敌测试和 600 tick 过期测试。`build` 通过，`git diff --check` 通过。正式 JAR SHA-256 为 `831E4FA30A21338C28530D40A6B46F040CDE0C0DADF1C0F6ECF9347867A9C9F6`。
-- **冲突检查**｜`git merge-tree --write-tree main HEAD` 生成合并树且无冲突输出。未合并、未推送，主树 `D:/Develop/mushoku-tensei-reborn` 保持 `main@ba04f0a`。
+- **冲突检查**｜`git merge-tree --write-tree main HEAD` 生成合并树且无冲突输出。未合并、未推送，主树提交仍为 `main@ba04f0a`。检查结束时主树工作区有一份外部未提交的 `NOTES.md` 修改，本分支没有触碰或覆盖它。
 - **提交**｜`24ad412 Update Deep Mist duration and hostile detection`。待用户检查后决定是否合并。
 
 ## 当前｜施法修复与 K 面板集成｜2026-12-28

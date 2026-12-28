@@ -10,7 +10,7 @@
 
 - `compileJava`、`compileTestJava`、`test`、`python tests/contracts.py`、正式 JAR 契约和 `build` 均通过。
 - 独立 `runGameTestServer` 通过 107/107。新增测试验证远距离玩家不可被雾内僵尸检测，1 格内仍可检测，并验证 600 tick 同步过期边界。
-- `git diff --check` 通过。`git merge-tree --write-tree main HEAD` 无冲突。正式 JAR 为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，SHA-256 为 `831E4FA30A21338C28530D40A6B46F040CDE0C0DADF1C0F6ECF9347867A9C9F6`。
+- `git diff --check` 通过。`git merge-tree --write-tree main HEAD` 无冲突。正式 JAR 为 `build/libs/mushoku_tensei_reborn-0.1.0.jar`，SHA-256 为 `831E4FA30A21338C28530D40A6B46F040CDE0C0DADF1C0F6ECF9347867A9C9F6`。检查结束时主树工作区有一份外部未提交的 `NOTES.md` 修改，本分支没有触碰或覆盖它。
 
 ## 待办
 
