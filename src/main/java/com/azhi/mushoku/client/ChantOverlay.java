@@ -13,12 +13,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
@@ -110,6 +112,32 @@ public final class ChantOverlay {
         ink.verses(width * .112f, -height * .087f, Math.min(158, width * .32f));
         pose.popPose();
         graphics.flush();
+    }
+
+    /** Draw after the drifting runes. Keep the player's own timer in both camera modes. */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void progress(RenderGuiEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        var frame = ClientChant.gauge(mc, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        if (frame == null) return;
+        var graphics = event.getGuiGraphics();
+        var pose = graphics.pose();
+        String timer = frame.gauge().countdown(frame.elapsed());
+        int width = mc.font.width(timer);
+        var layout = ChantGauge.layout(graphics.guiHeight(), Math.max(mc.gui.leftHeight, mc.gui.rightHeight), width);
+        pose.pushPose();
+        pose.translate((graphics.guiWidth() - ChantGauge.WIDTH) / 2, layout.baseline(), 0);
+        var matrix = pose.last().pose();
+        var pixels = graphics.bufferSource().getBuffer(RenderType.gui());
+        int ink = frame.gauge().paint((left, top, right, bottom, from, to) -> {
+            pixels.addVertex(matrix, left, top, 0).setColor(from);
+            pixels.addVertex(matrix, left, bottom, 0).setColor(to);
+            pixels.addVertex(matrix, right, bottom, 0).setColor(to);
+            pixels.addVertex(matrix, right, top, 0).setColor(from);
+        }, frame.elapsed(), width, layout);
+        graphics.flush();
+        graphics.drawString(mc.font, timer, layout.timerX(), layout.timerY(), ink, false);
+        pose.popPose();
     }
 
     private record Ink(Font font, PoseStack pose, MultiBufferSource buffers, Reading reading, boolean earth, boolean fire) {

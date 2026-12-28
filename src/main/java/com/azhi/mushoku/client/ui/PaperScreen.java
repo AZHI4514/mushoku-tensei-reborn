@@ -140,6 +140,18 @@ abstract class PaperScreen extends Screen {
         return java.math.BigDecimal.valueOf(ticks).divide(java.math.BigDecimal.valueOf(20)).stripTrailingZeros().toPlainString();
     }
 
+    static Component cooldown(SpellView.Entry entry) {
+        String key = switch (entry.id()) {
+            case Spell.LANCE -> "lance_cooldown";
+            case Spell.LIGHTNING -> "lightning_cooldown";
+            case Spell.BLIZZARD -> "blizzard_recovery";
+            case Spell.DEEP_MIST -> "mist_recovery";
+            case Spell.BURNING_PLACE -> "burning_recovery";
+            default -> "recovery";
+        };
+        return MagicUi.text(key, seconds(entry.recoveryTicks()));
+    }
+
     PaperButton button(int x, int y, int width, int height, Component label, boolean selected, Runnable action) {
         return addRenderableWidget(new PaperButton(x,y,width,height,label,selected,action));
     }

@@ -106,9 +106,19 @@ final class PrimerScreen extends PaperScreen {
                 g.pose().popPose();
                 line(g, text("school_rank", label(entry.school()), label(entry.rank())), x, y + 51);
                 g.hLine(x, left + pageWidth() - 18, y + 70, RULE);
-                line(g, text("mana", entry.mana()), x, y + 85);
-                line(g, text("duration", seconds(entry)), x, y + 104);
-                wrap(g, text("cast_hint", Component.keybind("key.mushoku_tensei_reborn.chant")), x, y + 132, pageWidth() - 37);
+                var plan = plan(entry);
+                line(g, text("mana", entry.mana()), x, y + 78);
+                var duration = text("duration", seconds(entry));
+                line(g, duration, x, y + 93);
+                int available = pageWidth() - 37;
+                drawLabel(g, font, label(plan.automatic()), x + font.width(duration) + 5, y + 90,
+                        x + available, y + 104, MUTED);
+                var recovery = cooldown(entry);
+                if (font.width(recovery) > available)
+                    drawLabel(g, font, recovery, x, y + 105, x + available, y + 119, INK);
+                else line(g, recovery, x, y + 108);
+                String hint = plan.canShorten() || plan.canSilence() ? "cast_hint" : "hold_hint";
+                wrap(g, text(hint, Component.keybind("key.mushoku_tensei_reborn.chant")), x, y + 126, pageWidth() - 37);
             } else line(g, text(view == null ? "sync" : "empty_book"), x, y + 48);
             line(g, text("panel_hint", PANEL.getTranslatedKeyMessage()), x, top + h - (narrow ? 44 : 24));
         }

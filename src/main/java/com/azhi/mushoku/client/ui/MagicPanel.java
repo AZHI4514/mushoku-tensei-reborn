@@ -1,5 +1,8 @@
 package com.azhi.mushoku.client.ui;
 
+import com.azhi.mushoku.client.ChantGauge;
+import com.azhi.mushoku.magic.core.ChantMastery;
+import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.SpellView;
@@ -125,45 +128,35 @@ final class MagicPanel extends PaperScreen {
             column+=size+7;
         }
         int available=right-column-5;
-        wrap(g,text(entry.learned()?"known":"unknown"),column,top+117,available);
+        var learned=text(entry.learned()?"known":"unknown");
+        line(g,learned,column,top+117);
+        drawLabel(g,font,label(plan(entry).automatic()),column+font.width(learned)+5,top+114,right-5,top+128,MUTED);
+        wrap(g,text(entry.id().equals(Spell.LANCE)?"lance_cost":"mana",entry.mana()),column,top+134,available);
+        wrap(g,text("duration",seconds(entry)),column,top+151,available);
+        var recovery=cooldown(entry);
+        if (font.width(recovery)>available) drawLabel(g,font,recovery,column,top+165,right-5,top+179,INK);
+        else line(g,recovery,column,top+168);
         if (entry.id().equals(Spell.LANCE)) {
-            wrap(g,text("lance_cost",entry.mana()),column,top+134,available);
-            wrap(g,text("duration",seconds(entry)),column,top+151,available);
-            wrap(g,text("lance_cooldown",seconds(entry.recoveryTicks())),column,top+168,available);
             wrap(g,text("lance_hint",Component.keybind("key.mushoku_tensei_reborn.chant")),column,top+185,available);
             return;
         }
         if (entry.id().equals(Spell.BLIZZARD)) {
-            wrap(g,text("mana",entry.mana()),column,top+134,available);
-            wrap(g,text("duration",seconds(entry)),column,top+151,available);
-            wrap(g,text("blizzard_recovery",seconds(entry.recoveryTicks())),column,top+168,available);
             wrap(g,text("blizzard_hint"),column,top+185,available);
             return;
         }
         if (entry.id().equals(Spell.BURNING_PLACE)) {
-            wrap(g,text("mana",entry.mana()),column,top+134,available);
-            wrap(g,text("duration",seconds(entry)),column,top+151,available);
-            wrap(g,text("burning_recovery",seconds(entry.recoveryTicks())),column,top+168,available);
             wrap(g,text("burning_hint",FireRing.RADIUS,
                     seconds(FireRing.DURATION)),column,top+185,available);
             return;
         }
         if (entry.id().equals(Spell.LIGHTNING)) {
-            wrap(g,text("mana",entry.mana()),column,top+142,available);
-            wrap(g,text("duration",seconds(entry)),column,top+159,available);
-            wrap(g,text("lightning_cooldown",seconds(entry.recoveryTicks())),column,top+176,available);
-            wrap(g,text("lightning_hint",Component.keybind("key.mushoku_tensei_reborn.chant")),column,top+193,available);
+            wrap(g,text("lightning_hint",Component.keybind("key.mushoku_tensei_reborn.chant")),column,top+185,available);
             return;
         }
         if (entry.id().equals(Spell.DEEP_MIST)) {
-            wrap(g,text("mana",entry.mana()),column,top+134,available);
-            wrap(g,text("duration",seconds(entry)),column,top+151,available);
-            wrap(g,text("mist_recovery",seconds(entry.recoveryTicks())),column,top+168,available);
             wrap(g,text("mist_hint",DeepMist.RADIUS,seconds(DeepMist.LIFETIME)),column,top+185,available);
             return;
         }
-        wrap(g,text("mana",entry.mana()),column,top+142,available);
-        wrap(g,text("duration",seconds(entry)),column,top+163,available);
         if (entry.id().equals(Spell.FORTRESS)) {
             wrap(g,text("earth_hint",Component.keybind("key.mushoku_tensei_reborn.fortress_mode")),
                     column,top+184,available);
@@ -175,10 +168,27 @@ final class MagicPanel extends PaperScreen {
         g.vLine(x-5,top+42,top+h-15,RULE);
         icon(g,school.ordinal(),x+2,top+47,18,GREEN);
         wrap(g,label(school),x+23,top+52,right-x-24);
-        line(g,text("total"),x+2,top+89);
-        wrap(g,text("count",view.practice(school).count()),x+2,top+107,right-x-2);
-        g.hLine(x+2,right,top+141,RULE);
-        line(g,text("title"),x+2,top+154);
-        wrap(g,MagicUi.title(school),x+2,top+175,right-x-3);
+        var mastery=view.practice(school).mastery();
+        var total=text("total");
+        line(g,total,x+2,top+70);
+        drawLabel(g,font,text("count",mastery.total()),x+2,top+80,right,top+94,INK);
+        for (var mode : ChantMode.values()) {
+            int y=top+98+mode.ordinal()*26;
+            long count=mastery.count(mode);
+            int color=ChantGauge.color(mode);
+            int edge=x+4+(int)((right-x-6)*Math.min(count,ChantMastery.THRESHOLD)/ChantMastery.THRESHOLD);
+            g.fill(x+2,y+13,right,y+20,INK);
+            if (edge>x+4) g.fill(x+4,y+15,edge,y+18,color);
+            g.fill(x+2,y+2,x+8,y+8,INK);
+            g.fill(x+3,y+3,x+7,y+7,color);
+            var name=label(mode);
+            var value=Component.literal(count+"/"+ChantMastery.THRESHOLD);
+            int space=Math.min(font.width(value),Math.max(30,right-x-16-font.width(name)));
+            drawLabel(g,font,name,x+10,y-2,right-space-3,y+12,INK);
+            drawLabel(g,font,value,right-space,y-2,right,y+12,INK);
+        }
+        g.hLine(x+2,right,top+178,RULE);
+        line(g,text("title"),x+2,top+184);
+        drawLabel(g,font,MagicUi.title(school),x+2,top+196,right,top+210,INK);
     }
 }

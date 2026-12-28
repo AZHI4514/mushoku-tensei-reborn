@@ -2,6 +2,7 @@ package com.azhi.mushoku.client.ui;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.ClientChant;
+import com.azhi.mushoku.magic.core.ChantPlan;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.runtime.SpellUiPackets;
@@ -40,6 +41,9 @@ public final class MagicUi {
     static Component title(Spell.School school) {
         return view.practice(school).title().map(rank -> (Component) Component.translatable("magic." + Mushoku.MOD_ID + ".title", label(school), label(rank)))
                 .orElseGet(() -> text("untitled"));
+    }
+    static ChantPlan plan(SpellView.Entry entry) {
+        return ChantPlan.forCaster(entry.rank(), view.practice(entry.school()).mastery());
     }
     static int nextRequest() { return ++request; }
 
