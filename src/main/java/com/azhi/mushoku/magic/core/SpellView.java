@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 /** Personal display data with effective timings for the next automatic cast. */
-public record SpellView(List<Entry> entries, List<Practice> schools, Optional<String> selected) {
+public record SpellView(List<Entry> entries, List<Practice> schools, Optional<String> selected, List<String> bar) {
     public record Entry(String id, String name, Spell.School school, Spell.Rank rank, int mana,
                         int chantTicks, int recoveryTicks, boolean learned) {}
     public record Practice(ChantMastery mastery, Optional<Spell.Rank> title) {
@@ -14,6 +14,7 @@ public record SpellView(List<Entry> entries, List<Practice> schools, Optional<St
 
     public SpellView {
         entries = List.copyOf(entries);
+        bar = List.copyOf(bar);
         schools = List.copyOf(schools);
         if (schools.size() != Spell.School.values().length) throw new IllegalArgumentException("Missing school totals");
     }
@@ -32,7 +33,8 @@ public record SpellView(List<Entry> entries, List<Practice> schools, Optional<St
                 }
             }
         }
-        return new SpellView(entries, schools, Optional.ofNullable(progress.reconcile(catalog).selected()));
+        return new SpellView(entries, schools, Optional.ofNullable(progress.reconcile(catalog).selected()),
+                progress.activeBar(catalog));
     }
 
     public List<Entry> inSchool(Spell.School school) {

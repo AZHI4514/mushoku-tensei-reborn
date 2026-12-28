@@ -160,6 +160,7 @@ public class PlayerSpellGameTests {
         h.assertTrue(b.getMainHandItem() == book && book.getCount() == 1, "Book consumed or replaced");
         h.assertTrue(PlayerSpells.current(a).equals(SpellProgress.LEGACY) && PlayerSpells.current(b).equals(SpellProgress.LEGACY), "Independent learning failed");
         readBook(a, new ItemStack(BuiltInRegistries.ITEM.get(SpellTestContent.BOOK)), SpellTestContent.WIND);
+        PlayerSpells.editBar(a, ResourceLocation.parse(SpellTestContent.WIND), true);
         PlayerSpells.select(a, Optional.of(ResourceLocation.parse(SpellTestContent.WIND)));
         PlayerChants.start(a);
         PlayerSpells.select(a, Optional.empty());

@@ -15,6 +15,20 @@ final class PanelLayout {
         return Math.min(1f, Math.min(Math.max(1, width) / 320f, Math.max(1, height) / 240f));
     }
 
+    /** Top to bottom, wrapping to a second column only on unusually short screens. */
+    record Bar(int top, int rows, int size) {
+        int x(int index) { return 5 + index / rows * (size + 6); }
+        int y(int index) { return top + index % rows * (size + 1); }
+    }
+
+    static Bar bar(int height, int count) {
+        int room = height - 36;
+        int rows = count * 18 <= room ? count : (count + 1) / 2;
+        int size = Math.min(24, room / rows - 1);
+        int span = rows * (size + 1) - 1;
+        return new Bar(Math.min((height - span) / 2, height - 28 - span), rows, size);
+    }
+
     /** Reserve the current spell first. The folio title is optional on smaller screens. */
     static int currentStart(int width, int titleWidth, int currentWidth) {
         int afterTitle = AFTER_TABS + titleWidth + GAP;

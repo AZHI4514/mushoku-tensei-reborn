@@ -73,6 +73,7 @@ public final class MagicUi {
 
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         view = null;
+        SpellBarHud.clear();
         practiceTab = false;
         while (PANEL.consumeClick()) { /* Discard inputs from this connection. */ }
     }
@@ -80,6 +81,7 @@ public final class MagicUi {
     @SubscribeEvent public static void receive(SpellUiPackets.Received event) {
         var mc = Minecraft.getInstance();
         switch (event.payload) {
+            case SpellUiPackets.Cooldown cooldown -> SpellBarHud.receive(cooldown);
             case SpellUiPackets.View packet -> {
                 view = packet.data();
                 if (mc.screen instanceof PaperScreen screen) screen.refresh();

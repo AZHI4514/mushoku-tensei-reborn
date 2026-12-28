@@ -46,6 +46,7 @@ public final class SpellUiPackets {
                 buf.writeOptional(school.title(), FriendlyByteBuf::writeEnum);
             }
             buf.writeOptional(data.selected(), FriendlyByteBuf::writeUtf);
+            buf.writeCollection(data.bar(), FriendlyByteBuf::writeUtf);
         }
 
         private static View read(FriendlyByteBuf buf) {
@@ -56,7 +57,30 @@ public final class SpellUiPackets {
                 var mastery = new ChantMastery(buf.readVarLong(), buf.readVarLong(), buf.readVarLong());
                 schools.add(new SpellView.Practice(mastery, buf.readOptional(b -> b.readEnum(Spell.Rank.class))));
             }
-            return new View(new SpellView(entries, schools, buf.readOptional(FriendlyByteBuf::readUtf)));
+            return new View(new SpellView(entries, schools, buf.readOptional(FriendlyByteBuf::readUtf),
+                    buf.readList(FriendlyByteBuf::readUtf)));
+        }
+    }
+
+    /** Desired membership, not a toggle. Repeated requests are idempotent. */
+    public record EditBar(ResourceLocation spell, boolean add) implements CustomPacketPayload {
+        static final Type<EditBar> TYPE = id("edit_spell_bar");
+        static final StreamCodec<FriendlyByteBuf, EditBar> CODEC = StreamCodec.of((b, p) -> {
+            b.writeResourceLocation(p.spell); b.writeBoolean(p.add);
+        }, b -> new EditBar(b.readResourceLocation(), b.readBoolean()));
+        public Type<EditBar> type() { return TYPE; }
+    }
+
+    /** The actual cast can have a different timing from the next automatic cast. */
+    public record Cooldown(ResourceLocation spell, long endTick, int duration) implements CustomPacketPayload {
+        static final Type<Cooldown> TYPE = id("spell_cooldown");
+        static final StreamCodec<FriendlyByteBuf, Cooldown> CODEC = StreamCodec.of((b, p) -> {
+            b.writeResourceLocation(p.spell); b.writeLong(p.endTick); b.writeVarInt(p.duration);
+        }, b -> new Cooldown(b.readResourceLocation(), b.readLong(), b.readVarInt()));
+        public Type<Cooldown> type() { return TYPE; }
+
+        public float fraction(long now) {
+            return duration <= 0 ? 0 : Math.clamp((endTick - now) / (float) duration, 0, 1);
         }
     }
 
@@ -93,7 +117,10 @@ public final class SpellUiPackets {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
-        registrar.versioned("3").playToClient(View.TYPE, View.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
+        registrar.playToServer(EditBar.TYPE, EditBar.CODEC,
+                (p, ctx) -> PlayerSpells.editBar((ServerPlayer) ctx.player(), p.spell(), p.add()));
+        registrar.playToClient(Cooldown.TYPE, Cooldown.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
+        registrar.versioned("4").playToClient(View.TYPE, View.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
         registrar.versioned("2").playToClient(Open.TYPE, Open.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
         registrar.playToClient(Result.TYPE, Result.CODEC, (p, ctx) -> NeoForge.EVENT_BUS.post(new Received(p)));
         registrar.playToServer(Learn.TYPE, Learn.CODEC, (p, ctx) -> {

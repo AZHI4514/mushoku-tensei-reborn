@@ -485,6 +485,7 @@ public class CumulonimbusGameTests {
                 "Could not learn with 100 water casts");
         var progress = PlayerSpells.current(reader);
         h.assertTrue(progress.title(Spell.School.WATER, SpellData.catalog()).orElseThrow() == Spell.Rank.SAINT, "Title not raised to saint");
+        PlayerSpells.editBar(reader, storm, true);
         PlayerSpells.select(reader, Optional.of(storm));
         PlayerMana.set(reader, 100);
         reader.setYRot(180);

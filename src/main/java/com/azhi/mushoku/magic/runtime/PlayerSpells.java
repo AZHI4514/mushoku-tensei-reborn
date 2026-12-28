@@ -33,8 +33,11 @@ public final class PlayerSpells {
     private static final Codec<SpellProgress> CURRENT = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SpellData.SCHOOL).fieldOf("learned").forGetter(SpellProgress::known),
             Codec.STRING.optionalFieldOf("selected").forGetter(p -> Optional.ofNullable(p.selected())),
-            Codec.unboundedMap(SpellData.SCHOOL, MASTERY).fieldOf("mastery").forGetter(SpellProgress::masteries)
-    ).apply(i, (known, selected, masteries) -> new SpellProgress(known, selected.orElse(null), masteries)));
+            Codec.unboundedMap(SpellData.SCHOOL, MASTERY).fieldOf("mastery").forGetter(SpellProgress::masteries),
+            Codec.STRING.listOf().optionalFieldOf("bar").forGetter(p -> Optional.of(p.bar()))
+    ).apply(i, (known, selected, masteries, bar) -> bar
+            .map(ids -> new SpellProgress(known, selected.orElse(null), masteries, ids))
+            .orElseGet(() -> new SpellProgress(known, selected.orElse(null), masteries))));
 
     // Keep the legacy format read-only. The distinct "learned" key prevents an invalid new record
     // with no learned spells from accidentally decoding as an empty legacy record.
@@ -124,9 +127,22 @@ public final class PlayerSpells {
         player.displayClientMessage(Component.translatable("magic.mushoku_tensei_reborn." + key, args), true);
     }
 
-    static void promptForTextbook(ServerPlayer player) {
+    static void promptForSelection(ServerPlayer player) {
+        if (!current(player).known().isEmpty()) {
+            message(player, "empty_bar", Component.keybind("key.mushoku_tensei_reborn.magic_panel"));
+            return;
+        }
         message(player, "learn_first", Component.keybind("key.use"),
                 Component.translatable("item.mushoku_tensei_reborn.spell_book_water"));
+    }
+
+    static void editBar(ServerPlayer player, ResourceLocation requested, boolean add) {
+        if (!player.isAlive() || player.isSpectator() || PlayerChants.active(player)) return;
+        var previous = current(player);
+        var updated = previous.setSlot(requested.toString(), add, SpellData.catalog());
+        if (updated == previous) return;
+        player.setData(KNOWN, updated);
+        sync(player);
     }
 
     static void select(ServerPlayer player, Optional<ResourceLocation> requested) {
@@ -136,14 +152,15 @@ public final class PlayerSpells {
         String reason = null;
         if (PlayerChants.active(player)) reason = "chanting";
         else if (requested.isEmpty()) current = previous.next(catalog);
-        else if (previous.knows(catalog.find(requested.get().toString()))) current = previous.select(requested.get().toString(), catalog);
+        else if (previous.bar().contains(requested.get().toString()) && previous.knows(catalog.find(requested.get().toString())))
+            current = previous.select(requested.get().toString(), catalog);
         else reason = "invalid_selection";
         if (previous != current) {
             player.setData(KNOWN, current);
             sync(player);
         }
         var selected = catalog.find(current.selected());
-        if (selected == null) promptForTextbook(player);
+        if (selected == null) promptForSelection(player);
         else if (reason != null) message(player, reason, Component.translatable(selected.name()));
         else player.displayClientMessage(Component.translatable(selected.name()), true);
     }

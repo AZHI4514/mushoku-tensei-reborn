@@ -2,6 +2,27 @@
 
 ## 当前状态
 
+- `feature/chant-vfx-optimization` 与 `feature/earth-lance-shape` 已合入本地 `main`。
+- 正在整合 `feature/spell-cooldowns-bar`。产品源码、资源和测试自动合并，交接文档冲突已由当前账本统一记录。
+- 下一步运行完整测试、独立 GameTest、契约、正式 JAR、面板和土枪真实客户端检查，再更新玩家 README 与合并门槛 skill。
+
+## 本轮合并门槛
+
+- 三条分支都以 `main@1c06337` 为基线。单分支预检无冲突，组合预检显示产品 Java、资源和测试路径无内容冲突。
+- `NOTES.md`、`RULES.md`、`HANDOFF.md` 和玩家 README 由主树人工整理，未丢弃产品改动。
+- `tests/contracts.py` 保留三支已有检查，并新增跨功能接线检查。该检查须在候选主树通过，临时撤回对应生产修复时在目标断言处失败，恢复原文件后再次通过。
+- 合并后从当前主树重新生成 Gradle 运行元数据和正式 JAR，不复用功能分支的 build 输出。
+
+## 交接
+
+- 快捷栏分支为视图协议 4，提供每术独立冷却、十格编辑、V 循环与 HUD 蓝色冷却条。
+- 土枪分支为 3×3 底、十字肩、4 格高的 16 块平顶柱，客户端完成包迟到和抬升中碰撞均有回归。
+- 豪雷/雷光分支为渐进成形和独立视觉时钟，保持服务端伤害、降雨、雷击和冷却时序。
+
+# HANDOFF · 三分支合入 main · 2026-12-28
+
+## 当前状态
+
 - `feature/chant-vfx-optimization` 已合入本地 `main`，合并提交为当前合并提交之前的父提交。豪雷与雷光的渐进形成、视觉时钟和校时回归已进入候选主树。
 - 正在合并 `feature/earth-lance-shape`。代码、GameTest、单元测试、契约和 `dev/lance` 已自动合并。交接账本冲突已保留两支的验证摘要并补入本轮合并状态。
 - 下一步合入 `feature/spell-cooldowns-bar`，解决同样的交接文档冲突，运行完整测试、独立 GameTest、契约、成品包和面板/土枪探针。

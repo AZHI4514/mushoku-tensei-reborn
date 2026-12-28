@@ -1,5 +1,6 @@
 package com.azhi.mushoku.magic.core;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -9,7 +10,9 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** Saved school identities survive a missing or reassigned definition. Only schools own practice. */
-public record SpellProgress(Map<String, Spell.School> known, String selected, Map<Spell.School, ChantMastery> masteries) {
+public record SpellProgress(Map<String, Spell.School> known, String selected,
+                            Map<Spell.School, ChantMastery> masteries, List<String> bar) {
+    public static final int BAR_SIZE = 10;
     public static final SpellProgress EMPTY = new SpellProgress(Map.of(), null, Map.of());
     public static final SpellProgress LEGACY = new SpellProgress(Map.of(Spell.WATER, Spell.School.WATER), Spell.WATER, Map.of());
 
@@ -18,6 +21,18 @@ public record SpellProgress(Map<String, Spell.School> known, String selected, Ma
     public SpellProgress {
         known = Map.copyOf(known);
         masteries = Map.copyOf(masteries);
+        bar = bar.stream().filter(known::containsKey).distinct().limit(BAR_SIZE).toList();
+    }
+
+    /** Saves without a bar used ID order. Keep the selected ID even outside the first ten. */
+    public SpellProgress(Map<String, Spell.School> known, String selected, Map<Spell.School, ChantMastery> masteries) {
+        this(known, selected, masteries, initialBar(known, selected));
+    }
+
+    private static List<String> initialBar(Map<String, Spell.School> known, String selected) {
+        var ids = new ArrayList<>(known.keySet().stream().sorted().limit(BAR_SIZE).toList());
+        if (selected != null && known.containsKey(selected) && !ids.contains(selected)) ids.set(BAR_SIZE - 1, selected);
+        return ids;
     }
 
     /** Legacy save input only. Always group by the saved school, never by the live catalog. */
@@ -55,7 +70,7 @@ public record SpellProgress(Map<String, Spell.School> known, String selected, Ma
         updated.putAll(masteries);
         if (ChantMastery.EMPTY.equals(mastery)) updated.remove(school);
         else updated.put(school, mastery);
-        return new SpellProgress(known, selected, updated);
+        return new SpellProgress(known, selected, updated, bar);
     }
 
     public boolean knows(Spell spell) {
@@ -85,7 +100,9 @@ public record SpellProgress(Map<String, Spell.School> known, String selected, Ma
         if (spell == null || !spell.equals(catalog.find(spell.id())) || known.containsKey(spell.id())) return this;
         var entries = new HashMap<>(known);
         entries.put(spell.id(), spell.school());
-        return new SpellProgress(entries, selected, masteries).reconcile(catalog);
+        // Start a new player with a usable spell, but never refill a deliberately cleared bar.
+        var slots = known.isEmpty() ? List.of(spell.id()) : bar;
+        return new SpellProgress(entries, selected, masteries, slots).reconcile(catalog);
     }
 
     public SpellProgress recordCast(Spell spell) { return recordCast(spell, ChantMode.FULL); }
@@ -95,24 +112,46 @@ public record SpellProgress(Map<String, Spell.School> known, String selected, Ma
         return withMastery(spell.school(), mastery(spell.school()).recordCast(actual));
     }
 
+    /** Temporarily missing or reassigned data-pack spells are skipped without losing their slot. */
+    public List<String> activeBar(SpellCatalog catalog) {
+        return bar.stream().filter(id -> knows(catalog.find(id))).toList();
+    }
+
+    public SpellProgress setSlot(String id, boolean add, SpellCatalog catalog) {
+        if (!knows(catalog.find(id)) || bar.contains(id) == add) return this;
+        var slots = new ArrayList<>(bar);
+        if (add) {
+            // Missing entries must not occupy an invisible last slot.
+            if (slots.size() == BAR_SIZE) slots = new ArrayList<>(activeBar(catalog));
+            if (slots.size() == BAR_SIZE) return this;
+            slots.add(id);
+        } else {
+            slots.remove(id);
+        }
+        String cursor = id.equals(selected) && !add ? next(catalog).selected() : selected;
+        return new SpellProgress(known, cursor, masteries, slots).reconcile(catalog);
+    }
+
     public SpellProgress select(String id, SpellCatalog catalog) {
-        if (!knows(catalog.find(id))) return reconcile(catalog);
+        if (!knows(catalog.find(id)) || !bar.contains(id)) return reconcile(catalog);
         return withSelection(id);
     }
 
+    /** The selected ID is the queue cursor. Moving it leaves the HUD slots in place. */
     public SpellProgress next(SpellCatalog catalog) {
-        List<String> valid = known.keySet().stream().filter(id -> knows(catalog.find(id))).sorted().toList();
-        if (valid.isEmpty()) return withSelection(null);
-        String next = valid.stream().filter(id -> selected == null || id.compareTo(selected) > 0)
-                .findFirst().orElse(valid.getFirst());
-        return withSelection(next);
+        int cursor = selected == null ? -1 : bar.indexOf(selected);
+        for (int step = 1; step <= bar.size(); step++) {
+            String id = bar.get((cursor + step) % bar.size());
+            if (knows(catalog.find(id))) return withSelection(id);
+        }
+        return withSelection(null);
     }
 
     public SpellProgress reconcile(SpellCatalog catalog) {
-        return knows(catalog.find(selected)) ? this : next(catalog);
+        return knows(catalog.find(selected)) && bar.contains(selected) ? this : next(catalog);
     }
 
     private SpellProgress withSelection(String id) {
-        return Objects.equals(id, selected) ? this : new SpellProgress(known, id, masteries);
+        return Objects.equals(id, selected) ? this : new SpellProgress(known, id, masteries, bar);
     }
 }

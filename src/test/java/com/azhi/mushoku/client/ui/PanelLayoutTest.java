@@ -51,6 +51,23 @@ class PanelLayoutTest {
         assertSame(water, displayed(List.of(water), null));
     }
 
+    @Test void barFitsBesideTheViewAndAboveTheHotbar() {
+        for (int height : new int[]{100, 120, 180, 216, 240, 320, 480, 1080}) {
+            for (int count = 1; count <= 10; count++) {
+                var bar = PanelLayout.bar(height, count);
+                assertTrue(bar.size() >= 11 && bar.size() <= 24);
+                for (int i = 0; i < count; i++) {
+                    assertTrue(bar.x(i) >= 4 && bar.x(i) + bar.size() <= (height >= 240 ? 29 : 59));
+                    assertTrue(bar.y(i) >= 0 && bar.y(i) + bar.size() <= height - 28);
+                    for (int j = 0; j < i; j++) {
+                        assertTrue(Math.abs(bar.x(i) - bar.x(j)) >= bar.size() + 5
+                                || Math.abs(bar.y(i) - bar.y(j)) > bar.size());
+                    }
+                }
+            }
+        }
+    }
+
     private static SpellView.Entry displayed(List<SpellView.Entry> spells, String id) {
         return spells.get(PanelLayout.pageIndex(spells, id));
     }

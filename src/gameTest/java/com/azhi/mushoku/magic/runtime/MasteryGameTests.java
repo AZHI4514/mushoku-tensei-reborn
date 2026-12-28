@@ -8,12 +8,15 @@ import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
 import io.netty.buffer.Unpooled;
 import java.io.File;
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -100,6 +103,59 @@ public class MasteryGameTests {
             var ball = decoded.data().find(Spell.WATER).orElseThrow();
             h.assertTrue(decoded.equals(packet) && !buf.isReadable() && ball.chantTicks() == 5 && ball.recoveryTicks() == 10
                     && decoded.data().practice(WATER).mastery().equals(expected.mastery(WATER)), "Bad personal totals or timing");
+        } finally { buf.release(); }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void spellBarMigrationEditingAndEmptySaveRoundTrip(GameTestHelper h) {
+        var catalog = SpellData.catalog();
+        var p = player(h, "Bar");
+        var water = ResourceLocation.parse(Spell.WATER);
+        var mist = ResourceLocation.parse(Spell.DEEP_MIST);
+        p.setData(PlayerSpells.KNOWN, SpellProgress.LEGACY.grant(catalog.find(Spell.DEEP_MIST), catalog));
+        PlayerSpells.select(p, Optional.of(mist));
+        PlayerSpells.editBar(p, ResourceLocation.parse(Spell.BLIZZARD), true);
+        h.assertTrue(PlayerSpells.current(p).bar().equals(List.of(Spell.WATER))
+                && Spell.WATER.equals(PlayerSpells.current(p).selected()), "Selected outside bar or added unlearned spell");
+        var old = p.saveWithoutId(new CompoundTag());
+        old.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY).getCompound(ATTACHMENT).remove("bar");
+        p = load(h, old);
+        h.assertTrue(PlayerSpells.current(p).bar().size() == 2 && Spell.WATER.equals(PlayerSpells.current(p).selected()),
+                "Missing bar on pre-upgrade save");
+        PlayerChants.start(p);
+        PlayerSpells.editBar(p, water, false);
+        h.assertTrue(PlayerChants.active(p) && PlayerSpells.current(p).bar().size() == 2, "Edited mid-chant");
+        PlayerChants.interrupt(p, false);
+        PlayerSpells.editBar(p, water, false);
+        PlayerSpells.editBar(p, mist, false);
+        p = load(h, p.saveWithoutId(new CompoundTag()));
+        PlayerSpells.select(p, Optional.empty());
+        PlayerChants.start(p);
+        h.assertTrue(!PlayerChants.active(p) && PlayerSpells.current(p).selected() == null
+                && PlayerSpells.current(p).bar().isEmpty() && PlayerSpells.current(p).known().size() == 2, "Empty bar refilled");
+        PlayerSpells.editBar(p, water, true);
+        PlayerSpells.editBar(p, mist, true);
+        PlayerSpells.editBar(p, mist, true);
+        var clone = player(h, "BarClone");
+        clone.restoreFrom(p, false);
+        var saved = PlayerSpells.current(load(h, clone.saveWithoutId(new CompoundTag())));
+        h.assertTrue(saved.bar().equals(List.of(Spell.WATER, Spell.DEEP_MIST))
+                && Spell.WATER.equals(saved.selected()), "Edited order did not persist");
+        var buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            var edit = new SpellUiPackets.EditBar(mist, false);
+            var cd = new SpellUiPackets.Cooldown(mist, 100, 20);
+            var view = new SpellUiPackets.View(SpellView.of(catalog, saved));
+            SpellUiPackets.EditBar.CODEC.encode(buf, edit);
+            SpellUiPackets.Cooldown.CODEC.encode(buf, cd);
+            SpellUiPackets.View.CODEC.encode(buf, view);
+            h.assertTrue(edit.equals(SpellUiPackets.EditBar.CODEC.decode(buf))
+                    && cd.equals(SpellUiPackets.Cooldown.CODEC.decode(buf))
+                    && view.equals(SpellUiPackets.View.CODEC.decode(buf)) && !buf.isReadable()
+                    && view.data().bar().equals(saved.bar()), "Bar payloads changed in transit");
+            h.assertTrue(cd.fraction(79) == 1 && cd.fraction(90) == 0.5f && cd.fraction(100) == 0,
+                    "Cooldown bar must drain until the deadline");
         } finally { buf.release(); }
         h.succeed();
     }
