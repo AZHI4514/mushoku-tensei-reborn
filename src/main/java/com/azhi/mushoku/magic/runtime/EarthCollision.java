@@ -158,10 +158,22 @@ public final class EarthCollision {
         return !level.getBlockCollisions(e, sweep).iterator().hasNext();
     }
 
+    /** A delayed server position can arrive between client ticks. Use only the
+     * already published plates, never advance the lift or pull a jumper down. */
+    public void supportLanceRider(Entity rider) {
+        if (!rise.lance() || rider.level() != level || rider.noPhysics || rider.isPassenger()
+                || rider.isSpectator() || !bounds.intersects(rider.getBoundingBox())) return;
+        double dy = columnLift(cells, rider.getBoundingBox());
+        if (dy > 1e-7 && headroom(rider, dy)) {
+            rider.setPos(rider.getX(), rider.getY() + dy, rider.getZ());
+            rider.resetFallDistance();
+        }
+    }
+
     /** Publish the entire frame together. Reuse the settled frame until the chant ends. */
     public void update(long elapsed) {
         int tick = (int) Math.clamp(elapsed, 0, rise.motionTicks());
-        if (tick == age) return;
+        if (tick == age || (rise.lance() && tick < age)) return;
         boolean accelerated = rise.motionTicks() < EarthRise.MOTION_TICKS || tick > age + 1;
         age = tick;
         if (rise.lance()) {
@@ -194,7 +206,7 @@ public final class EarthCollision {
         for (var entity : level.getEntities((Entity) null, bounds,
                 e -> !e.noPhysics && !e.isPassenger() && (!level.isClientSide || e.isControlledByLocalInstance()))) {
             var box = entity.getBoundingBox();
-            double lift = fortressLift(next, box);
+            double lift = columnLift(next, box);
             if (lift <= 1e-7 || !level.noCollision(entity, box.move(0, lift, 0))
                     || entity.getPassengersAndSelf().anyMatch(rider -> !headroom(rider, lift))) continue;
             // Vanilla caps pistons at 0.51 blocks per game tick. A silent wall can
@@ -206,7 +218,7 @@ public final class EarthCollision {
     }
 
     /** Follow only the new plates touching the rider, never an unrelated ceiling. */
-    private static double fortressLift(Long2ObjectMap<VoxelShape> next, AABB box) {
+    private static double columnLift(Long2ObjectMap<VoxelShape> next, AABB box) {
         double lift = 0;
         for (int y = Mth.floor(box.minY); y < box.maxY + lift; y++)
             for (int x = Mth.floor(box.minX); x < box.maxX; x++)

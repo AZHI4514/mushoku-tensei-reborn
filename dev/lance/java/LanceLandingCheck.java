@@ -20,6 +20,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
@@ -29,7 +30,11 @@ public final class LanceLandingCheck {
     private static boolean started, done;
     private static int ticks;
 
-    @SubscribeEvent public static void tick(ClientTickEvent.Pre event) throws Exception {
+    private static EarthRise rise;
+    private static double before;
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void tick(ClientTickEvent.Pre event) throws Exception {
         var mc = Minecraft.getInstance();
         if (done) return;
         if (++ticks > 1800) {
@@ -44,28 +49,38 @@ public final class LanceLandingCheck {
         } else if (started && mc.screen == null && mc.getOverlay() == null && mc.level != null
                 && mc.player != null && mc.player.onGround()) {
             var base = mc.player.blockPosition();
-            var rise = new EarthRise(mc.level.dimension().location(), UUID.randomUUID(), base,
+            rise = new EarthRise(mc.level.dimension().location(), UUID.randomUUID(), base,
                     Direction.EAST, EarthRise.Form.LANCE, 0, LancePlan.COLUMNS,
                     mc.level.getGameTime() - 17, 20, ChantPackets.Phase.CHANTING);
             ClientFortress.receive(new EarthRise.Received(rise));
-            double before = mc.player.getY() - base.getY();
-            ClientFortress.receive(new EarthRise.Received(rise.stage(ChantPackets.Phase.COMPLETED)));
-            double after = mc.player.getY() - base.getY();
-            // Reproduce a late position sample just inside the top block, while
-            // the client clock is still on tick 17. Support must not rewind.
-            mc.player.setPos(mc.player.getX(), base.getY() + 3.87, mc.player.getZ());
-            ClientFortress.tick(new ClientTickEvent.Post());
-            double corrected = mc.player.getY() - base.getY();
-            var top = new AABB(base.above(3)).deflate(.45).move(0, .45, 0);
-            boolean solid = mc.level.getBlockCollisions(null, top).iterator().hasNext();
-            var centre = rise.columns().stream().filter(c -> c.x() == 0 && c.z() == 0).findFirst().orElseThrow();
-            double expected = rise.lift(centre, rise.progress(17));
-            boolean pass = before > 3 && before < 4 && Math.abs(before - expected) < 1e-6
-                    && Math.abs(after - 4) < 1e-6 && solid && Math.abs(corrected - 4) < 1e-6;
-            finish(mc, (pass ? "PASS " : "FAIL ") + "Lance tick 17 to completion: feet="
-                    + before + " -> " + after + ", expected 4 with solid top, solid=" + solid
-                    + ", late feet=3.87 -> " + corrected);
+            before = mc.player.getY() - base.getY();
+            mc.player.setPos(mc.player.getX(), mc.player.getY() - .32, mc.player.getZ());
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void check(ClientTickEvent.Pre event) throws Exception {
+        if (done || rise == null) return;
+        var mc = Minecraft.getInstance();
+        var base = rise.origin();
+        double moving = mc.player.getY() - base.getY();
+        ClientFortress.receive(new EarthRise.Received(rise.stage(ChantPackets.Phase.COMPLETED)));
+        double after = mc.player.getY() - base.getY();
+        // Reproduce a late position sample just inside the top block, while
+        // the client clock is still on tick 17. Support must not rewind.
+        mc.player.setPos(mc.player.getX(), base.getY() + 3.87, mc.player.getZ());
+        ClientFortress.tick(new ClientTickEvent.Post());
+        double corrected = mc.player.getY() - base.getY();
+        var top = new AABB(base.above(3)).deflate(.45).move(0, .45, 0);
+        boolean solid = mc.level.getBlockCollisions(null, top).iterator().hasNext();
+        var centre = rise.columns().stream().filter(c -> c.x() == 0 && c.z() == 0).findFirst().orElseThrow();
+        double expected = rise.lift(centre, rise.progress(17));
+        boolean pass = before > 3 && before < 4 && Math.abs(before - expected) < 1e-6
+                && Math.abs(moving - before) < 1e-6
+                && Math.abs(after - 4) < 1e-6 && solid && Math.abs(corrected - 4) < 1e-6;
+        finish(mc, (pass ? "PASS " : "FAIL ") + "Lance tick 17 to completion: feet="
+                + before + " -> " + after + ", expected 4 with solid top, solid=" + solid
+                + ", late feet=3.87 -> " + corrected + ", moving=" + moving);
     }
 
     private static void finish(Minecraft mc, String result) throws Exception {

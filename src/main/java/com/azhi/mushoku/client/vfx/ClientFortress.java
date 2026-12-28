@@ -184,6 +184,17 @@ public final class ClientFortress {
         EarthDust.release();
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void supportLocalRider(ClientTickEvent.Pre event) {
+        if (VIEWS.isEmpty()) return;
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.isPaused()) return;
+        for (var view : VIEWS.values()) {
+            if (view.rise.lance() && view.rise.phase() == Phase.CHANTING)
+                view.barrier.supportLanceRider(mc.player);
+        }
+    }
+
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         var level = mc.level;
