@@ -11,11 +11,11 @@ public record ChantPlan(Rank rank, ChantMode automatic, boolean canShorten, bool
     public ChantPlan {
         if (!automatic.available(rank)) automatic = FULL;
         canShorten &= SHORTENED.available(rank) && automatic == FULL;
-        canSilence &= SILENT.available(rank) && automatic != SILENT;
+        canSilence &= SILENT.available(rank) && automatic == SHORTENED;
     }
 
     public static ChantPlan forCaster(Rank rank, ChantMastery mastery) {
-        return new ChantPlan(rank, mastery.automatic(), mastery.windowsUnlocked(), mastery.windowsUnlocked());
+        return new ChantPlan(rank, mastery.automatic(), mastery.unlocked(SHORTENED), mastery.unlocked(SILENT));
     }
 
     public int start(ChantMode mode) {

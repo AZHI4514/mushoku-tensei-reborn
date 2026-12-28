@@ -35,19 +35,23 @@ class ChantPlanTest {
         assertEquals(new Timing(silentTime, silentCd), SILENT.timing(rank));
     }
 
-    @Test void bothWindowsLastExactlyFiveTicksUntilTheirModeBecomesAutomatic() {
+    @Test void onlyTheNextStageOpensForExactlyFiveTicks() {
         for (Rank rank : Rank.values()) {
             if (rank == Rank.GOD) continue;
             int silent = SILENT.timing(rank).chantTicks(), shortened = SHORTENED.timing(rank).chantTicks();
             var novice = ChantPlan.forCaster(rank, new ChantMastery(19, 0, 0));
             var open = ChantPlan.forCaster(rank, UNLOCKED);
+            var lowered = ChantPlan.forCaster(rank, new ChantMastery(100, 19, 20));
             var fast = ChantPlan.forCaster(rank, SHORT);
             var expert = ChantPlan.forCaster(rank, MASTERED);
+            assertEquals(open, lowered);
+            assertEquals(novice, ChantPlan.forCaster(rank, new ChantMastery(19, 20, 20)));
+            assertEquals(open, new ChantPlan(rank, FULL, true, true));
             for (int i = -1; i <= FULL.timing(rank).chantTicks(); i++) {
                 var inSilent = i >= silent && i < silent + 5;
                 var inShort = i >= shortened && i < shortened + 5;
                 assertEquals(Optional.empty(), novice.release(i));
-                assertEquals(Optional.ofNullable(inSilent ? SILENT : inShort ? SHORTENED : null), open.release(i));
+                assertEquals(Optional.ofNullable(inShort ? SHORTENED : null), open.release(i));
                 assertEquals(Optional.ofNullable(inSilent ? SILENT : null), fast.release(i));
                 assertEquals(Optional.empty(), expert.release(i));
             }
@@ -81,14 +85,14 @@ class ChantPlanTest {
     @Test void onlyAnIntentionalReleaseWithSufficientManaCanSettleEarly() {
         var chant = water(UNLOCKED);
         begin(chant, 9);
-        assertEquals(COMPLETED, chant.release(1));
-        assertEquals(SILENT, chant.mode());
+        assertEquals(INTERRUPTED, chant.release(1));
+        assertEquals(FULL, chant.mode());
         assertEquals(NONE, chant.release(1));
         begin(chant, 40);
         assertEquals(FULL, chant.mode());
         assertEquals(COMPLETED, chant.release(1));
         assertEquals(SHORTENED, chant.mode());
-        begin(chant, 5);
+        begin(chant, 40);
         assertEquals(INTERRUPTED, chant.interrupt());
         assertEquals(NONE, chant.release(1));
         begin(chant, 44);
@@ -97,5 +101,13 @@ class ChantPlanTest {
         begin(chant, 45);
         assertEquals(INTERRUPTED, chant.release(1));
         assertEquals(NONE, chant.tick(1));
+
+        var shortened = water(SHORT);
+        begin(shortened, 9);
+        assertEquals(COMPLETED, shortened.release(1));
+        assertEquals(SILENT, shortened.mode());
+        assertEquals(NONE, shortened.release(1));
+        begin(shortened, 5);
+        assertEquals(INSUFFICIENT_MANA, shortened.release(0));
     }
 }

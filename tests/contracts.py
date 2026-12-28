@@ -58,6 +58,59 @@ def validate_chant(rows, duration: int, count: int):
         raise ValueError("咒文未覆盖咏唱全程")
 
 
+def check_recast_views(source: Path) -> list[str]:
+    """GameTest 覆盖服务端共存。这里核对客户端用每次施法的 UUID 区分同一人的多个效果。"""
+    def java(name: str) -> str:
+        path = source / f"{name}.java"
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", text))
+
+    # 卸载世界或玩家离开时允许整组清理，接收单个快照时不允许。
+    def receiver(code: str, packet: str) -> str:
+        signature = re.search(rf"\((?:final)?{packet}\.Received\w+\)\{{", code)
+        if signature:
+            depth = 1
+            for brace in re.compile(r"[{}]").finditer(code, signature.end()):
+                depth += 1 if brace[0] == "{" else -1
+                if depth == 0:
+                    return code[signature.end():brace.start()]
+        return ""
+
+    errors = []
+    mist = receiver(java("client/vfx/ClientDeepMist"), "DeepMistView")
+    if "FIELDS.clear()" in mist or not re.search(r"FIELDS\.put\((\w+)\.id\(\),\1\)", mist):
+        errors.append("ClientDeepMist 应按每片雾的 id 保存快照，按施法者保存会覆盖旧雾")
+
+    fire = receiver(java("client/vfx/ClientBurningPlace"), "BurningPlaceView")
+    if (not re.search(r"RINGS\.computeIfAbsent\(\w+\.caster\(\),", fire)
+            or not re.search(r"\.starts\.put\((\w+)\.id\(\),\1\.started\(\)\)", fire)):
+        errors.append("ClientBurningPlace 应为同一施法者按火环 id 分别保存起始时间")
+    empty_group = r"if\(\w+\.starts\.isEmpty\(\)\)\{?RINGS\.remove\(\w+\.caster\(\)\);"
+    if (not re.search(r"\.starts\.remove\(\w+\.id\(\)\)", fire)
+            or "RINGS.remove(" in re.sub(empty_group, "", fire) or ".clear()" in fire):
+        errors.append("ClientBurningPlace 结束一环时只能移除对应 id，其他火环应继续显示")
+
+    clouds = java("magic/runtime/CumulonimbusEntity")
+    storm = java("client/vfx/ClientStorm")
+    for packet, index in (("StormView", r"views\.computeIfAbsent\(\w+\.id\(\),"),
+                          ("StormStrikes", r"views\.get\(\w+\.cloud\(\)\)")):
+        handler = receiver(storm, packet)
+        if (not re.search(rf"new{packet}\([^,;]+,(?:this\.)?getUUID\(\),", clouds)
+                or "views.clear()" in handler or not re.search(index, handler)):
+            errors.append(f"{packet} 的发送和 ClientStorm 索引应使用云实体 UUID，以区分同一人的豪雷和雷光")
+    return errors
+
+
+def check_lance_text(locale: str, translations: dict) -> list[str]:
+    # 只拦截旧连段提示，允许修改单次施法的具体措辞。
+    hint = translations.get(f"ui.{MOD_ID}.lance_hint", "")
+    cost = translations.get(f"ui.{MOD_ID}.lance_cost", "")
+    if (re.search(r"土柱连续升高|to\s+keep\s+lifting\b", str(hint), re.I)
+            or re.search(r"每段\s*%s|per\s+2×2×2\s+section\b", str(cost), re.I)):
+        return [f"{locale} 土枪提示仍指引长按连段或按段扣魔，应为每次按键只升起一段"]
+    return []
+
+
 def check(root: Path) -> tuple[list[str], list[str]]:
     errors: list[str] = []
     notes: list[str] = []
@@ -154,6 +207,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(spell.get(key)) is not type(value) or spell.get(key) != value:
             errors.append(f"water_waterball.json 的 {key} 应为 {value}")
     source = root / "src/main/java" / PKG
+    errors.extend(check_recast_views(source))
     for path, references in [
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
         (source / "registry/ModItems.java", ['registerItem("spell_book_water"', 'new SpellBook(properties, Spell.School.WATER)']),
@@ -250,7 +304,9 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                "total title selection").split()
     required_keys.update(f"ui.{MOD_ID}.{key}" for key in ui_keys)
     for loc in ("en_us", "zh_cn"):
-        missing = required_keys.difference(resource(lang_dir / f"{loc}.json"))
+        translations = resource(lang_dir / f"{loc}.json")
+        errors.extend(check_lance_text(loc, translations))
+        missing = required_keys.difference(translations)
         if missing:
             errors.append(f"{loc} 缺少魔术或书的语言键 {sorted(missing)}")
     recipe = resource(data / "recipe/spell_book_water.json")

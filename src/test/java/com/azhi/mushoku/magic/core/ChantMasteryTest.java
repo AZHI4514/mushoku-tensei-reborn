@@ -12,23 +12,26 @@ import static org.junit.jupiter.api.Assertions.*;
 class ChantMasteryTest {
     @Test void eachTrainingStageRequiresItsFirstWindowThenAcceptsAutomaticCasts() {
         var mastery = new ChantMastery(19, 0, 0);
-        assertFalse(mastery.windowsUnlocked());
+        assertFalse(mastery.unlocked(SHORTENED));
         mastery = mastery.recordCast(FULL);
-        assertTrue(mastery.windowsUnlocked());
+        assertTrue(mastery.unlocked(SHORTENED));
+        assertFalse(mastery.unlocked(SILENT));
         assertEquals(FULL, mastery.automatic());
         assertEquals(FULL, mastery.training());
         mastery = mastery.recordCast(FULL);
         assertEquals(new ChantMastery(21, 0, 0), mastery);
 
-        // Even a silent window initially trains shortening, never both.
-        mastery = mastery.recordCast(SILENT);
+        assertSame(mastery, mastery.recordCast(SILENT));
+        mastery = mastery.recordCast(SHORTENED);
         assertEquals(new ChantMastery(21, 1, 0), mastery);
         assertEquals(SHORTENED, mastery.training());
         for (int i = 1; i < 19; i++) mastery = mastery.recordCast(FULL);
         assertEquals(FULL, mastery.automatic());
+        assertSame(mastery, mastery.recordCast(SILENT));
         mastery = mastery.recordCast(SHORTENED);
         assertEquals(new ChantMastery(21, 20, 0), mastery);
         assertEquals(SHORTENED, mastery.automatic());
+        assertTrue(mastery.unlocked(SILENT));
 
         mastery = mastery.recordCast(SHORTENED);
         assertEquals(new ChantMastery(21, 21, 0), mastery);
@@ -46,10 +49,13 @@ class ChantMasteryTest {
         var lowered = maxed.withCount(FULL, 19);
         assertEquals(FULL, lowered.automatic());
         assertEquals(FULL, lowered.training());
+        assertSame(lowered, lowered.recordCast(SHORTENED));
+        assertSame(lowered, lowered.recordCast(SILENT));
         assertEquals(maxed, lowered.recordCast(FULL));
         lowered = maxed.withCount(SHORTENED, 19);
         assertEquals(FULL, lowered.automatic());
         assertEquals(SHORTENED, lowered.training());
+        assertSame(lowered, lowered.recordCast(SILENT));
         assertEquals(maxed, lowered.recordCast(FULL));
         assertEquals(FULL, maxed.withCount(SHORTENED, 0).training());
     }
@@ -89,6 +95,8 @@ class ChantMasteryTest {
                 Spell.WATER, new SpellProgress.Practice(WATER, 17),
                 Spell.BURNING_PLACE, new SpellProgress.Practice(EARTH, 7)), Spell.WATER);
         assertEquals(Long.MAX_VALUE, legacy.mastery(WATER).full());
+        assertTrue(legacy.mastery(WATER).unlocked(SHORTENED));
+        assertFalse(legacy.mastery(WATER).unlocked(SILENT));
         assertEquals(Long.MAX_VALUE, legacy.mastery(WATER).recordCast(FULL).total());
         assertEquals(Long.MAX_VALUE, legacy.mastery(WATER).recordCast(SHORTENED).total());
         assertEquals(new ChantMastery(7, 0, 0), legacy.mastery(EARTH));

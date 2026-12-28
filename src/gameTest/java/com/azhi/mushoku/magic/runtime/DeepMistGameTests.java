@@ -6,6 +6,7 @@ import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -68,29 +69,29 @@ public class DeepMistGameTests {
     }
 
     @GameTest(template = "gametest_empty")
-    public static void onlyCompletedChantLeavesOneStationaryBank(GameTestHelper h) {
+    public static void eachCompletedChantLeavesItsOwnStationaryBank(GameTestHelper h) {
         var p = caster(h);
         PlayerChants.start(p);
         advance(p, 159);
         PlayerChants.interrupt(p);
-        h.assertTrue(DeepMistField.current(p) == null && p.getData(PlayerMana.MANA) == 100
+        h.assertTrue(DeepMistField.current(p).isEmpty() && p.getData(PlayerMana.MANA) == 100
                 && PlayerSpells.current(p).practice(Spell.School.WATER) == 0, "Interrupted mist took effect");
         PlayerChants.start(p);
         advance(p, 159);
         PlayerMana.set(p, 19);
         advance(p, 1);
-        h.assertTrue(DeepMistField.current(p) == null && !PlayerChants.active(p), "Mist activated without mana");
+        h.assertTrue(DeepMistField.current(p).isEmpty() && !PlayerChants.active(p), "Mist activated without mana");
         PlayerMana.set(p, 100);
         PlayerChants.start(p);
         advance(p, 159);
-        h.assertTrue(DeepMistField.current(p) == null && PlayerChants.active(p), "Mist committed early");
+        h.assertTrue(DeepMistField.current(p).isEmpty() && PlayerChants.active(p), "Mist committed early");
         var origin = p.position().add(1.25, 0, .5);
         p.setPos(origin);
         advance(p, 1);
-        var bank = DeepMistField.current(p);
+        var bank = DeepMistField.current(p).getFirst();
         p.setPos(origin.add(6, 0, 3));
         advance(p, 200);
-        h.assertTrue(bank != null && bank.origin().equals(origin) && bank.equals(DeepMistField.current(p))
+        h.assertTrue(bank.origin().equals(origin) && DeepMistField.current(p).equals(List.of(bank))
                 && p.getData(PlayerMana.MANA) == 80 && PlayerSpells.current(p).practice(Spell.School.WATER) == 1,
                 "Bank moved or charged twice");
         PlayerChants.start(p);
@@ -100,13 +101,34 @@ public class DeepMistGameTests {
             h.assertTrue(PlayerChants.active(p), "Recovery did not end");
             advance(p, 140);
             PlayerChants.interrupt(p);
-            h.assertTrue(bank.equals(DeepMistField.current(p)), "Cancelled replacement erased old mist");
+            h.assertTrue(DeepMistField.current(p).equals(List.of(bank)), "Cancelled recast erased old mist");
             PlayerChants.start(p);
             advance(p, 160);
-            var next = DeepMistField.current(p);
-            h.assertTrue(next.origin().equals(p.position()) && next.born() > bank.born()
+            var banks = DeepMistField.current(p);
+            h.assertTrue(banks.size() == 2 && banks.getFirst().equals(bank) && banks.getLast().origin().equals(p.position())
+                    && banks.getLast().born() > bank.born() && !banks.getLast().id().equals(bank.id())
                     && p.getData(PlayerMana.MANA) == 60 && PlayerSpells.current(p).practice(Spell.School.WATER) == 2,
-                    "Successful recast did not replace the previous bank");
+                    "Second mist moved, removed or refreshed the first bank");
+        });
+        // Spend the rest at the same position, waiting out each recovery. A sixth cast cannot be paid for.
+        for (int n = 3; n <= 5; n++) {
+            int count = n;
+            h.runAfterDelay((n - 1) * 10, () -> {
+                PlayerChants.start(p);
+                advance(p, 160);
+                var banks = DeepMistField.current(p);
+                h.assertTrue(banks.size() == count && banks.getFirst().equals(bank)
+                        && banks.stream().map(DeepMistView::id).distinct().count() == count
+                        && banks.stream().skip(1).allMatch(view -> view.origin().equals(p.position()))
+                        && p.getData(PlayerMana.MANA) == 100 - 20 * count
+                        && PlayerSpells.current(p).practice(Spell.School.WATER) == count, "Lost stacked mist " + count);
+            });
+        }
+        h.runAfterDelay(50, () -> {
+            var paid = DeepMistField.current(p);
+            PlayerChants.start(p);
+            h.assertTrue(!PlayerChants.active(p) && paid.size() == 5 && paid.equals(DeepMistField.current(p)),
+                    "Running out of mana changed active mists");
             PlayerChants.logout(new PlayerEvent.PlayerLoggedOutEvent(p));
             h.succeed();
         });
@@ -117,24 +139,33 @@ public class DeepMistGameTests {
         var level = h.getLevel();
         var p = caster(h);
         DeepMistField.activate(p);
-        var original = DeepMistField.current(p);
+        var original = DeepMistField.current(p).getFirst();
+        var other = caster(h);
+        DeepMistField.activate(other);
+        var adjacent = DeepMistField.current(other).getFirst();
+        h.runAfterDelay(20, () -> DeepMistField.activate(p));
         var received = new ArrayList<DeepMistView>();
         var viewer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "MistObserver"));
         viewer.connection = new ServerGamePacketListenerImpl(level.getServer(), viewer.connection.getConnection(), viewer,
                 CommonListenerCookie.createInitial(viewer.getGameProfile(), false)) {
             @Override public void send(Packet<?> packet) {
                 if (packet instanceof ClientboundCustomPayloadPacket custom
-                        && custom.payload() instanceof DeepMistView view && view.owner().equals(p.getUUID())) {
+                        && custom.payload() instanceof DeepMistView view
+                        && (view.owner().equals(p.getUUID()) || view.owner().equals(other.getUUID()))) {
                     received.add(view);
                 }
             }
         };
         h.runAfterDelay(120, () -> {
             DeepMistField.login(new PlayerEvent.PlayerLoggedInEvent(viewer));
-            h.assertTrue(received.size() == 1 && original.equals(received.getFirst()), "Late join restarted the mist");
+            var banks = DeepMistField.current(p);
+            h.assertTrue(banks.size() == 2 && received.size() == 3 && received.containsAll(banks)
+                    && received.contains(adjacent) && received.stream().map(DeepMistView::id).distinct().count() == 3
+                    && banks.getFirst().equals(original) && banks.getLast().born() == original.born() + 20,
+                    "Late join dropped or restarted an overlapping bank");
             var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess(), ConnectionType.NEOFORGE);
             try {
-                DeepMistView.CODEC.encode(buf, received.getFirst());
+                DeepMistView.CODEC.encode(buf, received.stream().filter(original::equals).findFirst().orElseThrow());
                 var remote = DeepMistView.CODEC.decode(buf);
                 h.assertTrue(original.equals(remote) && !buf.isReadable() && remote.dimension().equals(level.dimension().location())
                         && !remote.expired(remote.born() + 399) && remote.expired(remote.born() + 400),
@@ -146,7 +177,14 @@ public class DeepMistGameTests {
         h.runAfterDelay(402, () -> {
             received.clear();
             DeepMistField.login(new PlayerEvent.PlayerLoggedInEvent(viewer));
-            h.assertTrue(DeepMistField.current(p) == null && received.isEmpty(), "Expired mist persisted on server");
+            h.assertTrue(DeepMistField.current(other).isEmpty() && received.size() == 1
+                    && received.equals(DeepMistField.current(p)) && received.getFirst().born() == original.born() + 20,
+                    "First expiry removed a newer mist or kept a stale one");
+        });
+        h.runAfterDelay(422, () -> {
+            received.clear();
+            DeepMistField.login(new PlayerEvent.PlayerLoggedInEvent(viewer));
+            h.assertTrue(DeepMistField.current(p).isEmpty() && received.isEmpty(), "Expired mist persisted on server");
             h.succeed();
         });
     }

@@ -144,9 +144,6 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     boolean activate(ServerPlayer player) {
         if (isRemoved() || player.level() != level() || !owner.equals(player.getUUID()) || active() || cancelled()) return false;
         entityData.set(ACTIVATED, level().getGameTime());
-        for (var previous : VISIBLE) {
-            if (previous != this && previous.active() && owner.equals(previous.owner)) previous.retire();
-        }
         broadcast(view());
         return true;
     }

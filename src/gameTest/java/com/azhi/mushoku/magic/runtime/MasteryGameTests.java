@@ -1,6 +1,8 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.ChantMastery;
+import com.azhi.mushoku.magic.core.ChantMode;
+import com.azhi.mushoku.magic.core.ChantPlan;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
@@ -67,6 +69,8 @@ public class MasteryGameTests {
             h.assertTrue(progress.mastery(WATER).equals(new ChantMastery(20, 0, 0))
                     && progress.practice(WIND) == 7 && progress.practice(EARTH) == 9 && progress.practice(FIRE) == 0
                     && !progress.knows(SpellData.catalog().find(Spell.BURNING_PLACE)), "Regrouped under live school: " + progress);
+            var plan = ChantPlan.forCaster(Spell.Rank.INTERMEDIATE, progress.mastery(WATER));
+            h.assertTrue(plan.canShorten() && !plan.canSilence(), "Legacy casts bypassed shortening");
             saved = p.saveWithoutId(new CompoundTag());
             var data = saved.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY).getCompound(ATTACHMENT);
             h.assertTrue(!data.contains("known") && data.getCompound("learned").getString(Spell.WATER).equals("water")
@@ -120,6 +124,28 @@ public class MasteryGameTests {
         h.assertTrue(progress.known().isEmpty() && progress.mastery(WATER).equals(new ChantMastery(41, 25, 3))
                 && progress.mastery(WIND).equals(ChantMastery.EMPTY) && progress.practice(FIRE) == 60, "Invalid edit " + progress);
         h.assertTrue(PlayerSpells.current(player(h, "Other")).equals(SpellProgress.EMPTY), "Shared mastery between players");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void loweringShorteningRelocksSilentCastsWithoutErasingProgress(GameTestHelper h) {
+        var p = player(h, "Relearn");
+        p.setData(PlayerSpells.KNOWN, SpellProgress.LEGACY);
+        run(p, "mushoku mastery set @s water all 20");
+        run(p, "mushoku mastery set @s water shortened 19");
+        var lowered = PlayerSpells.current(p);
+        var view = SpellView.of(SpellData.catalog(), lowered);
+        var mastery = view.practice(WATER).mastery();
+        h.assertTrue(mastery.equals(new ChantMastery(20, 19, 20)) && mastery.training() == ChantMode.SHORTENED
+                && view.find(Spell.WATER).orElseThrow().chantTicks() == 100, "Invalid suspended stage");
+        PlayerChants.start(p);
+        for (int i = 0; i < 5; i++) PlayerChants.tick(new PlayerTickEvent.Post(p));
+        h.assertTrue(PlayerChants.active(p), "Silent cast still automatic");
+        PlayerChants.interrupt(p, true);
+        h.assertTrue(!PlayerChants.busy(p) && p.getData(PlayerMana.MANA) == 100 && lowered.equals(PlayerSpells.current(p)),
+                "Silent window still open");
+        run(p, "mushoku mastery set @s water shortened 20");
+        h.assertTrue(PlayerSpells.current(p).mastery(WATER).automatic() == ChantMode.SILENT, "Silent progress lost");
         h.succeed();
     }
 

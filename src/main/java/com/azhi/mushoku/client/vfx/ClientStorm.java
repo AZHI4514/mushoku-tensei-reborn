@@ -162,7 +162,7 @@ public final class ClientStorm {
         for (var view : views.values()) {
             double age = view.age(level, 0);
             var p = view.plan.params();
-            // Forming clouds have age -1. Stop sparks immediately on cancellation or replacement.
+            // Forming clouds have age -1. Stop sparks immediately on cancellation or explicit retirement.
             if (view.state.lightning() && view.state.cancelled() == StormView.UNSET && view.state.retiredAt() < 0
                     && (view.state.forming() || age >= 0 && age < p.finale())
                     && level.getGameTime() % 4 == 0 && view.visibility(cam) > 0.02) {

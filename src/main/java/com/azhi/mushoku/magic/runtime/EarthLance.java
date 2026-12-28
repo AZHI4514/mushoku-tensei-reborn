@@ -14,52 +14,44 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
 import static com.azhi.mushoku.magic.runtime.ChantPackets.Phase;
 
-/** A single chant pays for one moving section at a time. A released section still
- * lands. A failed placement refunds just that section and never erases older dirt. */
+/** One cast pays for one lift. Release lets it land, while failed placement refunds it. */
 final class EarthLance {
     private final ServerPlayer owner;
     private final Spell spell;
     private final ChantMode mode;
-    private final BlockPos foot;
+    private final EarthRise rise;
     private final Set<UUID> viewers = new HashSet<>();
-    private EarthRise rise;
     private EarthCollision collision;
-    private int stem;
     private int age;
-    private boolean exhausted;
 
     private EarthLance(ServerPlayer owner, Spell spell, ChantMode mode) {
         this.owner = owner;
         this.spell = spell;
         this.mode = mode;
         // Nearest grid intersection is the centre of the even-sized footprint.
-        foot = BlockPos.containing(owner.getX() - .5, owner.getY() + .001, owner.getZ() - .5);
+        var foot = BlockPos.containing(owner.getX() - .5, owner.getY() + .001, owner.getZ() - .5);
+        var level = owner.serverLevel();
+        rise = new EarthRise(level.dimension().location(), UUID.randomUUID(), foot,
+                Direction.EAST, EarthRise.Form.LANCE, 0, LancePlan.COLUMNS, level.getGameTime(),
+                LancePlan.TICKS, Phase.CHANTING);
     }
 
     static EarthLance begin(ServerPlayer owner, Spell spell, ChantMode mode) {
+        if (owner.getData(PlayerMana.MANA) < spell.mana()) return null;
         var lance = new EarthLance(owner, spell, mode);
-        return lance.startSection() ? lance : null;
+        var level = owner.serverLevel();
+        var space = new AABB(lance.rise.origin()).expandTowards(1, 1, 1);
+        if (!lance.clear() || level.getBlockCollisions(null, space).iterator().hasNext()) {
+            PlayerSpells.message(owner, "lance_blocked");
+            return null;
+        }
+        lance.collision = new EarthCollision(level, lance.rise);
+        PlayerMana.spend(owner, spell.mana());
+        lance.track();
+        return lance;
     }
 
     boolean moving() { return collision != null; }
-
-    private boolean startSection() {
-        var level = owner.serverLevel();
-        if (owner.getData(PlayerMana.MANA) < spell.mana()) return false;
-        rise = new EarthRise(level.dimension().location(), UUID.randomUUID(), foot.above(stem),
-                Direction.EAST, EarthRise.Form.LANCE, stem, LancePlan.COLUMNS, level.getGameTime(),
-                LancePlan.TICKS, Phase.CHANTING);
-        var space = new AABB(rise.origin()).expandTowards(1, 1, 1);
-        if (!clear() || level.getBlockCollisions(null, space).iterator().hasNext()) {
-            PlayerSpells.message(owner, "lance_blocked");
-            return false;
-        }
-        age = 0;
-        collision = new EarthCollision(level, rise);
-        exhausted = PlayerMana.spend(owner, spell.mana()) < spell.mana();
-        track();
-        return true;
-    }
 
     private boolean clear() {
         var level = owner.serverLevel();
@@ -78,9 +70,8 @@ final class EarthLance {
         return true;
     }
 
-    void tick(boolean held) {
+    void tick() {
         if (!moving()) return;
-        exhausted |= owner.getData(PlayerMana.MANA) < spell.mana();
         if (!clear() || !collision.liftLance(++age, owner)) {
             blocked();
             return;
@@ -93,13 +84,9 @@ final class EarthLance {
             blocked();
             return;
         }
-        endSection(Phase.COMPLETED);
-        if (stem == 0) {
-            owner.setData(PlayerSpells.KNOWN, owner.getData(PlayerSpells.KNOWN).recordCast(spell, mode));
-            PlayerSpells.sync(owner);
-        }
-        stem += LancePlan.HEIGHT;
-        if (held && !exhausted) startSection();
+        finish(Phase.COMPLETED);
+        owner.setData(PlayerSpells.KNOWN, owner.getData(PlayerSpells.KNOWN).recordCast(spell, mode));
+        PlayerSpells.sync(owner);
     }
 
     private void blocked() {
@@ -109,18 +96,18 @@ final class EarthLance {
 
     void cancel() {
         if (!moving()) return;
-        endSection(Phase.INTERRUPTED);
+        finish(Phase.INTERRUPTED);
         PlayerMana.set(owner, Mana.restore(owner.getData(PlayerMana.MANA), spell.mana(), PlayerMana.cap(owner)));
     }
 
     private void track() {
         for (var viewer : owner.serverLevel().players()) {
-            if ((rise.origin().closerToCenterThan(viewer.position(), 48) || foot.closerToCenterThan(viewer.position(), 48))
+            if (rise.origin().closerToCenterThan(viewer.position(), 48)
                     && viewers.add(viewer.getUUID())) PacketDistributor.sendToPlayer(viewer, rise);
         }
     }
 
-    private void endSection(Phase phase) {
+    private void finish(Phase phase) {
         collision.close();
         collision = null;
         var end = rise.stage(phase);

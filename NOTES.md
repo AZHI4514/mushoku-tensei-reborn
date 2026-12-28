@@ -1,5 +1,28 @@
 # NOTES · 进度账本
 
+## 历史 · 施法修复监督｜2026-12-28
+
+- **当时范围**｜交付树 `D:/Develop/mushoku-task-bugfix-20261228`，分支 `fix/chant-mist-lance-bugs`，基线 `main@e2b846a`。禁止合并或推送。
+- **已实现**｜e5d4657 收齐逐档门槛、重复施法及单段土枪，`src`、构建配置与 120754f 相同。已有正式包归集至本树 `build/libs/`。同版验收与双片雾实机证据已核实，隔离定向撤修和恢复已完成。
+- **已完成**｜A 的客户端实例与土枪提示契约已写入 `tests/contracts.py`。修复树检查通过，隔离旧版检查按预期报出 5 项缺口，再恢复后通过。证据为 `runs/bugfix-proof/contracts-red-new.log` 和 `contracts-green-new.log`。
+- **已完成**｜最终分支 `01dcd9d` 干净。与 `main` 的合并基点为 `e2b846a`，`git merge-tree --write-tree` 无冲突，`git diff --check` 通过。未合并 main。
+
+### 代理进度（新在前）
+
+- A consolidate 完成｜客户端检查限定在单条同步消息的接收方法，允许世界卸载和玩家离开时整组清理，避免误报。`contracts-red-new.log` 在 e2b846a 旧版触发浓雾、火环和中英文土枪提示共 5 项，恢复树 `contracts-green-new.log` 全部通过。
+- B regress 第 17 轮完成｜runs/bugfix-proof/summary.log 及 red-server.log、restored-server.log。只执行 9 项，撤修 9 项均在目标断言失败，恢复 9/9 通过。两次测试源码和测试类相同，隔离副本还原，服务器已保存退出。
+- A consolidate 第 19 轮｜开始补客户端实例标识和旧提示的契约。服务端已有覆盖，客户端错误复用施法者标识仍有可能令同一人后续效果覆盖前者。
+- C evidence 第 15 轮完成｜runs/gate-proof/red-{count-ctor,prerequisite,hud}.log 分别检出未解锁就计次、降级后跳档、构造器和 HUD 双窗。恢复后 restored.log 4/4，正式类和测试字节码与同版全验一致。
+- A consolidate 第 16 轮｜已将同版 JAR 归集到本树 build/libs，源和目标 SHA-256 一致。浓雾实机图与结果原样归集到 runs/bugfix-proof-client。现有独立服检查无法拦客户端按人覆盖或一次误删全部，A 续接 tests/contracts.py 补轻量检查和隔离对照，累计 ≤60 轮。
+- B regress 第 12 轮｜隔离撤修命中 9/9。实证包括土枪第 20 步再扣魔及自动档连发、雾和火环被替换及后来旁观缺失、两种云彼此顶替及跨维度消失。详见 runs/bugfix-proof/red-server.log，待还原。
+- A consolidate 第 11 轮｜e5d4657 与 120754f 仅三份账本不同。src 整树 ddf92112（main 9a49bd3f、test 7ae65b39、gameTest 2a1f7776）。逐档全 tick 测试、同人五片雾和土枪单次覆盖原草稿。合并预检无冲突。请 A 归集既有正式包与实机对照，审查客户端检查缺口。
+- C evidence 第 9 轮｜120754f 单测 126/126、独立服 106/106、JAR 1568762a…，原树 runs/mist-proof/evidence.log 记录同一生存玩家相距 40 格两次按 R，100→80→60，1331、1555 tick 生成，1731、1955 tick 独立到期。实机像素对照、双端退出、411 份验收文件未变均有记录，未再启动。
+- C evidence 第 6 轮｜06:40 实际失败为 6 处未达截短门槛就尝试无咏唱、1 处土枪仍预期四格。120754f 对应调整并保留未达标不扣魔断言。dd49f47 的 3 处断言已做红绿，另准 C 在 runs/gate-proof 补新增降级、记次与 HUD 风险的隔离检查，累计 ≤55 轮。
+- B regress 第 6 轮｜拟在隔离副本选 9 项 GameTest，仅撤回多实例与土枪修复。旧版雾、火环保留新测试要求的读取接口，检查须实际触发原行为。
+- A consolidate 第 5 轮｜714470b 保存八份既有草稿，9af3ad1 已登记改判。草稿仍有下调前段可绕过、雾协议与土枪中英文未更新风险，正同 120754f 比较。
+- 06:44 UTC｜A consolidate ≤50 轮保留草稿，复用同基线 120754f 的完整修复、规则、说明与回归。B regress ≤80 轮仅在 runs/bugfix-proof 隔离补多实例与土枪的撤修、恢复。C evidence ≤48 轮只查上轮失败、可复用证据及实机收尾。主代理只调度、复核与记账。
+- 06:43 UTC｜已无旧代理在跑。当前树有 dd49f47 和 8 份未提交的实现与文档草稿。发现同基线 D:/Develop/mushoku-fix-recasts@120754f 另有完整修复和验收。保留旧树及其未提交记录。原主树只有 NOTES 未提交，原样保留。
+- 接手｜mastery_gate 已提交 dd49f47，撤回门槛后三项断言失败，恢复通过。mist_instances、lance_hold 交接时未提交。runs/deep-mist-green.log 实为 7 项失败，不能按文件名记为通过。
 ## 属性咏唱监督｜2026-12-28
 
 - **已完成**｜本地 main 在 04364f5 合入最后的游戏改动，在 89e0612 无冲突合入 feature/chant-mastery@354a35d 的两份回归检查，未推送。原功能树保留。正式包与全验版本一致，增量验证已过，本机防重 19/19。04 已退出，未开 05。无待合入、在跑或待复验事项。
@@ -658,9 +681,11 @@
 - `lance_hold` 负责取消土枪按住 R 连续垒高与连续扣魔，只更新介绍文字并做撤修失败/恢复通过回归。
 - 下一步：等待三 Agent 提交，核对冲突，统一运行必要测试，再检查红绿证据和最终工作树。暂不合并 main。
 - `mist_instances` 检查确认 BlizzardStorm 与 CumulonimbusEntity 已支持同一施法者多实例，BurningPlace 仍是独立单环实现，未扩大本任务范围。浓雾改为每世界 List、每片独立 id，客户端按 id 保存。
+- `mastery_gate` 已提交 `dd49f47`。`ChantPlan.forCaster` 现要求 shortened 达到阈值才开放 silent，`runs/chant-qa/mastery-gate/red.log` 记录撤修后 3 项失败，`green.log` 记录恢复后 BUILD SUCCESSFUL。
 
 ## 施法与 K 面板合并预检｜2026-12-28
 
 - 起点｜已保存主树原有 06:33 记录。上段等待提交、暂不合并的安排已结束。原始 main 与远端 main 均为 e2b846a，两个目标分支均以它为基线。
 - 预检｜fix/chant-mist-lance-bugs@440fa61 与 feature/k-panel-backdrop@89f677a 各自可无冲突合入，同时集成只冲突 NOTES 和 HANDOFF。较早的 fix/casting-progression-and-recasts@120754f 与 440fa61 的 src 树同为 ddf92112，后者多一组契约。旧工作树的未提交记录保持原样。
 - 下一步｜在隔离工作树合并账本，检查逐档练习、同人多次施法、单发土枪和新版 K 面板实际界面，验证后再更新主树。
+- 隔离合并一｜保留 06:33 记录及修复树的 dd49f47 门槛验证。施法源码与修复分支一致。

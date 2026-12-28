@@ -15,6 +15,18 @@ class ChantGaugeTest {
             ChantMastery.EMPTY, new ChantMastery(20, 0, 0),
             new ChantMastery(20, 20, 0), new ChantMastery(20, 20, 20));
 
+    @Test void onlyShowTheSilentWindowAfterMasteringShortening() {
+        for (var mastery : List.of(new ChantMastery(20, 0, 0), new ChantMastery(20, 19, 0),
+                new ChantMastery(20, 19, 20), new ChantMastery(20, 20, 0))) {
+            var plan = ChantPlan.forCaster(Spell.Rank.BEGINNER, mastery);
+            var gauge = new ChantGauge(plan, plan.start(plan.automatic()));
+            assertEquals(1, gauge.windows.size());
+            var window = gauge.windows.getFirst();
+            assertEquals(mastery.shortened() == 20 ? SILENT : SHORTENED, window.mode());
+            assertEquals(mastery.shortened() == 20 ? 5 : 40, window.start());
+        }
+    }
+
     @Test void cursorAndReleaseWindowsMatchTheServerAtEveryRankAndStage() {
         for (var rank : Spell.Rank.values()) for (var stage : STAGES) {
             var plan = ChantPlan.forCaster(rank, stage);

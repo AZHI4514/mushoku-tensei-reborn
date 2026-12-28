@@ -31,26 +31,30 @@ public record ChantMastery(long full, long shortened, long silent) {
         };
     }
 
-    public boolean windowsUnlocked() { return full >= THRESHOLD; }
+    public boolean unlocked(ChantMode mode) {
+        return switch (mode) {
+            case FULL -> true;
+            case SHORTENED -> full >= THRESHOLD;
+            case SILENT -> full >= THRESHOLD && shortened >= THRESHOLD;
+        };
+    }
 
     /** Lowering a prerequisite by command suspends the later stages without erasing them. */
     public ChantMode automatic() {
-        if (!windowsUnlocked() || shortened < THRESHOLD) return FULL;
+        if (!unlocked(SILENT)) return FULL;
         return silent < THRESHOLD ? SHORTENED : SILENT;
     }
 
     public ChantMode training() {
-        if (!windowsUnlocked() || shortened == 0) return FULL;
-        return shortened < THRESHOLD || silent == 0 ? SHORTENED : SILENT;
+        if (!unlocked(SHORTENED) || shortened == 0) return FULL;
+        return !unlocked(SILENT) || silent == 0 ? SHORTENED : SILENT;
     }
 
     /** The actual release determines cooldown. It need not be the stage gaining practice. */
     public ChantMastery recordCast(ChantMode actual) {
-        ChantMode target = training();
-        if (windowsUnlocked() && actual != FULL) {
-            if (shortened < THRESHOLD) target = SHORTENED;
-            else if (actual == SILENT) target = SILENT;
-        }
+        if (!unlocked(actual)) return this;
+        // The first success opens this stage. Later automatic casts can train it too.
+        ChantMode target = count(actual) == 0 ? actual : training();
         return withCount(target, add(count(target), 1));
     }
 }

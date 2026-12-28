@@ -14,16 +14,17 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** Anchor by UUID so the client interpolates the ring with the same body it draws. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
-public record BurningPlaceView(ResourceLocation dimension, UUID caster, long started, boolean stopped)
+public record BurningPlaceView(ResourceLocation dimension, UUID id, UUID caster, long started, boolean stopped)
         implements CustomPacketPayload {
     public static final Type<BurningPlaceView> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "burning_place_view"));
     static final StreamCodec<RegistryFriendlyByteBuf, BurningPlaceView> CODEC = StreamCodec.ofMember(
             BurningPlaceView::write, buf -> new BurningPlaceView(buf.readResourceLocation(), buf.readUUID(),
-                    buf.readLong(), buf.readBoolean()));
+                    buf.readUUID(), buf.readLong(), buf.readBoolean()));
 
     private void write(RegistryFriendlyByteBuf buf) {
         buf.writeResourceLocation(dimension);
+        buf.writeUUID(id);
         buf.writeUUID(caster);
         buf.writeLong(started);
         buf.writeBoolean(stopped);
@@ -37,6 +38,6 @@ public record BurningPlaceView(ResourceLocation dimension, UUID caster, long sta
     }
 
     @SubscribeEvent public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, CODEC, (packet, ctx) -> NeoForge.EVENT_BUS.post(new Received(packet)));
+        event.registrar("2").playToClient(TYPE, CODEC, (packet, ctx) -> NeoForge.EVENT_BUS.post(new Received(packet)));
     }
 }
