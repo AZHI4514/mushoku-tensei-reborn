@@ -55,7 +55,7 @@ public final class ClientDeepMist extends RenderType {
         var level = Minecraft.getInstance().level;
         var view = event.view;
         if (level == null || !view.dimension().equals(level.dimension().location())) return;
-        FIELDS.put(view.owner(), view);
+        FIELDS.put(view.id(), view);
     }
 
     @SubscribeEvent public static void unload(LevelEvent.Unload event) {

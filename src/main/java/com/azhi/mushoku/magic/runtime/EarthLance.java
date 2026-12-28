@@ -78,7 +78,7 @@ final class EarthLance {
         return true;
     }
 
-    void tick(boolean held) {
+    void tick() {
         if (!moving()) return;
         exhausted |= owner.getData(PlayerMana.MANA) < spell.mana();
         if (!clear() || !collision.liftLance(++age, owner)) {
@@ -99,7 +99,6 @@ final class EarthLance {
             PlayerSpells.sync(owner);
         }
         stem += LancePlan.HEIGHT;
-        if (held && !exhausted) startSection();
     }
 
     private void blocked() {

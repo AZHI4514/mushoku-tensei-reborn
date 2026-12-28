@@ -103,7 +103,7 @@ public class EarthLanceGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void lanceCarriesCasterMobAndLooseItemWithoutIdleTicks(GameTestHelper h) {
+    public static void lanceStopsAfterOneSectionWhileHeld(GameTestHelper h) {
         var p = prepare(h);
         var level = h.getLevel();
         var from = p.position();
@@ -115,27 +115,20 @@ public class EarthLanceGameTests {
         start(p);
         advance(p, 160);
         h.assertTrue(p.getData(PlayerMana.MANA) == 15, "First stroke payment");
-        for (int i = 1; i <= 40; i++) {
+        for (int i = 1; i <= 20; i++) {
             advance(p, 1);
             double y = from.y + 2 * ((i-1)/20) + LancePlan.lift(((i-1)%20 + 1)/20.);
             for (var e : List.of(p, pig, item)) {
                 h.assertTrue(Math.abs(e.getY() - y) < 1e-5, e.getType() + " at " + e.getY() + " expected " + y + " step " + i);
             }
-            if (i == 20) {
-                checkColumn(h, 2);
-                h.assertTrue(p.getData(PlayerMana.MANA) == 5, "Second stroke did not immediately start");
-            }
         }
-        checkColumn(h, 4);
+        checkColumn(h, 2);
+        h.assertTrue(p.getData(PlayerMana.MANA) == 15, "Held key started a second paid stroke");
+        advance(p, 40);
+        checkColumn(h, 2);
+        h.assertTrue(Math.abs(p.getY() - (from.y + 2)) < 1e-5, "Held key raised a second section");
         h.assertTrue(PlayerSpells.current(p).practice(Spell.School.EARTH) == 1, "Must count one activation");
-        advance(p, 20);
-        PlayerMana.fill(p);
-        advance(p, 60);
-        h.assertTrue(p.getData(PlayerMana.MANA) == 100, "Resumed without a new key press");
-        checkColumn(h, 4);
         interrupt(p);
-        start(p);
-        h.assertTrue(!active(p), "Exhaustion started recovery before release");
         pig.discard();
         item.discard();
         h.succeed();

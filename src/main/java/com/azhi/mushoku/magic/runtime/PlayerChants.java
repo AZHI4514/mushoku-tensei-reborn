@@ -89,7 +89,7 @@ public final class PlayerChants {
         if (landing != null) {
             landing.removeIf(stroke -> {
                 if (!player.isAlive() || player.isSpectator()) stroke.cancel();
-                else stroke.tick(false);
+                else stroke.tick();
                 return !stroke.moving();
             });
             if (landing.isEmpty()) LANDING.remove(player.getUUID());
@@ -107,7 +107,7 @@ public final class PlayerChants {
         if (session.completedAwaitingRelease) return;
         if (session.lance != null) {
             // Exhaustion latches until release, even if mana is refilled.
-            session.lance.tick(true);
+            session.lance.tick();
             return;
         }
         int mana = player.getData(PlayerMana.MANA);

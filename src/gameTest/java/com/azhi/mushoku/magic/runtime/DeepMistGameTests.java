@@ -68,7 +68,7 @@ public class DeepMistGameTests {
     }
 
     @GameTest(template = "gametest_empty")
-    public static void onlyCompletedChantLeavesOneStationaryBank(GameTestHelper h) {
+    public static void completedChantsLeaveIndependentStationaryBanks(GameTestHelper h) {
         var p = caster(h);
         PlayerChants.start(p);
         advance(p, 159);
@@ -89,7 +89,7 @@ public class DeepMistGameTests {
         advance(p, 1);
         var bank = DeepMistField.current(p);
         p.setPos(origin.add(6, 0, 3));
-        advance(p, 200);
+        advance(p, 50);
         h.assertTrue(bank != null && bank.origin().equals(origin) && bank.equals(DeepMistField.current(p))
                 && p.getData(PlayerMana.MANA) == 80 && PlayerSpells.current(p).practice(Spell.School.WATER) == 1,
                 "Bank moved or charged twice");
@@ -104,11 +104,35 @@ public class DeepMistGameTests {
             PlayerChants.start(p);
             advance(p, 160);
             var next = DeepMistField.current(p);
-            h.assertTrue(next.origin().equals(p.position()) && next.born() > bank.born()
+            h.assertTrue(next != null && next.origin().equals(p.position()) && next.born() > bank.born()
                     && p.getData(PlayerMana.MANA) == 60 && PlayerSpells.current(p).practice(Spell.School.WATER) == 2,
-                    "Successful recast did not replace the previous bank");
+                    "Successful recast did not create a second bank");
+            h.assertTrue(DeepMistField.active(p).size() == 2 && !DeepMistField.active(p).get(0).id().equals(next.id()),
+                    "Successful recast replaced the previous bank");
             PlayerChants.logout(new PlayerEvent.PlayerLoggedOutEvent(p));
             h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_empty", timeoutTicks = 850)
+    public static void multipleBanksExpireIndependently(GameTestHelper h) {
+        var p = caster(h);
+        h.assertTrue(DeepMistField.activate(p), "First mist did not activate");
+        PlayerMana.set(p, 80);
+        h.runAfterDelay(200, () -> {
+            h.assertTrue(DeepMistField.activate(p), "Second mist did not activate");
+            PlayerMana.set(p, 60);
+            var banks = DeepMistField.active(p);
+            h.assertTrue(banks.size() == 2 && p.getData(PlayerMana.MANA) == 60,
+                    "Second mist replaced the first or mana changed unexpectedly");
+            h.runAfterDelay(201, () -> {
+                h.assertTrue(DeepMistField.active(p).size() == 1,
+                        "First mist did not expire independently");
+                h.runAfterDelay(200, () -> {
+                    h.assertTrue(DeepMistField.active(p).isEmpty(), "Second mist did not expire independently");
+                    h.succeed();
+                });
+            });
         });
     }
 

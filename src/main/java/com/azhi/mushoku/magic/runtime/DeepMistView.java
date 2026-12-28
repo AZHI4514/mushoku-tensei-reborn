@@ -16,7 +16,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /** The origin never follows the caster. Late viewers use the same game tick and deterministic seed. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
-public record DeepMistView(ResourceLocation dimension, UUID owner, Vec3 origin, long born) implements CustomPacketPayload {
+public record DeepMistView(ResourceLocation dimension, UUID id, UUID owner, Vec3 origin, long born)
+        implements CustomPacketPayload {
     public static final Type<DeepMistView> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
             Mushoku.MOD_ID, "deep_mist_view"));
     static final StreamCodec<RegistryFriendlyByteBuf, DeepMistView> CODEC = StreamCodec.ofMember(
@@ -26,13 +27,14 @@ public record DeepMistView(ResourceLocation dimension, UUID owner, Vec3 origin, 
 
     private void write(RegistryFriendlyByteBuf buf) {
         buf.writeResourceLocation(dimension);
+        buf.writeUUID(id);
         buf.writeUUID(owner);
         buf.writeVec3(origin);
         buf.writeLong(born);
     }
 
     private static DeepMistView read(RegistryFriendlyByteBuf buf) {
-        return new DeepMistView(buf.readResourceLocation(), buf.readUUID(), buf.readVec3(), buf.readLong());
+        return new DeepMistView(buf.readResourceLocation(), buf.readUUID(), buf.readUUID(), buf.readVec3(), buf.readLong());
     }
 
     @Override public Type<DeepMistView> type() { return TYPE; }
