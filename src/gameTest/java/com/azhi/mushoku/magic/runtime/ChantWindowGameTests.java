@@ -5,11 +5,14 @@ import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.ChantPlan;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
+import com.azhi.mushoku.magic.core.earth.FortressPlan;
+import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -18,13 +21,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -338,6 +344,116 @@ public class ChantWindowGameTests {
             settled(h, p, 100, SHORT);
             h.assertTrue(h.getLevel().noCollision(new AABB(h.absolutePos(FOOT))), "Lingering lance collision");
             h.setBlock(FOOT.above(), Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void silentFortressLiftsExistingOccupants(GameTestHelper h) {
+        fortressRider(h, Mode.WALL, SILENT, 0);
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void silentFortressWindowLiftsExistingOccupants(GameTestHelper h) {
+        fortressRider(h, Mode.WALL, OPEN, 0);
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void silentFortressMustNotLiftThroughCeiling(GameTestHelper h) {
+        fortressRider(h, Mode.WALL, SILENT, 5);
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void silentDomeLiftsExistingOccupants(GameTestHelper h) {
+        fortressRider(h, Mode.FORTRESS, SILENT, 0);
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void silentDomeWindowLiftsExistingOccupants(GameTestHelper h) {
+        fortressRider(h, Mode.FORTRESS, OPEN, 0);
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void silentDomeWindowMustNotLiftThroughCeiling(GameTestHelper h) {
+        // The destination is free, but a single-tick catch-up must not cross the stone.
+        fortressRider(h, Mode.FORTRESS, OPEN, 3);
+    }
+
+    private static void fortressRider(GameTestHelper h, Mode mode, ChantMastery mastery, int ceiling) {
+        floor(h);
+        var p = caster(h, Spell.FORTRESS, mastery);
+        p.setYRot(0);
+        var base = FOOT.south(4);
+        var foot = h.absolutePos(base);
+        var pig = h.spawn(EntityType.PIG, base);
+        pig.setPos(Vec3.atBottomCenterOf(foot));
+        pig.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        if (mode == Mode.FORTRESS && mastery == SILENT) pig.setNoAi(true);
+        pig.setNoGravity(true);
+        if (ceiling > 0) h.setBlock(base.above(ceiling), Blocks.STONE);
+        start(p, mode);
+        // Real server ticks matter: the piston movement budget resets once per world tick.
+        for (int tick = 1; tick <= 8; tick++) {
+            int age = tick;
+            h.runAfterDelay(tick, () -> {
+                advance(p, 1);
+                if (age == 8 && mastery == OPEN) interrupt(p, true);
+                if (ceiling == 0) h.assertTrue(h.getLevel().noCollision(pig, pig.getBoundingBox()),
+                        "Rising wall passed through rider at tick " + age + ", lift " + (pig.getY() - foot.getY()));
+                else h.assertTrue(pig.getBoundingBox().maxY <= foot.getY() + ceiling, "Crossed ceiling at " + age);
+                if (age != 8) {
+                    h.assertTrue(active(p) && h.getBlockState(base).isAir()
+                            && !h.getLevel().noCollision(new AABB(foot)), "Missing moving wall at " + age);
+                    return;
+                }
+                if (ceiling > 0) {
+                    settled(h, p, 100, mastery);
+                    h.assertTrue(h.getBlockState(base).isAir() && h.getBlockState(base.above(ceiling)).is(Blocks.STONE)
+                            && pig.isAlive() && h.getLevel().noCollision(pig, pig.getBoundingBox()), "Trapped rider");
+                } else {
+                    h.assertTrue(!h.getBlockState(base.above(4)).isAir() && pig.getY() >= foot.getY() + 5
+                            && pig.isAlive(), "Rider missed finished wall");
+                    settled(h, p, 70, mastery == OPEN ? new ChantMastery(20, 1, 0) : new ChantMastery(20, 20, 21));
+                }
+                h.succeed();
+            });
+        }
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void silentWindowCancellationAndDeniedPlacementClearEveryPlate(GameTestHelper h) {
+        floor(h);
+        var p = caster(h, Spell.FORTRESS, OPEN);
+        p.setYRot(0);
+        int[] attempts = {0};
+        Consumer<BlockEvent.EntityMultiPlaceEvent> deny = event -> {
+            if (event.getEntity() == p) {
+                attempts[0]++;
+                event.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(deny);
+        try {
+            for (var mode : Mode.values()) {
+                for (var release : List.of(false, true)) {
+                    int before = attempts[0];
+                    start(p, mode);
+                    advance(p, 8);
+                    interrupt(p, release);
+                    settled(h, p, 100, OPEN);
+                    h.assertTrue(attempts[0] == before + (release ? 1 : 0), "Incorrect placement attempt");
+                    var origin = mode == Mode.WALL ? FOOT.south(FortressPlan.WALL_DISTANCE) : FOOT;
+                    for (var c : FortressPlan.columns(mode)) {
+                        for (int y = c.bottom(); y < c.top(); y++) {
+                            var pos = origin.south(c.z()).west(c.x()).above(y);
+                            h.assertTrue(h.getBlockState(pos).isAir() && h.getLevel().noCollision(new AABB(h.absolutePos(pos))),
+                                    "Left a block or a collision at " + pos);
+                        }
+                    }
+                }
+            }
+        } finally {
+            NeoForge.EVENT_BUS.unregister(deny);
         }
         h.succeed();
     }
