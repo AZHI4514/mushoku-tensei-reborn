@@ -3,7 +3,7 @@
 ## 当前状态
 
 - 主树 D:/Develop/mushoku-tensei-reborn，原功能树 D:/Develop/mushoku-task-chant。属性咏唱在 203f5ef 合入，土砦抬升修复 56e298c 已移植为 3fb466d，随后正常合并 feature/chant-mastery 至本地 main@3d851b9，合并前后文件树相同，未推送。
-- 04:19 UTC 接续。主树 ff5c174 仅比 301d356 多监督记录。A integration 第 8 轮暂结，累计限 42 轮。复现旁观问题后 B dual 兼 04 复测，限 74 轮，C audit 兼客户端修复，限 72 轮。主代理只指挥、审查和记录，实时进展见 NOTES 顶部。保留原树和分支。
+- 04:26 UTC 重新接续。main@4ee7043 带上轮 NOTES 进度，原功能树有 ClientFortress 和 FortressFooting 草稿。旧代理已停止。A a_integrate ≤62 轮，B b_dual ≤68 轮，C c_visual ≤48 轮。主代理只指挥、审查和记录，实时进展见 NOTES 顶部。保留原树和分支。
 
 ## 已改文件
 
@@ -11,7 +11,7 @@
 
 ## 待办
 
-- 第一项查 C 在原功能树的旁观生物抬升显示修复，勿重复派工。提交后由 A 在两树验收、合入 main。主树成品准备好才让 B 跑独立 04，对比实图后再由 A 核销计划末项并合入。已有 119/119、101/101、构建、两套契约、9 份运行参数和 12,642 次松键判定仅对应 56e298c 合入时，见 runs/capture/chant-integration/main-3d851b9-*。
+- 第一项收 C 原树提交，由 A 全验、合入 main 并重建主树运行文件。主树成品准备好才让 B 使用 runs/capture/chant-dual-04。先看 driver-run.log 和进程，勿重复启动。按矩阵和截图比对 03 后交 A 核销计划末项并合入。已有 119/119、101/101、构建、两套契约、9 份运行参数和 12,642 次松键判定仅对应 56e298c 合入时，见 runs/capture/chant-integration/main-3d851b9-*。
 
 ## 踩过的坑
 
