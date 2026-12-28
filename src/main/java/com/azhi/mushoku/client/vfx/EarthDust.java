@@ -3,6 +3,7 @@ package com.azhi.mushoku.client.vfx;
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.earth.EarthMotion;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Column;
+import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.magic.runtime.EarthRise;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -115,7 +116,7 @@ public final class EarthDust extends RenderType {
         double force = dust.force(), growth = dust.growth();
         if (rise.stem() > 0) {
             // Blend the previous kick through the seam. Keep the wind and noise in
-            // the same coordinate system instead of restarting every two blocks.
+            // the same coordinate system instead of restarting at each seam.
             double blend = Math.clamp(1 - age / 10, 0, 1);
             force += EarthMotion.dust(rise.motionTicks(), rise.motionTicks()).force() * blend;
             growth = Math.max(growth, .7 * blend);
@@ -124,7 +125,7 @@ public final class EarthDust extends RenderType {
                 (float) dust.front(), (float) (dust.haze() * fade));
         float light = .34f + .66f * mc.level.getMaxLocalRawBrightness((rise.lance() ? foot.west() : foot).above(8)) / 15f;
         long seed = rise.lance() ? foot.asLong() : rise.id().getLeastSignificantBits();
-        double elapsed = age + rise.stem() / 2 * rise.motionTicks();
+        double elapsed = age + rise.stem() / LancePlan.HEIGHT * rise.motionTicks();
         shader.safeGetUniform("Motion").set((float) elapsed / 20, (float) (seed & 255), light, 0f);
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);

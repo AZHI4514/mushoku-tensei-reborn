@@ -176,7 +176,7 @@ public class MasteryGameTests {
         var p = player(h, "Landing");
         var foot = new BlockPos(6, 3, 6);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(foot)));
-        for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++)
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
             h.setBlock(foot.offset(x, -1, z), Blocks.STONE);
         run(p, "mushoku spell learn @s earth_lance");
         run(p, "mushoku mastery set @s earth full 20");

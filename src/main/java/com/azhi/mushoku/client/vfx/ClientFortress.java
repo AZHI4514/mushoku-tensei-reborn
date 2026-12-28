@@ -5,6 +5,7 @@ import com.azhi.mushoku.client.vfx.FortressFooting.Support;
 import com.azhi.mushoku.magic.core.CastingPose;
 import com.azhi.mushoku.magic.core.earth.EarthMotion;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Column;
+import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.magic.runtime.ChantPackets.Phase;
 import com.azhi.mushoku.magic.runtime.EarthCollision;
 import com.azhi.mushoku.magic.runtime.EarthRise;
@@ -75,13 +76,12 @@ public final class ClientFortress {
             if (rise.phase() == Phase.INTERRUPTED) {
                 barrier.close();
             } else {
-                // The completion packet can precede vanilla's chunk changes.
+                // Seat riders before the real blocks can push them sideways. The client's
+                // level clock may still be several ticks behind the completion packet.
+                barrier.update(rise.motionTicks());
                 if (rise.lance()) {
-                    received = Math.max(received, rise.born() + rise.duration());
-                    barrier.update(level.getGameTime() - rise.born());
                     level.playLocalSound(rise.origin(), SoundEvents.GRAVEL_PLACE, SoundSource.BLOCKS, .8f, .7f, false);
                 } else {
-                    barrier.update(rise.motionTicks());
                     level.playLocalSound(rise.origin(), SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 1.3f, .57f, false);
                 }
             }
@@ -168,7 +168,7 @@ public final class ClientFortress {
             if (rise.lance() && rise.stem() > 0) {
                 for (var old : VIEWS.values()) {
                     if (old.rise.lance() && old.rise.phase() == Phase.COMPLETED
-                            && old.rise.origin().above(2).equals(rise.origin())) old.continued = true;
+                            && old.rise.origin().above(LancePlan.HEIGHT).equals(rise.origin())) old.continued = true;
                 }
             }
             if (view == null || view.rise.phase() == Phase.INTERRUPTED)
@@ -182,6 +182,17 @@ public final class ClientFortress {
         if (!event.getLevel().isClientSide()) return;
         VIEWS.clear();
         EarthDust.release();
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void supportLocalRider(ClientTickEvent.Pre event) {
+        if (VIEWS.isEmpty()) return;
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.isPaused()) return;
+        for (var view : VIEWS.values()) {
+            if (view.rise.lance() && view.rise.phase() == Phase.CHANTING)
+                view.barrier.supportLanceRider(mc.player);
+        }
     }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
@@ -198,8 +209,7 @@ public final class ClientFortress {
         for (var view : VIEWS.values()) {
             var rise = view.rise;
             if (rise.lance() && rise.phase() == Phase.COMPLETED && now - view.received < RIDER_SYNC_TICKS) {
-                if (view.solid(now)) view.barrier.update(now - rise.born());
-                if (now >= view.received) supportRemoteRiders(level, rise);
+                supportRiders(level, rise);
             }
             if (rise.phase() != Phase.CHANTING) continue;
             view.barrier.update(now - rise.born());
@@ -217,18 +227,20 @@ public final class ClientFortress {
         }
     }
 
-    // The last vanilla entity position interpolation can still be targeting a
-    // point below the settled top. Only correct visible feet over actual support.
-    private static void supportRemoteRiders(ClientLevel level, EarthRise rise) {
-        var top = rise.origin().above(2);
-        var edge = new AABB(top).expandTowards(1, 0, 1).move(0, -.5, 0);
-        for (var e : level.getEntities((Entity) null, edge, e -> !e.isSpectator()
-                && !e.isPassenger() && !e.isControlledByLocalInstance())) {
-            var feet = e.getBoundingBox();
-            if (feet.minY >= top.getY() || feet.minY < edge.minY) continue;
-            var below = feet.move(0, -.001, 0);
-            if (level.getBlockCollisions(e, below).iterator().hasNext())
-                e.setPos(e.getX(), e.getY() + top.getY() - feet.minY, e.getZ());
+    // A late position update can put local or remote feet just inside the
+    // settled block. Correct only that overlap, while the top still exists.
+    private static void supportRiders(ClientLevel level, EarthRise rise) {
+        for (var c : rise.columns()) {
+            var top = rise.position(c, c.top());
+            var edge = new AABB(top).move(0, -.5, 0);
+            if (!level.getBlockCollisions(null, new AABB(top.below())).iterator().hasNext()) continue;
+            for (var e : level.getEntities((Entity) null, edge,
+                    e -> !e.isSpectator() && !e.isPassenger() && !e.noPhysics)) {
+                var feet = e.getBoundingBox();
+                double dy = top.getY() - feet.minY;
+                if (dy <= 0 || dy > .5 || level.getBlockCollisions(e, feet.move(0, dy, 0)).iterator().hasNext()) continue;
+                e.setPos(e.getX(), e.getY() + dy, e.getZ());
+            }
         }
     }
 
@@ -244,8 +256,8 @@ public final class ClientFortress {
         boolean lip = random.nextInt(rise.lance() ? 2 : 4) == 0;
         if (rise.lance()) {
             // East-facing local grid: z spans world X, x spans world Z.
-            x = Math.copySign(Math.abs(x), c.z() - .5);
-            z = Math.copySign(Math.abs(z), c.x() - .5);
+            if (c.z() != 0) x = Math.copySign(x, c.z());
+            if (c.x() != 0) z = Math.copySign(z, c.x());
         }
         level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, EarthPlacement.material(rise, c, c.top() - 1)),
                 p.x + x * .62, p.y + (lip ? height : .16 - rise.stem()), p.z + z * .62,
@@ -270,7 +282,7 @@ public final class ClientFortress {
             double fade = view.fade(now);
             if (solid) {
                 // Match the same previous-to-current tick that vanilla interpolates for riders.
-                double blockAge = rise.lance() ? age - 1 : age;
+                double blockAge = rise.lance() && rise.phase() != Phase.COMPLETED ? age - 1 : age;
                 if (visible) drawBlocks(mc, camera, rise, rise.progress(blockAge) * fade, !view.solid(gameTime));
             } else if (!view.continued && foot.closerToCenterThan(camera, 72)) {
                 EarthDust.draw(mc, camera, rise, view.surface, age, fade);

@@ -10,7 +10,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.network.PacketDistributor;
 import static com.azhi.mushoku.magic.runtime.ChantPackets.Phase;
 
@@ -28,8 +27,7 @@ final class EarthLance {
         this.owner = owner;
         this.spell = spell;
         this.mode = mode;
-        // Nearest grid intersection is the centre of the even-sized footprint.
-        var foot = BlockPos.containing(owner.getX() - .5, owner.getY() + .001, owner.getZ() - .5);
+        var foot = BlockPos.containing(owner.getX(), owner.getY() + .001, owner.getZ());
         var level = owner.serverLevel();
         rise = new EarthRise(level.dimension().location(), UUID.randomUUID(), foot,
                 Direction.EAST, EarthRise.Form.LANCE, 0, LancePlan.COLUMNS, level.getGameTime(),
@@ -40,8 +38,9 @@ final class EarthLance {
         if (owner.getData(PlayerMana.MANA) < spell.mana()) return null;
         var lance = new EarthLance(owner, spell, mode);
         var level = owner.serverLevel();
-        var space = new AABB(lance.rise.origin()).expandTowards(1, 1, 1);
-        if (!lance.clear() || level.getBlockCollisions(null, space).iterator().hasNext()) {
+        // Check other moving structures before registering our own temporary collision.
+        if (!lance.clear() || lance.rise.columns().stream().anyMatch(c ->
+                level.getBlockCollisions(null, lance.rise.lanceBox(c, 1)).iterator().hasNext())) {
             PlayerSpells.message(owner, "lance_blocked");
             return null;
         }
@@ -60,7 +59,7 @@ final class EarthLance {
             var base = rise.position(column, 0);
             if (!level.hasChunkAt(base) || !level.getBlockState(base.below()).isFaceSturdy(level, base.below(), Direction.UP))
                 return false;
-            for (int y = 0; y < LancePlan.HEIGHT; y++) {
+            for (int y = column.bottom(); y < column.top(); y++) {
                 var pos = base.above(y);
                 if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
                         || !owner.mayInteract(level, pos) || !EarthPlacement.open(level.getBlockState(pos))

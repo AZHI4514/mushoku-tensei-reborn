@@ -1,5 +1,13 @@
 # NOTES · 进度账本
 
+## 当前｜三分支合入 main｜2026-12-28
+
+- 合并目标为 `feature/chant-vfx-optimization`、`feature/earth-lance-shape`、`feature/spell-cooldowns-bar`，三者都以 `main@1c06337` 为共同基线。
+- 豪雷/雷光分支已合入，土枪分支正在解决交接文档冲突，快捷栏分支待合入。产品源码与测试文件组合预检无内容冲突，文档和玩家 README 需要人工整合。
+- 待办顺序：完成三支合并，补一条跨功能合并门槛契约，做撤修复红绿验证，运行 `test`、`build`、独立 `runGameTestServer`、契约和真实面板/土枪探针，重写玩家 README，最后记录主树成品哈希。
+
+# NOTES · 进度账本
+
 ## 当前｜豪雷与雷光缩短咏唱特效｜2026-12-28
 
 - 完成｜接续原工作树 `D:/Develop/mushoku-task-chant-vfx-optimization` 和分支 `feature/chant-vfx-optimization`，基线为本地 `main@1c06337`。产品与回归止于 `64d0e49`。只预检，未合并、未推送。无本轮功能待办。

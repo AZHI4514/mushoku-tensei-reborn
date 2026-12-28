@@ -1,0 +1,38 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/lanceCheck -I dev/lance/check.gradle runClient
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/lanceCheck'))
+    def run = file("runs/lanceCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/lance/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Lance check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.lance.report', report.absolutePath
+            programArguments.addAll '--username', 'LanceCheck', '--width', '800', '--height', '600'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:4
+simulationDistance:5
+maxFps:60
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No lance sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Lance landing failed. See $report")
+            }
+        }
+    }
+}

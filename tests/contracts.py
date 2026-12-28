@@ -459,6 +459,13 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             or "FortressFooting.afterCompletion(now-received)==Support.EXPIRED" not in code
             or "->view.drawsBlocks(now)||" not in code or "visible=view.drawsBlocks(" not in code):
         errors.append("ClientFortress 土砦绘制、脚底支撑和视图清理未共同使用完成后的显示时序")
+    # 完成包可能早于客户端的第 20 刻。dev/lance 另用真实玩家检查托举和顶层碰撞。
+    finish = code.partition("voidfinish(EarthRise")[2].partition("doubleage(")[0]
+    completed = code.partition("if(rise.lance()&&rise.phase()==Phase.COMPLETED")[2]
+    completed = completed.partition("if(rise.phase()!=Phase.CHANTING)")[0]
+    if ("barrier.update(rise.motionTicks())" not in finish.partition("if(rise.lance())")[0]
+            or "view.barrier.update(now-rise.born())" in completed):
+        errors.append("土枪完成包必须立即顶升至终帧，不能按落后的客户端时钟回退")
     skip_matching = "if(missingOnly&&mc.level.getBlockState(rise.position(c,y)).is(material.getBlock()))"
     if (not re.search(r"if\(visible\)\{?drawBlocks\([^;]+,!view\.solid\(\w+\)\);", code)
             or not re.search(re.escape(skip_matching) + r"\{?continue;", code)):
@@ -783,6 +790,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 if name not in names or archive.read(name) != (shipped / name).read_bytes():
                     errors.append(f"正式 JAR 缺少或未更新 {name}")
         if any(name.startswith(f"{PKG}/dev/") or name.startswith(f"{PKG}/client/ui/PanelCheck")
+               or name.startswith(f"{PKG}/magic/runtime/LanceLandingCheck")
                for name in names):
             errors.append("开发验收驱动混入正式 JAR")
         tests = root / "src/gameTest"
