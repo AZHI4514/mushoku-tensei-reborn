@@ -135,7 +135,16 @@ final class PanelCheckDescriptions extends GuiGraphics {
         this.sample = sample;
         panel = screen instanceof MagicPanel;
         boolean narrow = screen.width < 390;
-        left = screen.left + (panel ? screen.w / 3 : 18);
+        // Granting the first spell also puts it on the bar. Its Remove button is below
+        // the artwork, not a description row. Require the text to clear both columns.
+        if (panel) {
+            var button = screen.children().stream().filter(PaperScreen.PaperButton.class::isInstance)
+                    .map(PaperScreen.PaperButton.class::cast).filter(b -> b.getMessage().equals(text("bar_remove")))
+                    .findFirst().orElseThrow(() -> new AssertionError(sample + " missing bar button"));
+            left = button.getX() + button.getWidth();
+        } else {
+            left = screen.left + 18;
+        }
         right = screen.left + (panel ? screen.w - 13 : (narrow ? screen.w : screen.w / 2) - 18);
         top = screen.top + (panel ? 129 : 94);
         bottom = screen.top + screen.h - (panel ? 14 : narrow ? 44 : 24);

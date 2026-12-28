@@ -31,3 +31,6 @@ config="mushoku_tensei_reborn.mixins.json"
 
 [[mixins]]
 config="mushoku_tensei_reborn.earth.mixins.json"
+
+[[mixins]]
+config="mushoku_tensei_reborn.storm.mixins.json"

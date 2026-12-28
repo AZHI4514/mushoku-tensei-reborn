@@ -19,6 +19,7 @@ from pathlib import Path
 MOD_ID = "mushoku_tensei_reborn"
 PKG = "com/azhi/mushoku"
 EARTH_MIXINS = f"{MOD_ID}.earth.mixins.json"
+STORM_MIXINS = f"{MOD_ID}.storm.mixins.json"
 MOD_METADATA = "META-INF/neoforge.mods.toml"
 
 # 同时识别字面量，避免把字符串中的 // 或 /* 当成注释起点。
@@ -494,13 +495,18 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"fire_burning_place.json 的 {key} 应为 {value}")
     if not (assets / "textures/gui/magic/fire_burning_place.png").is_file():
         errors.append("燃烧领域缺少书页及面板共用插图")
-    # 服务端和客户端都需要碰撞。仅放在 client 列表或漏注册配置都会使一端穿墙。
     resources = root / "src/main/resources"
+    metadata = (resources / MOD_METADATA).read_text(encoding="utf-8")
+    storm_mixins = resource(resources / STORM_MIXINS)
+    if (storm_mixins.get("package") != "com.azhi.mushoku.mixin"
+            or "StormMobMixin" not in storm_mixins.get("mixins", [])
+            or not re.search(r'\[\[mixins\]\]\s*config\s*=\s*"' + re.escape(STORM_MIXINS) + '"', metadata)):
+        errors.append("暴雨缺少地面生物步速修正，移动输入和移速会重复减半")
+    # 服务端和客户端都需要碰撞。仅放在 client 列表或漏注册配置都会使一端穿墙。
     mixins = resource(resources / EARTH_MIXINS)
     if (mixins.get("package") != "com.azhi.mushoku.mixin"
             or "EarthCollisionMixin" not in mixins.get("mixins", [])):
         errors.append("土砦碰撞 Mixin 未注册到双端共用列表")
-    metadata = (resources / MOD_METADATA).read_text(encoding="utf-8")
     if not re.search(r'\[\[mixins\]\]\s*config\s*=\s*"' + re.escape(EARTH_MIXINS) + '"', metadata):
         errors.append(f"{MOD_METADATA} 未加载 {EARTH_MIXINS}")
     # FortressFootingTest 覆盖插值时序。这里核对客户端是否接入同一显示判定，避免退回碰撞时钟。
@@ -833,6 +839,13 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/ClientStorm", "client/vfx/StormClock", "client/vfx/StormRenderTypes"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少豪雷与雷光的渐进成形实现 {cls}")
+        for cls in ("magic/runtime/StormRain", "magic/runtime/CumulonimbusEntity", "magic/core/storm/StormPlan"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少魔术暴雨减速实现 {cls}")
+        if (MOD_METADATA not in names or STORM_MIXINS.encode() not in archive.read(MOD_METADATA)
+                or STORM_MIXINS not in names or archive.read(STORM_MIXINS) != (shipped / STORM_MIXINS).read_bytes()
+                or f"{PKG}/mixin/StormMobMixin.class" not in names):
+            errors.append("正式 JAR 缺少暴雨地面生物步速修正、配置或加载声明")
         for cls in ("magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
                     "client/vfx/ClientDeepMist"):
             if f"{PKG}/{cls}.class" not in names:
