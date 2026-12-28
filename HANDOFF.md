@@ -1,22 +1,25 @@
-# HANDOFF · 两分支合入 main · 2026-12-28
+# HANDOFF · 独立冷却与快捷栏 · 2026-12-28
 
 ## 当前状态
 
-- 本地 `main` 已合入 `feature/unified-magic-descriptions` 与 `feature/deep-mist-update`。两个分支均保留，未推送，当前 `main` 为 `6a34d9c`，代码合并提交为 `d5e3ffb`，回归契约提交为 `620e1e7`。
-- 统一介绍分支让教科书和 K 面板复用同一套八术中英文介绍，显示单次耗魔、完整咏唱和完整冷却，并保留独立描述契约、设定时长契约和隔离客户端检查。
-- Deep Mist 分支把浓雾总生命周期改为 600 tick（30 秒），并限制雾内敌对生物对玩家的索敌距离为 1 格，包含可见性事件、换目标事件和逐 tick 清理既有远距离目标。
+- 工作树 `D:/src/spell-cooldowns`，分支 `feature/spell-cooldowns-bar`，基于本地 `main@1c06337`。产品与回归提交 `d7782b3`，后续仅收尾文档。本次没有合并或推送。
+- 每人每术独立冷却。按 K 从研习目录加入或移出，按 V 按顺序换术，按 R 施法。左侧金框与指针标当前，蓝条显示各自剩余冷却。新角色第一门自动入栏，其余手动。无栏旧档按 ID 装至多十门并保留所选。移出保留学习、熟练度与剩余冷却。
+- Wrapper 构建、132 项单测、109 项 GameTest、源码和成品契约通过。客户端中英各 5 种尺寸。两个隔离临时世界分别验证了同系连施时两条冷却独立消退，以及学会 11 门、装满 10 格、拒绝超额并循环回首。没有打开个人存档。
+- 只读冲突预检用 `git merge-tree --write-tree --name-only main HEAD`，与本地 main 无冲突。没有向 main 写入改动。
 
-## 合并与验证
+## 已改文件
 
-- 代码路径无冲突。合并时只有 `NOTES.md`、`HANDOFF.md` 的交接记录需要人工合并。
-- 合并后已从当前 `main` 工作树重新执行 `clean test build`、独立 `runGameTestServer`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar`、`*PanelLayoutTest` 和两次隔离客户端面板检查。单测、构建、契约均通过，GameTest 为 107/107，布局通过，真实面板通过五种尺寸，介绍探针通过 288 组。
-- 新增快速契约会检查 Deep Mist 的敌对生物限制路径，避免只保留文案或 GameTest 而丢掉服务端运行逻辑。
+- [进度与队列](src/main/java/com/azhi/mushoku/magic/core/SpellProgress.java)、SpellView、PlayerSpells、SpellUiPackets、[施法](src/main/java/com/azhi/mushoku/magic/runtime/PlayerChants.java)。视图协议 4，双端同时更新。
+- [K 面板](src/main/java/com/azhi/mushoku/client/ui/MagicPanel.java)、[左侧快捷栏](src/main/java/com/azhi/mushoku/client/ui/SpellBarHud.java)、MagicUi、PanelLayout 和中英语言。八张正式像素图、法术数据与时长均未修改。
+- 回归覆盖 tests/contracts.py、JUnit、[跨术 GameTest](src/gameTest/java/com/azhi/mushoku/magic/runtime/SpellCooldownGameTests.java)、既有 GameTest 和 dev/panel。规格和计划均为 `2026-12-28-spell-cooldowns-bar.md`。
+- 成品 [mushoku_tensei_reborn-0.1.0.jar](build/libs/mushoku_tensei_reborn-0.1.0.jar)。[证据目录](runs/capture/cooldowns/) 保留本机日志、测试驱动、[K 截图](runs/capture/cooldowns/catalog.png)、[独立冷却四帧](runs/capture/cooldowns/cooldowns.png) 和[八术全屏](runs/capture/cooldowns/eight.png)。详细记录看 [NOTES.md](NOTES.md) 顶部。
 
 ## 待办
 
-- 撤回修复的红绿证据在 `runs/capture/merge-20261228/deep-mist-contract-red.log` 和 `deep-mist-contract-green.log`。skill 已更新，补充候选树脚本来源和服务端状态路径检查。
+- 已完成，本轮不合并。除非用户后续明确要求，不操作 main。新任务先读 NOTES.md、RULES.md、HANDOFF.md 并核对工作区。旧交接可查 `git show 1c06337:HANDOFF.md`。
+- 未测公网多人和外部光影。不要把临时演示的三门术加入正式数据。
 
 ## 踩过的坑
 
-- 直接从主树调用契约脚本并用 `--root` 指向分支会执行主树脚本，产生旧契约误报。分支预检必须使用候选树自己的 `tests/contracts.py`。
-- 客户端介绍探针日志出现一次 sessionserver 超时警告，但探针仍返回 288 组通过并正常退出。它是环境网络告警，不是面板断言失败。
+- 旧 ChantWindowGameTests 用水弹检查别的术何时恢复，这会将共用冷却当成预期。现按原术复测到期前一刻与到期时刻，另有跨术测试。隔离回退 PlayerChants 后契约报 3 项，服务端命中 `Mist cooldown blocked immediate water ball`，恢复同一测试通过，见 [proof.log](runs/capture/cooldowns/proof.log)。
+- 去重计数为布局 4 加其余 128，独立服务器专项 1 加其余 108。构建和探针使用独立输出。主菜单探针检查绘制参数，真正的 HUD 像素结果看 world.log、pixels.log、capacity.log。个人视图同步和实际施法冷却是独立消息，切栏不能重建或清除计时。

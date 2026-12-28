@@ -1,6 +1,30 @@
 # NOTES · 进度账本
 
-## 当前｜两分支合并验收｜2026-12-28
+## 当前｜独立冷却与快捷栏｜2026-12-28
+
+- 开工｜第 3 轮，D:/src/spell-cooldowns，feature/spell-cooldowns-bar 基于本地 main@1c06337。原工作区干净。只预检不合并。下方记录为历史。
+- 第 15 轮｜已定位 PlayerChants 的 UUID 单截止时间、SpellProgress.next 遍历全部术及 ChantWindowGameTests 旧跨术共冷却断言。规格和计划见 docs/{specs,plans}/2026-12-28-spell-cooldowns-bar.md。
+- 已实现｜SpellProgress 独立保存十格队列，按加入顺序移动游标，跳过缺失定义，保留旧存档所选和主动清空状态。SpellView 仅展示有效格。
+- 已实现｜服务端对每名玩家按术 ID 限制起手，不改变各档或松键结算。本人收到实际截止 tick 和时长。新增 EditBar、Cooldown，视图协议 4，旧包需双端更新。
+- 已实现｜K 编辑请求校验有效已学、存活、旁观与咏唱锁定，禁止选择栏外 ID，空栏引导回 K。
+- 已实现｜K 研习目录在已学术插图下提供加入栏、移出栏与满栏禁用状态。标题行显示占用数，提示跟随改键，补全中英文本。
+- 已实现｜左侧 HUD 复用八张术图和学派后备图，金框与指针指示当前术，蓝条按服务端游戏 tick 递减。常规单列，极矮窗口分列，隐藏 GUI、旁观、空栏及打开书页时隐藏。
+- 编译通过｜Wrapper 离线 compileJava 和 prepareGameTestServerRun 成功。已补 12 门学习、十格循环与缩放边界测试，原 GameTest 冷却边界改为回测原术，保留原档位和两个边界。
+- 已补回归｜SpellCooldownGameTests 用同系浓雾与水弹同 tick 起手、回切、移出再加、第二位玩家、10/20 tick 分别到期验独立 CD。MasteryGameTests 覆盖旧档、新空栏、咏唱锁、重生、包编解码和冷却比例。
+- 契约通过｜源码 116 对语言键。首次 compileGameTestJava 缺 ResourceLocation 导入，已补齐，不作撤修证明。
+- 第 43 轮｜布局 4/4，Wrapper build（跳过已验布局）和 compileGameTestJava 通过，JUnit 共 27 组 132/132，无跳过。证据 runs/capture/cooldowns/layout.xml、package.log 和 build/test-results/test。
+- 已证实｜runs/proof 隔离副本仅换回 main@1c06337 的 PlayerChants（保留空栏提示方法改名），测试 SHA-256 59baf5b1522e9e9fd9db472d7dcc51c6261dc59525b1ef69f16f8a3d9690d6a3 未变。源码契约报 3 处，专项服务端报 Mist cooldown blocked immediate water ball，均退出 1。按原字节恢复 89c7f79b5fba3f0267a8533abc11bdfb66cf23940e92d3f7292c56c6c4f89335 后两者退出 0，1/1 通过。日志见 runs/capture/cooldowns/proof.log、red-*、green-*。
+- 独立服通过｜其余 108/108 通过并退出 0，连同撤修恢复的专项 1/1，覆盖 109 项且未重复。新目录首次读取 server.properties 报文件不存在，随后自动生成。见 server.log。
+- 面板通过｜隔离客户端主菜单中文与英文各 5 尺寸，检查换页、加入和移出请求、满栏禁用、八图资源、独立条宽与指针切换，退出 0。见 client.log。主菜单 RenderFrameEvent.Post 的截图未录到额外绘制，不作 HUD 画面证据，已去除该抓图，另开隔离游戏世界验证实帧。
+- 已更新｜README 试玩、双端版本、空栏和旧档说明，RULES 注册记录已同步。
+- 第 61 轮｜实机通过。隔离世界 runs/barWorld/7661a6b4-03db-4bee-ba20-ae418775dd74，通过真实 K、按钮、V、R 输入与集成服同步。加浓雾→移出→再加→加水弹，V 回绕，无咏唱吹雪至 142 tick，浓雾至 131 tick。第 111、117、132、144 tick 两格条宽为 16/20、13/14、5/0、0/0（满宽 20），指针由第二格回第一格。隐藏 GUI 后无标记。日志与图见 runs/capture/cooldowns/world.log、pixels.log、catalog.png、bar-frames.png。
+- 正式包通过｜单独调用本树 contracts.check_jar 并比对所有 196 个类、86 份资源，面板与临时世界的正式类也逐字节一致。build/libs/mushoku_tensei_reborn-0.1.0.jar，SHA-256 cb9995144db5a85008612b24b3b94322af8e19cd451f35020007fce4740e0e65。
+- 容量实机通过｜正式八术加临时 3 术，共学 11 门。未学禁加，K 十格满栏禁用，服务端拒绝第 11 格，连续 V 十次按加入顺序回首格。八术与十格实帧在 runs/capture/cooldowns/eight.png、ten.png，记录 capacity.log。196 个正式类与成品一致，临时资源仅在 runs/barCapacity 的隔离测试中加载。
+- 交付｜产品和回归提交 d7782b3，功能对照已符合规格。git merge-tree 预检与本地 main@1c06337 无冲突，预览树与分支树一致。保留独立工作树，不合并、不推送。
+- 验证范围｜去掉无效主菜单抓图后，开发驱动已单独重编通过（driver-compile.log）。只测集成服临时世界与独立 GameTest，未进个人世界，未测公网多人和外部光影。
+- 后续｜本轮无待办。使用者可从 HANDOFF.md 进入。若后续 main 前进，按届时版本重新检查冲突。
+
+## 历史｜两分支合并验收｜2026-12-28
 
 - `feature/unified-magic-descriptions` 与 `feature/deep-mist-update` 已在隔离候选树完成合并预检。源码无冲突，文档冲突已合并保留两边的验证记录。
 - 统一介绍覆盖教科书、K 面板、双语键、完整施法时长契约和真实面板探针。Deep Mist 覆盖 600 tick 生命周期、雾内敌对生物 1 格索敌及对应单测/GameTest。
