@@ -1,0 +1,121 @@
+package com.azhi.mushoku.client.ui;
+
+import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellCatalog;
+import com.azhi.mushoku.magic.core.SpellProgress;
+import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.core.fire.FireRing;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+
+/** Drive real widgets at the main menu. No server, world, player or desktop input. */
+@EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
+public final class PanelCheck {
+    private static final List<String> failures = new ArrayList<>();
+    private static boolean finished;
+    private static int frames;
+
+    @SubscribeEvent public static void frame(RenderFrameEvent.Post event) throws Exception {
+        var mc = Minecraft.getInstance();
+        if (finished) return;
+        if (++frames < 2400 && (mc.getOverlay() != null || !(mc.screen instanceof TitleScreen))) return;
+        finished = true;
+        try {
+            if (!(mc.screen instanceof TitleScreen) || mc.level != null) throw new IllegalStateException("No clean main menu");
+            var water = beginner(Spell.WATER, Spell.School.WATER);
+            var fire = beginner(Spell.BURNING_PLACE, Spell.School.FIRE);
+            var catalog = new SpellCatalog(List.of(water, fire), Map.of());
+            MagicUi.view = SpellView.of(catalog, SpellProgress.EMPTY.grant(water, catalog).grant(fire, catalog)
+                    .select(Spell.WATER, catalog));
+            check(mc, 640, 480);
+            check(mc, 427, 320);
+            check(mc, 320, 240);
+            check(mc, 150, 240);
+            check(mc, 320, 120);
+        } catch (Throwable failure) {
+            failure.printStackTrace();
+            failures.add(failure.toString());
+        } finally {
+            mc.stop();
+        }
+        Files.writeString(Path.of(System.getProperty("mushoku.panel.report")),
+                failures.isEmpty() ? "PASS current spell and fire details at five panel sizes" : String.join("\n", failures));
+    }
+
+    private static Spell beginner(String id, Spell.School school) {
+        return new Spell(id, "spell." + id.replace(':', '.'), school, Spell.Rank.BEGINNER, 1, 100, 0, "hold", id);
+    }
+
+    private static void check(Minecraft mc, int width, int height) {
+        MagicUi.practiceTab = false;
+        var panel = new MagicPanel();
+        panel.init(mc, width, height);
+        String size = width + "x" + height + " ";
+        double scale = Math.min(1, Math.min(width / 320.0, height / 240.0));
+        click(panel, MagicUi.text("panel_practice"), scale);
+        click(panel, MagicUi.label(Spell.School.FIRE), scale);
+        click(panel, MagicUi.text("panel_catalog"), scale);
+        if (MagicUi.practiceTab || !MagicUi.view.selected().orElseThrow().equals(Spell.WATER))
+            failures.add(size + "switching tabs changed the current spell or failed to return");
+        var trace = new Trace(mc);
+        panel.render(trace, -1, -1, 0);
+        trace.flush();
+        if (trace.currentLeft < panel.left + 180 || trace.currentRight > panel.left + panel.w - 10)
+            failures.add(size + "current Waterball missing or overlapped by tabs");
+        if (!trace.fireArt || !trace.fireHint)
+            failures.add(size + "fire thumbnail or description missing after practice tab");
+    }
+
+    private static void click(MagicPanel panel, Component label, double scale) {
+        var button = panel.children().stream().filter(PaperScreen.PaperButton.class::isInstance)
+                .map(PaperScreen.PaperButton.class::cast).filter(b -> b.getMessage().equals(label)).findFirst().orElseThrow();
+        double x = (button.getX() + button.getWidth() / 2.0) * scale;
+        double y = (button.getY() + button.getHeight() / 2.0) * scale;
+        if (!panel.mouseClicked(x, y, 0)) throw new AssertionError("Cannot click " + label.getString());
+        panel.mouseReleased(x, y, 0);
+    }
+
+    /** Record what reaches the renderer, including a label dropped because its available width is negative. */
+    private static final class Trace extends GuiGraphics {
+        int currentLeft = -1, currentRight = -1;
+        boolean fireArt, fireHint;
+
+        Trace(Minecraft mc) { super(mc, mc.renderBuffers().bufferSource()); }
+
+        @Override public int drawString(Font font, Component text, int x, int y, int color, boolean shadow) {
+            var selected = MagicUi.view.find(Spell.WATER).orElseThrow();
+            if (text.getString().equals(MagicUi.text("current", Component.translatable(selected.name())).getString())) {
+                currentLeft = x;
+                currentRight = x + font.width(text);
+            }
+            return super.drawString(font, text, x, y, color, shadow);
+        }
+
+        @Override public void drawWordWrap(Font font, FormattedText text, int x, int y, int width, int color) {
+            var hint = MagicUi.text("burning_hint", FireRing.RADIUS, PaperScreen.seconds(FireRing.DURATION));
+            if (text.getString().equals(hint.getString())) fireHint = true;
+            super.drawWordWrap(font, text, x, y, width, color);
+        }
+
+        @Override public void blit(ResourceLocation texture, int x, int y, int w, int h, float u, float v,
+                int sw, int sh, int tw, int th) {
+            if (texture.equals(PaperScreen.spellArt(Spell.BURNING_PLACE)) && w > 0 && h > 0) fireArt = true;
+            super.blit(texture, x, y, w, h, u, v, sw, sh, tw, th);
+        }
+    }
+}

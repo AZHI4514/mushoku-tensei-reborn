@@ -39,8 +39,13 @@
 - 契约 `python tests/contracts.py`；核对成品时加 `--jar build/libs/<实际文件名>.jar`。
 - 试玩 `runClient`；专用服 `runServer`；数据生成 `runData`。已具备本机依赖时可加 `--offline`。
 
+## 合并和交接前的回归检查
+
+- 修复问题后，先用针对原症状的检查验证。需要证明能拦回退时，保留检查，在隔离副本仅撤回相应修复，确认原断言失败，恢复原文件再验证通过。编译失败、缺依赖、无有效样本不能代替目标断言。将版本和结果写入 NOTES。
+- K 面板布局、页签或共用控件有改动时，先跑 `python tests/contracts.py` 和 Wrapper 的 `test --tests "*PanelLayoutTest"`。有图形环境再用 `.\gradlew.bat --offline -I dev/panel/check.gradle runClient` 检查真实面板，不进入个人世界。仅凭源码入口、旧截图或服务端结果不能认定新版界面通过。
+
 ## 多分支合并后的运行修复 Skill
 
-- 合并功能分支后，如果客户端或服务端出现 `build/moddev/*RunVmArgs.txt` 缺失、`net.neoforged.devlaunch.Main.main()` 直启失败、`FMLModContainer` 类加载错误、旧工作树输出路径或 JDK 版本不对，调用 `$merge-branch-runtime-repair`。
+- 多分支集成交接前需要核验回归检查是否能发现原错误，或合并功能分支后客户端或服务端出现 `build/moddev/*RunVmArgs.txt` 缺失、`net.neoforged.devlaunch.Main.main()` 直启失败、`FMLModContainer` 类加载错误、旧工作树输出路径或 JDK 版本不对，调用 `$merge-branch-runtime-repair`。
 - Skill 位置为 `D:\Skill\skills\merge-branch-runtime-repair\SKILL.md`。它先区分运行元数据问题和游戏逻辑问题，再从正确工作树运行 `prepare*Run`、Wrapper 和回归测试，不要为启动参数错误改动法术、碰撞或施法生命周期。
 - 合并后要从合并后的 `main` 工作树重新生成运行元数据，并按本文件的 `test`、`build`、契约脚本和独立 `runGameTestServer` 规矩验收。

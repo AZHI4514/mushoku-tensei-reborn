@@ -27,6 +27,7 @@ abstract class PaperScreen extends Screen {
             BOOKMARK = art("bookmark"), ICONS = art("schools");
     private static final ResourceLocation MIST_ART = art("deep_mist");
     int left, top, w, h;
+    float pageScale = 1;
     private record PaperTooltip(List<FormattedCharSequence> lines, ClientTooltipPositioner positioner) {}
     private PaperTooltip tooltip;
 
@@ -34,7 +35,11 @@ abstract class PaperScreen extends Screen {
     private static ResourceLocation art(String name) {
         return ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "textures/gui/magic/" + name + ".png");
     }
+    private int logicalWidth() { return Math.round(width / pageScale); }
+    private int logicalHeight() { return Math.round(height / pageScale); }
+
     void layout(int preferredWidth) {
+        int width = logicalWidth(), height = logicalHeight();
         w = Math.min(preferredWidth, width - 12);
         h = Math.min(232, height - 14);
         left = (width - w) / 2;
@@ -50,7 +55,6 @@ abstract class PaperScreen extends Screen {
     }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
-        super.renderBackground(g, mx, my, partial);
         g.fill(left + 2, top + 4, left + w + 3, top + h + 3, 0x880b1514);
         g.fill(left, top, left+w, top+h, INK);
         g.renderOutline(left+1, top+1, w-2, h-2, GREEN);
@@ -68,6 +72,22 @@ abstract class PaperScreen extends Screen {
     }
 
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        // Draw the world/menu backdrop at native size before scaling the paper and its controls.
+        super.renderBackground(g, mouseX, mouseY, partial);
+        if (pageScale == 1) {
+            renderPage(g, mouseX, mouseY, partial);
+            return;
+        }
+        g.pose().pushPose();
+        try {
+            g.pose().scale(pageScale, pageScale, 1);
+            renderPage(g, (int) Math.floor(mouseX / pageScale), (int) Math.floor(mouseY / pageScale), partial);
+        } finally {
+            g.pose().popPose();
+        }
+    }
+
+    private void renderPage(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
         if (tooltip == null) return;
         var tip = tooltip;
@@ -75,7 +95,7 @@ abstract class PaperScreen extends Screen {
         if (tip.lines().isEmpty()) return;
         int textWidth = tip.lines().stream().mapToInt(font::width).max().orElse(0);
         int textHeight = font.lineHeight * tip.lines().size();
-        var pos = tip.positioner().positionTooltip(width, height, mouseX, mouseY, textWidth, textHeight);
+        var pos = tip.positioner().positionTooltip(logicalWidth(), logicalHeight(), mouseX, mouseY, textWidth, textHeight);
         TooltipRenderUtil.renderTooltipBackground(g, pos.x(), pos.y(), textWidth, textHeight, 400);
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
@@ -100,7 +120,10 @@ abstract class PaperScreen extends Screen {
         double period = Math.max(overflow * 0.5, 3.0);
         double phase = Util.getMillis() / 1000.0 * 2.0 * Math.PI / period;
         int shift = (int) (overflow * (0.5 + 0.5 * Math.sin(Math.PI / 2 * Math.cos(phase))));
-        g.enableScissor(left, top, right, bottom);
+        // Minecraft 1.21.1 takes screen coordinates here, ignoring the current pose scale.
+        float scale = g.pose().last().pose().m00();
+        g.enableScissor(Math.round(left * scale), Math.round(top * scale),
+                Math.round(right * scale), Math.round(bottom * scale));
         g.drawString(font, text, left - shift, y, color, false);
         g.disableScissor();
     }

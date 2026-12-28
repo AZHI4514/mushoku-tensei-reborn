@@ -351,8 +351,15 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         errors.append("PrimerScreen 不应引用 K 面板 academyStyle")
     if panel_code.count("button(") != 1:
         errors.append("K 面板存在绕过 academyButton 的普通按钮调用")
-    if "if (w >= 300)" not in panel_code or "layout(494);" not in panel_code:
-        errors.append("K 面板标题缺少窄屏保护或固定布局入口")
+    # Geometry and selection are exercised in PanelLayoutTest. Check the live screen uses both.
+    for call in ("PanelLayout.currentStart(", "PanelLayout.pageIndex(", "PanelLayout.scale("):
+        if call not in panel_code:
+            errors.append(f"K 面板缺少标题、详情或缩放布局接线 {call}")
+    background = "textures/gui/magic/astrolabe.png"
+    png = (assets / background).read_bytes() if (assets / background).is_file() else b""
+    if (background not in panel_code or png[:8] != b"\x89PNG\r\n\x1a\n"
+            or int.from_bytes(png[16:20], "big") != 494 or int.from_bytes(png[20:24], "big") != 232):
+        errors.append("K 面板星仪背景缺失、未接入或不是 494×232 PNG")
     panel_refs = (
         "spellArt(entry.id())", "entry.id().equals(Spell.LANCE)?\"lance_cost\":\"mana",
         "text(\"duration\"", "\"lance_hint\"", "\"blizzard_hint\"", "\"burning_hint\"",
@@ -523,12 +530,15 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
-        for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
+        for art in ("gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
-            if name not in names or archive.read(name) != (shipped / name).read_bytes():
+            if name not in names or not (shipped / name).is_file() or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for cls in ("client/ui/MagicPanel", "client/ui/PaperScreen", "client/ui/PanelLayout"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少 K 面板实现 {cls}")
         for cls in ("magic/core/ChantMode", "magic/core/ChantPlan", "magic/core/ChantMastery",
                     "magic/core/SpellProgress", "magic/core/SpellView", "magic/runtime/MasteryCommands",
                     "magic/runtime/PlayerChants", "magic/runtime/ChantPackets", "magic/runtime/PlayerSpells",
@@ -562,7 +572,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 name = f"assets/{MOD_ID}/shaders/core/{shader}.{suffix}"
                 if name not in names or archive.read(name) != (shipped / name).read_bytes():
                     errors.append(f"正式 JAR 缺少或未更新 {name}")
-        if any(name.startswith(f"{PKG}/dev/") for name in names):
+        if any(name.startswith(f"{PKG}/dev/") or name.startswith(f"{PKG}/client/ui/PanelCheck")
+               for name in names):
             errors.append("开发验收驱动混入正式 JAR")
         tests = root / "src/gameTest"
         test_resources = {p.relative_to(tests / "resources").as_posix() for p in (tests / "resources").rglob("*")

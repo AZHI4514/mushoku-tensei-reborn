@@ -17,12 +17,11 @@ import static com.azhi.mushoku.client.ui.MagicUi.*;
 final class MagicPanel extends PaperScreen {
     private static final ResourceLocation BACKDROP = ResourceLocation.fromNamespaceAndPath(
             Mushoku.MOD_ID, "textures/gui/magic/astrolabe.png");
-    private static final int BRASS = 0xffd9b66a;
     private static final int BRASS_DARK = 0xff80643d;
     private Spell.School school = Spell.School.WATER;
     private Spell.Rank rank = Spell.Rank.BEGINNER;
     private boolean initial = true;
-    private int spellOffset, schoolOffset;
+    private int schoolOffset;
     private String expanded;
 
     MagicPanel() { super(text("panel_catalog")); }
@@ -53,6 +52,7 @@ final class MagicPanel extends PaperScreen {
     }
 
     @Override protected void init() {
+        pageScale = PanelLayout.scale(width, height);
         layout(494);
         if (initial && view != null) {
             view.selected().flatMap(view::find).ifPresent(e -> {school=e.school(); rank=e.rank(); expanded=e.id();});
@@ -68,7 +68,6 @@ final class MagicPanel extends PaperScreen {
     private void browse(Spell.School next, Spell.Rank level) {
         school=next;
         rank=level;
-        spellOffset=0;
         expanded=null;
         refresh();
     }
@@ -93,9 +92,9 @@ final class MagicPanel extends PaperScreen {
         }
         var spells=entries();
         if (spells.isEmpty()) return;
-        spellOffset=Math.clamp(spellOffset,0,spells.size()-1);
+        int spellOffset = PanelLayout.pageIndex(spells, expanded);
         var entry=spells.get(spellOffset);
-        if (expanded==null) expanded=entry.id();
+        expanded=entry.id();
         boolean paging=spells.size()>1;
         academyButton(x,top+84,right-x-(paging?60:0),22,Component.translatable(entry.name()),true,() -> {expanded=entry.id(); refresh();});
         if (paging) {
@@ -104,11 +103,20 @@ final class MagicPanel extends PaperScreen {
         }
     }
     private void moveSpell(int step) {
-        spellOffset=Math.clamp(spellOffset+step,0,entries().size()-1);
-        expanded=entries().get(spellOffset).id();
+        var spells = entries();
+        int page = PanelLayout.pageIndex(spells, expanded);
+        expanded = spells.get(Math.clamp(page + step, 0, spells.size() - 1)).id();
         refresh();
     }
+    @Override public boolean mouseClicked(double x, double y, int button) {
+        return super.mouseClicked(x / pageScale, y / pageScale, button);
+    }
+    @Override public boolean mouseReleased(double x, double y, int button) {
+        return super.mouseReleased(x / pageScale, y / pageScale, button);
+    }
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
+        x /= pageScale;
+        y /= pageScale;
         if (view!=null && !practiceTab && dy!=0) {
             int step=dy>0?-1:1;
             if (x<detailX() && schoolRows()<9) {
@@ -122,7 +130,7 @@ final class MagicPanel extends PaperScreen {
         int cell=gridWidth()/3, row=Math.min(52,(h-58)/3);
         for (var item : Spell.School.values()) {
             int i=item.ordinal();
-            var b=academyButton(left+12+(i%3)*cell,top+52+(i/3)*row,cell-2,row-4,label(item),item==school,() -> { school=item; refresh(); });
+            var b=academyButton(left+12+(i%3)*cell,top+52+(i/3)*row,cell-2,row-4,label(item),item==school,() -> browse(item, rank));
             b.glyph=i;
             b.caption=text("count",view.practice(item).count());
         }
@@ -130,12 +138,13 @@ final class MagicPanel extends PaperScreen {
     @Override void paint(GuiGraphics g) {
         g.hLine(left+10,left+w-11,top+31,RULE);
         Component name=view==null ? text("sync") : view.selected().flatMap(view::find).map(e -> (Component) Component.translatable(e.name())).orElseGet(() -> text("none"));
-        if (w >= 300) {
-            drawLabel(g,font,text("academy_title"),left+188,top+9,left+298,top+27,BRASS);
-            drawLabel(g,font,text("current",name),left+300,top+9,left+w-12,top+27,INK);
-        } else {
-            drawLabel(g,font,text("current",name),left+12,top+9,left+w-12,top+27,INK);
-        }
+        var title = text("academy_title");
+        var current = text("current", name);
+        int start = PanelLayout.currentStart(w, font.width(title), font.width(current));
+        if (start > PanelLayout.AFTER_TABS)
+            drawLabel(g, font, title, left+PanelLayout.AFTER_TABS, top+9,
+                    left+PanelLayout.AFTER_TABS+font.width(title), top+27, BRASS_DARK);
+        drawLabel(g, font, current, left+start, top+9, left+w-PanelLayout.MARGIN, top+27, INK);
         if (view==null) { line(g,text("sync"),left+16,top+50); return; }
         if (practiceTab) paintPractice(g); else paintCatalog(g);
     }
@@ -148,8 +157,7 @@ final class MagicPanel extends PaperScreen {
         g.vLine(x-8,top+42,top+h-14,BRASS_DARK);
         line(g,text("school_rank",label(school),label(rank)),x,top+72);
         if (here.isEmpty()) { wrap(g,text("empty"),x+3,top+96,right-x-4); return; }
-        var entry=here.get(spellOffset);
-        if (!entry.id().equals(expanded)) return;
+        var entry=here.get(PanelLayout.pageIndex(here, expanded));
         g.renderOutline(x,top+110,right-x,h-124,BRASS_DARK);
         int column=x+8;
         var art = spellArt(entry.id());

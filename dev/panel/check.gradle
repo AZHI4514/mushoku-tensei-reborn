@@ -1,0 +1,38 @@
+// .\gradlew.bat --offline -I dev/panel/check.gradle runClient
+// Dedicated game and class directories. The production jar never sees the probe.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/panelCheck'))
+    def run = file("runs/panelCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/panel/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Panel check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.panel.report', report.absolutePath
+            programArguments.addAll '--username', 'PanelCheck', '--width', '1280', '--height', '960'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+guiScale:2
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+maxFps:60
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("Client exited without checking the panel in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("K panel regression. See $report")
+            }
+        }
+    }
+}
