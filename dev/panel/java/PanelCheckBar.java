@@ -50,6 +50,15 @@ final class PanelCheckBar extends GuiGraphics {
         trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.STORM), SPELLS),
                 height, 110, icons, 3, List.of((int) Math.ceil(width * 0.65f)));
         SpellBarHud.clear();
+        // The two fire spells share practice, but must never share a timer or a selected slot.
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.EX_FLAME), 104, 10));
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.EXODUS), 114, 20));
+        trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.EX_FLAME), SPELLS),
+                height, 100, icons, SPELLS.indexOf(Spell.EX_FLAME),
+                List.of((int) Math.ceil(width * .4f), (int) Math.ceil(width * .7f)));
+        trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.EXODUS), SPELLS),
+                height, 104, icons, SPELLS.indexOf(Spell.EXODUS), List.of((int) Math.ceil(width * .5f)));
+        SpellBarHud.clear();
         trace.sample(view, height, 110, icons, 2, List.of());
         MagicUi.view = original;
     }

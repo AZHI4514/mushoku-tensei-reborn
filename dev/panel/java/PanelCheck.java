@@ -1,6 +1,7 @@
 package com.azhi.mushoku.client.ui;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.client.PanelChants;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellCatalog;
 import com.azhi.mushoku.magic.core.SpellProgress;
@@ -44,6 +45,7 @@ public final class PanelCheck {
         var report = Path.of(System.getProperty("mushoku.panel.report"));
         try {
             if (!(mc.screen instanceof TitleScreen) || mc.level != null) throw new IllegalStateException("No clean main menu");
+            PanelChants.checkFireSpells();
             var spells = System.getProperty("mushoku.panel.spells");
             String outcome = null;
             if (spells != null) {
@@ -81,7 +83,7 @@ public final class PanelCheck {
             mc.stop();
         }
         Files.writeString(report,
-                failures.isEmpty() ? "PASS current spell, fire details and bar clicks at five panel sizes in English and Chinese, all HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
+                failures.isEmpty() ? "PASS both fire chants, current spell, fire details and bar clicks at five panel sizes in English and Chinese, all HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
     }
 
     // Real screens need a presented frame each. A draw trace alone leaves the old menu in the main target.

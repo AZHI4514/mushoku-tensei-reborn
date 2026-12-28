@@ -450,6 +450,36 @@ def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
     return errors
 
 
+def check_entity_names(source: Path, languages: dict[str, dict]) -> list[str]:
+    """Two language files can agree with each other and still omit the same entity."""
+    registry = source / "registry/ModEntities.java"
+    if not registry.is_file():
+        return ["缺少实体注册表 ModEntities.java"]
+    java = JAVA_NON_CODE.sub(lambda m: " " if m[0].startswith("/") else m[0], registry.read_text(encoding="utf-8"))
+    constants = dict(re.findall(r'\bString\s+(\w+)\s*=\s*"([a-z0-9_/]+)"', java))
+    ids = set()
+    errors = []
+    for arg in re.findall(r'\bTYPES\s*\.\s*register\s*\(\s*([^,]+),', java):
+        token = arg.strip()
+        name = constants.get(token, token.strip('"'))
+        if not re.fullmatch(r"[a-z0-9_/]+", name):
+            errors.append(f"无法解析实体注册 ID {token}")
+        else:
+            ids.add(name)
+    fire_shots = {"fire_ex_flame", "fire_exodus_flame"}
+    for name in sorted(fire_shots - ids):
+        errors.append(f"双火术缺少注册实体 {name}")
+    for locale, translations in languages.items():
+        for name in sorted(ids):
+            key = f"entity.{MOD_ID}.{name}"
+            label = translations.get(key)
+            if not isinstance(label, str) or not label.strip():
+                errors.append(f"{locale} 缺少注册实体名 {key}")
+            elif name in fire_shots and label != translations.get(f"spell.{MOD_ID}.{name}"):
+                errors.append(f"{locale} 火弹实体与对应法术名称不符 {key}")
+    return errors
+
+
 def check_merged_feature_wiring(root: Path, source: Path) -> list[str]:
     """Guard the player-visible path shared by the three newly merged features.
 
@@ -605,6 +635,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_storm_formation(source))
     errors.extend(check_lance_geometry(source))
     errors.extend(check_merged_feature_wiring(root, source))
+    errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))
     for path, references in [
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
         (source / "registry/ModItems.java", ['registerItem("spell_book_water"', 'new SpellBook(properties, Spell.School.WATER)']),
@@ -969,7 +1000,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "magic/runtime/SpellUiPackets$EditBar", "magic/runtime/SpellUiPackets$Cooldown"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少书页或 K 面板实现 {cls}")
-        for cls in ("magic/core/ChantMode", "magic/core/ChantPlan", "magic/core/ChantMastery",
+        for cls in ("registry/ModEntities", "magic/runtime/SpellEffects", "client/ChantResources",
+                    "magic/core/ChantMode", "magic/core/ChantPlan", "magic/core/ChantMastery",
                     "magic/core/SpellProgress", "magic/core/SpellView", "magic/runtime/MasteryCommands",
                     "magic/runtime/PlayerChants", "magic/runtime/ChantPackets", "magic/runtime/PlayerSpells",
                     "client/ChantGauge", "client/ChantOverlay", "client/ChantInput", "client/ChantWords"):

@@ -1,0 +1,29 @@
+package com.azhi.mushoku.client;
+
+import com.azhi.mushoku.magic.core.ChantMode;
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.registry.ModEntities;
+import net.minecraft.resources.ResourceLocation;
+
+/** Inspect the client's actual reload result. A malformed chant is logged and skipped at startup. */
+public final class PanelChants {
+    private PanelChants() {}
+
+    public static void checkFireSpells() {
+        check(Spell.EX_FLAME, ModEntities.EX_FLAME.get().getDescriptionId(), 5, 160);
+        check(Spell.EXODUS, ModEntities.EXODUS.get().getDescriptionId(), 8, 240);
+    }
+
+    private static void check(String id, String entityKey, int lines, int duration) {
+        var spell = ResourceLocation.parse(id);
+        var full = ChantResources.lookup(spell, ChantMode.FULL);
+        var shortened = ChantResources.lookup(spell, ChantMode.SHORTENED);
+        if (!entityKey.equals(spell.toLanguageKey("entity")))
+            throw new AssertionError("Wrong fire projectile for " + id + ": " + entityKey);
+        if (full == null || full.lines().size() != lines || full.lines().getLast().end() != duration
+                || shortened == null || shortened.lines().size() >= lines
+                || !full.lines().getLast().zh().equals(shortened.lines().getLast().zh())
+                || ChantResources.lookup(spell, ChantMode.SILENT) != null)
+            throw new AssertionError("Missing or swapped client chant: " + id);
+    }
+}

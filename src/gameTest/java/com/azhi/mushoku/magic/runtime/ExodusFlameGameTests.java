@@ -5,6 +5,7 @@ import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
+import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import java.util.Optional;
@@ -236,6 +237,94 @@ public class ExodusFlameGameTests {
         } finally {
             wall.close();
             shot.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus_sky")
+    public static void fireBookUnlocksBothShotsOnOneBarWithIndependentRecovery(GameTestHelper h) {
+        var p = caster(h);
+        p.setXRot(-90);
+        var hand = InteractionHand.MAIN_HAND;
+        var middle = ResourceLocation.parse(Spell.EX_FLAME);
+        var upper = ResourceLocation.parse(Spell.EXODUS);
+        p.setItemInHand(hand, ModItems.FIRE_BOOK.toStack());
+        p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.withMastery(Spell.School.FIRE, new ChantMastery(20, 0, 0)));
+        h.assertTrue(PlayerSpells.learnFromBook(p, hand, middle) == SpellUiPackets.Outcome.LEARNED,
+                "Combined fire book lost Ex-Flame at 20");
+        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE, new ChantMastery(20, 20, 9)));
+        h.assertTrue(PlayerSpells.learnFromBook(p, hand, upper) == SpellUiPackets.Outcome.INSUFFICIENT,
+                "Combined fire book unlocked Exodus before 50");
+        PlayerChants.start(p);
+        advance(p, 60);
+        var shots = h.getLevel().getEntitiesOfClass(ExFlameEntity.class, p.getBoundingBox().inflate(5), f -> f.getOwner() == p);
+        h.assertTrue(shots.size() == 1 && shots.getFirst().impactTime() < 0 && p.getData(PlayerMana.MANA) == 75
+                && PlayerSpells.current(p).practice(Spell.School.FIRE) == 50, "Ex-Flame did not unlock the next chapter");
+        h.assertTrue(PlayerSpells.learnFromBook(p, hand, upper) == SpellUiPackets.Outcome.LEARNED,
+                "Combined fire book lost Exodus at 50");
+        PlayerSpells.editBar(p, upper, true);
+        PlayerSpells.select(p, Optional.empty());
+        h.assertTrue(Spell.EXODUS.equals(PlayerSpells.current(p).selected()), "V did not reach Exodus");
+        // Only the chant is advanced manually. Both cooldowns start on the same server tick.
+        PlayerChants.start(p);
+        h.assertTrue(PlayerChants.active(p), "Ex-Flame recovery blocked Exodus");
+        advance(p, 100);
+        var shot = projectile(h, p);
+        h.assertTrue(!shots.getFirst().isRemoved() && p.getData(PlayerMana.MANA) == 25
+                && PlayerSpells.current(p).practice(Spell.School.FIRE) == 51, "Spells replaced each other or charged twice");
+        shots.getFirst().discard();
+        shot.discard();
+        PlayerMana.fill(p);
+        PlayerSpells.select(p, Optional.empty());
+        h.assertTrue(Spell.EX_FLAME.equals(PlayerSpells.current(p).selected()), "V did not return to Ex-Flame");
+        PlayerChants.start(p);
+        h.assertTrue(!PlayerChants.active(p), "Exodus cleared Ex-Flame recovery");
+        h.runAfterDelay(10, () -> {
+            PlayerChants.start(p);
+            h.assertTrue(PlayerChants.active(p), "Exodus extended Ex-Flame recovery");
+            PlayerChants.interrupt(p, false);
+            PlayerSpells.select(p, Optional.empty());
+            PlayerChants.start(p);
+            h.assertTrue(!PlayerChants.active(p), "Exodus expired with Ex-Flame");
+        });
+        h.runAfterDelay(20, () -> {
+            PlayerChants.start(p);
+            h.assertTrue(PlayerChants.active(p), "Exodus recovery exceeded 20 ticks");
+            PlayerChants.interrupt(p, false);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void bothFireShotsStopAtTheUpperCornerOfARisingLance(GameTestHelper h) {
+        var p = caster(h);
+        p.setPos(p.position().add(0, 2, 0));
+        var base = FEET.south(10).west(2);
+        var rise = new EarthRise(h.getLevel().dimension().location(), UUID.randomUUID(),
+                h.absolutePos(base), Direction.SOUTH, EarthRise.Form.LANCE, 0,
+                LancePlan.COLUMNS, 0, LancePlan.TICKS, ChantPackets.Phase.CHANTING);
+        var wall = new EarthCollision(h.getLevel(), rise);
+        try {
+            wall.update(LancePlan.TICKS - 1);
+            var corner = base.north().east().above(3);
+            h.assertTrue(h.getBlockState(corner).isAir(), "The test needs temporary collision, not a placed block");
+            h.assertTrue(ExFlameEntity.launch(p), "Could not launch Ex-Flame");
+            var ball = h.getLevel().getEntitiesOfClass(ExFlameEntity.class, p.getBoundingBox().inflate(5),
+                    f -> f.getOwner() == p).getFirst();
+            var shot = launch(h, p);
+            for (int i = 0; i < 9; i++) {
+                ball.tick();
+                shot.tick();
+            }
+            double face = h.absolutePos(corner).getZ();
+            h.assertTrue(ball.impactTime() >= 0 && Math.abs(ball.getZ() - face) < .02,
+                    "Ex-Flame missed the upper corner of a rising lance");
+            h.assertTrue(shot.stopped() >= 0 && shot.getZ() < face && shot.getZ() > face - 2.51,
+                    "Exodus passed through or melted a rising lance");
+            ball.discard();
+            shot.discard();
+        } finally {
+            wall.close();
         }
         h.succeed();
     }
