@@ -2,12 +2,27 @@
 
 ## 当前｜豪雷与雷光缩短咏唱特效｜2026-12-28
 
-- 已创建独立 worktree `D:/Develop/mushoku-task-chant-vfx-optimization` 和分支 `feature/chant-vfx-optimization`，基于 `main@1c06337`。主树未改，当前不合并。
-- 已实现｜`StormPlan` 用一个连续的 `formationProgress` 取样供云盘和凝雨共用。`StormView` 在激活包早于本地时钟到达时继续取形成帧，避免短档从未完成帧直接显示完整云体。未改伤害、耗魔、服务器结算、雷击或其他法术。
-- 已加检查｜`CumulonimbusGameTests.shortChantActivationSnapshotsKeepFormationFrame` 覆盖豪雷 400/160/10 tick 和雷光 600/240/14 tick。`tests/contracts.py` 新增形成路径契约。
-- 已验证｜`python tests/contracts.py`、定向 JUnit `StormPlanTest`/`LightningCoreTest`、`compileGameTestJava`、独立 GameTest Server 108/108、`build` 和正式 JAR 契约均通过。JAR SHA-256 为 `45155CC3C83C0334BADD46647C42A75AD5F9B4A95A8C486447DFF430CEE74085`。
-- 已证明｜临时撤回 `StormView` 激活前形成分支时，新增契约退出 1 并报“激活快照在本地时钟之前时未保持形成帧”；恢复后契约退出 0。证据在 `runs/capture/chant-vfx-optimization/contracts-{red,green-after-restore}.log`。
-- 待办｜提交本分支改动，做 `main` 冲突预检和最终范围审查，保持分支与主树分离。
+- 完成｜接续原工作树 `D:/Develop/mushoku-task-chant-vfx-optimization` 和分支 `feature/chant-vfx-optimization`，基线为本地 `main@1c06337`。产品与回归止于 `64d0e49`。只预检，未合并、未推送。无本轮功能待办。
+- 范围｜豪雷积雨云、雷光在三档咏唱中逐步扩大。截短档在无咏唱窗口前先聚出可见云核，继续按住仍会增长。短窗成功沿用本帧形态，按各自无咏唱时长平滑补齐（豪雷 10 tick、雷光 14 tick）。取消从当前大小淡出。
+- 已实现｜每朵云单独计时，客户端校时仅微调后续播放速度（±10%），重复快照不重启。云盘、雷光云核和电火花、明暗、凝雨、风雾和草叶同步取样。真实降雨、雷击、伤害、魔力、硬直、咏唱时长及其他法术不变。
+- 范围预检｜`git merge-tree --write-tree main 64d0e49` 退出 0，结果等于该提交的树。产品只涉及 5 份 Java 与 `storm_gust.vsh`，快照字段、编解码、原成熟风暴曲线及判定未改。见下方 `scope.log`，含文档的最终分支见 `preflight.log`。
+- 本机证据｜下列文件均位于 [本轮取证目录](runs/capture/chant-vfx-optimization/)。[原速与慢放](runs/capture/chant-vfx-optimization/formation.mp4) 和 [实机取样图](runs/capture/chant-vfx-optimization/formation.jpg) 仅在本机保存。视频共 1,025 帧，全部解码，抽查 46 个画面与来源截图，见 `media-check.log`。
+- 限制｜使用本机回环服、NeoForge 21.1.267 与模组正式着色器。未测公网或第三方光影。测试服外部公钥请求有超时，未影响本地收包和渲染。画面结论按实际帧、像素和 OpenGL 纹理读回，不作主观观感评分。客户端与测试服均已正常退出。
+
+### 新版验证与接续记录
+
+- 实机｜`live/clock` 有第一人称与第三人称 10 组，5,103 帧。完整转截短、截短转无咏唱各两术，确认前后相邻帧云幅最大增加约 0.283 个百分点，每次实测 44–62 个过渡帧。另有两术自动截短、自动无咏唱及中断。8 次成功均无回缩，2 次中断确认后逐渐消散。结果见 `audit.log`。
+- 双端｜`live/paired` 691 帧、`live/observer` 581 帧。旁观者位移、出界重入后回到成熟进度，屋顶遮挡期间所取 41 帧体积层透明度合计为 0，移除后恢复。旁观端连续 204 帧同时跟踪豪雷与雷光。
+- 隔离撤修｜`proof.log`、`release-red.xml`、`clock-red.xml`。保留同一份 `StormFormationTest`，只撤激活过渡，豪雷第 160 tick 报 0.42976 突变为 1.0。另只撤校时平滑，报云幅倒退 0.05761。两次各退出 1，按原字节恢复，两份 SHA-256 均一致。恢复后 `formation-restored.xml` 4/4 通过，覆盖 20 个合法提前松键时点、自动三档、双向校时、迟到和成熟风暴。
+- 定向交付｜`build-final.log` 对应 Wrapper 离线 `test --tests "*StormPlanTest" --tests "*LightningCoreTest" compileGameTestJava build`，18+3 项通过，合计本版定向单测 25 项。独立 `runGameTestServer` 用取证目录的 `views.gradle` 在隔离输出仅注册 `cumulonimbus_view` 3 项和 `storm2d_cancel` 1 项，4/4 通过，见 `server-final.log`。按用户要求不重跑无关场次。
+- 成品｜`contracts-final.log` 为 `python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 源码与成品通过。正式包 SHA-256 为 `323e153b04eb42672e783c5ba99eadda7c58757c02956a1239114bf39dc1d219`。实机、双端和定向 GameTest 构建的 194 个产品类与 86 份资源均与包内字节一致，探针未入包。`stale-jar.log` 证明旧包缺帧记录、时钟及新版草叶着色器会被检出。
+- 已修错误｜12:16 UTC 首轮实机 `live/frames` 第 745→746、2105→2106 帧因世界校时倒退导致豪雷回缩 4.86、5.47 个百分点。本轮以独立视觉时钟修复。首轮截图 alpha 恒 255 的读数作废，新版直接读取 OpenGL 体积纹理。
+- 已修错误｜12:10 UTC 隔离草稿 `delay-before.xml` 在豪雷确认迟到 75 tick 时命中 0.77794→0.88897 跳变。改用实际收包帧衔接，允许极迟时与正式降雨并行，收束仍用真实时间。最终版本已验证。
+- 接管点｜12:09 UTC 已保留原草稿，核实 `chantTicks` 是起手档总长，不能据此推定松键进度。早期的 `d5ce884` 只覆盖激活快照领先本地时钟。其 108/108 GameTest、初版 JAR 和 `target.log` 不计为最终版结果。
+
+---
+
+以下为 main 的历史记录。
 
 ## 当前｜两分支合并验收｜2026-12-28
 
