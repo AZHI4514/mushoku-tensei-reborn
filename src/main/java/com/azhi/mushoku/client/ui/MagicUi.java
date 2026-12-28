@@ -45,6 +45,23 @@ public final class MagicUi {
     static ChantPlan plan(SpellView.Entry entry) {
         return ChantPlan.forCaster(entry.rank(), view.practice(entry.school()).mastery());
     }
+
+    static Component introduction(SpellView.Entry entry) {
+        var chant = Component.keybind("key.mushoku_tensei_reborn.chant");
+        var hint = switch (entry.id()) {
+            case Spell.WATER -> text("water_hint", chant);
+            case Spell.BLIZZARD -> text("blizzard_hint", chant);
+            case Spell.STORM -> text("storm_hint", chant);
+            case Spell.LIGHTNING -> text("lightning_hint", chant);
+            case Spell.DEEP_MIST -> text("mist_hint", chant);
+            case Spell.LANCE -> text("lance_hint", chant);
+            case Spell.FORTRESS -> text("earth_hint", Component.keybind("key.mushoku_tensei_reborn.fortress_mode"), chant);
+            case Spell.BURNING_PLACE -> text("burning_hint", chant);
+            default -> text("hold_hint", chant);
+        };
+        return text("intro", hint);
+    }
+
     static int nextRequest() { return ++request; }
 
     @SubscribeEvent public static void register(RegisterKeyMappingsEvent event) { event.register(PANEL); }
