@@ -14,6 +14,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -44,7 +45,14 @@ public record EarthRise(ResourceLocation dimension, UUID id, BlockPos origin, Di
     public boolean lance() { return form == Form.LANCE; }
 
     public double lift(Column c, double progress) {
-        return lance() ? LancePlan.lift(progress) : (c.top() - c.bottom()) * EarthMotion.lift(progress, c.delay());
+        return lance() ? LancePlan.lift(c, progress) : (c.top() - c.bottom()) * EarthMotion.lift(progress, c.delay());
+    }
+
+    /** Exposed solid only, from the ground to this column's moving top. */
+    public AABB lanceBox(Column c, double progress) {
+        var foot = position(c, 0);
+        return new AABB(foot.getX(), foot.getY(), foot.getZ(),
+                foot.getX() + 1, foot.getY() + lift(c, progress), foot.getZ() + 1);
     }
 
     public int motionTicks() {
@@ -60,10 +68,10 @@ public record EarthRise(ResourceLocation dimension, UUID id, BlockPos origin, Di
 
     public Plate plate(Column c, double progress) {
         if (lance()) {
-            double height = LancePlan.lift(progress);
+            double height = lift(c, progress);
             if (height <= 0) return null;
             var foot = position(c, 0);
-            return new Plate(foot.getX(), foot.getY() + height - LancePlan.HEIGHT, foot.getZ(), 1);
+            return new Plate(foot.getX(), foot.getY() + height - c.top(), foot.getZ(), 1);
         }
         double size = c.scale(progress);
         if (size < .01) return null;
@@ -118,6 +126,7 @@ public record EarthRise(ResourceLocation dimension, UUID id, BlockPos origin, Di
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("2").playToClient(TYPE, CODEC, (packet, ctx) -> NeoForge.EVENT_BUS.post(new Received(packet)));
+        // Both peers reconstruct the lance locally. A v2 peer would still see a 2x2 cube.
+        event.registrar("3").playToClient(TYPE, CODEC, (packet, ctx) -> NeoForge.EVENT_BUS.post(new Received(packet)));
     }
 }

@@ -313,7 +313,7 @@ public class ChantWindowGameTests {
                 && PlayerSpells.current(p).mastery(EARTH).equals(SHORT), "Paid lance must still be moving");
         advance(p, 41);
         settled(h, p, 90, new ChantMastery(20, 20, 1));
-        h.assertTrue(h.getBlockState(FOOT.above()).is(Blocks.DIRT) && h.getBlockState(FOOT.above(2)).isAir(),
+        h.assertTrue(h.getBlockState(FOOT.above(3)).is(Blocks.PACKED_MUD) && h.getBlockState(FOOT.above(4)).isAir(),
                 "Started a second lance section on key-up");
         recovery(h, p, 20);
         h.runAfterDelay(21, h::succeed);
@@ -335,11 +335,11 @@ public class ChantWindowGameTests {
             interrupt(p, true);
             h.assertTrue(p.getData(PlayerMana.MANA) == 80 && !active(p) && busy(p), "Second stroke refused");
             advance(p, 4);
-            h.assertTrue(h.getBlockState(FOOT.above()).is(Blocks.DIRT) && h.getBlockState(other).isAir()
+            h.assertTrue(h.getBlockState(FOOT.above(3)).is(Blocks.PACKED_MUD) && h.getBlockState(other).isAir()
                     && PlayerSpells.current(p).mastery(EARTH).equals(new ChantMastery(20, 21, 0)),
                     "The second lance replaced the first landing or settled too early");
             advance(p, 16);
-            h.assertTrue(h.getBlockState(other.above()).is(Blocks.DIRT), "Second lance did not land");
+            h.assertTrue(h.getBlockState(other.above(3)).is(Blocks.PACKED_MUD), "Second lance did not land");
             settled(h, p, 80, new ChantMastery(20, 21, 1));
             h.succeed();
         });

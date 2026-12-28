@@ -16,7 +16,7 @@ public final class EarthPlacement {
     private EarthPlacement() {}
 
     public static BlockState material(EarthRise rise, Column column, int y) {
-        return rise.lance() ? Blocks.DIRT.defaultBlockState() : EarthFortress.material(column, y);
+        return EarthFortress.material(column, y);
     }
 
     static boolean open(BlockState state) {

@@ -35,21 +35,34 @@ class EarthMotionTest {
         }
     }
 
-    @Test void lanceNeverDropsOrPausesBetweenThrusts() {
-        assertEquals(0, LancePlan.lift(-1));
-        assertEquals(2, LancePlan.lift(1));
-        assertEquals(2, LancePlan.lift(2));
-        double previous = 0;
-        for (int frame = 1; frame <= LancePlan.TICKS * 10; frame++) {
-            double height = LancePlan.lift(frame / (10.0 * LancePlan.TICKS));
-            assertTrue(height > previous && height - previous < .051);
-            previous = height;
-        }
-        assertEquals(4, LancePlan.COLUMNS.size());
-        assertEquals(4, LancePlan.COLUMNS.stream().distinct().count());
+    @Test void lanceHasASquareFootCrossShoulderAndFlatLift() {
+        int[][] heights = new int[3][3];
+        int[] layers = new int[4];
         for (var c : LancePlan.COLUMNS) {
-            assertTrue(c.x() >= 0 && c.x() <= 1 && c.z() >= 0 && c.z() <= 1);
-            assertEquals(2, c.top() - c.bottom());
+            assertEquals(0, c.bottom());
+            assertFalse(c.roof());
+            assertTrue(Math.abs(c.x()) <= 1 && Math.abs(c.z()) <= 1);
+            assertEquals(0, heights[c.x() + 1][c.z() + 1], "Two columns share a cell");
+            heights[c.x() + 1][c.z() + 1] = c.top();
+            for (int y = 0; y < c.top(); y++) layers[y]++;
+        }
+        assertArrayEquals(new int[]{9, 5, 1, 1}, layers, "Earth Lance must leave sixteen blocks");
+        assertArrayEquals(new int[]{1, 2, 1}, heights[0]);
+        assertArrayEquals(new int[]{2, 4, 2}, heights[1]);
+        assertArrayEquals(new int[]{1, 2, 1}, heights[2]);
+    }
+
+    @Test void lanceNeverDropsOrPausesBetweenThrusts() {
+        for (var c : LancePlan.COLUMNS) {
+            assertEquals(0, LancePlan.lift(c, -1));
+            assertEquals(c.top(), LancePlan.lift(c, 1));
+            assertEquals(c.top(), LancePlan.lift(c, 2));
+            double previous = 0;
+            for (int frame = 1; frame <= LancePlan.TICKS * 10; frame++) {
+                double height = LancePlan.lift(c, frame / (10.0 * LancePlan.TICKS));
+                assertTrue(height > previous && height - previous < .051);
+                previous = height;
+            }
         }
     }
 

@@ -1,6 +1,19 @@
 # NOTES · 进度账本
 
-## 当前｜两分支合并验收｜2026-12-28
+## 当前｜土枪外形与体积｜2026-12-28
+
+- 11:28 UTC｜独立工作树 D:/Develop/mushoku-task-earth-lance，feature/earth-lance-shape 基于实际 main@1c06337。主树开工时干净，旧交接的 6a34d9c 不是本轮基线。只预检，不合并。
+- 盘点｜原 2×2×2 的前置空间、碰撞和客户端落定托举各有硬编码，材质由 EarthPlacement 固定为泥土。下一步统一结构、抬升与落块，补定向回退检查并验收。
+- 11:30 UTC｜用户确认第一种。3×3 底、4 格高、16 块，十字肩部接两格枪尖。已记 RULES.md。
+- 已实现｜LancePlan 按中心格生成九列，EarthRise 按列计算升幅与渲染坐标，earth_rise 版本升至 3。EarthLance 检查各列实际净空，EarthPlacement 共用土砦选材并固定两格滴水石枪尖。待接入实体碰撞与客户端落定。
+- 已实现｜EarthCollision 按实际升起的九列发布碰撞，跨格实体只按最高列顶升一次，先检查所有头顶净空。ClientFortress 按各自柱顶托住远端实体，修正碎屑方向与尘雾参数。试玩说明已同步，下一步升级测试。
+- 11:36 UTC 改判｜用户强调千斤顶式托高，不突出枪尖。保留 9、5、1、1，撤掉初稿固定滴水石尖，下方较深土石承重，上方连续平顶。测试覆盖柱顶用料和托举。
+- 已实现｜全柱共用土砦材质，中心上两格和四肩顶面均为泥坯（核对原版 1.21.1 中文语言包）。更新覆盖各层轮廓、逐帧升幅、玩家/生物/掉落物分层承托、落块和练习的原测试。下一步补净空与退回旧版的实证。
+- 新增 GameTest｜九列 × 20 tick 的渲染坐标与射线高度、偏心站位、四角和肩部上方悬空建筑、柱顶与肩部同色、外角支撑丢失全退。待构建与独立服。
+- 分支构建通过｜Temurin 21，Wrapper --offline test build gameTestClasses，单测 130/130，正式包 0dd2a7085e09…。记录 runs/capture/earth-lance/build.log，独立服进行中。
+- 独立服通过｜runGameTestServer 110/110，退出 0，见 runs/capture/earth-lance/server.log。单测、构建及服务端已覆盖本版，未重跑其他专项。下一步隔离撤修取证。
+
+## 历史｜两分支合并验收｜2026-12-28
 
 - `feature/unified-magic-descriptions` 与 `feature/deep-mist-update` 已在隔离候选树完成合并预检。源码无冲突，文档冲突已合并保留两边的验证记录。
 - 统一介绍覆盖教科书、K 面板、双语键、完整施法时长契约和真实面板探针。Deep Mist 覆盖 600 tick 生命周期、雾内敌对生物 1 格索敌及对应单测/GameTest。

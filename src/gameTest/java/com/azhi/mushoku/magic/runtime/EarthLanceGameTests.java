@@ -3,6 +3,8 @@ package com.azhi.mushoku.magic.runtime;
 import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.core.earth.EarthMotion;
+import com.azhi.mushoku.magic.core.earth.FortressPlan.Column;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
@@ -43,7 +45,7 @@ public class EarthLanceGameTests {
     private static ServerPlayer prepare(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "LanceCaster"));
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(FOOT)));
-        for (int x = -1; x <= 4; x++) for (int z = -1; z <= 4; z++)
+        for (int x = -1; x <= 5; x++) for (int z = -1; z <= 1; z++)
             h.setBlock(FOOT.offset(x, -1, z), Blocks.GRASS_BLOCK);
         SpellCommands.grant(p, SpellCommands.resolve(ResourceLocation.parse("earth_lance")));
         return p;
@@ -53,12 +55,17 @@ public class EarthLanceGameTests {
         for (int i = 0; i < n; i++) tick(new PlayerTickEvent.Post(p));
     }
 
-    private static void checkColumn(GameTestHelper h, int height) {
-        for (int y = 0; y <= height; y++) {
-            for (int x = -1; x <= 2; x++) for (int z = -1; z <= 2; z++) {
+    private static void checkColumn(GameTestHelper h, boolean landed) {
+        // East-facing local grid. Build the expected footprint independently of LancePlan.
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            int top = !landed || Math.abs(x) > 1 || Math.abs(z) > 1 ? 0
+                    : x == 0 && z == 0 ? 4 : x == 0 || z == 0 ? 2 : 1;
+            var c = new Column(z, x, 0, top, 0, false);
+            for (int y = 0; y <= 4; y++) {
                 var pos = FOOT.offset(x, y, z);
-                boolean inside = x >= 0 && x <= 1 && z >= 0 && z <= 1 && y < height;
-                h.assertTrue(h.getBlockState(pos).is(inside ? Blocks.DIRT : Blocks.AIR), "Unexpected block at " + pos);
+                var expected = y < top ? EarthFortress.material(c, y) : Blocks.AIR.defaultBlockState();
+                h.assertTrue(h.getBlockState(pos).equals(expected),
+                        "Unexpected lift block at " + pos + ": " + h.getBlockState(pos) + " expected " + expected);
             }
         }
     }
@@ -86,6 +93,73 @@ public class EarthLanceGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
+    public static void lanceSurfacesMatchRaysAndPermanentBlocks(GameTestHelper h) {
+        var p = prepare(h);
+        var base = h.absolutePos(FOOT);
+        // The centre must be the block under the feet, including near its north-west corner.
+        p.setPos(Vec3.atBottomCenterOf(base).add(-.4, 0, -.4));
+        var view = new EarthRise(p.level().dimension().location(), UUID.randomUUID(), base,
+                Direction.EAST, EarthRise.Form.LANCE, 0, LancePlan.COLUMNS, 0, 20, ChantPackets.Phase.CHANTING);
+        start(p);
+        advance(p, 160);
+        h.assertTrue(view.columns().size() == 9, "Expected nine lifting columns, got " + view.columns().size());
+        for (int tick = 1; tick <= 20; tick++) {
+            advance(p, 1);
+            for (var c : view.columns()) {
+                var ground = Vec3.atBottomCenterOf(view.position(c, 0));
+                var hit = p.level().clip(new ClipContext(ground.add(0, 5, 0), ground,
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+                var plate = view.plate(c, tick / 20.0);
+                h.assertTrue(hit.getType() == HitResult.Type.BLOCK && plate != null
+                        && Math.abs(hit.getLocation().y - (plate.y() + c.top())) < 1e-5,
+                        "Rendered lift and collision disagree at " + c + " tick " + tick);
+            }
+        }
+        interrupt(p);
+        checkColumn(h, true);
+        h.assertTrue(Math.abs(p.getY() - base.getY() - 4) < 1e-5, "Off-centre caster missed the platform");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void lanceLeavesOverhangsAndUsesAnUnaccentedFlatTop(GameTestHelper h) {
+        var p = prepare(h);
+        var corner = FOOT.south().east().above();
+        var shoulder = FOOT.west().above(2);
+        h.setBlock(corner, Blocks.GLASS);
+        h.setBlock(shoulder, Blocks.GLASS);
+        start(p);
+        advance(p, 180);
+        interrupt(p);
+        h.assertTrue(h.getBlockState(corner).is(Blocks.GLASS) && h.getBlockState(shoulder).is(Blocks.GLASS)
+                && h.getBlockState(corner.below()).is(Blocks.COARSE_DIRT)
+                && h.getBlockState(shoulder.below()).is(Blocks.PACKED_MUD),
+                "A free space above the corner or shoulder blocked the lift or was overwritten");
+        for (int y = 2; y < 4; y++) {
+            h.assertTrue(h.getBlockState(FOOT.above(y)).is(Blocks.PACKED_MUD),
+                    "The flat column must keep the same packed mud as its shoulders at layer " + y);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void losingOuterCornerSupportRefundsTheWholeLift(GameTestHelper h) {
+        var p = prepare(h);
+        start(p);
+        advance(p, 168);
+        var corner = FOOT.north().west();
+        h.assertTrue(p.getData(PlayerMana.MANA) == 90, "Expected an active lift");
+        h.setBlock(corner.below(), Blocks.AIR);
+        advance(p, 12);
+        interrupt(p);
+        checkColumn(h, false);
+        h.assertTrue(p.getData(PlayerMana.MANA) == 100 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 0
+                && h.getLevel().noCollision(new AABB(h.absolutePos(corner)).expandTowards(2, 3, 2)),
+                "Lost corner left payment, practice or collision");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
     public static void earlyReleaseAndInsufficientManaNeverRaiseEarth(GameTestHelper h) {
         var p = prepare(h);
         start(p);
@@ -99,7 +173,7 @@ public class EarthLanceGameTests {
         start(p);
         h.assertTrue(!active(p) && p.getData(PlayerMana.MANA) == 9
                 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 0, "Insufficient mana cast");
-        checkColumn(h, 0);
+        checkColumn(h, false);
         h.succeed();
     }
 
@@ -108,26 +182,28 @@ public class EarthLanceGameTests {
         var p = prepare(h);
         var level = h.getLevel();
         var from = p.position();
-        var pig = h.spawn(EntityType.PIG, FOOT.south());
+        var pig = h.spawn(EntityType.PIG, FOOT.north());
+        pig.setPos(from.add(0, 0, -1));
         var item = EntityType.ITEM.create(level);
-        item.setPos(from.add(1, 0, 0));
+        item.setPos(from.add(-1, 0, -1));
         level.addFreshEntity(item);
         start(p);
         advance(p, 160);
         h.assertTrue(p.getData(PlayerMana.MANA) == 90, "Missing payment");
         for (int i = 1; i <= 40; i++) {
             advance(p, 1);
-            double y = from.y + LancePlan.lift((double) i / LancePlan.TICKS);
-            for (var e : List.of(p, pig, item)) {
-                h.assertTrue(Math.abs(e.getY() - y) < 1e-5, e.getType() + " at " + e.getY() + " expected " + y + " step " + i);
-            }
+            double fraction = Math.min(i / 20.0, 1);
+            double lift = .65 * fraction + .35 * EarthMotion.lift(fraction, 0);
+            h.assertTrue(Math.abs(p.getY() - from.y - lift * 4) < 1e-5, "Caster off centre lift at step " + i);
+            h.assertTrue(Math.abs(pig.getY() - from.y - lift * 2) < 1e-5, "Mob off shoulder at step " + i);
+            h.assertTrue(Math.abs(item.getY() - from.y - lift) < 1e-5, "Item off corner at step " + i);
             h.assertTrue(p.getData(PlayerMana.MANA) == 90, "Held key charged again at step " + i);
             h.assertTrue(PlayerSpells.current(p).practice(Spell.School.EARTH) == (i < LancePlan.TICKS ? 0 : 1),
                     "Wrong practice count at step " + i);
         }
         start(p); // A repeated start without a release cannot begin another chant.
         advance(p, 200);
-        checkColumn(h, 2);
+        checkColumn(h, true);
         h.assertTrue(active(p) && p.getData(PlayerMana.MANA) == 90
                 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1,
                 "Held key repeated the cast or started recovery before release");
@@ -156,7 +232,7 @@ public class EarthLanceGameTests {
         h.assertTrue(p.getData(PlayerMana.MANA) == 0, "No first charge");
         PlayerMana.fill(p);
         advance(p, 90);
-        checkColumn(h, 2);
+        checkColumn(h, true);
         h.assertTrue(p.getData(PlayerMana.MANA) == 100, "Restarted when refilled mid-lift");
         interrupt(p);
         h.succeed();
@@ -167,7 +243,7 @@ public class EarthLanceGameTests {
         for (var mastery : List.of(new ChantMastery(20, 20, 0), new ChantMastery(20, 20, 20))) {
             var p = prepare(h);
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, mastery));
-            var foot = mastery.silent() == 0 ? FOOT : FOOT.east(3);
+            var foot = mastery.silent() == 0 ? FOOT : FOOT.east(4);
             p.setPos(Vec3.atBottomCenterOf(h.absolutePos(foot)));
             start(p);
             advance(p, mastery.silent() == 0 ? 60 : 6);
@@ -175,7 +251,7 @@ public class EarthLanceGameTests {
             advance(p, 100);
             h.assertTrue(active(p) && p.getData(PlayerMana.MANA) == 90
                     && PlayerSpells.current(p).practice(Spell.School.EARTH) == mastery.total() + 1
-                    && h.getBlockState(foot.above()).is(Blocks.DIRT) && h.getBlockState(foot.above(2)).isAir(),
+                    && h.getBlockState(foot.above(3)).is(Blocks.PACKED_MUD) && h.getBlockState(foot.above(4)).isAir(),
                     "Automatic lance repeated for " + mastery);
             interrupt(p);
         }
@@ -197,21 +273,21 @@ public class EarthLanceGameTests {
         advance(p, 60);
         interrupt(p);
         advance(p, LancePlan.TICKS);
-        checkColumn(h, 2);
+        checkColumn(h, true);
         h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 90
                 && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(20, 20, 0)),
                 "Shortened release did not train on landing");
         h.runAfterDelay(10, () -> {
-            var next = FOOT.east(3);
+            var next = FOOT.east(4);
             p.setPos(Vec3.atBottomCenterOf(h.absolutePos(next)));
             start(p);
             advance(p, 6);
             interrupt(p);
             advance(p, LancePlan.TICKS);
-            checkColumn(h, 2);
+            checkColumn(h, true);
             h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 80
                     && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(20, 20, 1))
-                    && h.getBlockState(next.above()).is(Blocks.DIRT) && h.getBlockState(next.above(2)).isAir(),
+                    && h.getBlockState(next.above(3)).is(Blocks.PACKED_MUD) && h.getBlockState(next.above(4)).isAir(),
                     "New press after recovery did not train one silent cast");
             h.succeed();
         });
@@ -234,7 +310,7 @@ public class EarthLanceGameTests {
             }
             if (elapsed == 11) {
                 advance(p, 60);
-                checkColumn(h, 2);
+                checkColumn(h, true);
                 h.assertTrue(p.getData(PlayerMana.MANA) == 90 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1,
                         "Wrong released payment");
                 h.succeed();
@@ -254,11 +330,11 @@ public class EarthLanceGameTests {
         var pig = h.spawn(EntityType.PIG, FOOT.north(2));
         pig.move(MoverType.SELF, new Vec3(0, 0, 4));
         h.assertTrue(pig.horizontalCollision, "Walked through moving dirt");
-        pig.setPos(origin.add(1, 1.5, 1));
+        pig.setPos(origin.add(.75, 1.5, 0)); // Straddle the shoulder and centre.
         interrupt(p);
         advance(p, 40);
-        h.assertTrue(Math.abs(pig.getY() - origin.y - 2) < 1e-6, "Missed newcomer");
-        checkColumn(h, 2);
+        h.assertTrue(Math.abs(pig.getY() - origin.y - 4) < 1e-6, "Missed newcomer");
+        checkColumn(h, true);
         pig.discard();
         h.getLevel().destroyBlock(h.absolutePos(FOOT), false);
         h.assertTrue(h.getLevel().noCollision(new AABB(h.absolutePos(FOOT))), "Ghost after mining");
@@ -278,7 +354,7 @@ public class EarthLanceGameTests {
         advance(p, 20);
         interrupt(p);
         advance(p, 20);
-        checkColumn(h, 2);
+        checkColumn(h, true);
         h.assertTrue(p.getY() == from.y && h.getBlockState(FOOT.east(3)).isAir(), "Re-targeted the pillar");
         h.succeed();
     }
@@ -288,7 +364,7 @@ public class EarthLanceGameTests {
         var p = prepare(h);
         start(p);
         advance(p, 166);
-        var pos = FOOT.east().south().above();
+        var pos = FOOT.west().above();
         h.setBlock(pos, Blocks.STONE);
         advance(p, 30);
         interrupt(p);
@@ -300,13 +376,13 @@ public class EarthLanceGameTests {
     @GameTest(template = "gametest_fortress")
     public static void lowCeilingStopsWithoutCrushingOrCharging(GameTestHelper h) {
         var p = prepare(h);
-        h.setBlock(FOOT.above(3), Blocks.STONE);
+        h.setBlock(FOOT.above(5), Blocks.STONE);
         start(p);
         advance(p, 200);
         interrupt(p);
-        checkColumn(h, 0);
-        h.assertTrue(p.getData(PlayerMana.MANA) == 100 && h.getBlockState(FOOT.above(3)).is(Blocks.STONE)
-                && p.getBoundingBox().maxY <= h.absolutePos(FOOT).getY()+3, "Crushed caster or lost payment");
+        checkColumn(h, false);
+        h.assertTrue(p.getData(PlayerMana.MANA) == 100 && h.getBlockState(FOOT.above(5)).is(Blocks.STONE)
+                && p.getBoundingBox().maxY <= h.absolutePos(FOOT).getY()+5, "Crushed caster or lost payment");
         h.succeed();
     }
 
@@ -329,7 +405,7 @@ public class EarthLanceGameTests {
             advance(p, 70);
         } finally { NeoForge.EVENT_BUS.unregister(deny); }
         interrupt(p);
-        checkColumn(h, 0);
+        checkColumn(h, false);
         h.assertTrue(attempts[0] == 1 && p.getData(PlayerMana.MANA) == 45
                 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 0
                 && h.getLevel().noCollision(new AABB(h.absolutePos(FOOT))), "Retried, charged or blocked by rejected dirt");

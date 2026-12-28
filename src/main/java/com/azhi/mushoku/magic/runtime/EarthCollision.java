@@ -2,9 +2,9 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
-import com.azhi.mushoku.magic.core.earth.LancePlan;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -91,23 +91,42 @@ public final class EarthCollision {
     // and entities entering mid-stroke. The previous frame stays published during
     // movement. Publishing first would leave the entity already inside a solid.
     boolean liftLance(int tick, Entity caster) {
-        double height = LancePlan.lift(rise.progress(tick));
-        double floor = rise.origin().getY() + height;
-        var space = new AABB(rise.origin()).expandTowards(1, height - 1, 1);
+        double progress = rise.progress(tick);
+        var columns = new ArrayList<AABB>(rise.columns().size());
+        var next = new Long2ObjectOpenHashMap<VoxelShape>(cells.size() + rise.columns().size());
+        AABB space = new AABB(rise.origin());
+        for (var c : rise.columns()) {
+            var box = rise.lanceBox(c, progress);
+            columns.add(box);
+            space = space.minmax(box);
+            add(next, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ);
+        }
         var riders = level.getEntities((Entity) null, space, e -> !e.isSpectator() && !e.isPassenger());
         // Fake players and players changing tracking state may not be in the level index.
         if (caster != null && !caster.isPassenger() && space.intersects(caster.getBoundingBox())
                 && !riders.contains(caster)) riders.add(caster);
-        if (!level.isClientSide) {
-            for (var e : riders) {
-                double dy = floor - e.getBoundingBox().minY;
+        // A body straddling two tiers moves once, to the higher one. Check every
+        // rider's headroom before moving anyone or publishing the new collision.
+        record Ride(Entity entity, double floor) {}
+        var moves = new ArrayList<Ride>(riders.size());
+        for (var e : riders) {
+            var body = e.getBoundingBox();
+            double floor = body.minY;
+            for (var column : columns) {
+                if (column.intersects(body)) floor = Math.max(floor, column.maxY);
+            }
+            double dy = floor - body.minY;
+            if (dy <= 1e-7) continue;
+            if (!level.isClientSide) {
                 if (!headroom(e, dy)) return false;
                 for (var passenger : e.getIndirectPassengers()) if (!headroom(passenger, dy)) return false;
             }
+            moves.add(new Ride(e, floor));
         }
-        for (var e : riders) {
+        for (var move : moves) {
+            var e = move.entity();
+            double floor = move.floor();
             double dy = floor - e.getBoundingBox().minY;
-            if (dy <= 1e-7) continue;
             if (level.isClientSide && !e.isControlledByLocalInstance()) {
                 // Remote interpolation can lag the platform by several ticks.
                 // Clamp the displayed feet without changing network velocity.
@@ -127,9 +146,6 @@ public final class EarthCollision {
                 e.setOnGround(true);
             }
         }
-        var next = new Long2ObjectOpenHashMap<VoxelShape>(8);
-        var base = rise.origin();
-        add(next, base.getX(), base.getY(), base.getZ(), base.getX()+2, floor, base.getZ()+2);
         cells = next;
         checkArrows();
         return true;
