@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:water_blizzard_storm",
+  "name": "spell.mushoku_tensei_reborn.water_blizzard_storm",
+  "school": "water",
+  "rank": "advanced",
+  "mana": 30,
+  "chant_ticks": 240,
+  "recovery_ticks": 20,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:water_blizzard_storm"
+}

@@ -138,6 +138,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
+                                  ("water_blizzard_storm", 240, 8),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
@@ -200,6 +201,16 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"earth_lance.json 的 {key} 应为 {value}")
     required_keys.add(f"magic.{MOD_ID}.lance_blocked")
     required_keys.update(f"ui.{MOD_ID}.lance_{key}" for key in ("cost", "cooldown", "hint"))
+    blizzard_id = f"{MOD_ID}:water_blizzard_storm"
+    blizzard = resource(spell_dir / "water_blizzard_storm.json")
+    for key, value in dict(id=blizzard_id, name=f"spell.{MOD_ID}.water_blizzard_storm", school="water", rank="advanced",
+                           mana=30, chant_ticks=240, recovery_ticks=20, activation="chant", effect=blizzard_id).items():
+        if type(blizzard.get(key)) is not type(value) or blizzard.get(key) != value:
+            errors.append(f"water_blizzard_storm.json 的 {key} 应为 {value}")
+    required_keys.update(f"ui.{MOD_ID}.blizzard_{key}" for key in ("hint", "recovery"))
+    for texture in ("gui/magic/blizzard_storm", "blizzard/powder"):
+        if not (assets / "textures" / f"{texture}.png").is_file():
+            errors.append(f"缺少吹雪贴图 textures/{texture}.png")
     for definition in spell_dir.rglob("*.json"):
         if isinstance(key := resource(definition).get("name"), str):
             required_keys.add(key)
@@ -270,7 +281,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(lightning.get(key)) is not type(value) or lightning.get(key) != value:
             errors.append(f"water_lightning.json 的 {key} 应为 {value}")
     threshold = resource(data / "spell_threshold/water.json")
-    for rank, required in {"intermediate": 20, "saint": 100, "king": 200}.items():
+    for rank, required in {"intermediate": 20, "advanced": 50, "saint": 100, "king": 200}.items():
         if type(threshold.get(rank)) is not int or threshold[rank] != required:
             errors.append(f"spell_threshold/water.json 的 {rank} 应为 {required}")
     for path, references in [
@@ -363,6 +374,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
+                     f"assets/{MOD_ID}/chant/water_blizzard_storm.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
                      f"assets/{MOD_ID}/chant/water_lightning.json",
                      f"assets/{MOD_ID}/lang/zh_cn.json",
@@ -371,7 +383,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
         for art in ("gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
-                    "gui/magic/deep_mist", "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
+                    "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
@@ -383,6 +396,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 or EARTH_MIXINS not in names or archive.read(EARTH_MIXINS) != (shipped / EARTH_MIXINS).read_bytes()
                 or f"{PKG}/mixin/EarthCollisionMixin.class" not in names):
             errors.append("正式 JAR 缺少土砦双端碰撞类、配置或加载声明")
+        for cls in ("magic/runtime/BlizzardStorm", "magic/runtime/BlizzardBurst", "client/vfx/ClientBlizzard"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少吹雪类 {cls}")
         license_path = "META-INF/licenses/orbital-laser.txt"
         if license_path not in names or archive.read(license_path) != (shipped / license_path).read_bytes():
             errors.append("正式 JAR 未包含土砦运动及沙尘的 Orbital Laser 许可")
