@@ -2,6 +2,7 @@ package com.azhi.mushoku.registry;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
+import com.azhi.mushoku.magic.runtime.ExodusFlameEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -32,6 +33,14 @@ public final class ModEntities {
                     .fireImmune()
                     .sized(0.5F, 0.5F)
                     .build(Mushoku.MOD_ID + ":" + CUMULONIMBUS_ID));
+
+    private static final String EXODUS_ID = "fire_exodus_flame";
+    public static final DeferredHolder<EntityType<?>, EntityType<ExodusFlameEntity>> EXODUS =
+            TYPES.register(EXODUS_ID, () -> EntityType.Builder
+                    .<ExodusFlameEntity>of(ExodusFlameEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(8).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.5F, .5F) // The moving centre. The swept flame has its own spherical hit volume.
+                    .build(Mushoku.MOD_ID + ":" + EXODUS_ID));
 
     private ModEntities() {}
 }

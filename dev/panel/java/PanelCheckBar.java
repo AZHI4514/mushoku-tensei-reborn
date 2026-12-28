@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Render the production HUD against deterministic owner snapshots, without joining a world. */
 final class PanelCheckBar extends GuiGraphics {
     private static final List<String> SPELLS = List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
-            Spell.STORM, Spell.LIGHTNING, Spell.BURNING_PLACE, Spell.LANCE, Spell.FORTRESS);
+            Spell.STORM, Spell.LIGHTNING, Spell.BURNING_PLACE, Spell.LANCE, Spell.FORTRESS, Spell.EXODUS);
     private final List<ResourceLocation> art = new ArrayList<>();
     private final List<Integer> widths = new ArrayList<>();
     private final List<Integer> markers = new ArrayList<>();
@@ -24,7 +24,7 @@ final class PanelCheckBar extends GuiGraphics {
         var original = MagicUi.view;
         var bar = new ArrayList<>(SPELLS);
         bar.remove(Spell.WATER);
-        bar.addAll(List.of("sample:first", "sample:second", "sample:third"));
+        while (bar.size() < 10) bar.add("sample:slot_" + bar.size());
         MagicUi.view = new SpellView(original.entries(), original.schools(), Optional.of(Spell.BURNING_PLACE), bar);
         var panel = new MagicPanel(request -> { throw new AssertionError("Full bar accepted edit"); });
         panel.init(mc, 320, 240);
@@ -40,10 +40,10 @@ final class PanelCheckBar extends GuiGraphics {
         SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.WATER), 100, 10));
         var view = new SpellView(original.entries(), original.schools(), Optional.of(Spell.BLIZZARD), SPELLS);
         var icons = SPELLS.stream().map(PaperScreen::spellArt).toList();
-        if (icons.stream().distinct().count() != 8 || icons.stream().anyMatch(t -> mc.getResourceManager().getResource(t).isEmpty()))
+        if (icons.stream().distinct().count() != SPELLS.size() || icons.stream().anyMatch(t -> mc.getResourceManager().getResource(t).isEmpty()))
             throw new AssertionError("Missing or reused spell thumbnail");
         int height = trace.guiHeight();
-        var layout = PanelLayout.bar(height, 8);
+        var layout = PanelLayout.bar(height, SPELLS.size());
         int width = layout.size() - 4;
         trace.sample(view, height, 100, icons, 2, List.of(width / 2, width * 3 / 4));
         trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.STORM), SPELLS),

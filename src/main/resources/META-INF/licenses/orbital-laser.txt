@@ -10,6 +10,9 @@ mod/shaders/crystalbloom.wgsl at the same revision.
 
 Burning Place adapts the fire temperature ramp and rising heat from volcano.wgsl at the same revision.
 
+Exodus Flame adapts the cooling meteor wake from strike.wgsl (meteor_storm) and the
+temperature ramp and turbulent pockets from volcano.wgsl (vc_fire_c, vc_heat), same revision.
+
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
 

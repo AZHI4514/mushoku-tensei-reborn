@@ -31,10 +31,11 @@ import static com.azhi.mushoku.client.ui.MagicUi.text;
 final class PanelCheckDescriptions extends GuiGraphics {
     private static final Map<String, String> HINTS = Map.of(
             Spell.WATER, "water_hint", Spell.STORM, "storm_hint", Spell.BLIZZARD, "blizzard_hint",
+            Spell.EXODUS, "exodus_hint",
             Spell.DEEP_MIST, "mist_hint", Spell.LIGHTNING, "lightning_hint", Spell.LANCE, "lance_hint",
             Spell.FORTRESS, "earth_hint", Spell.BURNING_PLACE, "burning_hint");
 
-    private static SpellCatalog load(Path directory) throws IOException {
+    static SpellCatalog load(Path directory) throws IOException {
         var spells = new ArrayList<Spell>();
         try (var files = Files.newDirectoryStream(directory, "*.json")) {
             for (var file : files) {
@@ -54,11 +55,14 @@ final class PanelCheckDescriptions extends GuiGraphics {
 
     static String check(Minecraft mc, Path directory, Path evidence) throws IOException {
         var catalog = load(directory);
+        var samples = catalog.all().stream()
+                .filter(s -> !Boolean.getBoolean("mushoku.panel.exodus") || Spell.EXODUS.equals(s.id())).toList();
         var chant = mapping(mc, "chant");
         var mode = mapping(mc, "fortress_mode");
         var rows = new ArrayList<String>();
         rows.add("language\twidth\tmode\tspell\tscreen\tvisible rows");
-        for (var lang : List.of("zh_cn", "en_us")) {
+        var languages = Boolean.getBoolean("mushoku.panel.zhOnly") ? List.of("zh_cn") : List.of("zh_cn", "en_us");
+        for (var lang : languages) {
             mc.getLanguageManager().setSelected(lang);
             mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
             for (var mastery : List.of(ChantMastery.EMPTY, new ChantMastery(20, 20, 0), new ChantMastery(20, 20, 20))) {
@@ -66,7 +70,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
                 boolean rebound = mastery.shortened() > 0 && mastery.silent() == 0;
                 chant.setKey(rebound ? InputConstants.getKey("key.keyboard.f8") : chant.getDefaultKey());
                 mode.setKey(rebound ? InputConstants.getKey("key.keyboard.f9") : mode.getDefaultKey());
-                for (var spell : catalog.all()) {
+                for (var spell : samples) {
                     var progress = SpellProgress.EMPTY.grant(spell, catalog).withMastery(spell.school(), mastery);
                     MagicUi.view = SpellView.of(catalog, progress);
                     var cast = chant.getTranslatedKeyMessage();
@@ -87,6 +91,11 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             screen.render(trace, -1, -1, 0);
                             trace.flush();
                             trace.assertRows(expected);
+                            if (Spell.EXODUS.equals(spell.id()) && lang.equals("zh_cn")) {
+                                var introRows = trace.lines.subList(0, trace.lines.size() - 3);
+                                if (introRows.stream().anyMatch(row -> row.matches("^[，、。].*|^.$|^.。$")))
+                                    throw new AssertionError("Exodus orphaned punctuation or final character: " + introRows);
+                            }
                             rows.add(id + "\t" + String.join(" | ", trace.lines));
                         }
                     }
@@ -94,11 +103,11 @@ final class PanelCheckDescriptions extends GuiGraphics {
             }
         }
         Files.write(evidence, rows);
-        if (rows.size() != 1 + 2 * 3 * HINTS.size() * 3 * 2) throw new AssertionError("Incomplete coverage");
+        if (rows.size() != 1 + languages.size() * 3 * samples.size() * 3 * 2) throw new AssertionError("Incomplete coverage");
         return "PASS " + (rows.size() - 1) + " spell descriptions. See " + evidence;
     }
 
-    private static List<PaperScreen> open(Minecraft mc, Spell spell, int width) {
+    static List<PaperScreen> open(Minecraft mc, Spell spell, int width) {
         int height = width == 640 ? 480 : 240;
         var book = new PrimerScreen(InteractionHand.MAIN_HAND, ModItems.book(spell.school()).get());
         book.init(mc, width, height);
@@ -127,7 +136,8 @@ final class PanelCheckDescriptions extends GuiGraphics {
     private final String sample;
     private final int left, right, top, bottom;
     private final ResourceLocation art;
-    private final boolean panel;
+    private final boolean panel, hasArtPage;
+    private final int barTop;
     private int nextY, artRight;
 
     private PanelCheckDescriptions(Minecraft mc, PaperScreen screen, Spell spell, String sample) {
@@ -135,6 +145,8 @@ final class PanelCheckDescriptions extends GuiGraphics {
         this.sample = sample;
         panel = screen instanceof MagicPanel;
         boolean narrow = screen.width < 390;
+        hasArtPage = panel || !narrow;
+        barTop = screen.top + screen.h - 37;
         left = screen.left + (panel ? screen.w / 3 : 18);
         right = screen.left + (panel ? screen.w - 13 : (narrow ? screen.w : screen.w / 2) - 18);
         top = screen.top + (panel ? 129 : 94);
@@ -150,7 +162,10 @@ final class PanelCheckDescriptions extends GuiGraphics {
 
     /** Both drawWordWrap and ordinary Components reach this overload, one visible row at a time. */
     @Override public int drawString(Font font, FormattedCharSequence chars, int x, int y, int color, boolean shadow) {
-        if (x >= left && x < right && y >= top && y < bottom) {
+        // The learned-spell button is a separate widget under the art. It can
+        // extend into the old left third of the description trace at 390 px.
+        boolean barButton = panel && x < artRight && y >= barTop && y < barTop + 18;
+        if (!barButton && x >= left && x < right && y >= top && y < bottom) {
             var text = new StringBuilder();
             chars.accept((index, style, code) -> { text.appendCodePoint(code); return true; });
             int end = x + font.width(chars);
@@ -165,7 +180,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
 
     private void assertRows(List<String> expected) {
         int n = lines.size() - 3;
-        if ((panel && artRight == 0) || n < 1 || !expected.subList(1, 4).equals(lines.subList(n, lines.size()))
+        if ((hasArtPage && artRight == 0) || n < 1 || !expected.subList(1, 4).equals(lines.subList(n, lines.size()))
                 || !String.join("", lines.subList(0, n)).replace(" ", "").equals(expected.getFirst().replace(" ", "")))
             throw new AssertionError(sample + " expected " + expected + ", rendered " + lines);
     }

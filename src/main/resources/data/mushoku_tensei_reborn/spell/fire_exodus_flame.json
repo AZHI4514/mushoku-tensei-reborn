@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:fire_exodus_flame",
+  "name": "spell.mushoku_tensei_reborn.fire_exodus_flame",
+  "school": "fire",
+  "rank": "advanced",
+  "mana": 50,
+  "chant_ticks": 240,
+  "recovery_ticks": 20,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:fire_exodus_flame"
+}

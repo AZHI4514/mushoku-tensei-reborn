@@ -36,6 +36,7 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
+    private static final ResourceLocation EXODUS_EFFECT = ResourceLocation.parse(Spell.EXODUS);
     private static final ResourceLocation BLIZZARD_EFFECT = ResourceLocation.parse(Spell.BLIZZARD_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
     private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
@@ -66,7 +67,7 @@ public final class ClientChant {
             if (BLIZZARD_EFFECT.equals(effect)) return CastingPose.blizzard(age, clock.duration());
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
-            return CastingPose.chant(age, clock.duration(), WATER_EFFECT.equals(effect));
+            return CastingPose.chant(age, clock.duration(), WATER_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect));
         }
         Pose pose(double now) {
             if (phase == ChantPackets.Phase.INTERRUPTED) return transition.residual(now - since);
@@ -160,6 +161,15 @@ public final class ClientChant {
     public static boolean burningPlace(Player player) {
         var motion = CASTERS.get(player.getId());
         return motion != null && BURNING_PLACE_EFFECT.equals(motion.effect());
+    }
+
+    public static boolean exodus(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && EXODUS_EFFECT.equals(motion.effect());
+    }
+
+    static boolean fireChant(Player player) {
+        return burningPlace(player) || exodus(player);
     }
 
     static ChantText.Reading reading(Player player, float partial) {

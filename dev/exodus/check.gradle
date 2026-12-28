@@ -1,0 +1,49 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/exodusCheck -I dev/exodus/check.gradle runClient
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/exodusCheck'))
+    def run = file("runs/exodusCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/exodus/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Exodus check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.exodus.report', report.absolutePath
+            systemProperty 'mushoku.exodus.record', project.hasProperty('recordExodus').toString()
+            programArguments.addAll '--username', 'ExodusCheck', '--width', '960', '--height', '540'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:6
+simulationDistance:5
+maxFps:48
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No exodus sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Exodus failed. See $report")
+                def pixels = project.providers.exec {
+                    ignoreExitValue = true
+                    commandLine new File(System.getProperty('java.home'), 'bin/java').absolutePath,
+                        file('dev/exodus/CheckFlame.java').absolutePath, run.absolutePath
+                }
+                println pixels.standardOutput.asText.get()
+                if (pixels.result.get().exitValue != 0)
+                    throw new GradleException("Exodus rendered pixels failed. See $report")
+            }
+        }
+    }
+}

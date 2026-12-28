@@ -11,7 +11,9 @@ allprojects { project ->
         neoForge.runs.client {
             gameDirectory = run
             systemProperty 'mushoku.panel.report', report.absolutePath
-            if (project.hasProperty('descriptionsOnly')) {
+            if (project.hasProperty('exodusOnly')) systemProperty 'mushoku.panel.exodus', 'true'
+            if (project.hasProperty('exodusPages')) systemProperty 'mushoku.panel.pages', 'true'
+            if (project.hasProperty('descriptionsOnly') || project.hasProperty('exodusOnly') || project.hasProperty('exodusPages')) {
                 systemProperty 'mushoku.panel.spells', file('src/main/resources/data/mushoku_tensei_reborn/spell').absolutePath
             }
             programArguments.addAll '--username', 'PanelCheck', '--width', '1280', '--height', '960'
