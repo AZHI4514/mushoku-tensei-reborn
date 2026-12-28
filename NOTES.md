@@ -4,6 +4,7 @@
 
 - 06:38 UTC｜用户指定接续原树 feature/k-panel-backdrop@38abddf，改造 K 面板两页的按钮、标签和布局，体现作品世界观。基线干净，main@e2b846a 不动。主代理只调度、复核、记账，不合并。
 - 06:47 UTC｜Layout 完成 K 面板专用 academyStyle 按钮、研习目录／熟练度档案页签、学派索引／阶位签标签与两页重排。仅 PaperButton 增加默认关闭的 K 面板配色入口，PrimerScreen 保持原配色。中文、英文语言键已补齐。`compileJava --offline` 和 `git diff --check` 通过，未重复旧的全量测试，待 QA 做局部红绿检查。
+- 07:00 UTC｜Panel QA 完成局部静态契约。先修正草稿中 `textbooks` 先用后定义的入口错误，新增 academyStyle 只由 MagicPanel 启用、书页保持默认样式、K 面板描述和缩略图入口、双语新标签、六本中文书名精确值检查。当前修复通过 `runs/capture/k-validation/qa-panel/green-final-after-restore.log`；临时撤回 5ad1e00 后按 `red-final-after-revert.log` 报 15 项缺失，再恢复通过。额外把 PaperScreen 全局样式强开，`shared-style-red.log` 报 2 项并恢复。未改正式源文件，未重复历史构建、单测、独立服或画面对照。
 
 ## K 面板背景与六本书名｜2026-12-28
 
@@ -712,3 +713,4 @@
 - 06:42 UTC｜主代理接续监督：已派 Layout 与 Ornament 两代理，均限制 90 轮以内；Layout 负责两页按钮、标签、排布实现，Ornament 负责独立美术/语言审查，保留描述、模块与缩略图。待二者回报后再派 Panel QA，避免重复旧验证。
 - 06:44 UTC｜Ornament 第 3 轮｜审查 astrolabe 主色为 #e0f1eb / #20263f / #ad9e7a，建议 K 专用控件使用深靛 #20263f 或 #2e364d、黄铜 #ad9e7a、选中高光 #f0d58a、正文 #e9ddc1；与背景对比度分别约 11.04、5.64、10.34，保留 PaperButton/书页原样。建议新增“研习目录／熟练度档案／学派索引／阶位签”标签只用于 K 面板，描述键和像素缩略图不动。英文短标签建议 Spell Index／Mastery Ledger／Schools／Ranks，避免窄屏滚动。
 - 06:45 UTC｜Ornament 第 3 轮完成配色与标签审查：建议 K 专用深靛 #20263f、黄铜 #ad9e7a、选中高光 #f0d58a、正文 #e9ddc1；不改描述键、缩略图或书页。Layout 已确认 PaperButton 共用风险，准备默认关闭的 academyStyle。
+- 06:48 UTC｜Layout 提交 5ad1e00：K 面板两页按钮、标签、排布改为研习册风格，academyStyle 只在 MagicPanel 开启，书页默认不变；compileJava、JSON 与 diff 检查通过。已派 Panel QA（≤90 轮）做新范围局部审查并新增红绿静态检查，不重复旧全量验证。

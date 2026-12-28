@@ -253,6 +253,74 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         missing = required_keys.difference(resource(lang_dir / f"{loc}.json"))
         if missing:
             errors.append(f"{loc} 缺少魔术或书的语言键 {sorted(missing)}")
+
+    # 8a. 属性教科书的注册、模型、染料标签和无序配方。
+    textbooks = {
+        "water": "light_blue_dye",
+        "fire": "red_dye",
+        "wind": "white_dye",
+        "earth": "brown_dye",
+        "healing": "pink_dye",
+        "detoxification": "green_dye",
+    }
+    expected_zh_book_names = {
+        "water": "水魔术教科书",
+        "fire": "火魔术教科书",
+        "wind": "风魔术教科书",
+        "earth": "土魔术教科书",
+        "healing": "治愈魔术教科书",
+        "detoxification": "解毒魔术教科书",
+    }
+
+    # 8c. K 面板研习册控件必须使用独立样式，不能把教科书按钮一并染色。
+    # 这项源码契约用于在合并前尽早发现布局回退、漏翻译或误删描述/缩略图入口。
+    magic_panel = source / "client/ui/MagicPanel.java"
+    paper_screen = source / "client/ui/PaperScreen.java"
+    primer_screen = source / "client/ui/PrimerScreen.java"
+    panel_code = magic_panel.read_text(encoding="utf-8") if magic_panel.is_file() else ""
+    paper_code = paper_screen.read_text(encoding="utf-8") if paper_screen.is_file() else ""
+    primer_code = primer_screen.read_text(encoding="utf-8") if primer_screen.is_file() else ""
+    if "academyButton(" not in panel_code or "button.academyStyle = true;" not in panel_code:
+        errors.append("K 面板缺少 academyButton 独立控件入口")
+    style_sites = []
+    for ui_source in sorted((source / "client/ui").glob("*.java")):
+        ui_code = ui_source.read_text(encoding="utf-8")
+        if ".academyStyle = true" in ui_code:
+            style_sites.append(ui_source.name)
+    if style_sites != ["MagicPanel.java"]:
+        errors.append(f"academyStyle 只能由 MagicPanel 启用，实际位置 {style_sites}")
+    if "boolean academyStyle;" not in paper_code or "academyStyle = true" in paper_code:
+        errors.append("PaperScreen 的 academyStyle 默认值或隔离边界异常")
+    if "academyStyle" in primer_code:
+        errors.append("PrimerScreen 不应引用 K 面板 academyStyle")
+    if panel_code.count("button(") != 1:
+        errors.append("K 面板存在绕过 academyButton 的普通按钮调用")
+    if "if (w >= 300)" not in panel_code or "layout(494);" not in panel_code:
+        errors.append("K 面板标题缺少窄屏保护或固定布局入口")
+    panel_refs = (
+        "spellArt(entry.id())", "entry.id().equals(Spell.LANCE)?\"lance_cost\":\"mana",
+        "text(\"duration\"", "\"lance_hint\"", "\"blizzard_hint\"", "\"burning_hint\"",
+        "\"lightning_hint\"", "\"mist_hint\"", "\"earth_hint\"")
+    for ref in panel_refs:
+        if ref not in panel_code:
+            errors.append(f"K 面板描述或缩略图入口缺失 {ref}")
+    for ref in ("case Spell.WATER", "case Spell.BLIZZARD", "case Spell.STORM", "case Spell.LIGHTNING",
+                "case Spell.DEEP_MIST", "case Spell.LANCE", "case Spell.BURNING_PLACE", "case Spell.FORTRESS"):
+        if ref not in paper_code:
+            errors.append(f"PaperScreen 法术缩略图入口缺失 {ref}")
+    panel_keys = ("academy_title", "panel_catalog", "panel_practice", "panel_school_index", "panel_rank_tabs")
+    for loc in ("en_us", "zh_cn"):
+        lang = resource(lang_dir / f"{loc}.json")
+        for key in panel_keys:
+            full = f"ui.{MOD_ID}.{key}"
+            if not isinstance(lang.get(full), str) or not lang[full].strip():
+                errors.append(f"{loc} 缺少 K 面板语言键 {full}")
+    for school in textbooks:
+        name_key = f"item.{MOD_ID}.spell_book_{school}"
+        zh_name = resource(lang_dir / "zh_cn.json").get(name_key, "")
+        expected_name = expected_zh_book_names[school]
+        if zh_name != expected_name:
+            errors.append(f"中文教科书名称应保持为 {expected_name} {name_key}")
     recipe = resource(data / "recipe/spell_book_water.json")
     ingredients = recipe.get("ingredients", [])
     if (recipe.get("type") != "minecraft:crafting_shapeless" or not isinstance(ingredients, list)
@@ -266,15 +334,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     if (root / "src/gameTest/resources/data" / MOD_ID / tag_path).exists():
         errors.append("合成 GameTest 应直接使用正式的水系染料标签")
 
-    # 8a. 属性教科书的注册、模型、染料标签和无序配方。
-    textbooks = {
-        "water": "light_blue_dye",
-        "fire": "red_dye",
-        "wind": "white_dye",
-        "earth": "brown_dye",
-        "healing": "pink_dye",
-        "detoxification": "green_dye",
-    }
     for school, dye in textbooks.items():
         item = f"spell_book_{school}"
         model = resource(assets / "models/item" / f"{item}.json")
