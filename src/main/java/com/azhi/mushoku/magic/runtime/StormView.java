@@ -26,15 +26,27 @@ public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, doub
 
     public boolean forming() { return activated == UNSET; }
 
+    /** The deck and its condensation stop growing together, even on a very short chant. */
     public double formationAge(long now, float partial) {
-        return forming() ? now - born + (double) partial : -1;
+        if (!forming()) return -1;
+        return cancelled == UNSET ? now - born + (double) partial : cancelled - born;
+    }
+
+    public double cancelAge(long now, float partial) {
+        return cancelled == UNSET ? 0 : Math.max(0, now - cancelled + (double) partial);
     }
 
     public StormPlan.Cloud cloud(StormPlan plan, long now, float partial) {
         if (activated != UNSET) return plan.active(age(now, partial), retiredAt);
-        double time = now + (double) partial;
-        double end = cancelled == UNSET ? time : cancelled;
-        return plan.forming(end - born, Math.max(1, chantTicks), time - end);
+        return plan.forming(formationAge(now, partial), Math.max(1, chantTicks), cancelAge(now, partial));
+    }
+
+    public double condensation(StormPlan plan, long now, float partial) {
+        return forming() ? plan.formingRain(formationAge(now, partial), chantTicks, cancelAge(now, partial)) : 0;
+    }
+
+    public double rainRadius(StormPlan plan, StormPlan.Cloud cloud) {
+        return forming() ? cloud.radius(plan.params()) : plan.params().radius();
     }
 
     private void write(RegistryFriendlyByteBuf buf) {

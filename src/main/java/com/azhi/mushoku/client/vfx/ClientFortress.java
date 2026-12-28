@@ -1,6 +1,7 @@
 package com.azhi.mushoku.client.vfx;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.client.vfx.FortressFooting.Support;
 import com.azhi.mushoku.magic.core.CastingPose;
 import com.azhi.mushoku.magic.core.earth.EarthMotion;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Column;
@@ -37,13 +38,13 @@ import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
+import static com.azhi.mushoku.client.vfx.FortressFooting.BLOCK_SYNC_TICKS;
+import static com.azhi.mushoku.client.vfx.FortressFooting.RIDER_SYNC_TICKS;
+
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientFortress {
     private static final Map<UUID, View> VIEWS = new HashMap<>();
     private static final int RETRACT = 9;
-    private static final int BLOCK_SYNC_TICKS = 2;
-    // A mob update can take three ticks to arrive, then vanilla interpolates for three more.
-    private static final int RIDER_SYNC_TICKS = 6;
 
     private ClientFortress() {}
 
@@ -74,8 +75,7 @@ public final class ClientFortress {
             if (rise.phase() == Phase.INTERRUPTED) {
                 barrier.close();
             } else {
-                // The completion packet can precede vanilla's chunk changes. Bridge the
-                // same two ticks for physics and drawing so the player keeps footing.
+                // The completion packet can precede vanilla's chunk changes.
                 if (rise.lance()) {
                     received = Math.max(received, rise.born() + rise.duration());
                     barrier.update(level.getGameTime() - rise.born());
@@ -103,12 +103,16 @@ public final class ClientFortress {
             return rise.phase() != Phase.COMPLETED || now - received < BLOCK_SYNC_TICKS;
         }
 
+        boolean drawsBlocks(long now) {
+            if (rise.lance()) return solid(now);
+            return rise.phase() != Phase.COMPLETED || FortressFooting.afterCompletion(now - received) == Support.VIRTUAL;
+        }
+
         boolean done(long now) {
             return switch (rise.phase()) {
                 case CHANTING -> now - rise.born() > rise.duration() + 20L;
                 case COMPLETED -> {
-                    // The last interpolated frame still starts at the previous tick's feet.
-                    if (!rise.lance()) yield now - received > RIDER_SYNC_TICKS;
+                    if (!rise.lance()) yield FortressFooting.afterCompletion(now - received) == Support.EXPIRED;
                     yield continued ? !solid(now) : now - received >= EarthMotion.DUST_TICKS;
                 }
                 case INTERRUPTED -> now - received >= RETRACT;
@@ -147,7 +151,7 @@ public final class ClientFortress {
             double progress = rise.progress(view.age(now + (double) event.getPartialTick()));
             var cursor = new BlockPos.MutableBlockPos();
             dy = Math.max(dy, view.footing.lift(body, progress, rise.phase() == Phase.COMPLETED,
-                    c -> view.solid(now) || level.getBlockState(rise.position(c, c.top() - 1))
+                    c -> view.drawsBlocks(now) || level.getBlockState(rise.position(c, c.top() - 1))
                             .is(EarthPlacement.material(rise, c, c.top() - 1).getBlock()),
                     (x, y, z) -> !level.getBlockState(cursor.set(x, y, z)).canBeReplaced()));
         }
@@ -253,11 +257,13 @@ public final class ClientFortress {
         if (VIEWS.isEmpty() || (!solid && event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER)) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        double now = mc.level.getGameTime() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        long gameTime = mc.level.getGameTime();
+        double now = gameTime + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
         var camera = event.getCamera().getPosition();
         for (var view : VIEWS.values()) {
             var rise = view.rise;
-            if (!rise.lance() && !view.solid(mc.level.getGameTime())) continue;
+            boolean visible = view.drawsBlocks(gameTime);
+            if (!rise.lance() && !visible) continue;
             var foot = rise.origin().below(rise.stem());
             if (!rise.origin().closerToCenterThan(camera, 72) && !foot.closerToCenterThan(camera, 72)) continue;
             double age = view.age(now);
@@ -265,14 +271,14 @@ public final class ClientFortress {
             if (solid) {
                 // Match the same previous-to-current tick that vanilla interpolates for riders.
                 double blockAge = rise.lance() ? age - 1 : age;
-                if (view.solid(mc.level.getGameTime())) drawBlocks(mc, camera, rise, rise.progress(blockAge) * fade);
+                if (visible) drawBlocks(mc, camera, rise, rise.progress(blockAge) * fade, !view.solid(gameTime));
             } else if (!view.continued && foot.closerToCenterThan(camera, 72)) {
                 EarthDust.draw(mc, camera, rise, view.surface, age, fade);
             }
         }
     }
 
-    private static void drawBlocks(Minecraft mc, Vec3 camera, EarthRise rise, double progress) {
+    private static void drawBlocks(Minecraft mc, Vec3 camera, EarthRise rise, double progress, boolean missingOnly) {
         var buffers = mc.renderBuffers().bufferSource();
         var type = RenderType.entitySolid(TextureAtlas.LOCATION_BLOCKS);
         var pose = new PoseStack();
@@ -290,11 +296,14 @@ public final class ClientFortress {
                 if (!c.roof() && worldY + 1 <= rise.origin().getY() + bottom + .001) continue;
                 if (rise.lance() && Math.abs(worldY - camera.y) > 72) continue;
                 if (y < 0 && !mc.level.getBlockState(rise.position(c, y)).is(Blocks.DIRT)) continue;
+                var material = EarthPlacement.material(rise, c, y);
+                // The final visual bridge only fills cells still waiting for the terrain update.
+                if (missingOnly && mc.level.getBlockState(rise.position(c, y)).is(material.getBlock())) continue;
                 pose.pushPose();
                 pose.translate(plate.x() - camera.x - outset, worldY - camera.y, plate.z() - camera.z - outset);
                 float width = scale + (float) (2 * outset);
                 pose.scale(width, scale, width);
-                mc.getBlockRenderer().renderSingleBlock(EarthPlacement.material(rise, c, y), pose, buffers, light,
+                mc.getBlockRenderer().renderSingleBlock(material, pose, buffers, light,
                         OverlayTexture.NO_OVERLAY, ModelData.EMPTY, type);
                 pose.popPose();
             }

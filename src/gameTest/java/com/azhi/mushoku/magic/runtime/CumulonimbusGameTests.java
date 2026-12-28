@@ -3,6 +3,7 @@ package com.azhi.mushoku.magic.runtime;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.storm.StormParams;
+import com.azhi.mushoku.magic.core.storm.StormPlan;
 import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
@@ -260,6 +261,31 @@ public class CumulonimbusGameTests {
         });
     }
 
+    @GameTest(template = "gametest_empty", batch = "cumulonimbus_view")
+    public static void interruptedSilentChantsFadeFromTheLastCondensationFrame(GameTestHelper h) {
+        for (var params : List.of(StormParams.DEFAULT, StormParams.LIGHTNING)) {
+            boolean lightning = params == StormParams.LIGHTNING;
+            int duration = lightning ? 14 : 10;
+            var plan = new StormPlan(4514, params);
+            long born = 100, stop = born + 2;
+            var view = new StormView(h.getLevel().dimension().location(), UUID.randomUUID(), BlockPos.ZERO,
+                    184, 184 - params.wallDrop(), 184 + params.thickness(), 4514, born, duration, lightning,
+                    StormView.UNSET, stop, -1, stop + params.cancelTicks(), List.of());
+            double first = view.condensation(plan, stop, 0);
+            double edge = plan.forming(2, duration, 0).radius(params);
+            h.assertTrue(first > 0 && edge < params.radius(), "Missing early condensation");
+            long later = born + duration;
+            var fading = view.cloud(plan, later, 0.5f);
+            double rain = view.condensation(plan, later, 0.5f);
+            h.assertTrue(rain < first && rain == plan.formingRain(2, duration, later - stop + 0.5),
+                    "Condensation grew after an interrupted silent chant");
+            h.assertTrue(view.rainRadius(plan, fading) == fading.radius(params) && fading.radius(params) < edge,
+                    "Condensation outran its receding cloud");
+            h.assertTrue(view.condensation(plan, view.expiresAt(), 0) == 0, "Expired cloud still condensing");
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "gametest_empty", batch = "cumulonimbus_view", timeoutTicks = 180)
     public static void rainRemainsVisibleAfterLeavingTheCloudColumn(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -296,7 +322,9 @@ public class CumulonimbusGameTests {
                 helper.assertTrue(remote.equals(initial) && !buffer.isReadable(), "Snapshot changed or restarted on crossing");
                 long now = level.getGameTime();
                 var plan = storm.plan();
-                helper.assertTrue(remote.cloud(plan, now, 0).radius(plan.params()) == plan.params().radius()
+                var cloud = remote.cloud(plan, now, 0);
+                helper.assertTrue(cloud.radius(plan.params()) == plan.params().radius()
+                        && remote.rainRadius(plan, cloud) == plan.params().radius() && remote.condensation(plan, now, 0) == 0
                         && plan.rain(remote.age(now, 0)) == 1, "Missing mature cloud or rain outside the column");
                 helper.assertTrue(remote.expiresAt() == initial.activated() + plan.params().clearEnd()
                         && remote.strikes().isEmpty(), "Untracked storm lost its deadline or invented a strike");

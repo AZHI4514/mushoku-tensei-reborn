@@ -2,6 +2,7 @@ package com.azhi.mushoku.client.vfx;
 
 import com.azhi.mushoku.client.vfx.FortressFooting.Body;
 import com.azhi.mushoku.client.vfx.FortressFooting.Pillar;
+import com.azhi.mushoku.client.vfx.FortressFooting.Support;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Column;
 import java.util.List;
@@ -48,6 +49,23 @@ class FortressFootingTest {
             assertEquals(0, floor.lift(pig(height), 1, true, c -> false, AIR));
         }
         assertEquals(0, floor.lift(pig(5.8), 1, true, c -> true, AIR));
+    }
+
+    @Test void lateCompletionPacketCoversTheBlockUpdateAndLastInterpolatedFrame() {
+        // Observer trace: completion at the end of tick 4633, still air at the start of 4635.
+        var floor = footing(WALL);
+        var pending = FortressFooting.afterCompletion(4635 - 4633);
+        assertEquals(Support.VIRTUAL, pending);
+        assertEquals(5, 3.154297 + floor.lift(pig(3.154297), 1, true, c -> pending == Support.VIRTUAL, AIR), 1e-6);
+        assertEquals(Support.TERRAIN, FortressFooting.afterCompletion(4636 - 4633));
+        // The mob has reached the top, but the rendered position still starts at the previous tick.
+        var last = FortressFooting.afterCompletion(4640 - 4633);
+        assertEquals(Support.TERRAIN, last);
+        for (double height : new double[]{4.881603, 4.957970}) {
+            assertEquals(5, height + floor.lift(pig(height), 1, true, c -> true, (x, y, z) -> y < Y + 5), 1e-6);
+            assertEquals(0, floor.lift(pig(height), 1, true, c -> last == Support.VIRTUAL, AIR));
+        }
+        assertEquals(Support.EXPIRED, FortressFooting.afterCompletion(4641 - 4633));
     }
 
     @Test void neverLiftsThroughALowCeilingOrIntoAnOccupiedLanding() {

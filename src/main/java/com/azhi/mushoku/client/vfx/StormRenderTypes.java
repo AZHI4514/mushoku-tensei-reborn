@@ -171,7 +171,7 @@ public final class StormRenderTypes extends RenderType {
         return mesh;
     }
 
-    static void weather(ClientStorm.View v, Vec3 camera, double age, double rain, StormWind wind) {
+    static void weather(ClientStorm.View v, Vec3 camera, double age, double rain, double radius, StormWind wind) {
         if (rainCells == null) rainCells = weatherCells(16, 16, 8);
         var shader = weatherShader;
         shader.setSampler("Surface", v.surface.texture());
@@ -180,7 +180,7 @@ public final class StormRenderTypes extends RenderType {
         try {
             shader.safeGetUniform("RainFall").set((float)v.plan.rainFall(age));
             shader.safeGetUniform("Center").set((float)(v.cx - camera.x), (float)(v.base - camera.y),
-                    (float)(v.cz - camera.z), (float)v.plan.params().radius());
+                    (float)(v.cz - camera.z), (float)radius);
             shader.safeGetUniform("Weather").set(v.surface.baseHeight(), (float)(v.ground - v.base),
                     (float)rain, (float)(v.state.seed() & 65535) + (float)wind.travel());
             rainCells.drawWithShader(RenderSystem.getModelViewMatrix(), RenderSystem.getProjectionMatrix(), shader);
