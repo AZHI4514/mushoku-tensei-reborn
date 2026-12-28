@@ -649,3 +649,18 @@
 - 已验证｜标准 Wrapper `test build` 成功，JUnit 93/93，`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 通过，独立 `runGameTestServer` 67/67 全部通过并正常关闭。
 - 已验证｜`runs/capture/art-review-20261227-final/verify.py` 在恢复默认 `build/classes/java/main` 和 `build/resources/main` 后通过，正式 JAR 含 144 个主类和 69 份资源，哈希为 `0e627e783fa6e9893a5b097b558f0a24dacb217bf20c0d506d72d0e725c19c27`。
 - 说明｜该核对脚本第一次运行时因隔离实机脚本把输出写入 `build/artreviewfinal`，默认输出目录为空而提前失败。没有代码错误，随后用标准 Wrapper 重建并完成同一核对。
+
+## 新任务监督｜2026-12-28 06:33 UTC
+
+- 已建立独立 worktree `D:/Develop/mushoku-task-bugfix-20261228`，分支 `fix/chant-mist-lance-bugs`，基于 `main@e2b846a`。主会话不直接改正式源码。
+- `mastery_gate` 负责洛琪希截短达到后仍需截短训练才能进入鲁迪式无咏唱，并做撤修失败/恢复通过回归。
+- `mist_instances` 负责同一世界可创建多个浓雾，逐片到期和扣魔，并做撤修失败/恢复通过回归。
+- `lance_hold` 负责取消土枪按住 R 连续垒高与连续扣魔，只更新介绍文字并做撤修失败/恢复通过回归。
+- 下一步：等待三 Agent 提交，核对冲突，统一运行必要测试，再检查红绿证据和最终工作树。暂不合并 main。
+- `mist_instances` 检查确认 BlizzardStorm 与 CumulonimbusEntity 已支持同一施法者多实例，BurningPlace 仍是独立单环实现，未扩大本任务范围。浓雾改为每世界 List、每片独立 id，客户端按 id 保存。
+
+## 施法与 K 面板合并预检｜2026-12-28
+
+- 起点｜已保存主树原有 06:33 记录。上段等待提交、暂不合并的安排已结束。原始 main 与远端 main 均为 e2b846a，两个目标分支均以它为基线。
+- 预检｜fix/chant-mist-lance-bugs@440fa61 与 feature/k-panel-backdrop@89f677a 各自可无冲突合入，同时集成只冲突 NOTES 和 HANDOFF。较早的 fix/casting-progression-and-recasts@120754f 与 440fa61 的 src 树同为 ddf92112，后者多一组契约。旧工作树的未提交记录保持原样。
+- 下一步｜在隔离工作树合并账本，检查逐档练习、同人多次施法、单发土枪和新版 K 面板实际界面，验证后再更新主树。
