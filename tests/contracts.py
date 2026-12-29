@@ -764,6 +764,13 @@ def check_merged_feature_wiring(root: Path, source: Path) -> list[str]:
         text = path.read_text(encoding="utf-8") if path.is_file() else ""
         return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], text))
 
+    def load_json(path: Path) -> dict:
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
     errors: list[str] = []
     progress = compact(source / "magic/core/SpellProgress.java")
     spells = compact(source / "magic/runtime/PlayerSpells.java")
@@ -799,6 +806,60 @@ def check_merged_feature_wiring(root: Path, source: Path) -> list[str]:
 
     if "recover();if(lance.moving())LANDING.computeIfAbsent" not in chants:
         errors.append("土枪松键必须先按独立术冷却结算，再把仍在抬升的柱体交给落地队列")
+    return errors
+
+
+def check_optimization_merge(root: Path, source: Path, data: Path, assets: Path) -> list[str]:
+    """Keep the seven optimization branches connected after a textual merge.
+
+    Each branch has a focused check, but a merge can retain those files while
+    dropping one shared hand-off.  This gate checks the shared product seams
+    and the files that are easy to replace accidentally during conflict
+    resolution.
+    """
+    errors: list[str] = []
+
+    def compact(path: Path) -> str:
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], text))
+
+    mastery = compact(source / "magic/core/ChantMastery.java")
+    if "THRESHOLD=365" not in mastery:
+        errors.append("七支整合丢失咏唱每阶段 365 次门槛")
+
+    exodus = compact(source / "magic/runtime/ExodusTerrain.java")
+    exodus_tag = load_json(data / "tags/block/exodus_meltable.json")
+    if "if(!meltable(state)" not in exodus or "BlockTags.BASE_STONE_OVERWORLD" not in exodus:
+        errors.append("七支整合丢失狱炎火弹石材挡停入口")
+    melt_values = set(exodus_tag.get("values", [])) if isinstance(exodus_tag, dict) else set()
+    if any(value in melt_values for value in ("#minecraft:base_stone_overworld", "#minecraft:base_stone_nether", "minecraft:stone")):
+        errors.append("七支整合把石材重新放回狱炎熔穿白名单")
+
+    pillar = compact(source / "client/vfx/EarthPillarRenderer.java")
+    if not all(token in pillar for token in ("POWDER", "gather(", "FRAGMENTS=32")):
+        errors.append("七支整合丢失土落弹碎岩沙尘聚合表现")
+
+    water = assets / "textures/gui/magic/water_cube.png"
+    header = water.read_bytes()[:24] if water.is_file() else b""
+    if not header.startswith(b"\x89PNG\r\n\x1a\n") or tuple(int.from_bytes(header[i:i + 4], "big") for i in (16, 20)) != (96, 96):
+        errors.append("七支整合丢失水弹 96×96 缩略图")
+
+    mana = compact(source / "client/ManaHud.java")
+    gauge = compact(source / "client/ManaGauge.java")
+    if not all(token in mana for token in ("ClientMana.current()", "ManaGauge.layout", "gauge.filled(value,cap)")) or "staticfinalintWIDTH=85" not in gauge:
+        errors.append("七支整合丢失魔力槽 HUD 与窄屏布局接线")
+
+    fireball = compact(source / "magic/runtime/FireballEntity.java")
+    burst = compact(source / "magic/runtime/FireballBurst.java")
+    bloom = compact(source / "magic/core/fire/Fireball.java")
+    if not all(token in fireball for token in ("FireballBurst.send(level,getUUID(),end)", "Fireball.straightUp")) or "straightUp" not in bloom or "playToClient" not in burst:
+        errors.append("七支整合丢失火球弹射空烟花的服务端到客户端路径")
+
+    confinement = compact(source / "magic/runtime/ConfinementCast.java")
+    movement = compact(source / "magic/runtime/ConfinementData.java")
+    mixins = load_json(root / "src/main/resources/mushoku_tensei_reborn.confinement.mixins.json")
+    if not all(token in confinement for token in ("spaceAvailable", "reachable", "Confinement.breakingAttack(spell)")) or "limitMovement" not in movement or "ConfinementMovementMixin" not in mixins.get("mixins", []):
+        errors.append("七支整合丢失封锁结界固定落点、破界或双端移动路径")
     return errors
 
 
@@ -935,6 +996,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_lance_geometry(source))
     errors.extend(check_pillar(source, assets, data))
     errors.extend(check_merged_feature_wiring(root, source))
+    errors.extend(check_optimization_merge(root, source, data, assets))
     errors.extend(check_flame_explosions(source))
     definitions = {p.stem: resource(p) for p in spell_dir.glob("*.json")}
     errors.extend(check_combined_spells(root, source, data, definitions))
