@@ -1,38 +1,25 @@
-# HANDOFF · 七分支已合入本地 main · 2026-12-29
+# HANDOFF · 魔力槽重绘｜2026-12-29
 
 ## 当前状态
 
-本地 `main` 已从 `dffa5e8` 快进到 `0eaaaac`，后续交接只改文档。七个指定提交全部是主线祖先。已处理 18 个不同文件的冲突，其中产品目录 7 个。七支共改动的 152 个路径均已保留，整合时另加两份 GameTest。[合并前记录](runs/capture/merge-seven-20261229/advance-check.log) · [主树核对](runs/capture/merge-seven-20261229/main-audit.log)
+工作树 `D:/Develop/mtr-mana-hud`，分支 `feature/mana-hud`，基线为本地 `main@ea8a9ae`。功能和检查在 `d4dbbf9`。已完成，未合并、未推送。用户只要求预检并报告，保留分支。
 
-| 来源分支 | 用户指定提交 | 合并提交 | 合入结果 |
-| --- | --- | --- | --- |
-| `feature/flame-explosions` | `07e60cc` | `c0c9dd4` | 大火球和狱炎火弹分别以威力 2 和 5 破坏方块，不追加实体伤害或击退 |
-| `feature/flame-slice` | `80d9cf0` | `722cbe9` | 火书直学火断，宽刃穿敌、遇墙即停 |
-| `feature/fireball` | `dd165d5` | `8960109` | 火书直学火球弹，立体弹体、直击点燃、入水熄灭 |
-| `feature/earth-pillar` | `2865397` | `de2c8f4` | 土落弹可查、命令授术，首次接触恰好 48 格也能锁定，遮挡优先 |
-| `feature/earth-hedgehog` | `b842f3d` | `4836588` | 土针鼠可单独读书学习，石弹触发地刺，每发每目标至多一次伤害 |
-| `feature/confinement-barrier` | `34fc3b7` | `3a72f76` | 王级直接读结界书，永久封锁、禁魔、同术解界及重启恢复 |
-| `feature/chant-world-text` | `9164adc` | `81579d3` | 中英逐字出现，整组显完再起伏，移动后旧句留在原处 |
+[实机对照](runs/capture/mana-hud/comparison.png) · [生存模式](docs/player-media/mana-hud.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [冲突预检](runs/capture/mana-hud/preflight.log)
 
-[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `5772d1acc3cd33f63bf4e85ff338ea1cfbb4c032d58764a33d259ec4d6085336`。主树 270 个产品类和 134 份资源逐项匹配，含 15 门法术及对应咏文。与实机候选产物仅 21 份文本换行不同。
-
-- 主树 JDK 21 [构建及三套运行预备](runs/capture/merge-seven-20261229/main-build.log)、169 项单测（含 4 项布局）、[源码与正式包契约](runs/capture/merge-seven-20261229/main-contracts.log)、[独立测试服 177/177](runs/capture/merge-seven-20261229/main-server.log) 全部通过。[正式包专服](runs/capture/merge-seven-20261229/release-server.log) 排除开发输出，在本机回环地址验证模组加载、指令和正常退出。
-- 实机沿用 [同产品候选](runs/capture/merge-seven-20261229/candidate-audit.log) 的五尺寸面板、540 组双语介绍、15 门咏文载入、十格快捷栏及新术画面。另有 [咒文移动与中断](runs/capture/merge-seven-20261229/world.log)、[双爆炸对照](runs/capture/merge-seven-20261229/comparison.log)、[结界重启](runs/capture/merge-seven-20261229/barrier-reopen.log) 和本轮窄屏右页学习取证。
+![快捷栏右侧的魔力槽](docs/player-media/mana-hud.png)
 
 ## 已改文件
 
-- 玩法与注册在 `src/main`。整合修复 `c7dda38` 让 EarthPillarEntity 的瞄准射线包含远端，保留最近遮挡和原结算。说明、学习方式与实机图见 [README](README.md)，最新玩法裁决看 [RULES](RULES.md)。
-- `tests/contracts.py`、`src/gameTest`、`dev/panel` 和 `dev/hedgehog` 保留分支检查，补齐施法分发、跨书学习、满栏换术、弹体与界壁、读书后的真实回包。窄屏实机场次使用 `.\gradlew.bat --offline --project-cache-dir .gradle/hedgehogCheck -I dev/hedgehog/check.gradle -PnarrowStudy runClient`。
-- 本机 `D:/Skill/skills/merge-branch-runtime-repair` 的入口、清单和 UI 已更新，保留原有编辑，未提交外部技能库。[技能验证](runs/capture/merge-seven-20261229/skill-final.log) · [逐项进度](NOTES.md)
+- [ManaHud](src/main/java/com/azhi/mushoku/client/ManaHud.java) 与 [ManaGauge](src/main/java/com/azhi/mushoku/client/ManaGauge.java) 使用原创 [蓝晶星盘图集](src/main/resources/assets/mushoku_tensei_reborn/textures/gui/magic/mana.png)。大图标 21×21，小图标 13×13。常规、紧凑、双行三档按可用宽度与上限选取。仅剩 1 点仍亮，未满不填满，保留左右手避让、土砦提示、首次同步与隐藏条件。
+- [规格](docs/specs/2026-12-29-mana-hud.md) · [计划](docs/plans/2026-12-29-mana-hud.md) · [玩家说明](README.md) · [进度](NOTES.md)。不改 K、书、施法、魔力数值、存档或网络。
+- [单测](src/test/java/com/azhi/mushoku/client/ManaGaugeTest.java) 3/3，[源码与成品契约](runs/capture/mana-hud/restored-contract.log) 通过。[客户端驱动](dev/mana/java/ManaHudCheck.java) 11/11，含按 R 发射火球弹后 100→97、空与满、1/9999、9998/9999、320 宽四位数、攻击、左主手配盾及土砦、F1 与旁观。[实机原图](runs/capture/mana-hud/frames/)
+- [成品审计](runs/capture/mana-hud/audit.log) 正式包 SHA-256 为 `7ae35a7fd856e72f4ca99b4936608dd81d68a3f43939ab7e258d9a7c0d204cc1`。272 个类与 135 份资源和恢复实机的输出一致，未打入测试驱动。相对 main 的 18 份文本仅换行不同，其余差异限于 3 个客户端类和 1 张图集。
 
 ## 待办
 
-本轮无剩余待合并项。未推送，远端最后核对为 `dffa5e8`。保留七条来源分支、`D:/Develop/mtr-integration-7` 和 `D:/Develop/mtr-integration-7-proof`。构建与取证目录由 Git 忽略。未进入个人存档，未测公网多人、第三方光影和领地模组。Wrapper 9.2.1 报弃用提示，未升级 Gradle。
+本轮无待开发项。主树上已验证的 177 项 GameTest 未重跑，本支只跑了变更涉及的单测和实机。没有进入个人世界，未验第三方字体、光影与公网多人。只有画面或检查再改时才需按影响复测，入口为 `.\gradlew.bat --offline --project-cache-dir .gradle/manaCheck -I dev/mana/check.gradle runClient`。证据和隔离副本分别在本机 `runs/capture/mana-hud`、`runs/proof-mana`，不随 Git 分发。
 
 ## 踩过的坑
 
-- 土落弹测试里，整数 48 与单精度眼高相加会把样本舍入到射程以内。改用双精度并断言真实距离。撤掉修复能同时抓到生物和方块端点漏判，恢复后 11/11，48.001 格仍拒绝。[端点证据](runs/capture/merge-seven-20261229/pillar-proof.log)
-- 土落弹加入后土针鼠移到第 4 章。按同步 ID 定位，宽屏翻 3 次，窄屏翻 7 次到学习键。恢复旧算法分别命中 [学错章](runs/capture/merge-seven-20261229/book-proof.log) 和 [右页按钮缺失](runs/capture/merge-seven-20261229/narrow-proof.log)。只看介绍页会漏掉后者。
-- [六组快速契约回退](runs/capture/merge-seven-20261229/fast-final.log) 覆盖漏注册、错接效果、误开整阶、直学与固定页数。接手时先读 [恢复证据](runs/capture/merge-seven-20261229/resume.log)，以最新窄屏检查补充原翻页检查。
-- 按用户裁决，狱炎火弹穿过两侧界壁，阵内目标只受一次 36 点伤害。大火球在近壁爆炸。两次后仍禁魔。模拟狱炎被挡、撤掉土针鼠直学均触发对应断言，[恢复后 3/3](runs/capture/merge-seven-20261229/combined-proof.log)。
-- 直接调用 `shot.tick()` 让火球弹的计时停在首步。改为 `tickNonPassenger` 后，分别撤计时推进和界壁碰撞，前者命中停滞，后者命中火球弹、火断和土针鼠越界，[逐次恢复均 3/3](runs/capture/merge-seven-20261229/wall-proof.log)。未扩大范围伤害、地刺或地形效果的隔绝规则。
+- [隔离首段](runs/capture/mana-hud/proof.log) 仅恢复向下取整，原错在 1/100 就出现。临时外层脚本误以为首个失败是 1/9999。接着读取同一份失败 XML，恢复后同一单项通过。[接续及实机证据](runs/capture/mana-hud/resume.log)
+- 字体着色有约 3 级色差。最初按精确 RGB 查字误报，检查改用容差 4 加原版字形逐像素比对。只换回基线 ManaHud 时源码契约和实机均退出 1，九个可见场景均报缺星盘，恢复后两者均退出 0。另在[临时包仅去除图集](runs/capture/mana-hud/packed.log)，唯一报错指向 mana.png，原字节恢复后通过。

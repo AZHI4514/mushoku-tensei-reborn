@@ -1,6 +1,29 @@
 # NOTES · 七分支整合｜2026-12-29
 
-## 当前
+## 当前｜独立分支魔力槽重绘
+
+- **已完成，未合并**｜`D:/Develop/mtr-mana-hud` 的 `feature/mana-hud` 基于本地 `main@ea8a9ae`。功能提交 `d4dbbf9`。只调整客户端魔力槽。用户要求先报告，禁止合并。见 [本支交接](HANDOFF.md)。
+- **已验证**｜[新旧实机对照](runs/capture/mana-hud/comparison.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [新单测 3/3](runs/capture/mana-hud/build.log) · [客户端 11/11](runs/capture/mana-hud/restored-hud.log) · [撤修与恢复](runs/capture/mana-hud/resume.log) · [最终冲突预检](runs/capture/mana-hud/preflight.log)。
+- **待办**｜本次无剩余开发项。保留分支和隔离副本。不重跑输入未变的主线用例，未测第三方字体、光影及多人服，未进入个人存档。
+
+### 本支进度与验收
+
+- 04/90｜从干净的本地 main@ea8a9ae 创建 D:/Develop/mtr-mana-hud 和 feature/mana-hud，禁止合并。已定位 ManaHud 原十字、单色 5 像素槽、窄屏丢图及分行处理。下步核对现有画风、避让与绘制入口，补实机检查。
+- 09/90｜已记[规格](docs/specs/2026-12-29-mana-hud.md)与[计划](docs/plans/2026-12-29-mana-hud.md)。按已有星盘、冷却栏和咏唱进度条选色。320 宽且左主手、副手持物时仅余 35 像素，另画窄版并给四位数留两行。
+- 13/90｜原创 [mana.png](src/main/resources/assets/mushoku_tensei_reborn/textures/gui/magic/mana.png) 已绘制。96×96 图集含三种尺寸、两枚独立星盘、蓝晶切面与刻度，未接入。下一步按整像素裁切，不拉伸图标和端头。
+- 15/90｜已接入 ManaHud 与 ManaGauge。按上限择版、原像素裁槽、末端高光、四等分刻度和土砦文字避让已实现。保留原同步与隐藏条件。待检查显示和边界。
+- 19/90｜Wrapper 离线编译成功，原版渲染源码确认右侧副手占 29、攻击指示器占 24。新增 ManaGaugeTest 的避让与余量边界测试，源码与成品契约增加图集检查。已查 main-server.log 的 177/177，服务端未动。下一步实机取证和隔离撤修。
+- 21/90｜已验证 Wrapper 离线 build test --tests "*ManaGaugeTest"，3/3，无跳过。JAR 已生成。新旧客户端及正式包契约待验。
+- 25/90｜源码 + 正式包契约通过。dev/mana 一次性世界驱动首次编译缺 Registries 导入，已补，尚无样本。仅调整契约为复用 PKG 常量。
+- 31/90｜第一次实机已采 11 张。真实火球弹 100→97，九个可见画面星盘与槽条正确，F1 和旁观无槽。数字检查误报 0 像素，实测字色 fcf3d1 / b5d9f8 与声明色相差 2–3 级。检查改为逐通道容差 4，并逐字对照原版字体掩码，未调整游戏颜色。
+- 36/90｜[隔离撤修](runs/capture/mana-hud/proof.log) 复制 548 项，只恢复旧向下取整公式，保留断言，单项退出 1，命中 positive mana rendered empty at 1/100。临时脚本原以为首例是 1/9999，复用实际 XML，从已恢复点继续。01229873… 原字节恢复后该项通过。
+- 40/90｜[旧 HUD](runs/capture/mana-hud/resume.log) 仅换回 ea8a9ae 的 ManaHud，源码契约退出 1 唯一报未接入星盘，客户端退出 1，九个可见场景均报 missing crystal star or gold bezel，F1 与旁观仍隐藏。三套检查哈希未变。
+- 43/90｜[恢复实机](runs/capture/mana-hud/restored-hud.log) 还原 81fd79bb… 后源码 + JAR 契约与客户端均退出 0，11/11。满槽 59 列、火球弹后 97/100 亮 57 列、65/100 亮 38 列、零余额不亮、1/9999 与 9998/9999 各留 1 列的亮暗差。320 宽四位数、攻击、左主手配盾及土砦文字正常。所有可见场景均核过字形和明暗。
+- 44/90｜[成品核对](runs/capture/mana-hud/audit.log) 407 份产品类和资源与实机输出相同。比 main 多处文本字节差异逐项确认 18 份仅 CRLF/LF，实质仅三份客户端 class 与一张图集。主线服务端 177/177 证据沿用，未重新跑。下步整理截图、交接并预检，不合并。
+- 49/90｜新增 [README 生存实机图](docs/player-media/mana-hud.png) 和[对照图](runs/capture/mana-hud/comparison.png)。[漏包撤修](runs/capture/mana-hud/packed.log) 仅从临时 JAR 去除 mana.png，原契约退出 1 只报该文件，恢复正式包原字节退出 0。功能 d4dbbf9 对 main@ea8a9ae 预检无冲突，未合并。
+- 52/90｜与五个同时从 ea8a9ae 开工的工作树比对，产品、驱动和测试没有冲突。三支同在两账文件头追加记录，改将本支记录放在「当前」和独立小节。下方整合记录仅是基线，不代表本支合并授权。
+
+## 基线｜七支整合到 main
 
 - 已完成｜七个指定提交已进入本地 main，合入点 0eaaaac。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [七支对账](HANDOFF.md) · [主树验收](runs/capture/merge-seven-20261229/main-audit.log)。未推送，保留来源分支和隔离树。本次无剩余合并任务。
 - 已验证｜主树 169/169 单测、177/177 GameTest、构建、三套启动配置、源码与成品契约、正式包独立专服。沿用同产品的五尺寸面板、540 组双语介绍、咏文和施法实机。新增的土书窄屏学习已单独实测。未进入个人存档，未测公网多人、第三方光影或领地模组。
