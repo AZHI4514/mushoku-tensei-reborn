@@ -150,7 +150,7 @@ public final class PillarCheck {
                 && server.overworld().getBlockState(base.offset(0, 3, 18)).is(Blocks.GLASS));
         if (world == 401) {
             boolean pass = cancelled && struck && shielded && CAPTURES.containsAll(Set.of("first", "third", "cancelled",
-                    "forming", "ready", "fall", "impact", "after", "observer", "roof"))
+                    "floating", "forming", "ready", "fall", "impact", "after", "observer-forming", "observer", "roof"))
                     && mc.level.getEntitiesOfClass(EarthPillarEntity.class, mc.player.getBoundingBox().inflate(60)).isEmpty();
             finish(mc, (pass ? "PASS" : "FAIL") + " cancelled=" + cancelled + " hit=" + struck + " cover=" + shielded);
         }
@@ -175,10 +175,12 @@ public final class PillarCheck {
             int age = shot.age();
             if (shot.impactAge() < 0) {
                 if (world < 300) {
-                    if (age >= 9 && age <= 13) picture = "forming";
+                    if (age >= 5 && age <= 7) picture = "floating";
+                    if (age >= 10 && age <= 13) picture = "forming";
                     if (age >= 19 && age <= 22) picture = "ready";
                     if (age >= PillarPlan.GATHER + 9 && age <= PillarPlan.GATHER + 11) picture = "fall";
-                } else if (age >= 17 && age <= 22) picture = "observer";
+                } else if (age >= 9 && age <= 13) picture = "observer-forming";
+                else if (age >= 17 && age <= 22) picture = "observer";
             } else if (age - shot.impactAge() >= 4 && age - shot.impactAge() <= 8) {
                 picture = world < 300 ? "impact" : "roof";
             }

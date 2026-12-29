@@ -28,11 +28,14 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import static com.azhi.mushoku.magic.core.CastingPose.smooth;
 import static com.azhi.mushoku.magic.core.earth.PillarPlan.GATHER;
 
-/** Blue compression rings, a spinning body, then a fan of cold stone fragments. */
+/** Loose stones and their dust settle into the spinning boulder before it drops. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class EarthPillarRenderer extends EntityRenderer<EarthPillarEntity> {
     private static final ResourceLocation ROCK = ResourceLocation.fromNamespaceAndPath(
             Mushoku.MOD_ID, "textures/entity/earth_pillar.png");
+    private static final ResourceLocation POWDER = ResourceLocation.fromNamespaceAndPath(
+            Mushoku.MOD_ID, "textures/blizzard/powder.png");
+    private static final int FRAGMENTS = 32;
     private final Set<EarthPillarEntity> dusted = Collections.newSetFromMap(new WeakHashMap<>());
 
     private EarthPillarRenderer(EntityRendererProvider.Context context) { super(context); }
@@ -61,41 +64,66 @@ public final class EarthPillarRenderer extends EntityRenderer<EarthPillarEntity>
         var stone = buffers.getBuffer(RenderType.entityCutoutNoCull(ROCK));
         int seed = rock.getId();
         if (rock.impactAge() < 0) {
-            double size = smooth(age / (GATHER * .86));
+            double size = smooth((age / GATHER - .16) / .72);
             double fall = PillarPlan.drop(age);
             if (size > 0) {
                 drawStone(pose, stone, lit, PillarMesh.ROCK, 0, PillarPlan.RADIUS, 0,
                         size * PillarPlan.RADIUS, seed + age * .045 + fall * .08);
             }
-            int pieces = ClientWater.budget(20);
-            for (int i = 0; i < pieces; ++i) {
-                // Orbital Laser strike.wgsl debris_angle, scaled to a four-block core.
-                double a = (i * .381966 + seed * .1137) * Math.TAU + age * .12;
-                double gather = smooth((age - i % 6) / (GATHER - 5.0));
-                double r = 4.1 - 2.7 * gather;
-                double y = 2 + (1 - gather) * 2.8 * Math.sin(i * 3.8 + age * .17);
-                double radius = (.19 + .07 * (i % 4)) * smooth(age / 5) * (1 - gather);
-                if (radius > .01)
-                    drawStone(pose, stone, lit, PillarMesh.CHIP, Math.cos(a) * r, y, Math.sin(a) * r, radius, a);
-            }
-            var glow = buffers.getBuffer(RenderType.debugQuads());
-            double flash = smooth(age / 5) * (1 - smooth((age - GATHER) / 6));
-            ring(pose, glow, 2.3, 3.6 - size, .15, age * .13, .23, flash, 0x76edff);
-            ring(pose, glow, 1.55, 3.35 - size, .068, -age * .16, -.31, flash, 0xb8ffff);
-            double ground = fall - PillarPlan.HEIGHT + .04;
-            ring(pose, glow, ground, 2, .075, age * .045, 0, .8 * smooth(age / 5), 0x52d7ee);
-            ring(pose, glow, ground + .008, 1.8 - .9 * smooth(age / GATHER), .05,
-                    -age * .1, 0, .65 * smooth(age / 6), 0xacfbff);
-            if (fall > 0) streaks(pose, glow, fall, age);
+            if (age < GATHER) gather(pose, buffers, stone, lit, seed, age);
+            if (fall > 0) streaks(pose, buffers.getBuffer(RenderType.debugQuads()), fall, age);
         } else {
             double t = rock.age() - rock.impactAge() + partial;
             debris(pose, stone, lit, seed, t);
             if (t < 3 && dusted.add(rock)) dust(rock);
             var glow = buffers.getBuffer(RenderType.debugQuads());
             impactFront(pose, glow, t);
-            double spread = 1 - Math.pow(1 - Math.min(1, t / 15), 2);
-            ring(pose, glow, .15 + .18 * spread, .5 + 5 * spread, .24 - .17 * spread,
-                    t * .09, 0, 1 - spread, 0x9efbff);
+            impactRing(pose, glow, t);
+        }
+    }
+
+    // Reconstruct each path from synchronized age, including when an observer starts tracking mid-gather.
+    private static Vec3 fragment(int seed, int i, double age) {
+        double phase = i * 1.79 + seed * .37;
+        double start = .06 + (i % 7) * .067;
+        double pull = smooth((age / GATHER - start) / .46);
+        // Orbital Laser strike.wgsl debris_angle, with staggered heights and inward acceleration.
+        double a = (i * .381966 + seed * .1137) * Math.TAU + age * .065 + .62 * pull;
+        double r = 3.48 + .94 * Math.cos(i * 4.12) + .24 * Math.sin(phase + age * .23);
+        double h = 2.45 * Math.sin(phase) + .46 * Math.sin(i + age * .27);
+        return new Vec3(r * Math.cos(a), h, r * Math.sin(a)).scale(1 - pull);
+    }
+
+    private void gather(PoseStack pose, MultiBufferSource buffers, VertexConsumer stone, int lit,
+                        int seed, double age) {
+        // Keep both materials visible on a reduced budget. Finish the opaque batch before the dust.
+        int count = ClientWater.budget(FRAGMENTS * 2);
+        for (int i = 0; i < (count + 1) / 2; ++i) {
+            Vec3 p = fragment(seed, i, age);
+            double radius = (.17 + .105 * (i % 4)) * smooth((age - i % 3) / 4);
+            if (radius > .01 && p.lengthSqr() > .01)
+                drawStone(pose, stone, lit, PillarMesh.CHIP, p.x, PillarPlan.RADIUS + p.y, p.z,
+                        radius, i * 2.4 + age * (.12 + .04 * (i % 5)));
+        }
+        if (count < 2) return;
+        var sand = buffers.getBuffer(StormRenderTypes.SHEET.apply(POWDER));
+        double opacity = smooth(age / 5) * smooth((GATHER - age) / 5);
+        for (int i = 0; i < count / 2; ++i) {
+            // Lighter grains trail their stone and follow it inside the growing surface.
+            Vec3 p = fragment(seed, i, age - 1.65);
+            int alpha = (int) (148 * opacity * smooth(p.length() / 1.65));
+            if (alpha == 0) continue;
+            pose.pushPose();
+            pose.translate(p.x, PillarPlan.RADIUS + p.y, p.z);
+            pose.mulPose(entityRenderDispatcher.cameraOrientation());
+            pose.mulPose(Axis.ZP.rotation((float) (i * 1.9 + .055 * age)));
+            float s = (float) (1.03 + .31 * Math.sin(i * 3.3 + age * .14));
+            pose.scale(s, s * .76f, 1);
+            sand.addVertex(pose.last(), -1, 1, 0).setUv(0, 0).setColor(250, 210, 143, alpha);
+            sand.addVertex(pose.last(), -1, -1, 0).setUv(0, 1).setColor(185, 125, 72, alpha);
+            sand.addVertex(pose.last(), 1, -1, 0).setUv(1, 1).setColor(185, 125, 72, alpha);
+            sand.addVertex(pose.last(), 1, 1, 0).setUv(1, 0).setColor(250, 210, 143, alpha);
+            pose.popPose();
         }
     }
 
@@ -168,13 +196,15 @@ public final class EarthPillarRenderer extends EntityRenderer<EarthPillarEntity>
         }
     }
 
-    private static void ring(PoseStack pose, VertexConsumer out, double y, double r, double width,
-                             double spin, double tilt, double alpha, int rgb) {
+    private static void impactRing(PoseStack pose, VertexConsumer out, double t) {
+        double spread = 1 - Math.pow(1 - Math.min(1, t / 15), 2);
+        double alpha = 1 - spread;
         if (alpha <= .01) return;
+        double r = .5 + 5 * spread, width = .24 - .17 * spread;
+        int rgb = 0x9efbff;
         pose.pushPose();
-        pose.translate(0, y, 0);
-        pose.mulPose(Axis.ZP.rotation((float) tilt));
-        pose.mulPose(Axis.YP.rotation((float) spin));
+        pose.translate(0, .15 + .18 * spread, 0);
+        pose.mulPose(Axis.YP.rotation((float) (t * .09)));
         for (int i = 0; i < 80; ++i) {
             if (i % 20 == 19) continue;
             double a = i * Math.TAU / 80, b = (i + 1) * Math.TAU / 80;
