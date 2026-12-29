@@ -1,33 +1,31 @@
-# HANDOFF · 四分支已合入本地 main · 2026-12-28
+# HANDOFF · 大火球与狱炎火弹的爆炸 · 2026-12-29
 
 ## 当前状态
 
-- 从本地 `1141c91` 开始整合。四个来源提交均为 `main` 的祖先，合并时涉及的 85 个路径都已核对。最后一次 GameTest 修正为 `7d2483e`，快速契约更新为 `aaaf306`，交接只改文档。
+- 独立工作树 `D:/Develop/mtr-flame-explosions`，分支 `feature/flame-explosions`，基于本地 `main@dffa5e8`。产品与回归提交 `9af51fd`，契约位置调整 `e31727b`，后续只记交接。完成后按用户要求保留分支，未合并、未推送。
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实机对照图](runs/capture/flame-explosions/comparison.png) · [原始对照记录](runs/compare/f0f47e33-f4d5-440e-ade8-6626881f17e9/report.txt) · [进度与失败记录](NOTES.md)。构建、实机和回归日志保留在本机，Git 忽略。
+- 两术仅在原命中或停止位置触发一次服务端方块爆炸。沿用原版音效、粒子和普通方块的爆炸抗性。爆炸本身无额外伤害、击退和随机点火。保护否决和带方块实体的容器等仍受保护。
 
-| 功能 | 来源 | 合并 | 组合结果 |
-| --- | --- | --- | --- |
-| 大火球 | `feature/ex-flame@374d324` | `cabd36d` | 火系 20 次读火书，耗魔 25，命中范围伤害与地火 |
-| 狱炎火弹 | `feature/exodus-flame@2b0f1db` | `59a276f` | 火系 50 次读同一本书，耗魔 50，沿途单次伤害、熔穿与终点火海 |
-| 土枪 | `feature/earth-lance-rectangular@25dc9ce` | `e5138d6` | 单次抬升，3×3×4 平顶共 36 块，升起时上角能拦住两种火弹 |
-| 暴雨 | `feature/rain-slowdown@a4e15f7` | `7394c32` | 豪雷、雷光淋雨半速，含施法者，创造豁免，重叠不叠加，避雨恢复 |
-
-- [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `87ceaebc4938583ad8e5b0e90070020bad261b18d9d1e9751946bed167a8cb04`。[玩家说明与实机图](README.md) · [版本与验证范围](NOTES.md) · [本机证据](runs/capture/merge-four-20261228/)。构建和运行日志由 Git 忽略。
-- 主树 JDK 21 下 Wrapper 构建通过，147/147 单测含 4 项面板布局。独立 GameTest 两个随机起点各 132/132。源码与成品契约、九份启动文件和 221 个产品类、102 份资源通过[审计](runs/capture/merge-four-20261228/resume-audit.log)。[独立专服](runs/capture/merge-four-20261228/server-jar-final.log) 在隔离目录只加载正式包与运行依赖，识别三组模组命令后正常退出。
-- 主树真实客户端通过五尺寸双语面板、十术图标、双火术咏文与独立冷却、360 组书页面板介绍、土枪迟到校正和狱炎火弹 674 帧。大火球、土枪整段抬升和暴雨玩家实走复用同一产品源码的候选实机。两包仅 22 份文本换行不同，见[交叉复核](runs/capture/merge-four-20261228/resume-verification.log)。
+| 法术 | 引爆时机 | 威力 | 保持原样 |
+| --- | --- | ---: | --- |
+| 大火球 Ex-Flame | 命中实体或方块，按接触点引爆。入水熄灭或射空不炸 | 2 | 耗魔 25，射程 48，按爆前遮挡判定 6 格内 16 点火伤，点燃 6 秒 |
+| 狱炎火弹 Exodus Flame | 遇阻或飞满 80 格，在停止点引爆。沿途不炸 | 5 | 耗魔 50，沿途熔穿与每目标一次 36 点火伤，爆后重新取地面并展开半径 10 格的火海 |
 
 ## 已改文件
 
-- `src/main` 保留双火术注册、门槛、独立效果、资源与许可，补齐大火球和水弹双语实体名。土枪几何在 `LancePlan`，雨幕判定和输入修正在 `StormPlan`、`CumulonimbusEntity`、`StormRain`、`StormMobMixin`。
-- `tests/contracts.py`、`src/test`、`src/gameTest` 和 `dev/panel` 覆盖注册、真实载入、同一玩家切换双术、临时土枪碰撞、半速实走和测试场地。README、玩家截图及两本账同步。
-- 本机 `D:/Skill/skills/merge-branch-runtime-repair` 的入口、检查清单与 UI 提示已更新。保留原有本地修改，未提交外部技能仓库。[技能验证记录](runs/capture/merge-four-20261228/skill-final.log)。
+- 两份 `magic/core/fire/` 类各增一个威力常量。`magic/runtime/ExFlameImpact` 与 `ExodusFlameEntity` 接入 `FlameExplosion`。只改两条中英介绍和玩家说明，未改施法、注册、法术数据、模型、着色器或 UI 代码。
+- `tests/contracts.py`、`ExFlameGameTests`、`ExodusFlameGameTests` 和 `FlameExplosionProbe` 检查缺接线、错威力、实际爆炸、落点、方块破坏和保护。见[规格](docs/specs/2026-12-29-flame-explosions.md)和[计划](docs/plans/2026-12-29-flame-explosions.md)。
+- [构建](runs/capture/flame-explosions/build.log) 使用 Temurin 21 与 Wrapper，定向单测 8/8，全量 GameTest 源码编译通过。[成品核对](runs/capture/flame-explosions/audit.log) 222 个产品类和 102 份资源逐字节匹配。JAR SHA-256 为 `9a7a8ee5c46409d503b0b903f1fd3e470bb1ae3e657bdea1d8c65fb2c7087bf9`。
+- 独立服首次恢复通过 14 项，修正唯一受炸坑影响的场地后[只复验该项](runs/capture/flame-explosions/ground-proof.log)通过。合计 15 个不同场景。[客户端介绍](runs/capture/flame-explosions/descriptions.tsv) 72/72。平坦世界旁观两名模拟施法者，实测两面各 130 块石英砖的墙分别损失 9、108 块，双端计数一致。结果随落点、材料与随机性变化。
 
 ## 待办
 
-- 本次无剩余待办。保留四条来源分支和隔离树 `D:/Develop/mtr-integration-4`。远端 `main` 复核为 `1c06337`，未推送。未进入个人存档，未测公网或第三方光影、领地模组。
+- 本轮无实现待办。不要自行合入 main。最终与本地 main 的[预检](runs/capture/flame-explosions/preflight.log)及[同期工作树逐文件预览](runs/capture/flame-explosions/cross-final.log)见本机。以后如获授权集成，按届时版本再做冲突检查。
+- 未重跑无关全量测试，未进个人存档，未测公网、第三方光影或领地模组。一次性世界使用静音客户端，记录了两次原版爆炸播放事件。
 
 ## 踩过的坑
 
-- 双火术直接预检有 16 个冲突文件，其中 7 个在产品目录。首支合入后另写了 NOTES，实际第二次合并多 1 个文档冲突。土枪仅两份文档冲突，暴雨为三份文档和一个面板探针。单取一边的火书会丢掉另一门的门槛。
-- 两种语言可同时缺同一实体名。咏文的时长表仍有 ID 也可能漏载。隔离撤修时固定检查，逐门只撤载入项，10 次都只报对应 ID，逐次恢复通过。见[快速检查](runs/capture/merge-four-20261228/chant-fast-proof.log)、[实体名](runs/capture/merge-four-20261228/entity-final-proof.log)、[火书](runs/capture/merge-four-20261228/book-proof.log)、[客户端](runs/capture/merge-four-20261228/chant-proof.log)与[成品隔离](runs/capture/merge-four-20261228/packaging-proof.log)。
-- 首次主树独立服 129/131。随机起点可能让跑道和蜜蜂落在不更新实体的区块。修正测试摆位并检查 256 个偏移，保留原速度和位移判定。[只撤摆位](runs/capture/merge-four-20261228/rain-site-proof.log) 命中越界断言，原样恢复后通过。
-- 两术都不爆炸。关闭 `doFireTick` 会阻止铺火，狱炎仍可熔掉白名单内材料，包含玩家放置的同种方块。
+- 不能先炸再判火伤，否则原本挡住大火球的掩体可能在判伤前消失。也不能先取狱炎地面再炸，否则火海高度可能留在坑上方。原版的禁伤与击退独立，击退倍率已显式设为零。
+- [隔离撤修](runs/capture/flame-explosions/proof-red.log)只去掉两处引爆，源码契约报两条缺口，独立服报六项失败，包含两术应爆炸一次、实际零次。恢复后[六项均通过](runs/capture/flame-explosions/server-green.log)，另有一项石地基被炸穿。改为黑曜石底与可炸泥土台阶后，单独把取地面提前，确实报高度错两格，恢复即通过。
+- [威力及缺类检查](runs/capture/flame-explosions/powers.log)和[调整契约位置后的检查](runs/capture/flame-explosions/relocation.log)均有撤修失败与恢复通过记录。火断分支曾有两处脚本插入点冲突，已在本分支错开。
+- 同期火球弹和火断工作树的 README 仍有“两门火弹不爆炸”的旧说法，未来整合须保留本轮改判。旧规格、旧日志和其他工作树不改。
