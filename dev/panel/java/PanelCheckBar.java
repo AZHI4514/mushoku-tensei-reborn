@@ -25,6 +25,7 @@ final class PanelCheckBar extends GuiGraphics {
         var original = MagicUi.view;
         var bar = new ArrayList<>(SPELLS);
         bar.remove(Spell.WATER);
+        bar.add(Spell.FLAME_SLICE);
         while (bar.size() < SpellProgress.BAR_SIZE) bar.add("sample:slot_" + bar.size());
         MagicUi.view = new SpellView(original.entries(), original.schools(), Optional.of(Spell.BURNING_PLACE), bar);
         var panel = new MagicPanel(request -> { throw new AssertionError("Full bar accepted edit"); });
@@ -60,6 +61,15 @@ final class PanelCheckBar extends GuiGraphics {
                 height, 104, icons, SPELLS.indexOf(Spell.EXODUS), List.of((int) Math.ceil(width * .5f)));
         SpellBarHud.clear();
         trace.sample(view, height, 110, icons, 2, List.of());
+        // Eleven spells, ten slots. Verify a real substitution instead of overflowing the bar.
+        var slice = PaperScreen.spellArt(Spell.FLAME_SLICE);
+        if (icons.contains(slice) || mc.getResourceManager().getResource(slice).isEmpty())
+            throw new AssertionError("Missing or reused Flame Slice thumbnail");
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.FLAME_SLICE), 114, 4));
+        trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.FLAME_SLICE), bar),
+                height, 112, bar.stream().map(PaperScreen::spellArt).toList(), bar.indexOf(Spell.FLAME_SLICE),
+                List.of((int) Math.ceil(width * .5f)));
+        SpellBarHud.clear();
         MagicUi.view = original;
     }
 

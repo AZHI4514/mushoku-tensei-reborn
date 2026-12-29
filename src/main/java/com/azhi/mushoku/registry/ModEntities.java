@@ -4,6 +4,7 @@ import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
 import com.azhi.mushoku.magic.runtime.ExFlameEntity;
 import com.azhi.mushoku.magic.runtime.ExodusFlameEntity;
+import com.azhi.mushoku.magic.runtime.FlameSliceEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -28,6 +29,12 @@ public final class ModEntities {
                     .<ExFlameEntity>of(ExFlameEntity::new, MobCategory.MISC)
                     .clientTrackingRange(5).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(2, 2).build(Mushoku.MOD_ID + ":fire_ex_flame"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<FlameSliceEntity>> FLAME_SLICE =
+            TYPES.register("fire_flame_slice", () -> EntityType.Builder
+                    .<FlameSliceEntity>of(FlameSliceEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(4).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.2f, .2f).build(Mushoku.MOD_ID + ":fire_flame_slice"));
 
     private static final String CUMULONIMBUS_ID = "cumulonimbus";
     public static final DeferredHolder<EntityType<?>, EntityType<CumulonimbusEntity>> CUMULONIMBUS =

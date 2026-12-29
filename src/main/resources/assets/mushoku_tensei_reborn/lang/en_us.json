@@ -121,5 +121,8 @@
   "magic.mushoku_tensei_reborn.chantmode.silent": "Silent",
   "ui.mushoku_tensei_reborn.recovery": "Cooldown: %s s",
   "commands.mushoku_tensei_reborn.mastery.busy": "Wait for the current cast to finish.",
-  "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s | total %3$s | full %4$s | shortened %5$s | silent %6$s | goal %7$s | default %8$s | training %9$s"
+  "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s | total %3$s | full %4$s | shortened %5$s | silent %6$s | goal %7$s | default %8$s | training %9$s",
+  "spell.mushoku_tensei_reborn.fire_flame_slice": "Flame Slice",
+  "entity.mushoku_tensei_reborn.fire_flame_slice": "Flame Slice",
+  "ui.mushoku_tensei_reborn.flame_slice_hint": "Hold %s to slash through foes with a blade of fire."
 }

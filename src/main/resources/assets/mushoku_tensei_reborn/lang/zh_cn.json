@@ -121,5 +121,8 @@
   "magic.mushoku_tensei_reborn.chantmode.silent": "鲁迪式无咏唱",
   "ui.mushoku_tensei_reborn.recovery": "冷却：%s 秒",
   "commands.mushoku_tensei_reborn.mastery.busy": "请等本次施法结束后再调整熟练度。",
-  "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s属性　合计 %3$s　完整 %4$s　截短 %5$s　无咏唱 %6$s　每段目标 %7$s　默认 %8$s　练习 %9$s"
+  "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s属性　合计 %3$s　完整 %4$s　截短 %5$s　无咏唱 %6$s　每段目标 %7$s　默认 %8$s　练习 %9$s",
+  "spell.mushoku_tensei_reborn.fire_flame_slice": "火断",
+  "entity.mushoku_tensei_reborn.fire_flame_slice": "火断",
+  "ui.mushoku_tensei_reborn.flame_slice_hint": "按住 %s 挥出火焰刃，斩穿近敌。"
 }

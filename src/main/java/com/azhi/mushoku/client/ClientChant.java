@@ -4,6 +4,7 @@ import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.fire.FireRing;
+import com.azhi.mushoku.magic.core.fire.FlameSlice;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import com.azhi.mushoku.client.ui.MagicUi;
 import net.minecraft.network.chat.Component;
@@ -36,6 +37,7 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
+    private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
     private static final ResourceLocation EXODUS_EFFECT = ResourceLocation.parse(Spell.EXODUS);
     private static final ResourceLocation BLIZZARD_EFFECT = ResourceLocation.parse(Spell.BLIZZARD_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
@@ -66,6 +68,7 @@ public final class ClientChant {
             if (MIST_EFFECT.equals(effect)) return DeepMist.pose(age, clock.duration());
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
             if (BLIZZARD_EFFECT.equals(effect)) return CastingPose.blizzard(age, clock.duration());
+            if (SLICE_EFFECT.equals(effect)) return FlameSlice.pose(age, clock.duration());
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
             return CastingPose.chant(age, clock.duration(),
@@ -175,8 +178,13 @@ public final class ClientChant {
         return motion != null && EXODUS_EFFECT.equals(motion.effect());
     }
 
+    public static boolean flameSlice(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && SLICE_EFFECT.equals(motion.effect());
+    }
+
     static boolean fireChant(Player player) {
-        return burningPlace(player) || exFlame(player) || exodus(player);
+        return flameSlice(player) || burningPlace(player) || exFlame(player) || exodus(player);
     }
 
     static ChantText.Reading reading(Player player, float partial) {

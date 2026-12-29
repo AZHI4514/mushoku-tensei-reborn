@@ -9,6 +9,7 @@
 原始交接和验证位置可用以下命令查看。
 
 - flame-explosions `git show 07e60cc:HANDOFF.md`
+- flame-slice `git show 80d9cf0:HANDOFF.md`
 
 ## 待办
 

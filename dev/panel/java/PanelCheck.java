@@ -32,11 +32,12 @@ public final class PanelCheck {
     private static int frames;
     private static List<PaperScreen> pages;
     private static int page, shown;
+    private static String sliceResult;
 
     @SubscribeEvent public static void frame(RenderFrameEvent.Post event) throws Exception {
         var mc = Minecraft.getInstance();
         if (finished) return;
-        if (Boolean.getBoolean("mushoku.panel.pages")) {
+        if (sliceResult != null || Boolean.getBoolean("mushoku.panel.pages")) {
             capturePages(mc);
             return;
         }
@@ -50,6 +51,16 @@ public final class PanelCheck {
             String outcome = null;
             if (spells != null) {
                 outcome = PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv"));
+                if (Boolean.getBoolean("mushoku.panel.flameSlice")) {
+                    var catalog = PanelCheckDescriptions.load(Path.of(spells));
+                    checkSlicePaging(mc, catalog);
+                    PanelCheckBar.check(mc);
+                    mc.getLanguageManager().setSelected("zh_cn");
+                    mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+                    sliceResult = outcome + " + Flame Slice paging, HUD and cooldown";
+                    finished = false;
+                    return;
+                }
                 if ((!Boolean.getBoolean("mushoku.panel.exodus") && !Boolean.getBoolean("mushoku.panel.exFlame"))
                         || Boolean.getBoolean("mushoku.panel.zhOnly")) {
                     Files.writeString(report, outcome);
@@ -80,10 +91,26 @@ public final class PanelCheck {
             failure.printStackTrace();
             failures.add(failure.toString());
         } finally {
-            mc.stop();
+            if (finished) mc.stop();
         }
         Files.writeString(report,
-                failures.isEmpty() ? "PASS both fire chants, current spell, fire details and bar clicks at five panel sizes in English and Chinese, all HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
+                failures.isEmpty() ? "PASS fire chants, current spell, fire details and bar clicks at five panel sizes in English and Chinese, all HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
+    }
+
+    private static void checkSlicePaging(Minecraft mc, SpellCatalog catalog) {
+        var progress = SpellProgress.EMPTY.grant(catalog.find(Spell.BURNING_PLACE), catalog)
+                .grant(catalog.find(Spell.FLAME_SLICE), catalog).grant(catalog.find(Spell.WATER), catalog);
+        MagicUi.view = SpellView.of(catalog, progress);
+        var edits = new ArrayList<SpellUiPackets.EditBar>();
+        var panel = new MagicPanel(edits::add);
+        panel.init(mc, 320, 240);
+        click(panel, Component.literal("›"), 1);
+        click(panel, MagicUi.text("bar_add"), 1);
+        click(panel, Component.literal("‹"), 1);
+        click(panel, MagicUi.text("bar_remove"), 1);
+        if (!edits.equals(List.of(new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.FLAME_SLICE), true),
+                new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.BURNING_PLACE), false))))
+            throw new AssertionError("Wrong fire beginner page " + edits);
     }
 
     // Real screens need a presented frame each. A draw trace alone leaves the old menu in the main target.
@@ -94,7 +121,7 @@ public final class PanelCheck {
         if (pages == null) {
             if (!(mc.screen instanceof TitleScreen)) return;
             var catalog = PanelCheckDescriptions.load(Path.of(System.getProperty("mushoku.panel.spells")));
-            var spell = catalog.find(Spell.EXODUS);
+            var spell = catalog.find(sliceResult == null ? Spell.EXODUS : Spell.FLAME_SLICE);
             var progress = SpellProgress.EMPTY.grant(spell, catalog);
             MagicUi.view = SpellView.of(catalog, progress);
             pages = PanelCheckDescriptions.open(mc, spell, mc.getWindow().getGuiScaledWidth());
@@ -110,7 +137,8 @@ public final class PanelCheck {
             finished = true;
             boolean distinct = Files.mismatch(report.resolveSibling("PrimerScreen.png"),
                     report.resolveSibling("MagicPanel.png")) != -1;
-            Files.writeString(report, distinct ? "PASS distinct book and panel frames" : "FAIL duplicate menu frames");
+            String pass = sliceResult == null ? "PASS" : sliceResult;
+            Files.writeString(report, distinct ? pass + " distinct book and panel frames" : "FAIL duplicate menu frames");
             mc.stop();
         } else {
             shown = 0;
