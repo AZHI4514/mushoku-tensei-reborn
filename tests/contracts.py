@@ -141,7 +141,29 @@ def check_exodus(source: Path, data: Path, assets: Path, root: Path) -> list[str
         for lang, label in (("zh_cn", "狱炎火弹"), ("en_us", "Exodus Flame")):
             if load(assets / f"lang/{lang}.json").get(spell["name"]) != label:
                 errors.append(f"狱炎火弹 {lang} 法术名不符")
+        meltable = load(data / "tags" / "block" / "exodus_meltable.json")
+        values = set(meltable.get("values", []))
+        stone_values = {
+            "#minecraft:base_stone_overworld", "#minecraft:base_stone_nether",
+            "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:terracotta",
+            "minecraft:white_terracotta", "minecraft:orange_terracotta",
+            "minecraft:yellow_terracotta", "minecraft:brown_terracotta",
+            "minecraft:red_terracotta", "minecraft:light_gray_terracotta",
+            "minecraft:calcite", "minecraft:dripstone_block", "minecraft:pointed_dripstone",
+            "minecraft:end_stone",
+        }
+        leaked = sorted(values & stone_values)
+        if leaked:
+            errors.append(f"狱炎火弹熔穿白名单重新包含石头类方块: {', '.join(leaked)}")
+        for required in ("#minecraft:logs", "minecraft:dirt"):
+            if required not in values:
+                errors.append(f"狱炎火弹熔穿白名单意外失去可熔材料 {required}")
         terrain = (source / "magic/runtime/ExodusTerrain.java").read_text(encoding="utf-8")
+        terrain_code = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", terrain))
+        if ("if(!meltable(state)" not in terrain_code
+                or "state.is(BlockTags.BASE_STONE_OVERWORLD)" not in terrain_code
+                or "state.is(BlockTags.BASE_STONE_NETHER)" not in terrain_code):
+            errors.append("狱炎火弹熔穿入口缺少石头类方块挡停保护")
         if re.search(r"BlockPos\.betweenClosed\(\s*\w+\s*\)", JAVA_NON_CODE.sub("", terrain)):
             errors.append("狱炎火弹扫掠边界错误，1.21.1 的 betweenClosed 需要最小和最大方块坐标")
         if "ExodusFlameEntity::launch" not in (source / "magic/runtime/SpellEffects.java").read_text(encoding="utf-8"):

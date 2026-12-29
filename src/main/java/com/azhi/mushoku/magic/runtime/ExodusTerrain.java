@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
@@ -74,7 +75,7 @@ final class ExodusTerrain {
             var state = level.getBlockState(pos);
             if (passable(state)) continue;
             float hardness = state.getDestroySpeed(level, pos);
-            if (!state.is(MELTABLE) || state.hasBlockEntity() || hardness < 0 || hardness > 3
+            if (!meltable(state) || state.hasBlockEntity() || hardness < 0 || hardness > 3
                     || !state.getFluidState().isEmpty() || !editable(owner, pos)
                     || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, owner)).isCanceled()
                     || level.getBlockState(pos) != state
@@ -85,6 +86,22 @@ final class ExodusTerrain {
 
     private static boolean passable(BlockState state) {
         return state.isAir() || state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE);
+    }
+
+    /** The data tag is an allowlist, and this guard keeps stone out if another
+     * data pack later broadens that tag. Stone-like building materials stop the
+     * head instead of being consumed by the continuous melt.
+     */
+    private static boolean meltable(BlockState state) {
+        if (!state.is(MELTABLE) || state.is(BlockTags.BASE_STONE_OVERWORLD)
+                || state.is(BlockTags.BASE_STONE_NETHER)) return false;
+        return !state.is(Blocks.SANDSTONE) && !state.is(Blocks.RED_SANDSTONE)
+                && !state.is(Blocks.TERRACOTTA) && !state.is(Blocks.WHITE_TERRACOTTA)
+                && !state.is(Blocks.ORANGE_TERRACOTTA) && !state.is(Blocks.YELLOW_TERRACOTTA)
+                && !state.is(Blocks.BROWN_TERRACOTTA) && !state.is(Blocks.RED_TERRACOTTA)
+                && !state.is(Blocks.LIGHT_GRAY_TERRACOTTA) && !state.is(Blocks.CALCITE)
+                && !state.is(Blocks.DRIPSTONE_BLOCK) && !state.is(Blocks.POINTED_DRIPSTONE)
+                && !state.is(Blocks.END_STONE);
     }
 
     // Search down from the flight plane, never under a roof or through a fluid.

@@ -4,6 +4,7 @@ import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.core.fire.ExodusFlame;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.registry.ModItems;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -115,6 +117,38 @@ public class ExodusFlameGameTests {
     }
 
     @GameTest(template = "gametest_exodus")
+    public static void exodusDoesNotMeltStoneFamily(GameTestHelper h) {
+        var p = caster(h);
+        var target = h.absolutePos(HEAD.south(3));
+        var behind = target.south();
+        var start = Vec3.atCenterOf(h.absolutePos(HEAD.south(2)));
+        var delta = new Vec3(0, 0, ExodusFlame.SPEED);
+        var sweep = new ExodusFlame.Sweep(delta.x, delta.y, delta.z,
+                ExodusFlame.radius(0), ExodusFlame.radius(ExodusFlame.SPEED));
+        var samples = new net.minecraft.world.level.block.Block[]{
+                Blocks.STONE, Blocks.COBBLESTONE, Blocks.DEEPSLATE, Blocks.TUFF,
+                Blocks.NETHERRACK, Blocks.BASALT, Blocks.BLACKSTONE,
+                Blocks.SANDSTONE, Blocks.END_STONE, Blocks.TERRACOTTA,
+                Blocks.CALCITE, Blocks.DRIPSTONE_BLOCK,
+        };
+        for (var block : samples) {
+            h.setBlock(HEAD.south(3), block);
+            h.setBlock(HEAD.south(4), Blocks.DIRT);
+            h.assertTrue(h.getLevel().getBlockState(target).is(block),
+                    "Could not place " + block + ", got " + h.getLevel().getBlockState(target));
+            double stop = ExodusTerrain.carve(p, start,
+                    new AABB(start, start.add(delta)).inflate(ExodusFlame.RADIUS + 1e-7), sweep);
+            h.assertTrue(stop != ExodusFlame.MISS,
+                    "Exodus crossed " + block + " at " + stop);
+            h.assertTrue(h.getLevel().getBlockState(target).is(block),
+                    "Exodus melted " + block + ", got " + h.getLevel().getBlockState(target));
+            h.assertTrue(h.getLevel().getBlockState(behind).is(Blocks.DIRT),
+                    "Exodus crossed " + block + " into " + h.getLevel().getBlockState(behind));
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
     public static void exodusMeltsPiercesAndStopsBeforeObsidian(GameTestHelper h) {
         var p = caster(h);
         var first = target(h, FEET.south(4));
@@ -125,7 +159,7 @@ public class ExodusFlameGameTests {
         var behind = target(h, FEET.south(18));
         h.setBlock(HEAD.south(3), Blocks.DIRT);
         h.setBlock(HEAD.south(6).east(2), Blocks.OAK_LOG);
-        h.setBlock(HEAD.south(10), Blocks.STONE);
+        h.setBlock(HEAD.south(10), Blocks.DIRT);
         h.setBlock(HEAD.south(16), Blocks.OBSIDIAN);
         h.setBlock(HEAD.south(17), Blocks.DIRT);
         // Outside the 2.5-block sweep, in the path of the terminal blast.
