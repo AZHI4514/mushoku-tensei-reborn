@@ -658,8 +658,14 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     for name, definition in definitions.items():
         if name != "earth_hedgehog" and definition.get("direct_study"):
             errors.append(f"{name} 不应继承土针鼠的直学设置")
-    if (data / "spell_threshold/earth.json").is_file():
-        errors.append("土书不能设置整阶门槛，earth_fortress、earth_lance 和 earth_pillar 仍须授术")
+    earth = data / "spell_threshold/earth.json"
+    if earth.is_file():
+        try:
+            thresholds = json.loads(earth.read_text(encoding="utf-8"))
+            if not isinstance(thresholds, dict) or {"intermediate", "advanced"} & thresholds.keys():
+                errors.append("土书不能开放中级或上级整阶，earth_fortress、earth_lance 和 earth_pillar 仍须授术")
+        except (OSError, ValueError) as exc:
+            errors.append(f"土书门槛无法读取 {exc}")
 
     # The book gained an intermediate chapter. Fixed click counts silently point to a different spell.
     probe = code(root / "dev/hedgehog/java/HedgehogCheck.java")

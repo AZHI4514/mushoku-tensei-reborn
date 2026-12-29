@@ -9,12 +9,17 @@ import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -49,6 +54,62 @@ public class MergedSpellBookGameTests {
         var progress = PlayerSpells.current(player);
         h.assertTrue(progress.known().size() == 5 && progress.bar().equals(List.of(Spell.HEDGEHOG))
                 && progress.masteries().isEmpty(), "Learning changed the initial bar or awarded practice");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void exodusCrossesTheSealButNeitherBlastOpensIt(GameTestHelper h) {
+        var level = h.getLevel();
+        var origin = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(13, 5, 15)));
+        var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "FireCaster"));
+        caster.setPos(origin.add(0, 0, -10));
+        caster.setYRot(0);
+        caster.setXRot(0);
+        var prisoner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Prisoner"));
+        prisoner.setPos(origin);
+        prisoner.setItemInHand(HAND, ModItems.FIRE_BOOK.toStack());
+        study(h, prisoner, Spell.FIREBALL, Outcome.LEARNED);
+        var seal = new ConfinementView(level.dimension().location(), UUID.randomUUID(), UUID.randomUUID(),
+                origin, level.getGameTime(), ConfinementView.Stage.SEALED, -1, 0);
+        ConfinementData.publish(level, seal);
+        try {
+            try (var blasts = new FlameExplosionProbe(h)) {
+                h.assertTrue(ExFlameEntity.launch(caster), "Missing Ex-Flame");
+                var ball = level.getEntitiesOfClass(ExFlameEntity.class, caster.getBoundingBox().inflate(4),
+                        shot -> shot.getOwner() == caster).getFirst();
+                for (int i = 0; i < 8 && ball.impactTime() < 0; ++i) ball.tick();
+                h.assertTrue(ball.impactTime() >= 0 && Math.abs(ball.getZ() - origin.z + 4) < .3,
+                        "Ex-Flame missed the near wall of the seal");
+                blasts.expectOne(ball, ball.getBoundingBox().getCenter(), 2);
+                ball.discard();
+            }
+            h.assertTrue(seal.equals(ConfinementData.inside(prisoner, true)), "Ex-Flame broke the seal");
+            var pig = h.spawn(EntityType.PIG, new BlockPos(13, 5, 15));
+            pig.setNoAi(true);
+            pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            pig.setHealth(100);
+            // Stop the full-sized projectile beyond the far wall, with its front touching obsidian.
+            h.setBlock(new BlockPos(13, 6, 24), Blocks.OBSIDIAN);
+            try (var blasts = new FlameExplosionProbe(h)) {
+                h.assertTrue(ExodusFlameEntity.launch(caster), "Missing Exodus");
+                var shot = level.getEntitiesOfClass(ExodusFlameEntity.class, caster.getBoundingBox().inflate(4),
+                        entity -> entity.getOwner() == caster).getFirst();
+                for (int i = 0; i < 20 && shot.stopped() < 0; ++i) shot.tick();
+                h.assertTrue(shot.stopped() >= 0 && Math.abs(shot.getZ() - origin.z - 6) < .001,
+                        "Exodus must cross both walls and stop at the obsidian");
+                h.assertTrue(pig.getHealth() == 64, "Expected one 36-point hit inside the seal");
+                blasts.expectOne(shot, shot.position(), 5);
+                shot.discard();
+            }
+            PlayerChants.start(prisoner);
+            h.assertTrue(seal.equals(ConfinementData.inside(prisoner, true)) && !PlayerChants.active(prisoner)
+                    && prisoner.getData(PlayerMana.MANA) == 100, "Blast removed confinement or silence");
+        } finally {
+            ConfinementData.publish(level, seal.stage(ConfinementView.Stage.REMOVE));
+        }
+        PlayerChants.start(prisoner);
+        h.assertTrue(PlayerChants.active(prisoner), "Fireball did not become available after removal");
+        PlayerChants.interrupt(prisoner, false);
         h.succeed();
     }
 
