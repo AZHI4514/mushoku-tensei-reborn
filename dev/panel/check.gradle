@@ -1,7 +1,7 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient
 // Add -PdescriptionsOnly to check both spell descriptions instead of tab navigation.
-// -PexFlameOnly or -PexodusOnly checks one fire chapter and all HUD thumbnails.
-// -PexodusPages captures the two actual Exodus screens.
+// -PfireballOnly, -PexFlameOnly or -PexodusOnly checks one fire chapter and all HUD thumbnails.
+// -PfireballPages or -PexodusPages captures the two actual book and panel screens.
 // Dedicated game and class directories. The production jar never sees the probe.
 allprojects { project ->
     layout.buildDirectory.set(file('build/panelCheck'))
@@ -13,10 +13,15 @@ allprojects { project ->
         neoForge.runs.client {
             gameDirectory = run
             systemProperty 'mushoku.panel.report', report.absolutePath
+            if (project.hasProperty('zhOnly')) systemProperty 'mushoku.panel.zhOnly', 'true'
             if (project.hasProperty('exFlameOnly')) systemProperty 'mushoku.panel.exFlame', 'true'
             if (project.hasProperty('exodusOnly')) systemProperty 'mushoku.panel.exodus', 'true'
-            if (project.hasProperty('exodusPages')) systemProperty 'mushoku.panel.pages', 'true'
+            if (project.hasProperty('fireballOnly') || project.hasProperty('fireballPages'))
+                systemProperty 'mushoku.panel.fireball', 'true'
+            if (project.hasProperty('exodusPages') || project.hasProperty('fireballPages'))
+                systemProperty 'mushoku.panel.pages', 'true'
             if (project.hasProperty('descriptionsOnly') || project.hasProperty('exFlameOnly')
+                    || project.hasProperty('fireballOnly') || project.hasProperty('fireballPages')
                     || project.hasProperty('exodusOnly') || project.hasProperty('exodusPages')) {
                 systemProperty 'mushoku.panel.spells', file('src/main/resources/data/mushoku_tensei_reborn/spell').absolutePath
             }

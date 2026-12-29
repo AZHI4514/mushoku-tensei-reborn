@@ -18,7 +18,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 
-/** The two fire spells share one half-resolution volume target and composite up to scene depth. */
+/** Fire spells share one half-resolution volume target and composite up to scene depth. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class FireVolume extends RenderType {
     private static final RenderType VOLUME = pass(false), COMPOSITE = pass(true);
@@ -59,6 +59,11 @@ public final class FireVolume extends RenderType {
 
     static void orb(Minecraft mc, Vec3 origin, double radius, double age, int seed, Vec3 trail) {
         draw(mc, origin, radius, age, new FireRing.Flame(0, 0, 1), false, seed, null, 2, trail);
+    }
+
+    static void fireball(Minecraft mc, Vec3 origin, double radius, double age, int seed, Vec3 trail, double opacity) {
+        // Shape 2 uses the unused ring burst channel to select Fireball's hotter core.
+        draw(mc, origin, radius, age, new FireRing.Flame(1, 0, opacity), false, seed, null, 2, trail);
     }
 
     static void plume(Minecraft mc, Vec3 origin, double radius, double age, int seed, float[] distances, double opacity) {

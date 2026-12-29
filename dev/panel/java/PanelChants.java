@@ -10,6 +10,11 @@ public final class PanelChants {
     private PanelChants() {}
 
     public static void checkFireSpells() {
+        check(Spell.FIREBALL, ModEntities.FIREBALL.get().getDescriptionId(), 7, 100);
+        var shortened = ChantResources.lookup(ResourceLocation.parse(Spell.FIREBALL), ChantMode.SHORTENED);
+        var start = shortened.lines().getFirst();
+        if (!start.lead().equals("I call the") || !start.zh().equals("此刻唤来"))
+            throw new AssertionError("Short Fireball chant starts in the middle of a sentence");
         check(Spell.EX_FLAME, ModEntities.EX_FLAME.get().getDescriptionId(), 5, 160);
         check(Spell.EXODUS, ModEntities.EXODUS.get().getDescriptionId(), 8, 240);
     }

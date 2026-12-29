@@ -1,4 +1,7 @@
 {
+  "spell.mushoku_tensei_reborn.fire_fireball": "火球弹",
+  "entity.mushoku_tensei_reborn.fire_fireball": "火球弹",
+  "ui.mushoku_tensei_reborn.fireball_hint": "按住 %s 投出火球，点燃首个目标。",
   "spell.mushoku_tensei_reborn.earth_lance": "土枪",
   "magic.mushoku_tensei_reborn.lance_blocked": "土枪上方受阻、地面不稳或此处无法建造。",
   "spell.mushoku_tensei_reborn.fire_ex_flame": "大火球",

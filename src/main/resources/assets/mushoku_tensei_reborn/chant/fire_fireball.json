@@ -1,0 +1,9 @@
+[
+  {"start": 0, "end": 13, "lead": "Let the great", "stress": "protection", "tail": "", "zh": "愿"},
+  {"start": 13, "end": 25, "lead": "of", "stress": "fire", "tail": "", "zh": "火之加护"},
+  {"start": 25, "end": 39, "lead": "be on the", "stress": "place", "tail": "", "zh": "降临于"},
+  {"start": 39, "end": 50, "lead": "thou", "stress": "seekest.", "tail": "", "zh": "所求之处。"},
+  {"start": 50, "end": 68, "lead": "I call the", "stress": "bold heat", "tail": "", "zh": "此刻唤来"},
+  {"start": 68, "end": 86, "lead": "of a", "stress": "torch", "tail": "here and now.", "zh": "火炬的炽热。"},
+  {"start": 86, "end": 100, "lead": "", "stress": "Fireball!", "tail": "", "zh": "火球弹！"}
+]

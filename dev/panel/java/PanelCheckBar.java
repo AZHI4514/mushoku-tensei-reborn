@@ -25,7 +25,7 @@ final class PanelCheckBar extends GuiGraphics {
         var original = MagicUi.view;
         var bar = new ArrayList<>(SPELLS);
         bar.remove(Spell.WATER);
-        while (bar.size() < SpellProgress.BAR_SIZE) bar.add("sample:slot_" + bar.size());
+        bar.add(Spell.FIREBALL);
         MagicUi.view = new SpellView(original.entries(), original.schools(), Optional.of(Spell.BURNING_PLACE), bar);
         var panel = new MagicPanel(request -> { throw new AssertionError("Full bar accepted edit"); });
         panel.init(mc, 320, 240);
@@ -60,6 +60,15 @@ final class PanelCheckBar extends GuiGraphics {
                 height, 104, icons, SPELLS.indexOf(Spell.EXODUS), List.of((int) Math.ceil(width * .5f)));
         SpellBarHud.clear();
         trace.sample(view, height, 110, icons, 2, List.of());
+        // The eleventh spell gets its own icon without growing the ten-slot bar.
+        var fireIcons = bar.stream().map(PaperScreen::spellArt).toList();
+        var fireball = PaperScreen.spellArt(Spell.FIREBALL);
+        if (fireball == null || icons.contains(fireball) || mc.getResourceManager().getResource(fireball).isEmpty())
+            throw new AssertionError("Missing or reused Fireball icon");
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.FIREBALL), 115, 10));
+        trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.FIREBALL), bar),
+                height, 110, fireIcons, SpellProgress.BAR_SIZE - 1, List.of(width / 2));
+        SpellBarHud.clear();
         MagicUi.view = original;
     }
 

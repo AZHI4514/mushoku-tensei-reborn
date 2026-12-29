@@ -1,4 +1,7 @@
 {
+  "spell.mushoku_tensei_reborn.fire_fireball": "Fireball",
+  "entity.mushoku_tensei_reborn.fire_fireball": "Fireball",
+  "ui.mushoku_tensei_reborn.fireball_hint": "Hold %s to hurl a fireball that ignites the first foe it hits.",
   "spell.mushoku_tensei_reborn.earth_lance": "Earth Lance",
   "magic.mushoku_tensei_reborn.lance_blocked": "Earth Lance needs firm ground, headroom and permission to build.",
   "spell.mushoku_tensei_reborn.fire_ex_flame": "Ex-Flame",
