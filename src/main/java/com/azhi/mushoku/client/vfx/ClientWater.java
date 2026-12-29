@@ -38,16 +38,17 @@ public final class ClientWater {
     private static boolean previousLocalView;
     private ClientWater() {}
 
-    static int live() { return pictures.values().stream().mapToInt(p -> p.drops.size()).sum(); }
+    static int live() {
+        return pictures.values().stream().mapToInt(p -> p.drops.size()).sum() + ClientFireworks.live();
+    }
     static int addedThisFrame() { return added; }
 
-    /**
-     * Shares 1h's per-frame particle budget with other effects (the cumulonimbus shockwave). Returns how many of the
-     * requested vanilla particles may be created now and books them against this frame.
-     */
-    static int budget(int count) {
+    static int budget(int count) { return budget(count, false); }
+
+    /** Custom effects also reserve space in the shared live-particle limit. */
+    static int budget(int count, boolean custom) {
         int preferred = Math.max(0, com.azhi.mushoku.config.VfxPreferences.PARTICLES_PER_FRAME.get() - added);
-        int accepted = ParticleBudget.available(Math.min(count, preferred), added, live(), false);
+        int accepted = ParticleBudget.available(Math.min(count, preferred), added, live(), custom);
         requested += count;
         clipped += count - accepted;
         added += accepted;
@@ -60,15 +61,8 @@ public final class ClientWater {
         if (seen.putIfAbsent(m.id(),level.getGameTime()) != null) return;
         var picture = new ImpactPicture(level,m);
         pictures.put(m.id(),picture);
-        int count = 12;
-        int preferred = Math.max(0, com.azhi.mushoku.config.VfxPreferences.PARTICLES_PER_FRAME.get() - added);
-        int accepted = ParticleBudget.available(Math.min(count,preferred),added,live(),true);
-        requested += count;
-        clipped += count-accepted;
-        for (int i=0;i<accepted;i++) {
-            picture.drops.add(picture.shape.velocity(i));
-            added++;
-        }
+        int accepted = budget(12, true);
+        for (int i=0;i<accepted;i++) picture.drops.add(picture.shape.velocity(i));
         CaptureFrame.impact(m.id());
     }
 

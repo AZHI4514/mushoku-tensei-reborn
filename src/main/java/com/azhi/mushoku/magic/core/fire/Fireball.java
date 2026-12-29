@@ -13,6 +13,11 @@ public final class Fireball {
 
     private Fireball() {}
 
+    /** Allow only the rounding error in a normalized straight-up look vector. */
+    public static boolean straightUp(double dx, double dy, double dz) {
+        return dy > 0 && dx * dx + dz * dz <= 1e-12;
+    }
+
     public static double distance(int step) {
         return Math.clamp(step * SPEED, 0, RANGE - RADIUS);
     }

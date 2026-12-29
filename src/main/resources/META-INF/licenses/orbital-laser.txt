@@ -19,6 +19,9 @@ at the same revision for the hot core, moving pockets of heat and rising tongues
 Exodus Flame adapts the cooling meteor wake from strike.wgsl (meteor_storm) and the
 temperature ramp and turbulent pockets from volcano.wgsl (vc_fire_c, vc_heat), same revision.
 
+Fireball's upward burst adapts debris_angle and meteor_storm from mod/shaders/strike.wgsl
+at the same revision for the staggered ballistic rays, trailing samples and Gaussian glow.
+
 Flame Slice adapts the flame temperature and pockets from volcano.wgsl (vc_fire_c,
 vc_heat) and cooling streak from strike.wgsl (meteor_storm) at the same revision.
 
