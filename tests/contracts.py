@@ -844,6 +844,42 @@ def check_spell_modes(root: Path, source: Path, assets: Path) -> list[str]:
     return errors
 
 
+def check_three_branch_merge(root: Path, source: Path, assets: Path) -> list[str]:
+    """Keep the chant-count, Alt-mode and underwater-render seams together."""
+    def code(path: Path) -> str:
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], text))
+
+    errors: list[str] = []
+    mastery = code(source / "magic/core/ChantMastery.java")
+    if "returnwithCount(actual,add(count(actual),1));" not in mastery:
+        errors.append("三支合并丢失咏唱实际档位计数，可能把完整咏唱误记到训练档")
+
+    client = code(source / "client/ClientChant.java")
+    packets = code(source / "magic/runtime/ChantPackets.java")
+    chants = code(source / "magic/runtime/PlayerChants.java")
+    if not all(token in client for token in ("MODES.toggle(", "newChantPackets.Start(mode)", "MODES.reset()")):
+        errors.append("三支合并丢失 Alt 模式切换、起手请求或换世界清理")
+    if not all(token in packets for token in ('versioned("4").playToServer(Start.TYPE', "packet.mode()")):
+        errors.append("三支合并丢失带模式的 start_chant 服务端协议")
+    if not all(token in chants for token in ("!mode.matches(spell.id())", "this.mode=mode", "recordCast(spell,chant.mode())")):
+        errors.append("三支合并丢失模式服务端校验、会话锁定或实际咏唱计数回写")
+
+    confinement = code(source / "client/vfx/ClientConfinement.java")
+    if not all(token in confinement for token in (
+            "Stage.AFTER_BLOCK_ENTITIES", "Stage.AFTER_WEATHER", "booleanpalmPass",
+            "if(palmPass&&!casting)continue;", "if(palmPass){", "palm(event,")):
+        errors.append("三支合并丢失水下结界的实体深度阶段或手部前景阶段")
+
+    chant_test = code(root / "src/gameTest/java/com/azhi/mushoku/magic/runtime/ChantWindowGameTests.java")
+    mode_test = code(root / "src/test/java/com/azhi/mushoku/client/ModeHudTest.java")
+    if not all(token in chant_test for token in ("fullCastAfterFirstShorteningOnlyTrainsFull", "shortenedCastAfterFirstSilentCastOnlyTrainsShortening")):
+        errors.append("三支合并丢失实际档位咏唱 GameTest")
+    if "onlyTheSelectedSpellAcceptsItsOwnModes" not in mode_test:
+        errors.append("三支合并丢失 Alt 模式按法术隔离的单测")
+    return errors
+
+
 def check_optimization_merge(root: Path, source: Path, data: Path, assets: Path) -> list[str]:
     """Keep the seven optimization branches connected after a textual merge.
 
@@ -1054,6 +1090,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_merged_feature_wiring(root, source))
     errors.extend(check_optimization_merge(root, source, data, assets))
     errors.extend(check_spell_modes(root, source, assets))
+    errors.extend(check_three_branch_merge(root, source, assets))
     errors.extend(check_flame_explosions(source))
     definitions = {p.stem: resource(p) for p in spell_dir.glob("*.json")}
     errors.extend(check_combined_spells(root, source, data, definitions))
