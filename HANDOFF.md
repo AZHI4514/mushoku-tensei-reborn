@@ -1,38 +1,26 @@
-# HANDOFF · 七分支已合入本地 main · 2026-12-29
+# HANDOFF · 土落弹成形优化 · 2026-12-29
 
 ## 当前状态
 
-本地 `main` 已从 `dffa5e8` 快进到 `0eaaaac`，后续交接只改文档。七个指定提交全部是主线祖先。已处理 18 个不同文件的冲突，其中产品目录 7 个。七支共改动的 152 个路径均已保留，整合时另加两份 GameTest。[合并前记录](runs/capture/merge-seven-20261229/advance-check.log) · [主树核对](runs/capture/merge-seven-20261229/main-audit.log)
+功能提交 `58b3544`，工作树 `D:/Develop/mtr-earth-pillar-optimization`，分支 `feature/earth-pillar-optimization`，基于本地 `main@ea8a9ae`。**已完成，未合并、未推送。** 用户明确要求仅检查并报告。
 
-| 来源分支 | 用户指定提交 | 合并提交 | 合入结果 |
-| --- | --- | --- | --- |
-| `feature/flame-explosions` | `07e60cc` | `c0c9dd4` | 大火球和狱炎火弹分别以威力 2 和 5 破坏方块，不追加实体伤害或击退 |
-| `feature/flame-slice` | `80d9cf0` | `722cbe9` | 火书直学火断，宽刃穿敌、遇墙即停 |
-| `feature/fireball` | `dd165d5` | `8960109` | 火书直学火球弹，立体弹体、直击点燃、入水熄灭 |
-| `feature/earth-pillar` | `2865397` | `de2c8f4` | 土落弹可查、命令授术，首次接触恰好 48 格也能锁定，遮挡优先 |
-| `feature/earth-hedgehog` | `b842f3d` | `4836588` | 土针鼠可单独读书学习，石弹触发地刺，每发每目标至多一次伤害 |
-| `feature/confinement-barrier` | `34fc3b7` | `3a72f76` | 王级直接读结界书，永久封锁、禁魔、同术解界及重启恢复 |
-| `feature/chant-world-text` | `9164adc` | `81579d3` | 中英逐字出现，整组显完再起伏，移动后旧句留在原处 |
-
-[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `5772d1acc3cd33f63bf4e85ff338ea1cfbb4c032d58764a33d259ec4d6085336`。主树 270 个产品类和 134 份资源逐项匹配，含 15 门法术及对应咏文。与实机候选产物仅 21 份文本换行不同。
-
-- 主树 JDK 21 [构建及三套运行预备](runs/capture/merge-seven-20261229/main-build.log)、169 项单测（含 4 项布局）、[源码与正式包契约](runs/capture/merge-seven-20261229/main-contracts.log)、[独立测试服 177/177](runs/capture/merge-seven-20261229/main-server.log) 全部通过。[正式包专服](runs/capture/merge-seven-20261229/release-server.log) 排除开发输出，在本机回环地址验证模组加载、指令和正常退出。
-- 实机沿用 [同产品候选](runs/capture/merge-seven-20261229/candidate-audit.log) 的五尺寸面板、540 组双语介绍、15 门咏文载入、十格快捷栏及新术画面。另有 [咒文移动与中断](runs/capture/merge-seven-20261229/world.log)、[双爆炸对照](runs/capture/merge-seven-20261229/comparison.log)、[结界重启](runs/capture/merge-seven-20261229/barrier-reopen.log) 和本轮窄屏右页学习取证。
+- [实机四帧](docs/player-media/earth-pillar.jpg) · [8.3 秒实录](runs/capture/formation/earth-pillar.mp4) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [逐项进度](NOTES.md)
+- 玩家发动时仍锁定落点。已取消地面两道瞄准环和空中两道聚合环。碎岩从不同高度漂浮、先后收拢，沙尘跟随，随后整颗巨岩下落。**下落速度线和命中后的冲击波有意保留。**
+- 正式包 SHA-256 为 `9baf17b4ad85fd0e6aff128bd63795cdc09f4a38343123b1326a1f97526f4373`。[核对](runs/capture/formation/audit.log) 显示与本树和实机输出的 270 个产品类、134 份资源逐字节一致。对 main 的成品差异只有一个渲染类和 18 份文本的换行符。
+- [构建与土落弹单测 3/3](runs/capture/formation/build.log) · [独立测试服 11/11](runs/capture/formation/server.log) · [恢复后源码和成品契约](runs/capture/formation/green-contract.log) · [实机 1170 帧](runs/capture/formation/green-client.log)。已覆盖取消、命中、玻璃遮挡、模拟旁观、碎岩与沙尘收拢和命中后消退。未进入个人存档，未测公网双客户端和第三方光影。未重复跑无关套件。
 
 ## 已改文件
 
-- 玩法与注册在 `src/main`。整合修复 `c7dda38` 让 EarthPillarEntity 的瞄准射线包含远端，保留最近遮挡和原结算。说明、学习方式与实机图见 [README](README.md)，最新玩法裁决看 [RULES](RULES.md)。
-- `tests/contracts.py`、`src/gameTest`、`dev/panel` 和 `dev/hedgehog` 保留分支检查，补齐施法分发、跨书学习、满栏换术、弹体与界壁、读书后的真实回包。窄屏实机场次使用 `.\gradlew.bat --offline --project-cache-dir .gradle/hedgehogCheck -I dev/hedgehog/check.gradle -PnarrowStudy runClient`。
-- 本机 `D:/Skill/skills/merge-branch-runtime-repair` 的入口、清单和 UI 已更新，保留原有编辑，未提交外部技能库。[技能验证](runs/capture/merge-seven-20261229/skill-final.log) · [逐项进度](NOTES.md)
+- 仅 [EarthPillarRenderer.java](src/main/java/com/azhi/mushoku/client/vfx/EarthPillarRenderer.java) 涉及游戏代码。以同步实体 ID 和年龄重建轨迹，在原有 22 tick 内成形。借用现有灰度粉末贴图，按帧共用粒子预算。客户端无新增持久状态，未改服务端、法术表、书页、咏唱或数值。
+- [快速契约](tests/contracts.py) 与 [实机检查](dev/pillar/CheckPillar.java) 保留回归保护。[取样驱动](dev/pillar/java/PillarCheck.java) 新增早期漂浮和模拟旁观聚合截图。README 已换掉旧的蓝环提示与配图。
+- [用户裁决](RULES.md) · [规格](docs/specs/2026-12-29-earth-pillar-formation.md) · [计划](docs/plans/2026-12-29-earth-pillar-formation.md)。此前七支合并交接可读 `git show ea8a9ae:HANDOFF.md`。
 
 ## 待办
 
-本轮无剩余待合并项。未推送，远端最后核对为 `dffa5e8`。保留七条来源分支、`D:/Develop/mtr-integration-7` 和 `D:/Develop/mtr-integration-7-proof`。构建与取证目录由 Git 忽略。未进入个人存档，未测公网多人、第三方光影和领地模组。Wrapper 9.2.1 报弃用提示，未升级 Gradle。
+本轮没有待开发项。对当前 main 的功能提交预检可快进。含文档的分支与其他同基线工作树的重叠文件见 [最终预检](runs/capture/formation/preflight.log)。只在用户另行安排时处理合并。运行录像、正式包和证据目录在本工作树内，由 Git 忽略。
 
 ## 踩过的坑
 
-- 土落弹测试里，整数 48 与单精度眼高相加会把样本舍入到射程以内。改用双精度并断言真实距离。撤掉修复能同时抓到生物和方块端点漏判，恢复后 11/11，48.001 格仍拒绝。[端点证据](runs/capture/merge-seven-20261229/pillar-proof.log)
-- 土落弹加入后土针鼠移到第 4 章。按同步 ID 定位，宽屏翻 3 次，窄屏翻 7 次到学习键。恢复旧算法分别命中 [学错章](runs/capture/merge-seven-20261229/book-proof.log) 和 [右页按钮缺失](runs/capture/merge-seven-20261229/narrow-proof.log)。只看介绍页会漏掉后者。
-- [六组快速契约回退](runs/capture/merge-seven-20261229/fast-final.log) 覆盖漏注册、错接效果、误开整阶、直学与固定页数。接手时先读 [恢复证据](runs/capture/merge-seven-20261229/resume.log)，以最新窄屏检查补充原翻页检查。
-- 按用户裁决，狱炎火弹穿过两侧界壁，阵内目标只受一次 36 点伤害。大火球在近壁爆炸。两次后仍禁魔。模拟狱炎被挡、撤掉土针鼠直学均触发对应断言，[恢复后 3/3](runs/capture/merge-seven-20261229/combined-proof.log)。
-- 直接调用 `shot.tick()` 让火球弹的计时停在首步。改为 `tickNonPassenger` 后，分别撤计时推进和界壁碰撞，前者命中停滞，后者命中火球弹、火断和土针鼠越界，[逐次恢复均 3/3](runs/capture/merge-seven-20261229/wall-proof.log)。未扩大范围伤害、地刺或地形效果的隔绝规则。
+- 旧检查用旁观端的蓝色像素确认巨岩存在。现在将命中前的地面和空中分开测，用碎岩、暖色沙尘和成形巨岩确认旁观效果。保留命中波和玻璃上方的正向检查。两次施法另查 [连续帧](runs/capture/formation/continuous.log)，覆盖 65 张命中前画面，其中 43 张在聚合阶段。
+- [隔离撤修](runs/capture/formation/red-proof.log) 保留检查，只回退渲染器至 main。[实机退出 1](runs/capture/formation/red-client.log) 精确报 `Blue rings before impact: ground=506 air=6402`，未因编译或缺帧失败。快速契约也退出 1，首份重定向日志中文编码有损，实机断言和退出码清晰。还原原始字节后[两项退出 0](runs/capture/formation/green-proof.log)，两处都是 0 像素，命中波 1847 像素，消退后 0。
+- 如以后改动此渲染，使用 `.\gradlew.bat --offline --project-cache-dir .gradle/pillarCheck -I dev/pillar/check.gradle -PrecordPillar runClient` 在一次性平坦世界取证。只跑 `-PimpactOnly` 会跳过聚合检查。独立测试服首次启动时未找到 server.properties，已自动生成并正常保存退出。

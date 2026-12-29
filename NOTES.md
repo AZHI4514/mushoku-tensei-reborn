@@ -1,3 +1,23 @@
+# NOTES · 土落弹成形表现｜2026-12-29
+
+## 当前
+
+- 已完成｜`feature/earth-pillar-optimization` 基于本地 `main@ea8a9ae`，功能提交 `58b3544`。空中碎岩、沙尘聚成巨岩，瞄准和成形阶段无蓝环。下落、撞击反馈和玩法保留。未合并、未推送。
+- 已验证｜3 项定向单测、11 项独立服、构建及正式包、撤修与恢复的实机和契约均有证据。旁观为同客户端模拟，未测公网双端或第三方光影。见 [交接](HANDOFF.md) · [原速实机](runs/capture/formation/earth-pillar.mp4) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)。
+- 下一步｜本轮无待办。用户要求保留独立分支，只检查冲突。功能提交对 main 的结果树 d9972952… 与本支一致，含交接的检查见 [最终预检](runs/capture/formation/preflight.log)。
+
+### 实施与取证经过
+
+- 04/90｜基于干净的本地 main@ea8a9ae 新建 D:/Develop/mtr-earth-pillar-optimization 和 feature/earth-pillar-optimization。仅改客户端表现，用户决定见 RULES。未合并。下一步核对实机检查和旧蓝环文案。
+- 09/90｜已写 [规格](docs/specs/2026-12-29-earth-pillar-formation.md) 和 [计划](docs/plans/2026-12-29-earth-pillar-formation.md)，修正 README 的蓝环提示。定位到 EarthPillarRenderer 四道环和 CheckPillar 以蓝光确认旁观的旧断言。待实现聚岩、更新检查及实机图。
+- 13/90｜客户端已移除瞄准和成形的四道蓝环。复用现有岩石网格和灰度粉尘贴图，按实体和小数 tick 重建碎岩与滞后沙尘，按帧共用预算。保留落速线与命中冲击波。待编译和像素验证。
+- 18/90｜渲染器编译通过。新增 tests/contracts.py 快速拦截和 dev/pillar 实机取样，在早期、收拢、落下和模拟旁观画面分开核对空中环、地面环、外围碎岩与暖色沙尘。隔离 runs/proof 仅换回 main 的渲染器，快速检查退出 1，原因为蓝环和缺少两项聚合入口。等实机红灯，随后还原。
+- 22/90｜[撤修实机](runs/capture/formation/red-client.log) 取到 1172 帧与 13 张指定截图，取消、伤害和遮挡通过，但撞击前命中蓝环目标断言，地面 506、空中 6402 像素，退出 1。无编译或采样失败。仅替换 EarthPillarRenderer 的 SHA-256 见 red-proof.log。构建与定向单测 3/3 通过。
+- 26/90｜[恢复实机](runs/capture/formation/green-client.log) 同脚本与检查，渲染器已还原 ad3691c0…。1170 帧，13 张指定截图、连续 327 tick。地面与空中蓝环像素 0/0，外围碎岩与沙尘在漂浮、聚合、旁观分别为 662/5043、975/3817、609/3271。命中波 1847 像素，消退后 0，取消、单次伤害、玻璃遮挡通过。
+- 独立测试服｜定向 11/11 通过。首启提示缺少 server.properties，已自动生成，正常保存退出。未重跑无关套件。
+- 对账｜恢复后源码与正式 JAR 契约通过。初次用原字节对 main 发现另有 18 项资源换行差异，逐一去除 CRLF/LF 差异后只有渲染器类改变。成品 270 个类和 134 份资源与本树构建和实机输出逐字节相同，见 [审计](runs/capture/formation/audit.log)。下一步更新实机图、核对连续帧与冲突。
+- 29/90｜[连续帧](runs/capture/formation/continuous.log) 两次施法共取到撞击前 65 帧，其中聚合 43 帧。地面与空中均未检出目标蓝环，聚合末段无滞留沙尘。已换 [README 四帧实机图](docs/player-media/earth-pillar.jpg)，另存 [8.3 秒原速实录](runs/capture/formation/earth-pillar.mp4)，1280×720、20 fps、166 帧。
+
 # NOTES · 七分支整合｜2026-12-29
 
 ## 当前
