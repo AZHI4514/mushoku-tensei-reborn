@@ -1,33 +1,28 @@
-# HANDOFF · 四分支已合入本地 main · 2026-12-28
+# HANDOFF · 王级封锁结界 · 2026-12-29
 
 ## 当前状态
 
-- 从本地 `1141c91` 开始整合。四个来源提交均为 `main` 的祖先，合并时涉及的 85 个路径都已核对。最后一次 GameTest 修正为 `7d2483e`，快速契约更新为 `aaaf306`，交接只改文档。
-
-| 功能 | 来源 | 合并 | 组合结果 |
-| --- | --- | --- | --- |
-| 大火球 | `feature/ex-flame@374d324` | `cabd36d` | 火系 20 次读火书，耗魔 25，命中范围伤害与地火 |
-| 狱炎火弹 | `feature/exodus-flame@2b0f1db` | `59a276f` | 火系 50 次读同一本书，耗魔 50，沿途单次伤害、熔穿与终点火海 |
-| 土枪 | `feature/earth-lance-rectangular@25dc9ce` | `e5138d6` | 单次抬升，3×3×4 平顶共 36 块，升起时上角能拦住两种火弹 |
-| 暴雨 | `feature/rain-slowdown@a4e15f7` | `7394c32` | 豪雷、雷光淋雨半速，含施法者，创造豁免，重叠不叠加，避雨恢复 |
-
-- [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `87ceaebc4938583ad8e5b0e90070020bad261b18d9d1e9751946bed167a8cb04`。[玩家说明与实机图](README.md) · [版本与验证范围](NOTES.md) · [本机证据](runs/capture/merge-four-20261228/)。构建和运行日志由 Git 忽略。
-- 主树 JDK 21 下 Wrapper 构建通过，147/147 单测含 4 项面板布局。独立 GameTest 两个随机起点各 132/132。源码与成品契约、九份启动文件和 221 个产品类、102 份资源通过[审计](runs/capture/merge-four-20261228/resume-audit.log)。[独立专服](runs/capture/merge-four-20261228/server-jar-final.log) 在隔离目录只加载正式包与运行依赖，识别三组模组命令后正常退出。
-- 主树真实客户端通过五尺寸双语面板、十术图标、双火术咏文与独立冷却、360 组书页面板介绍、土枪迟到校正和狱炎火弹 674 帧。大火球、土枪整段抬升和暴雨玩家实走复用同一产品源码的候选实机。两包仅 22 份文本换行不同，见[交叉复核](runs/capture/merge-four-20261228/resume-verification.log)。
+- 分支 `feature/confinement-barrier`，工作树 `D:/Develop/mtr-confinement`，从本地 `main@dffa5e8` 新建。产品与检查提交 `71f5abc`，后续交接只改文档。未合并、未推送。
+- [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `e592da694571555d366e1bcc40cdb68d612738336ce89d9ea10564e1756bb877`。[实机视频](runs/capture/barrier/confinement.mp4) · [俯视图](docs/player-media/confinement-barrier.png) · [重启后](runs/confinementCheck/trial/reload.png) · [界内](runs/confinementCheck/trial/inside.png) · [解界后](runs/confinementCheck/trial/free.png)。
+- 书加紫色染料合成结界魔术教科书，直接学王级。K 加栏，V 选术，R 锁定一个生物。耗魔 100、射程 24 格、半径 4 格。按闭合圆柱实现，净高取 4 格。成功后固定，不跟随目标。阵内除制作者外禁魔，创造仅通行豁免。任意学会本术的玩家可在内部或从外面对准界壁再次施放解除，照常耗魔。
+- [设定与验收](docs/specs/2026-12-29-confinement-barrier.md) · [计划](docs/plans/2026-12-29-confinement-barrier.md) · [玩家说明](README.md)。完整、截短、无咏唱分别为咏唱 30、12、0.7 秒，冷却 5、4、10 秒。用户指定按设定含义补写原创八段咏文，设定存档没有本术公开咒文。
 
 ## 已改文件
 
-- `src/main` 保留双火术注册、门槛、独立效果、资源与许可，补齐大火球和水弹双语实体名。土枪几何在 `LancePlan`，雨幕判定和输入修正在 `StormPlan`、`CumulonimbusEntity`、`StormRain`、`StormMobMixin`。
-- `tests/contracts.py`、`src/test`、`src/gameTest` 和 `dev/panel` 覆盖注册、真实载入、同一玩家切换双术、临时土枪碰撞、半速实走和测试场地。README、玩家截图及两本账同步。
-- 本机 `D:/Skill/skills/merge-branch-runtime-repair` 的入口、检查清单与 UI 提示已更新。保留原有本地修改，未提交外部技能仓库。[技能验证记录](runs/capture/merge-four-20261228/skill-final.log)。
+- `Confinement` 定义几何，`ConfinementCast` 锁定与结算，`PlayerChants` 检查起手和在途施法。维度 `ConfinementData` 存储 UUID、所有者、脚下坐标和创建 tick，`ConfinementShell` 复用土墙的分格逻辑。原版唤魔者与幻术师共用 `ConfinementSpellMixin`。传送、门户、骑乘及穿墙检查在 `ConfinementTravel`。
+- `ConfinementView`、`ClientConfinement` 与三份 `shaders/core/confinement.*` 负责预览、双面光幕、同心阵纹、掌心及解除。对照指定 WebP，移植 orbital-laser@bd5351c9 的 `mod/shaders/strike.wgsl` 片段，沿用 MIT 声明。书封、图鉴和快捷栏已接入，原 10 格容量不变。
+- [本机证据](runs/capture/barrier/) 由 Git 忽略。源码及正式包契约、Wrapper build、全部 GameTest 源码编译通过。分场单测 4 + 3，独立服 6 + 1 项唤魔者 + 1 项端点 + 16 项交互和共用入口，按不同用例计 24 项。见 layout.xml、build.log、first.log、edge-original.log、endpoint-restored.log、integration.log。
+- 真实客户端 [36 组介绍](runs/panelCheck/7f75a6fe-afea-45dc-b5e6-849ba9afeae5/descriptions.tsv)、[K 面板](runs/panelCheck/7f75a6fe-afea-45dc-b5e6-849ba9afeae5/MagicPanel.png)、[书页](runs/panelCheck/7f75a6fe-afea-45dc-b5e6-849ba9afeae5/PrimerScreen.png) 和快捷栏替换检查通过。实机试放和重启分别 1008、458 帧，进入前后和解除后的世界像素见 [pixels.log](runs/capture/barrier/pixels.log)。实机取证与最终产品仅 `ConfinementCast` 的端点修复不同，客户端类与资源相同，参见 [audit.log](runs/capture/barrier/audit.log)。
+- [正式包专服](runs/capture/barrier/server-jar.log) 在独立目录只加载 JAR 副本和运行依赖，绑定本机，识别三组命令并保存退出。未测公网、第三方施法系统或第三方光影。没有重跑无关全量用例。
 
 ## 待办
 
-- 本次无剩余待办。保留四条来源分支和隔离树 `D:/Develop/mtr-integration-4`。远端 `main` 复核为 `1c06337`，未推送。未进入个人存档，未测公网或第三方光影、领地模组。
+- 本轮没有剩余开发项。用户要求只预检并报告，禁止合入 main。保留独立树和本机产物。[主树与同基线分支预检](runs/capture/barrier/preflight.log)。
+- `main@dffa5e8` 无冲突。另与 `feature/earth-hedgehog@b842f3d` 预检，产品冲突在 `ChantResources.java`、`MagicUi.java`、`PaperScreen.java` 和两种语言文件。还涉及 `dev/panel`、契约及交接文档。若以后整合，两边的咏文实际载入列表、所有介绍与图标都要保留。土针鼠用 `direct_study`，本支只允许结界王级门槛为 0。
+- `feature/earth-pillar`、`feature/fireball`、`feature/flame-slice` 在未提交时取样也有重叠。土柱已出现独立提交 38123dd，提交后的结果以 preflight.log 为准。[同路径文件的只读三方比较](runs/capture/barrier/parallel-wip.log) 仅代表取样时刻，不是提交结果。未改同级分支。上一轮四支合并交接在 `git show dffa5e8:HANDOFF.md`。
 
 ## 踩过的坑
 
-- 双火术直接预检有 16 个冲突文件，其中 7 个在产品目录。首支合入后另写了 NOTES，实际第二次合并多 1 个文档冲突。土枪仅两份文档冲突，暴雨为三份文档和一个面板探针。单取一边的火书会丢掉另一门的门槛。
-- 两种语言可同时缺同一实体名。咏文的时长表仍有 ID 也可能漏载。隔离撤修时固定检查，逐门只撤载入项，10 次都只报对应 ID，逐次恢复通过。见[快速检查](runs/capture/merge-four-20261228/chant-fast-proof.log)、[实体名](runs/capture/merge-four-20261228/entity-final-proof.log)、[火书](runs/capture/merge-four-20261228/book-proof.log)、[客户端](runs/capture/merge-four-20261228/chant-proof.log)与[成品隔离](runs/capture/merge-four-20261228/packaging-proof.log)。
-- 首次主树独立服 129/131。随机起点可能让跑道和蜜蜂落在不更新实体的区块。修正测试摆位并检查 256 个偏移，保留原速度和位移判定。[只撤摆位](runs/capture/merge-four-20261228/rain-site-proof.log) 命中越界断言，原样恢复后通过。
-- 两术都不爆炸。关闭 `doFireTick` 会阻止铺火，狱炎仍可熔掉白名单内材料，包含玩家放置的同种方块。
+- 首次边界检查因原版尖牙导包错误未编译，已修正为 `world.entity.projectile.EvokerFangs`。该编译失败不作回归证据。随后 2 项测试中唤魔者对照通过，射线端点明确失败。
+- 原版 `AABB.clip` 不包含末端，精确到 24 格会漏判。加入 1e-7 格误差，24 格命中，24.001 格仍拒绝。固定测试 ce199c6c…，隔离副本仅撤 `ConfinementCast.java`，原断言再现，恢复 SHA-256 2adec70f… 后通过。[撤修与复原](runs/capture/barrier/endpoint-proof.log)。
+- 使用 `dev/confinement/check.gradle` 的命名临时世界分别启动两次，第二次用 `-PreopenBarrier`。已完成的 `trial` 不可重复覆盖。只检查已有截图可用 `python dev/confinement/check_pixels.py runs/confinementCheck/trial`。面板用 `dev/panel/check.gradle -PbarrierPages` 在标题画面运行。

@@ -1,3 +1,35 @@
+# 当前｜王级封锁结界｜2026-12-29
+
+- 已完成｜`feature/confinement-barrier` 基于 `main@dffa5e8`，产品、检查与探针提交 `71f5abc`，后续仅交接。独立工作树 `D:/Develop/mtr-confinement`，保留分支，不合并、不推送。见 [交接](HANDOFF.md)。
+- 可用｜[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [20.1 秒实机视频](runs/capture/barrier/confinement.mp4) · [俯视图](docs/player-media/confinement-barrier.png) · [K 面板](runs/panelCheck/7f75a6fe-afea-45dc-b5e6-849ba9afeae5/MagicPanel.png) · [书页](runs/panelCheck/7f75a6fe-afea-45dc-b5e6-849ba9afeae5/PrimerScreen.png)。
+- 已验证｜分场共 7 项单测、24 项不同 GameTest（其中 10 项封锁专项）、36 组客户端介绍。实机按键、成界、重启、移入移出、内侧解界、正式包专服、成品契约及单撤端点修复验证通过。详见 [本机证据](runs/capture/barrier/)。
+- 冲突｜当前 main 与产品提交预检为同一结果树，无冲突。土针鼠同改 5 份产品文件，另有测试及文档冲突。火球弹、土柱及火断的早期未提交快照有重叠，详见 [未提交路径取样](runs/capture/barrier/parallel-wip.log)。最终交接预检见 [preflight.log](runs/capture/barrier/preflight.log)。
+- 待办｜无本轮实现待办。没有合并任何分支，不要覆盖其他工作树。未验证公网多人、第三方魔术或光影，未重跑无关旧套件，未进入个人存档。
+
+### 过程与回归记录
+
+- 03/90｜从干净的本地 main@dffa5e8 建立 D:/Develop/mtr-confinement，feature/confinement-barrier。待对照动画、设定与参考实现，完成开发、验证和冲突预检。禁止合并。
+- 08/90｜用户已确认 100 魔力、24 格射程、半径 4 格、读书直学、原创双语八段。设定第 178、242 行。参考动图 512×288 共 228 帧，抽帧 runs/capture/barrier/ref.png。已核对用户指定仓库本地副本 bd5351c9。
+- 12/90｜已写同名规格、计划，注册法术和结界书，紫色染料配方、仅结界王级允许零门槛、四项双语介绍、原创 8 段咏文和 README 已接入。待完成运行与验证。
+- 16/90｜圆柱射线、闭合壳体和预览/开闭网络格式已实现。下一步接维度持久化、禁魔、目标锁定和两端表现。
+- 17/90｜维度 SavedData、区块索引、登录/换维度重发和客户端碰撞镜像已接入。壳体借用已有土墙碰撞查询，不改世界方块。
+- 18/90｜已接入按 R 锁定生物或已有界、双侧解界、施法中途及短档松键禁魔判定，复用成功付费、熟练度和冷却。待补生物传送等路径。
+- 20/90｜传送、跨维度和骑乘事件加出界保护，穿墙生物逐 tick 保底。原版唤魔者、幻术师使用共同的施法目标，拦起手与最后结算，普通 AI 仍工作。
+- 22/90｜已接客户端预览、落阵及解界，碰撞边界与图形共用尺寸。移植 orbital-laser 的 strike.wgsl 法印和光环，保留 MIT 声明。待贴图、正式契约和实机验证。
+- 23/90｜结界书封面为 64×64 紫皮金扣，96×96 锁阵像素图由书、K 和快捷栏共用。
+- 25/90｜新增契约对账术阶、书、咏文、shader、成品关键类及资源。新增 -PbarrierPages 同场核对 36 组介绍、咏文、快捷栏第十格替换和双页截图。
+- 27/90｜源码契约、PanelLayoutTest、初版真实客户端探针通过。runs/panelCheck/7f75a6fe-afea-45dc-b5e6-849ba9afeae5/ 有 36 组中英 × 3 档 × 3 尺寸 × 两页、实机双页图。咏文真实载入、快捷栏替换及冷却已验。下一步 GameTest、场景与撤修。
+- 30/90｜初版定向独立服 6/6 通过（first.log），覆盖书本学习、取消与结算、锁定移动目标、内外解界、禁魔、创造、32 方向碰撞、上下封闭、NBT、爆炸、传送与过期解界请求。初次启动的空配置提示见日志。尚未验世界重开。
+- 38/90｜真实生存客户端 trial 以 R 取消、再按 R 完成 240 tick 截短咏唱，记录 1008 帧、402 张连续截图。新 JVM 重开同一临时世界，对比封印 UUID/owner/出生 tick/坐标无变化，外侧走入与内侧走出均阻挡，内侧 14 tick 再施后可走出，458 帧。见 scene.log、reopen.log 和 runs/confinementCheck/trial。
+- 39/90｜新增射线端点和原版唤魔者对照两场检查，隔离副本在 runs/capture/barrier/proof。下一步确认边界与修复。实机 402 帧已编码为 20.1 秒视频。
+- 42/90｜边界测试首次编译时 EvokerFangs 导包错误，按 1.21.1 映射更正。未作失败证明。
+- 46/90｜edge-original.log 独立服 1/2。原版唤魔者起手、已起手打断及解封后真尖牙对照通过。24 格端点断言实报 Creature touching the 24-block endpoint was rejected。AABB.clip 排除尾端，现保留 1e-7 格误差。已把唤魔者检查移入主组，端点单独撤修。
+- 51/90｜端点修复 2adec70f… 在隔离副本通过。固定测试 ce199c6c…，只把 ConfinementCast.java 撤为 a721e3ad… 后原断言失败，退出 1，恢复原字节 2adec70f… 再通过 1/1。见 runs/capture/barrier/endpoint-proof.log。
+- 52/90｜补玩家单体锁定、99 魔力、两界并存时从上方解界、骑乘与穿墙生物事件检查。将与改动影响的教科书、玩家施法和数据解码一起验。
+- 54/90｜integration.log 16/16。补上真实玩家类型的近远选择、99 点拒绝、另一施法者从顶部解界、两界互不移除、穿行和骑乘。正式配方与创造栏、已有玩家施法、解码测试通过。结合此前分场共 24 项不同 GameTest 通过，其中 10 项封锁专项。
+- 57/90｜Wrapper test --tests "*ConfinementTest" compileGameTestJava build 通过，新增 3 项单测通过。正式 JAR 0.1.0 SHA-256 e592da694571555d366e1bcc40cdb68d612738336ce89d9ea10564e1756bb877，契约 --jar 通过。渲染像素断言取消/解界 0、成界 19964、重进 20210、界内 37557，见 pixels.log。
+- 60/90｜专服在临时世界绑定回环地址，只加载正式 JAR 和运行依赖，三组命令、启动、保存退出无 ERROR/FATAL。audit.log 核对 234 产品类、114 资源、129 组中英翻译，实机及首批专项与成品差异仅为端点修复，最终集成与复原服的产品类与成品相同。
+
 # NOTES · 进度账本
 
 ## 当前｜四分支合入 main｜2026-12-28
