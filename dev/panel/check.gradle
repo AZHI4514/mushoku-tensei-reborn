@@ -1,8 +1,7 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient
-// Add -PdescriptionsOnly to check both spell descriptions instead of tab navigation.
-// -PexFlameOnly or -PexodusOnly checks one fire chapter and all HUD thumbnails.
-// -PflameSliceOnly checks Flame Slice descriptions, paging and HUD, and captures both screens.
-// -PexodusPages captures the two actual Exodus screens.
+// -PdescriptionsOnly checks all chapters. Filter with -PfireballOnly, -PhedgehogOnly,
+// -PexFlameOnly or -PexodusOnly. Capture actual pages with -PexodusPages, -PfireballPages,
+// -PflameSliceOnly, -PpillarOnly, -PhedgehogPages or -PbarrierPages.
 // Dedicated game and class directories. The production jar never sees the probe.
 allprojects { project ->
     layout.buildDirectory.set(file('build/panelCheck'))
@@ -14,12 +13,16 @@ allprojects { project ->
         neoForge.runs.client {
             gameDirectory = run
             systemProperty 'mushoku.panel.report', report.absolutePath
-            if (project.hasProperty('flameSliceOnly')) systemProperty 'mushoku.panel.flameSlice', 'true'
-            if (project.hasProperty('exFlameOnly')) systemProperty 'mushoku.panel.exFlame', 'true'
-            if (project.hasProperty('exodusOnly')) systemProperty 'mushoku.panel.exodus', 'true'
-            if (project.hasProperty('exodusPages')) systemProperty 'mushoku.panel.pages', 'true'
-            if (project.hasProperty('flameSliceOnly') || project.hasProperty('descriptionsOnly') || project.hasProperty('exFlameOnly')
-                    || project.hasProperty('exodusOnly') || project.hasProperty('exodusPages')) {
+            def pages = ['exodusPages', 'fireballPages', 'hedgehogPages', 'flameSliceOnly', 'pillarOnly', 'barrierPages']
+            def chapters = ['exFlameOnly', 'exodusOnly', 'fireballOnly', 'hedgehogOnly'] + pages
+            def selected = chapters.findAll { project.hasProperty(it) }
+            if (selected.size() > 1) throw new GradleException("Pick one panel chapter: $selected")
+            if (selected) {
+                systemProperty 'mushoku.panel.chapter', selected.first().replaceFirst(/(Only|Pages)$/, '')
+                if (pages.contains(selected.first())) systemProperty 'mushoku.panel.pages', 'true'
+            }
+            if (project.hasProperty('zhOnly')) systemProperty 'mushoku.panel.zhOnly', 'true'
+            if (project.hasProperty('descriptionsOnly') || selected) {
                 systemProperty 'mushoku.panel.spells', file('src/main/resources/data/mushoku_tensei_reborn/spell').absolutePath
             }
             programArguments.addAll '--username', 'PanelCheck', '--width', '1280', '--height', '960'

@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:fire_fireball",
+  "name": "spell.mushoku_tensei_reborn.fire_fireball",
+  "school": "fire",
+  "rank": "beginner",
+  "mana": 3,
+  "chant_ticks": 100,
+  "recovery_ticks": 0,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:fire_fireball"
+}

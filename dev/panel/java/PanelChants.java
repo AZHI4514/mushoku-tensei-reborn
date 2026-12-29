@@ -9,8 +9,21 @@ import net.minecraft.resources.ResourceLocation;
 public final class PanelChants {
     private PanelChants() {}
 
-    public static void checkFireSpells() {
+    public static void checkSpells() {
+        check(Spell.WATER, null, 3, 100);
+        check(Spell.DEEP_MIST, null, 4, 160);
+        check(Spell.BLIZZARD, null, 8, 240);
+        check(Spell.STORM, null, 8, 400);
+        check(Spell.LIGHTNING, null, 8, 600);
+        check(Spell.BURNING_PLACE, null, 3, 100);
+        check(Spell.LANCE, null, 3, 160);
+        check(Spell.FORTRESS, null, 3, 240);
         check(Spell.FLAME_SLICE, ModEntities.FLAME_SLICE.get().getDescriptionId(), 3, 100);
+        check(Spell.FIREBALL, ModEntities.FIREBALL.get().getDescriptionId(), 7, 100);
+        var shortened = ChantResources.lookup(ResourceLocation.parse(Spell.FIREBALL), ChantMode.SHORTENED);
+        var start = shortened.lines().getFirst();
+        if (!start.lead().equals("I call the") || !start.zh().equals("此刻唤来"))
+            throw new AssertionError("Short Fireball chant starts in the middle of a sentence");
         check(Spell.EX_FLAME, ModEntities.EX_FLAME.get().getDescriptionId(), 5, 160);
         check(Spell.EXODUS, ModEntities.EXODUS.get().getDescriptionId(), 8, 240);
     }
@@ -19,8 +32,8 @@ public final class PanelChants {
         var spell = ResourceLocation.parse(id);
         var full = ChantResources.lookup(spell, ChantMode.FULL);
         var shortened = ChantResources.lookup(spell, ChantMode.SHORTENED);
-        if (!entityKey.equals(spell.toLanguageKey("entity")))
-            throw new AssertionError("Wrong fire projectile for " + id + ": " + entityKey);
+        if (entityKey != null && !entityKey.equals(spell.toLanguageKey("entity")))
+            throw new AssertionError("Wrong entity for " + id + ": " + entityKey);
         if (full == null || full.lines().size() != lines || full.lines().getLast().end() != duration
                 || shortened == null || shortened.lines().size() >= lines
                 || !full.lines().getLast().zh().equals(shortened.lines().getLast().zh())

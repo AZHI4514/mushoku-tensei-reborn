@@ -6,6 +6,7 @@ import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.runtime.SpellUiPackets.Cooldown;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,7 +27,7 @@ final class PanelCheckBar extends GuiGraphics {
         var bar = new ArrayList<>(SPELLS);
         bar.remove(Spell.WATER);
         bar.add(Spell.FLAME_SLICE);
-        while (bar.size() < SpellProgress.BAR_SIZE) bar.add("sample:slot_" + bar.size());
+        if (bar.size() != SpellProgress.BAR_SIZE) throw new AssertionError("Wrong bar capacity");
         MagicUi.view = new SpellView(original.entries(), original.schools(), Optional.of(Spell.BURNING_PLACE), bar);
         var panel = new MagicPanel(request -> { throw new AssertionError("Full bar accepted edit"); });
         panel.init(mc, 320, 240);
@@ -61,15 +62,25 @@ final class PanelCheckBar extends GuiGraphics {
                 height, 104, icons, SPELLS.indexOf(Spell.EXODUS), List.of((int) Math.ceil(width * .5f)));
         SpellBarHud.clear();
         trace.sample(view, height, 110, icons, 2, List.of());
-        // Eleven spells, ten slots. Verify a real substitution instead of overflowing the bar.
-        var slice = PaperScreen.spellArt(Spell.FLAME_SLICE);
-        if (icons.contains(slice) || mc.getResourceManager().getResource(slice).isEmpty())
-            throw new AssertionError("Missing or reused Flame Slice thumbnail");
-        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.FLAME_SLICE), 114, 4));
-        trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.FLAME_SLICE), bar),
-                height, 112, bar.stream().map(PaperScreen::spellArt).toList(), bar.indexOf(Spell.FLAME_SLICE),
-                List.of((int) Math.ceil(width * .5f)));
-        SpellBarHud.clear();
+        // Swap one slot at a time. Compare with every previous icon, including the other new spells.
+        var seen = new java.util.HashSet<>(icons);
+        var replacements = Map.of(Spell.FLAME_SLICE, 4,
+                Spell.FIREBALL, 10);
+        for (var replacement : replacements.entrySet()) {
+            var id = replacement.getKey();
+            int ticks = replacement.getValue();
+            var swapped = new ArrayList<>(SPELLS);
+            int slot = SpellProgress.BAR_SIZE - 1;
+            swapped.set(slot, id);
+            var art = PaperScreen.spellArt(id);
+            if (art == null || !seen.add(art) || mc.getResourceManager().getResource(art).isEmpty())
+                throw new AssertionError("Missing or reused thumbnail: " + id);
+            SpellBarHud.receive(new Cooldown(ResourceLocation.parse(id), 100 + ticks, ticks));
+            trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(id), swapped),
+                    height, 100 + ticks / 2, swapped.stream().map(PaperScreen::spellArt).toList(), slot,
+                    List.of((int) Math.ceil(width * .5f)));
+            SpellBarHud.clear();
+        }
         MagicUi.view = original;
     }
 

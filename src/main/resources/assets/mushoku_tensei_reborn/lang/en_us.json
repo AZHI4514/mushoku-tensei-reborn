@@ -124,5 +124,8 @@
   "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s | total %3$s | full %4$s | shortened %5$s | silent %6$s | goal %7$s | default %8$s | training %9$s",
   "spell.mushoku_tensei_reborn.fire_flame_slice": "Flame Slice",
   "entity.mushoku_tensei_reborn.fire_flame_slice": "Flame Slice",
-  "ui.mushoku_tensei_reborn.flame_slice_hint": "Hold %s to slash through foes with a blade of fire."
+  "ui.mushoku_tensei_reborn.flame_slice_hint": "Hold %s to slash through foes with a blade of fire.",
+  "spell.mushoku_tensei_reborn.fire_fireball": "Fireball",
+  "entity.mushoku_tensei_reborn.fire_fireball": "Fireball",
+  "ui.mushoku_tensei_reborn.fireball_hint": "Hold %s to hurl a fireball that ignites the first foe it hits."
 }

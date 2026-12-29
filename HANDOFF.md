@@ -10,6 +10,7 @@
 
 - flame-explosions `git show 07e60cc:HANDOFF.md`
 - flame-slice `git show 80d9cf0:HANDOFF.md`
+- fireball `git show dd165d5:HANDOFF.md`
 
 ## 待办
 

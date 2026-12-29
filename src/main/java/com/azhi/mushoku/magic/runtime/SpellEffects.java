@@ -19,6 +19,7 @@ public final class SpellEffects {
         register(Spell.LANCE_EFFECT, PlayerChants::activateLance);
         register(Spell.FLAME_SLICE, FlameSliceEntity::launch);
         register(Spell.BURNING_PLACE_EFFECT, BurningPlace::ignite);
+        register(Spell.FIREBALL_EFFECT, FireballEntity::launch);
         register(Spell.EX_FLAME_EFFECT, ExFlameEntity::launch);
     }
     private SpellEffects() {}

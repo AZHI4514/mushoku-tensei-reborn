@@ -4,7 +4,7 @@
 uniform sampler2D SceneDepth;
 uniform sampler2D Profile;
 uniform vec4 Base;   // relative to camera, radius
-uniform vec4 Flame;  // opening flare, repeat swell, strength, seed
+uniform vec4 Flame;  // opening flare / Fireball core, repeat swell, strength, seed
 uniform vec4 Motion; // seconds, shape (ring/palm/ball/plume), first person, composite
 uniform vec3 Trail;  // unit vector pointing back along the flight path, zero while held
 in vec2 uv;
@@ -56,6 +56,11 @@ vec2 exFlame(vec3 p) {
         float edge = 0.86 + 0.38 * n;
         float hot = 1.25 - 0.53 * d + 0.63 * (n - 0.5);
         float density = 1.0 - smoothstep(edge - 0.20, edge + 0.05, d);
+        if (Flame.x > 0.5) {
+            // Small, white centre with a cooler, broken orange lip and a trailing wake.
+            hot = 1.61 - 0.97 * d + 0.50 * (n - 0.5) - 0.08 * back;
+            density *= 1.0 - 0.55 * smoothstep(0.65, 1.0, d);
+        }
         // Let the hot rotating facets show under a thinner envelope in flight.
         if (dot(Trail, Trail) > 0.5 && back < 0.95) density *= 0.22;
         float halo = 0.12 * (1.0 - smoothstep(0.82, 1.48, d));
@@ -175,8 +180,24 @@ void main() {
     for (int i = 0; i < 28; ++i, t += stride) {
         vec2 sampleValue = sampleFire(origin + t * ray);
         float alpha = 1.0 - exp(-sampleValue.x * stride * (palm ? 4.7 : (Motion.y > 2.5 ? 8.0 : 3.8)));
-        total += vec4(fireColor(sampleValue.y), 1.0) * alpha * (1.0 - total.a);
+        vec3 color = fireColor(sampleValue.y);
+        if (ball && Flame.x > 0.5) {
+            float heat = max(0.0, sampleValue.y);
+            color = mix(fireColor(heat * heat), vec3(1.0, 0.99, 0.89), smoothstep(0.74, 0.96, heat));
+        }
+        total += vec4(color, 1.0) * alpha * (1.0 - total.a);
         if (total.a > 0.985) break;
+    }
+    if (ball && Flame.x > 0.5 && total.a > 0.01) {
+        // Looking down the trail, the cool wake can otherwise hide the hot source.
+        // Integrate the luminous core only along the visible portion of this ray.
+        float nearest = clamp(-dot(origin, ray), first, last);
+        vec3 p = origin + nearest * ray;
+        float ripple = fireNoise(p * 4.0 + Flame.w - Motion.x * vec3(0.0, 3.2, 0.0));
+        float d = length(p) + 0.18 * (ripple - 0.5);
+        float glow = (1.0 - smoothstep(0.22, 0.81, d)) * smoothstep(0.0, 0.65, total.a);
+        vec3 light = vec3(1.0, 0.995, 0.86 + 0.08 * ripple);
+        total = mix(total, vec4(light, 1.0), 0.97 * glow);
     }
     fragColor = total * visibility;
 }

@@ -32,7 +32,7 @@ public final class ChantResources {
             var gson = new Gson();
             for (String id : List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE,
-                    Spell.FLAME_SLICE, Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.EXODUS)) {
+                    Spell.BURNING_PLACE, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.EXODUS)) {
                 var spell = ResourceLocation.parse(id);
                 var path = spell.withPath("chant/" + spell.getPath() + ".json");
                 try (var reader = manager.openAsReader(path)) {
@@ -49,6 +49,7 @@ public final class ChantResources {
                     int expectedLines = switch (id) {
                         case Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING -> 8;
                         case Spell.DEEP_MIST -> 4;
+                        case Spell.FIREBALL -> 7;
                         case Spell.EX_FLAME -> 5;
                         default -> 3;
                     };

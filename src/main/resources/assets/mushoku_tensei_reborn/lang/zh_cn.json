@@ -124,5 +124,8 @@
   "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s属性　合计 %3$s　完整 %4$s　截短 %5$s　无咏唱 %6$s　每段目标 %7$s　默认 %8$s　练习 %9$s",
   "spell.mushoku_tensei_reborn.fire_flame_slice": "火断",
   "entity.mushoku_tensei_reborn.fire_flame_slice": "火断",
-  "ui.mushoku_tensei_reborn.flame_slice_hint": "按住 %s 挥出火焰刃，斩穿近敌。"
+  "ui.mushoku_tensei_reborn.flame_slice_hint": "按住 %s 挥出火焰刃，斩穿近敌。",
+  "spell.mushoku_tensei_reborn.fire_fireball": "火球弹",
+  "entity.mushoku_tensei_reborn.fire_fireball": "火球弹",
+  "ui.mushoku_tensei_reborn.fireball_hint": "按住 %s 投出火球，点燃首个目标。"
 }
