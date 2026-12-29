@@ -1,38 +1,28 @@
-# HANDOFF · 七分支已合入本地 main · 2026-12-29
+# HANDOFF · 封锁结界优化 · 2026-12-29
 
 ## 当前状态
 
-本地 `main` 已从 `dffa5e8` 快进到 `0eaaaac`，后续交接只改文档。七个指定提交全部是主线祖先。已处理 18 个不同文件的冲突，其中产品目录 7 个。七支共改动的 152 个路径均已保留，整合时另加两份 GameTest。[合并前记录](runs/capture/merge-seven-20261229/advance-check.log) · [主树核对](runs/capture/merge-seven-20261229/main-audit.log)
+已在 `D:/Develop/mtr-confinement-optimization` 的 `feature/confinement-barrier-optimization` 完成。功能提交 `aa20696` 的父提交是本地 `main@ea8a9ae`。**没有合并，没有推送**。后续提交只写交接和进度。
 
-| 来源分支 | 用户指定提交 | 合并提交 | 合入结果 |
-| --- | --- | --- | --- |
-| `feature/flame-explosions` | `07e60cc` | `c0c9dd4` | 大火球和狱炎火弹分别以威力 2 和 5 破坏方块，不追加实体伤害或击退 |
-| `feature/flame-slice` | `80d9cf0` | `722cbe9` | 火书直学火断，宽刃穿敌、遇墙即停 |
-| `feature/fireball` | `dd165d5` | `8960109` | 火书直学火球弹，立体弹体、直击点燃、入水熄灭 |
-| `feature/earth-pillar` | `2865397` | `de2c8f4` | 土落弹可查、命令授术，首次接触恰好 48 格也能锁定，遮挡优先 |
-| `feature/earth-hedgehog` | `b842f3d` | `4836588` | 土针鼠可单独读书学习，石弹触发地刺，每发每目标至多一次伤害 |
-| `feature/confinement-barrier` | `34fc3b7` | `3a72f76` | 王级直接读结界书，永久封锁、禁魔、同术解界及重启恢复 |
-| `feature/chant-world-text` | `9164adc` | `81579d3` | 中英逐字出现，整组显完再起伏，移动后旧句留在原处 |
-
-[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `5772d1acc3cd33f63bf4e85ff338ea1cfbb4c032d58764a33d259ec4d6085336`。主树 270 个产品类和 134 份资源逐项匹配，含 15 门法术及对应咏文。与实机候选产物仅 21 份文本换行不同。
-
-- 主树 JDK 21 [构建及三套运行预备](runs/capture/merge-seven-20261229/main-build.log)、169 项单测（含 4 项布局）、[源码与正式包契约](runs/capture/merge-seven-20261229/main-contracts.log)、[独立测试服 177/177](runs/capture/merge-seven-20261229/main-server.log) 全部通过。[正式包专服](runs/capture/merge-seven-20261229/release-server.log) 排除开发输出，在本机回环地址验证模组加载、指令和正常退出。
-- 实机沿用 [同产品候选](runs/capture/merge-seven-20261229/candidate-audit.log) 的五尺寸面板、540 组双语介绍、15 门咏文载入、十格快捷栏及新术画面。另有 [咒文移动与中断](runs/capture/merge-seven-20261229/world.log)、[双爆炸对照](runs/capture/merge-seven-20261229/comparison.log)、[结界重启](runs/capture/merge-seven-20261229/barrier-reopen.log) 和本轮窄屏右页学习取证。
+- 按下 R 时固定地面或空间位置，可以瞄准水底。预览和成阵都不跟随生物。没有命中方块时落点在视线前方 24 格。
+- 生物能进入，不能原路退回、穿过远壁或穿过上下盖。创造和旁观仍保留移动豁免。包括制作者在内，阵内低阶或非攻击魔术会提示失败，不起唱、不扣魔、不计次、无冷却。
+- 成功发动王级及以上水、火、风、土攻击魔术可从内部破界。当前正式目录可用雷光，另可在内部直接施封锁结界或从外部瞄准同术解除。取消、外部攻击、普通爆炸不解界。旧弹体差异、学习与数值保留。
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `897696eb14fb4ebe364bbcd6d6c2bd25081dce2d57fc92a01804015d90c5aaca`。[成品核对](runs/capture/fixed-barrier/artifact-audit.log) 确认 272 个产品类、134 份资源与实机输出一致。
+- [构建](runs/capture/fixed-barrier/build.log)、[38 组 171 项单测](runs/capture/fixed-barrier/unit-audit.log)、[独立服务端 183/183](runs/capture/fixed-barrier/full.log) 和 [成品契约](runs/capture/fixed-barrier/jar.log) 通过。JDK 21.0.13，Wrapper 9.2.1。Gradle 有弃用提示。
+- [K 与书页实机](runs/capture/fixed-barrier/panel.log) 双语、三尺寸、三档共 36 组通过。[结界实机](runs/capture/fixed-barrier/client-audit.log) 用一次性平坦世界两次启动，1012 和 555 帧。[失败提示截图](runs/confinementCheck/fixed02/denied.png) · [成阵](runs/confinementCheck/fixed02/sealed.png) · [解界](runs/confinementCheck/fixed02/free.png) · [像素检查](runs/capture/fixed-barrier/fixed02-pixels.log)。未进个人世界，未测公网多人或第三方模组。
 
 ## 已改文件
 
-- 玩法与注册在 `src/main`。整合修复 `c7dda38` 让 EarthPillarEntity 的瞄准射线包含远端，保留最近遮挡和原结算。说明、学习方式与实机图见 [README](README.md)，最新玩法裁决看 [RULES](RULES.md)。
-- `tests/contracts.py`、`src/gameTest`、`dev/panel` 和 `dev/hedgehog` 保留分支检查，补齐施法分发、跨书学习、满栏换术、弹体与界壁、读书后的真实回包。窄屏实机场次使用 `.\gradlew.bat --offline --project-cache-dir .gradle/hedgehogCheck -I dev/hedgehog/check.gradle -PnarrowStudy runClient`。
-- 本机 `D:/Skill/skills/merge-branch-runtime-repair` 的入口、清单和 UI 已更新，保留原有编辑，未提交外部技能库。[技能验证](runs/capture/merge-seven-20261229/skill-final.log) · [逐项进度](NOTES.md)
+- `magic/core/Confinement` 判定攻击类别、等级和移动穿越。运行层的 `ConfinementCast` 固定落点并复核净空、遮挡和射程，`PlayerChants` 在起手前拦截，成功发动才破界。`ConfinementData`、`ConfinementTravel` 和 `ConfinementMovementMixin` 共用按身体中心判定的界内状态。
+- `ClientConfinement` 只渲染固定位置，`ConfinementView` 保留旧包的占位整数。未改存档结构、咏唱时长或冷却。双语、README、[本轮规格](docs/specs/2026-12-29-confinement-barrier-optimization.md)、[计划](docs/plans/2026-12-29-confinement-barrier-optimization.md) 和 RULES 已同步。
+- 单测、GameTest、`tests/contracts.py` 与 `dev/confinement` 补充真实进出、按键、提示和双端移动注册检查。日志、隔离副本和正式包在本机 Git 忽略目录。
 
 ## 待办
 
-本轮无剩余待合并项。未推送，远端最后核对为 `dffa5e8`。保留七条来源分支、`D:/Develop/mtr-integration-7` 和 `D:/Develop/mtr-integration-7-proof`。构建与取证目录由 Git 忽略。未进入个人存档，未测公网多人、第三方光影和领地模组。Wrapper 9.2.1 报弃用提示，未升级 Gradle。
+用户要求完成后只报告，保留本分支。[主线与同期分支预检](runs/capture/fixed-barrier/final-check.log) 是只读的 git merge-tree。当前 main 无冲突。若以后整合 `feature/chant-365@dd9f614`，`ConfinementGameTests.java` 和 `dev/confinement/java/ConfinementCheck.java` 同时改了熟练度样本和封锁场景，需同时保留对方的 THRESHOLD 与本支的固定空间、单向入界、失败提示断言。另有进度与规则文档重叠。未执行分支整合。
 
 ## 踩过的坑
 
-- 土落弹测试里，整数 48 与单精度眼高相加会把样本舍入到射程以内。改用双精度并断言真实距离。撤掉修复能同时抓到生物和方块端点漏判，恢复后 11/11，48.001 格仍拒绝。[端点证据](runs/capture/merge-seven-20261229/pillar-proof.log)
-- 土落弹加入后土针鼠移到第 4 章。按同步 ID 定位，宽屏翻 3 次，窄屏翻 7 次到学习键。恢复旧算法分别命中 [学错章](runs/capture/merge-seven-20261229/book-proof.log) 和 [右页按钮缺失](runs/capture/merge-seven-20261229/narrow-proof.log)。只看介绍页会漏掉后者。
-- [六组快速契约回退](runs/capture/merge-seven-20261229/fast-final.log) 覆盖漏注册、错接效果、误开整阶、直学与固定页数。接手时先读 [恢复证据](runs/capture/merge-seven-20261229/resume.log)，以最新窄屏检查补充原翻页检查。
-- 按用户裁决，狱炎火弹穿过两侧界壁，阵内目标只受一次 36 点伤害。大火球在近壁爆炸。两次后仍禁魔。模拟狱炎被挡、撤掉土针鼠直学均触发对应断言，[恢复后 3/3](runs/capture/merge-seven-20261229/combined-proof.log)。
-- 直接调用 `shot.tick()` 让火球弹的计时停在首步。改为 `tickNonPassenger` 后，分别撤计时推进和界壁碰撞，前者命中停滞，后者命中火球弹、火断和土针鼠越界，[逐次恢复均 3/3](runs/capture/merge-seven-20261229/wall-proof.log)。未扩大范围伤害、地刺或地形效果的隔绝规则。
+- 新读者首次施法需要 600 tick，14 tick 是无咏唱档。遍历存活结界时不能直接删除同一集合。水下测试必须实际放置水柱和水底，不能仅凭用例名字判断。
+- 原版碰撞会漏掉身体已经压住的界壁。新增用例先在 [focus1.log](runs/capture/fixed-barrier/focus1.log) 报刚进阵就能折返，补判后 [movement.log](runs/capture/fixed-barrier/movement.log) 12/12。最终实机折返停在 -3.9798 格，远壁停在 +3.6686 格，解界后走到 +8.8455 格。
+- [撤修证据](runs/capture/fixed-barrier/proof.log) 保留原检查，每次只在 `runs/proof-fixed` 撤掉一处。10 次分别命中系别、折返与高速穿越、外部进入、雷光、制作者、水底、固定落点、占位、后加遮挡、并发重复收费断言。逐次还原原文件，最后 365 份源文件完全一致，矩阵单测及 [15 项定向复验](runs/capture/fixed-barrier/proof-restore.log) 全部通过。
