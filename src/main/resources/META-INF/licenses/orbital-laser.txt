@@ -19,6 +19,9 @@ temperature ramp and turbulent pockets from volcano.wgsl (vc_fire_c, vc_heat), s
 Flame Slice adapts the flame temperature and pockets from volcano.wgsl (vc_fire_c,
 vc_heat) and cooling streak from strike.wgsl (meteor_storm) at the same revision.
 
+Earth Pillar adapts debris_angle and the seven-ray ballistic ejecta from
+meteor_storm in mod/shaders/strike.wgsl at the same revision for cold stone.
+
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
 

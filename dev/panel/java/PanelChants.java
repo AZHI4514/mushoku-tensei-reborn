@@ -19,6 +19,7 @@ public final class PanelChants {
         check(Spell.LANCE, null, 3, 160);
         check(Spell.FORTRESS, null, 3, 240);
         check(Spell.FLAME_SLICE, ModEntities.FLAME_SLICE.get().getDescriptionId(), 3, 100);
+        check(Spell.PILLAR, ModEntities.EARTH_PILLAR.get().getDescriptionId(), 3, 160);
         check(Spell.FIREBALL, ModEntities.FIREBALL.get().getDescriptionId(), 7, 100);
         var shortened = ChantResources.lookup(ResourceLocation.parse(Spell.FIREBALL), ChantMode.SHORTENED);
         var start = shortened.lines().getFirst();

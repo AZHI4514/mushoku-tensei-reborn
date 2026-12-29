@@ -22,6 +22,23 @@ final class PanelCheckBar extends GuiGraphics {
 
     private PanelCheckBar(Minecraft mc) { super(mc, mc.renderBuffers().bufferSource()); }
 
+    static void checkPillar(Minecraft mc) {
+        var icons = new ArrayList<>(SPELLS);
+        icons.add(Spell.PILLAR);
+        var art = icons.stream().map(PaperScreen::spellArt).toList();
+        if (art.stream().distinct().count() != icons.size()
+                || mc.getResourceManager().getResource(PaperScreen.spellArt(Spell.PILLAR)).isEmpty())
+            throw new AssertionError("Pillar icon missing or reused");
+        var trace = new PanelCheckBar(mc);
+        var view = MagicUi.view;
+        var bar = List.of(Spell.LANCE, Spell.PILLAR, Spell.FORTRESS);
+        var layout = PanelLayout.bar(trace.guiHeight(), bar.size());
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.PILLAR), 110, 10));
+        trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.PILLAR), bar),
+                trace.guiHeight(), 100, bar.stream().map(PaperScreen::spellArt).toList(), 1, List.of(layout.size() - 4));
+        SpellBarHud.clear();
+    }
+
     static void check(Minecraft mc) {
         var original = MagicUi.view;
         var bar = new ArrayList<>(SPELLS);
@@ -65,7 +82,8 @@ final class PanelCheckBar extends GuiGraphics {
         // Swap one slot at a time. Compare with every previous icon, including the other new spells.
         var seen = new java.util.HashSet<>(icons);
         var replacements = Map.of(Spell.FLAME_SLICE, 4,
-                Spell.FIREBALL, 10);
+                Spell.FIREBALL, 10,
+                Spell.PILLAR, 10);
         for (var replacement : replacements.entrySet()) {
             var id = replacement.getKey();
             int ticks = replacement.getValue();
@@ -81,6 +99,7 @@ final class PanelCheckBar extends GuiGraphics {
                     List.of((int) Math.ceil(width * .5f)));
             SpellBarHud.clear();
         }
+        checkPillar(mc);
         MagicUi.view = original;
     }
 

@@ -44,7 +44,8 @@ public final class ClientChant {
     private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
     private static final ResourceLocation MIST_EFFECT = ResourceLocation.parse(Spell.DEEP_MIST_EFFECT);
     private static final Set<ResourceLocation> EARTH_EFFECTS = Set.of(
-            ResourceLocation.parse(Spell.FORTRESS_EFFECT), ResourceLocation.parse(Spell.LANCE_EFFECT));
+            ResourceLocation.parse(Spell.FORTRESS_EFFECT), ResourceLocation.parse(Spell.LANCE_EFFECT),
+            ResourceLocation.parse(Spell.PILLAR));
     private static final ResourceLocation BURNING_PLACE_EFFECT = ResourceLocation.parse(Spell.BURNING_PLACE_EFFECT);
     private static final ResourceLocation FIREBALL_EFFECT = ResourceLocation.parse(Spell.FIREBALL_EFFECT);
     private static final ResourceLocation EX_FLAME_EFFECT = ResourceLocation.parse(Spell.EX_FLAME_EFFECT);

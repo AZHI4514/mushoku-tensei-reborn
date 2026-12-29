@@ -20,6 +20,15 @@
 
 - 2026-12-29｜火球弹数值｜用户选单体入门型，火书直接学，耗魔 3，直径 0.5 格，射程 24 格，直击 6 点且点燃 2 秒。首次碰撞绽火，入水熄灭，不破坏方块。替代轻快型与重击型候选。
 
+## 土落弹｜2026-12-29
+
+- 2026-12-29｜本支｜用户指定土中级土落弹 Earth Pillar，从目标头顶落下巨岩。名称、咏唱与咒文以《魔术设定.md》为准，沿用 K 面板和教科书格式。玩法与视觉对照 Earth_Pillar.webp，允许复用 AZHI4514/orbital-laser 适用的代码和特效，保留许可。
+
+- 2026-12-29｜土落弹数值｜用户选均衡型。耗魔 20、直径 4 格、射程 48 格，瞄准生物或地面，巨岩竖直下落，砸中 20 点伤害。落点可躲、遮挡可挡、不破坏地形。替代轻量、重型备选。
+- 2026-12-29｜土落弹教学｜用户选沿用土枪、土砦，土书可查，先以授术命令学习。不开放土系学习门槛。
+- 2026-12-29｜土落弹咏文｜《魔术设定.md》未列专属咒文。用户选项目补写三段「大地的碎片啊，聚于天际。化作巨岩，坠落吧。土落弹！」与对应英文，注明来源。替代仅喊术名备选。
+- 注册｜法术、效果、无存档实体统一用 `earth_pillar`，依赖既有土系练习、咏唱、客户端实体追踪和原版伤害，不占土砦模式或土枪落地流程。
+
 # RULES · 四分支合入 main｜2026-12-28
 
 - 2026-12-28｜用户本次明确授权把 feature/ex-flame、feature/exodus-flame、feature/earth-lance-rectangular 和 feature/rain-slowdown 验证后合入本地 main。替代这四支各自只预检、暂不合并的交付限制，保留各自玩法决定。
@@ -190,7 +199,7 @@
 | 物品 / 物品标签 / 创造页 | `spell_book_<系>` / `<系>_book_dye` / `main`。六系为 water、fire、wind、earth、healing、detoxification |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_deep_mist`、`water_blizzard_storm`。豪雷与雷光共用积雨云实体 |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_ex_flame`、`fire_exodus_flame`。后四术各有同名实体，火书共用 `spell_threshold/fire.json`，仅狱炎火弹用方块标签 `exodus_meltable` |
-| 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升 |
+| 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar` |
 | 当前伤害类型 | `water`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`learn_from_book`、`vfx_sample` |
 | S2C | `chant_state`、`spell_view`、`spell_cooldown`、`deep_mist_view`、`burning_place_view`、`open_spell_book`、`book_result`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
@@ -230,11 +239,12 @@
 | `fire_flame_slice` 火断 | 初级 / 0 | 8 | 100 / 0 | 刃长 4、射程 10 格，贯穿沿途目标，各 10 点火伤一次，遇障即停 |
 | `fire_ex_flame` 大火球 | 中级 / 火系 20 次 | 25 | 160 / 10 | 直径 2、射程 48 格，命中半径 6 格内 16 点火伤，点燃 6 秒 |
 | `fire_exodus_flame` 狱炎火弹 | 上级 / 火系 50 次 | 50 | 240 / 20 | 直径 5、射程 80 格，沿途每目标 36 点火伤一次，终点火海半径 10 格 |
+| `earth_pillar` 土落弹 | 土系中级 / 授术试玩 | 20 | 160 / 10 | 48 格内目标上空落下直径 4 格巨岩，砸中 20 点，遮挡可挡，不改块 |
 | `earth_lance` 土枪 | 土系中级 / 首版授术试玩 | 每次 10 | 160 / 松键起 10 | 脚下单段 3×3×4 长方体柱，向上顶起实体，永久土块 |
 | `earth_fortress` 土砦 | 土系上级 / 首版授术试玩 | 30 | 240 / 20 | 土墙或中空穹堡，永久原版土石掩体 |
 
 - 火球弹和火断不爆炸、不铺地火。两门火弹在原落点各爆炸一次并破坏方块，大火球威力 2，狱炎火弹威力 5，不追加实体伤害。仍遵守放置保护和 `doFireTick` 铺火限制。熔穿独立于铺火，白名单内可熔的玩家建筑也可能受损。
-- 土魔术教科书可查看土枪与土砦，两术未配置学习门槛，先用授术命令试玩。
+- 土魔术教科书可查看土枪、土落弹与土砦，三术未配置学习门槛，先用授术命令试玩。
 - 水弹：右掌发射，首次撞块或命中非施法者即停，保留原版盾牌格挡；玻璃板和前方实体可遮挡。
 - 水弹地形例外：仅服务端改首个直接命中格，火/灵魂火按整格熄灭，熔岩源按实际液面凝为黑曜石；下界仍命中但不改块，不波及流水、流动熔岩或邻格。
 - 水系主色 `#71998f`；旧表副色 `#95bab6c` 位数有误，未确认前不要自行修成新标准。水弹最后 20 tick 成球，尾迹最长 0.8 格，正打水片基准半径 0.35 格，湿痕于首次呈现命中后 20 tick 消退。

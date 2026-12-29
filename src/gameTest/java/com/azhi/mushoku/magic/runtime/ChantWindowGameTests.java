@@ -104,7 +104,7 @@ public class ChantWindowGameTests {
     @GameTest(template = "gametest_empty")
     public static void allShippedSpellsUseTheSpeccedFullTiming(GameTestHelper h) {
         for (String id : List.of(Spell.WATER, Spell.BURNING_PLACE, Spell.FLAME_SLICE, Spell.FIREBALL,
-                Spell.EX_FLAME, Spell.DEEP_MIST, Spell.LANCE,
+                Spell.EX_FLAME, Spell.DEEP_MIST, Spell.LANCE, Spell.PILLAR,
                 Spell.FORTRESS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING, Spell.EXODUS)) {
             var spell = SpellData.catalog().find(id);
             h.assertTrue(ChantMode.FULL.timing(spell).equals(ChantMode.FULL.timing(spell.rank())),

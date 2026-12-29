@@ -215,6 +215,43 @@ def check_storm_formation(source: Path) -> list[str]:
     return errors
 
 
+def check_pillar(source: Path, assets: Path, data: Path) -> list[str]:
+    errors = []
+    spell_id = f"{MOD_ID}:earth_pillar"
+    try:
+        spell = json.loads((data / "spell/earth_pillar.json").read_text(encoding="utf-8"))
+        if spell != dict(id=spell_id, name=f"spell.{MOD_ID}.earth_pillar", school="earth", rank="intermediate",
+                         mana=20, chant_ticks=160, recovery_ticks=10, activation="chant", effect=spell_id):
+            errors.append("土落弹应为土中级，耗魔 20、咏唱 160、冷却 10 tick，效果同名")
+        lines = json.loads((assets / "chant/earth_pillar.json").read_text(encoding="utf-8"))
+        if ([line["zh"] for line in lines] != ["大地的碎片啊，聚于天际。", "化作巨岩，坠落吧。", "土落弹！"]
+                or lines[-1]["stress"] != "Earth Pillar!"):
+            errors.append("土落弹三段补写咏文或结尾术名不符")
+        for folder, size in (("gui/magic", 96), ("entity", 64)):
+            png = (assets / f"textures/{folder}/earth_pillar.png").read_bytes()
+            if png[:8] != bytes.fromhex("89504e470d0a1a0a") or png[16:24] != size.to_bytes(4, "big") * 2:
+                errors.append(f"土落弹 {folder} 贴图应为 {size}×{size} PNG")
+    except (OSError, ValueError, TypeError, IndexError, KeyError) as exc:
+        errors.append(f"土落弹资源缺失或无效 {exc}")
+
+    for path, tokens in {
+        "magic/runtime/SpellEffects": ["register(Spell.PILLAR,EarthPillarEntity::launch)"],
+        "registry/ModEntities": ['TYPES.register("earth_pillar",', "EarthPillarEntity::new"],
+        "client/ClientChant": ["ResourceLocation.parse(Spell.PILLAR)"],
+        "client/ui/PaperScreen": ['PILLAR_ART=art("earth_pillar")', 'caseSpell.PILLAR->PILLAR_ART;'],
+        "client/vfx/EarthPillarRenderer": ["registerEntityRenderer(ModEntities.EARTH_PILLAR.get(),EarthPillarRenderer::new)"],
+        "magic/runtime/EarthPillarEntity": ["getCollisionShape(level,pos,context)", "distance<block",
+                                             "struck.add(mob.getUUID())", "PillarPlan.DAMAGE"],
+    }.items():
+        file = source / (path + ".java")
+        code = file.read_text(encoding="utf-8") if file.exists() else ""
+        code = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], code)
+        for token in tokens:
+            if token not in re.sub(r"\s+", "", code):
+                errors.append(f"土落弹 {path} 缺少 {token}")
+    return errors
+
+
 def check_lance_geometry(source: Path) -> list[str]:
     """Keep Earth Lance a rectangular prism instead of allowing a pointed outline back in."""
     path = source / "magic/core/earth/LancePlan.java"
@@ -249,7 +286,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 DESCRIPTION_HINTS = {
     "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
-    "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
+    "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint",
     "FIREBALL": "fireball_hint",
 }
@@ -357,7 +394,7 @@ FORMAL_DESCRIPTION_SPELLS = (
     "water_waterball", "water_deep_mist", "water_blizzard_storm",
     "water_cumulonimbus", "water_lightning", "fire_burning_place", "fire_ex_flame",
     "fire_exodus_flame", "fire_flame_slice", "fire_fireball",
-    "earth_lance", "earth_fortress",
+    "earth_lance", "earth_pillar", "earth_fortress",
 )
 
 
@@ -758,7 +795,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("fire_fireball", 100, 7),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
-                                  ("earth_fortress", 240, 3), ("earth_lance", 160, 3)):
+                                  ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
             validate_chant(json.loads(chant.read_text(encoding="utf-8")), duration, count)
@@ -776,6 +813,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_recast_views(source))
     errors.extend(check_storm_formation(source))
     errors.extend(check_lance_geometry(source))
+    errors.extend(check_pillar(source, assets, data))
     errors.extend(check_merged_feature_wiring(root, source))
     errors.extend(check_flame_explosions(source))
     chants = {f"{MOD_ID}:{p.stem}" for p in spell_dir.glob("*.json") if resource(p).get("activation") == "chant"}
@@ -861,7 +899,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                            mana=10, chant_ticks=160, recovery_ticks=10, activation="chant", effect=lance_id).items():
         if type(lance.get(key)) is not type(value) or lance.get(key) != value:
             errors.append(f"earth_lance.json 的 {key} 应为 {value}")
-    required_keys.add(f"magic.{MOD_ID}.lance_blocked")
+    required_keys.update({f"magic.{MOD_ID}.lance_blocked", f"magic.{MOD_ID}.pillar_blocked"})
     blizzard_id = f"{MOD_ID}:water_blizzard_storm"
     blizzard = resource(spell_dir / "water_blizzard_storm.json")
     for key, value in dict(id=blizzard_id, name=f"spell.{MOD_ID}.water_blizzard_storm", school="water", rank="advanced",
@@ -888,6 +926,10 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     required_keys.update(f"ui.{MOD_ID}.{key}" for key in ui_keys)
     for loc in ("en_us", "zh_cn"):
         translations = resource(lang_dir / f"{loc}.json")
+        title = "土落弹" if loc == "zh_cn" else "Earth Pillar"
+        for kind in ("spell", "entity"):
+            if translations.get(f"{kind}.{MOD_ID}.earth_pillar") != title:
+                errors.append(f"{loc} {kind} 土落弹名称应为 {title}")
         errors.extend(check_lance_text(loc, translations))
         errors.extend(check_description_text(loc, translations))
         missing = required_keys.difference(translations)
@@ -1129,6 +1171,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/water_deep_mist.json",
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/earth_lance.json",
+                     f"assets/{MOD_ID}/chant/earth_pillar.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_blizzard_storm.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
@@ -1144,6 +1187,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/earth_pillar", "entity/earth_pillar",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or not (shipped / name).is_file() or archive.read(name) != (shipped / name).read_bytes():
@@ -1199,6 +1243,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/ClientFireball$Launch"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少火球弹实现 {cls}")
+        for cls in ("magic/core/earth/PillarPlan", "magic/runtime/EarthPillarEntity",
+                    "client/vfx/EarthPillarRenderer", "client/vfx/PillarMesh", "client/vfx/PillarMesh$Facet"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少土落弹实现 {cls}")
         for cls in ("magic/core/fire/ExFlame", "magic/runtime/ExFlameEntity", "magic/runtime/ExFlameImpact",
                     "magic/runtime/BlockPlacement", "client/ExFlameRenderer", "client/ExFlameRenderer$Model",
                     "client/vfx/ClientExFlame", "client/vfx/FlameProjection"):

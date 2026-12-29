@@ -31,6 +31,7 @@ import static com.azhi.mushoku.client.ui.MagicUi.text;
 final class PanelCheckDescriptions extends GuiGraphics {
     private static final Map<String, String> HINTS = Map.ofEntries(
             Map.entry(Spell.FLAME_SLICE, "flame_slice_hint"),
+            Map.entry(Spell.PILLAR, "pillar_hint"),
             Map.entry(Spell.WATER, "water_hint"),
             Map.entry(Spell.STORM, "storm_hint"),
             Map.entry(Spell.BLIZZARD, "blizzard_hint"),
@@ -68,6 +69,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "exFlame" -> Spell.EX_FLAME;
             case "flameSlice" -> Spell.FLAME_SLICE;
             case "fireball" -> Spell.FIREBALL;
+            case "pillar" -> Spell.PILLAR;
             default -> throw new AssertionError("Unknown panel chapter");
         };
     }

@@ -43,9 +43,15 @@
 | --- | --- | --- |
 | ![火断斜斩](docs/player-media/flame-slice.png) | ![大火球出手](docs/player-media/ex-flame.png) | ![狱炎火弹横飞](docs/player-media/exodus-flame.png) |
 
-**土**　土枪 · 土砦
+**土**　土枪 · 土落弹（Earth Pillar）· 土砦
 
-土系两术目前可用授术命令学习。土枪咏唱完成后在 1 秒内托起脚下的实体，留下 3×3×4 格的平顶长方体土柱，36 块都能挖走。
+土魔术教科书可查看这三门术，目前需用授术命令学习。试玩土落弹时，使用 `/mushoku spell learn @s mushoku_tensei_reborn:earth_pillar`，在 `K` 面板的土系中级页加入快捷栏，用 `V` 选中。
+
+瞄准 48 格内的生物或地面，按住 `R`。完整咏唱 8 秒，消耗 20 点魔力，冷却 0.5 秒。巨岩在发动时锁定落点，看到蓝环后仍能跑开。直径 4 格的巨岩竖直砸下，砸中的每个目标受到一次 20 点基础伤害。屋顶可以挡住巨岩，地形保持原样。
+
+![土落弹在目标上方凝聚并砸向地面](docs/player-media/earth-pillar.jpg)
+
+土枪咏唱完成后在 1 秒内托起脚下的实体，留下 3×3×4 格的平顶长方体土柱，36 块都能挖走。
 
 ![研习册](docs/player-media/spell-bar-catalog.png)
 

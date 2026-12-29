@@ -6,6 +6,7 @@
 - 隔离合并｜flame-explosions@07e60cc，1 个冲突路径，其中产品 0 个。保留两术威力 2/5 的方块爆炸与伤害顺序。见 merge-0.log。
 - 隔离合并｜flame-slice@80d9cf0，3 个冲突路径，其中产品 0 个。保留近战宽刃、火书、动画与许可，叠加双爆炸说明。见 merge-1.log。
 - 隔离合并｜fireball@dd165d5，14 个冲突路径，其中产品 4 个。合入入门火球与七段咒文，保留火断和已有两术爆炸。见 merge-2.log。
+- 隔离合并｜earth-pillar@2865397，13 个冲突路径，其中产品 4 个。合入巨岩、土书查看与授权学习限制。见 merge-3.log。
 - 下一步｜在 D:/Develop/mtr-integration-7 隔离整合，核对七份最新裁决和共享文件，验证后才前移 main。
 
 ## 独立分支记录（以下为各来源树交付时状态，非组合验收）
@@ -128,6 +129,41 @@
 - 81/90｜功能提交 7f746b1。git merge-tree --write-tree main HEAD 退出 0 且等于分支树。git diff --check 通过。交叉预检单列见 other-branches.log。按用户要求不合并、不推送。
 
 ## 上轮｜四分支合入 main｜2026-12-28
+
+### 独立分支验收｜土落弹 Earth Pillar｜2026-12-29
+
+- **交付完成**｜`D:/Develop/mtr-earth-pillar`，`feature/earth-pillar`，功能提交 `38123dd`，基线 `main@dffa5e8`。授术试玩，未合并、未推送。下一步仅供用户试玩，无本轮开发待办。过程记录中已解决事项以本节和 [HANDOFF.md](HANDOFF.md) 为准。
+- **本机交付**｜[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [16.35 秒实机](runs/capture/pillar/earth-pillar.mp4) · [最终连帧](runs/capture/pillar/sequence.jpg) · [土书](runs/capture/pillar/PrimerScreen.png) · [K](runs/capture/pillar/MagicPanel.png) · [玻璃顶](runs/capture/pillar/roof.png)。构建和取证目录由 Git 忽略。
+- **验证**｜源码和 JAR 契约、7 个定向单测、独立服 9 个土落弹场景及 1 个法术清单场景、36 组双语书页与面板、两次隔离撤修、实机生存与模拟旁观通过。成品 226 个类和 106 份资源与最终实机客户端逐字节一致。未重跑无关套件，未测双机公网及第三方光影或领地模组。
+- **预检**｜`38123dd` 与 `main@dffa5e8` 的 merge-tree 退出 0，结果等于功能树。土针鼠、结界同期提交各有 5 个产品文件冲突。记录见 [功能快照](runs/capture/pillar/feature-preflight.json) 和[含交接的最终快照](runs/capture/pillar/preflight.json)，禁止据此合并。
+
+### 本轮过程与验证
+
+- 03/90｜基于干净 main@dffa5e8，已建 D:/Develop/mtr-earth-pillar，feature/earth-pillar。只预检不合并。取证目录 runs/capture/pillar/。
+- 10/90｜用户已选均衡型、授术学习、三段补写，已登记 RULES。参考 Earth_Pillar.webp 为 512×288、157 帧、6.58 秒，取样 ref.jpg。下一步规格、接线与效果。
+- 14/90｜已写规格与计划 docs/{specs,plans}/2026-12-29-earth-pillar.md。已登记法术、实体、效果，接入双语书页/K/咏文、土系动作，未改门槛。GitHub 直拉中断，核实同一 origin 的本地干净副本 bd5351c9。待实现落岩与表现。
+- 16/90｜已实现 PillarPlan 竖直加速和球体到碰撞盒的解析接触距离。按 XZ 最近点求截面，保留薄顶与角落差异。
+- 17/90｜服务端已接入发动时射线选点、聚合、竖直扫掠、屋顶截停、逐目标单次伤害、碎裂退场和追踪状态。待编译与验证。
+- 20/90｜已绘制 96×96 透明土色裂岩、蓝环和冲击轮廓像素图，另制 64×64 冷灰岩纹供立体岩体使用。
+- 21/90｜已接客户端岩面网格、双环聚岩、落点提示、下落拖线、碎石和扬尘。按 bd5351c9 的 strike.wgsl 改写 debris_angle 和 meteor_storm 分束，许可随包。下一步编译、测试、实景。
+- 25/90｜Wrapper --offline compileJava 通过。已加三项纯计算测试、源码接线与成品契约。
+- 26/90｜源码契约通过。扩展 dev/panel 支持 -PpillarOnly，一次启动采双语介绍、咏文实际载入、三土术 HUD 与书页/K 截图。保留十格上限。
+- 29/90｜定向单测通过，PillarPlanTest 3/3，PanelLayoutTest 4/4。真实客户端 panel.log 通过土落弹 36 组双语三档三宽度 K/土书、重绑键、实际咏文载入、三土术 HUD 和两张实机截图。仅整理驱动成功消息中重复的 PASS 字样。
+- 30/90｜已加 7 个独立服场景，覆盖三档与冷却、授术、无效目标、地面、躲避、单次命中、同 tick 活板门先碰撞和临时土枪。先定向运行，仅额外纳入测试风术注册。
+- 33/90｜首次独立服 games.log 7/7 全通过。新目录生成 server.properties 前有首次缺文件提示。下一步隔离单撤同 tick 遮挡条件并复验，实机与成品待核。
+- 35/90｜沿用双火术的队友、创造玩家和盔甲架伤害保护，补全 ChantWindowGameTests 正式清单。隔离副本只发现活板门场景，其余场景不重跑。
+- 37/90｜隔离活板门只撤 distance < block，roof-red.log 退出 1，准确命中 Earth Pillar damaged a pig through a thin roof。原文件恢复为 fe29aef4…，固定检查 06888d5a…。已搭建 dev/pillar 生存客户端隔离驱动。
+- 38/90｜同一隔离副本 roof-green.log 退出 0，唯一目标场景 1/1。原生产文件 SHA-256 fe29aef4… 与隔离还原件相同，检查 SHA-256 不变，详见 roof-proof.log。
+- 42/90｜实机通过，live.log 共 1157 帧，runs/pillarCheck/3b007483-bec5-41e3-b417-452e5f3c6493/ 含 327 张连续 tick。生存 R 取消、第一/第三人称完整咏唱、扣 20 计一次、牛扣 20，模拟另一施法者及玻璃顶保护。samples.txt 显示落地第 35 tick，玻璃顶第 32 tick，落高 0 与 4。
+- 45/90｜实机画面缺口｜低视角下原 impact.png 中央青蓝亮像素为 0，空中成形约 942。已观察到地表平环过薄且衰减过快。浏览器拒绝 file 协议，视觉对照用保存的实机帧和本地像素测量。下一步补画面断言、修正后取新样本并隔离撤修。
+- 48/90｜加入 dev/pillar/CheckPillar.java，低角度实机画面要求撞击处两侧青蓝像素至少 150、结束后少于 40。增加有高度的冲击波前缘和尾雾。保留首版渲染器快照 initial-renderer.java，隔离树固定检查仅撤这一项。
+- 50/90｜已补 48 格边界、玻璃遮挡选点、友军与盔甲架保护。临时只发现这两项和更新后的正式时长清单。
+- 52/90｜仅撤冲击波前缘，隔离渲染器 d3aba953… 收到有效 308 帧，visual-red.log 退出 1，命中 Low-angle impact front missing or stuck: impact=0 after=0。已还原 03b79bea…，固定检查 7472f4de…。玩家说明已更新。
+- 54/90｜隔离客户端只恢复冲击波前缘，visual-green.log 退出 0，293 帧，低角度撞击两侧亮像素 1956，散场 0。检查与恢复前后哈希在 visual-proof.log。下一步采最终视频、核包与冲突。
+- 56/90｜独立补验 extra.log 3/3，通过 48 格内外与选点遮挡、友军和展示架、十一术完整时长。共 9 个土落弹场景加 1 个正式清单场景。
+- 58/90｜Wrapper --offline compileGameTestJava build -x test 与 python tests/contracts.py --jar 正式包通过。已通过的定向单测不重跑。SHA-256 694a541804f9affff79b3e72dee265ef165f5865b066d8b1288b8252907d0996。包内产品类与资源和实际客户端构建逐字节一致，详见 audit.log。
+- 59/90｜最终实机 live-final.log 1162 帧，伤害、魔力与遮挡断言通过。成形/凝实/下落暗岩像素 2559/7018/7190，地面与玻璃顶蓝光前缘 2110/2141，退场 0。已导出 README 实机图。原始序列 runs/pillarCheck/6ab0465c-02bf-45c7-9618-887970b1e2a2/。
+- 61/90｜实机录像 earth-pillar.mp4，1280×720 H.264，326 个原始采样，16.35 秒，ffmpeg 完整解码通过。70–396 刻中第 90 刻未采到，沿原时钟留间隔，无合成补帧，施法后两段落岩连续。
 
 # NOTES · 进度账本
 

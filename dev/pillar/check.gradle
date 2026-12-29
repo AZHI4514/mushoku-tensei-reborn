@@ -1,0 +1,51 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/pillarCheck -I dev/pillar/check.gradle runClient
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/pillarCheck'))
+    def run = file("runs/pillarCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/pillar/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Pillar check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.pillar.report', report.absolutePath
+            systemProperty 'mushoku.pillar.impactOnly', project.hasProperty('impactOnly').toString()
+            systemProperty 'mushoku.pillar.record', project.hasProperty('recordPillar').toString()
+            programArguments.addAll '--username', 'PillarCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:8
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No pillar sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Pillar failed. See $report")
+                def pixels = project.providers.exec {
+                    commandLine new File(System.getProperty('java.home'), 'bin/java').absolutePath,
+                            file('dev/pillar/CheckPillar.java').absolutePath, run.absolutePath
+                    if (project.hasProperty('impactOnly')) args 'impactOnly'
+                    ignoreExitValue = true
+                }
+                println pixels.standardOutput.asText.get()
+                println pixels.standardError.asText.get()
+                if (pixels.result.get().exitValue != 0) throw new GradleException("Pillar pixels failed in $run")
+            }
+        }
+    }
+}
