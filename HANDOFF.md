@@ -1,3 +1,28 @@
+# HANDOFF · 三支合入 main｜2026-12-29
+
+## 当前状态
+
+本地 `main` 已从 `b0fe557` 合入 `fix/confinement-underwater@b766463`、`fix/chant-practice-count@7a9aecd` 和 `feature/alt-hud@d19004e`。合并提交依次为 `018f6fc`、`d86a838`、`bef57f5`，新接缝契约提交为 `88c82a1`。工作区干净，`main` 领先 `origin/main` 75 个提交，未推送。
+
+## 合并处理
+
+- 三支共同基线相同。产品、资源和测试路径自动合并，没有代码冲突。
+- 三支都编辑了交接文档。若先合入练习计数和 Alt HUD，最后合入水下结界会在 `HANDOFF.md` 发生内容冲突。按水下结界、练习计数、Alt HUD 的顺序合入后无冲突，文档记录均保留。
+- `tests/contracts.py` 新增三支合并接线契约，检查实际咏唱档位、Alt `Start` 协议和服务端校验、水下结界 `AFTER_BLOCK_ENTITIES` 与 `AFTER_WEATHER` 两阶段，以及对应单测入口。
+- `D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 和 `references/merge-branch-runtime-checklist.md` 已写入本次顺序与回归证明经验。
+
+## 验证
+
+- 隔离候选树 `D:/Develop/mtr-three-merge-20261229` 按同一顺序合入，契约、目标单测、全量 `test build`、正式 JAR 契约和独立 GameTest 全部通过，GameTest 为 192/192。
+- 仅把候选树 `ChantMastery.java` 临时换回 `b0fe557` 后，新契约退出 1 并命中实际档位计数断言。恢复原字节后 SHA-256 前后均为 `da2dddddd4a6c8c3dc347343a753e7d3ac68196a946a18274e675b66ad483379`，相同命令退出 0。证据在候选树 `runs/merge-three-20261229-seam-{red,green}.log`。
+- 最终 `main` 从自身工作树重新执行 `test build`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 和独立 `runGameTestServer`，结果分别成功、成功、192/192。日志在 `runs/merge-three-main-20261229-*.log`。
+
+## 已知限制
+
+未测公网多人、第三方光影、领地模组和个人存档。Wrapper 仍显示 Gradle 弃用提示。GameTest 日志有一次外部 Yggdrasil 公钥请求超时，随后本地测试正常完成，没有改变退出码或测试计数。
+
+---
+
 # HANDOFF · Alt 法术模式｜2026-12-29
 
 ## 当前状态
