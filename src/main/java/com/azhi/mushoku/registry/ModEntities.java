@@ -2,6 +2,7 @@ package com.azhi.mushoku.registry;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
+import com.azhi.mushoku.magic.runtime.EarthHedgehogEntity;
 import com.azhi.mushoku.magic.runtime.ExFlameEntity;
 import com.azhi.mushoku.magic.runtime.ExodusFlameEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
@@ -48,6 +49,12 @@ public final class ModEntities {
                     .clientTrackingRange(8).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(.5F, .5F) // The moving centre. The swept flame has its own spherical hit volume.
                     .build(Mushoku.MOD_ID + ":" + EXODUS_ID));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<EarthHedgehogEntity>> HEDGEHOG =
+            TYPES.register("earth_hedgehog", () -> EntityType.Builder
+                    .<EarthHedgehogEntity>of(EarthHedgehogEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.5F, .5F).build(Mushoku.MOD_ID + ":earth_hedgehog"));
 
     private ModEntities() {}
 }

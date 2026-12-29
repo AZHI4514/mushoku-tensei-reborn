@@ -1,0 +1,7 @@
+[
+  {"start": 0, "end": 48, "lead": "O", "stress": "slumbering earth,", "tail": "", "zh": "沉眠的大地啊，"},
+  {"start": 48, "end": 96, "lead": "lend me a", "stress": "single stone.", "tail": "", "zh": "借我一枚顽石。"},
+  {"start": 96, "end": 140, "lead": "Where it", "stress": "strikes,", "tail": "", "zh": "在它击落之处，"},
+  {"start": 140, "end": 204, "lead": "let a thousand", "stress": "thorns", "tail": "pierce the sky!", "zh": "令千棘破土，刺穿长空！"},
+  {"start": 204, "end": 240, "lead": "", "stress": "Earth Hedgehog!", "tail": "", "zh": "土针鼠！"}
+]

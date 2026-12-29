@@ -1,0 +1,44 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/hedgehogCheck -I dev/hedgehog/check.gradle runClient
+// -PrecordHedgehog records the casting sequence. -PsideOnly checks the crossing shot.
+// -Ptracking exercises removal, re-pairing and overlapping fields in a separate run.
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/hedgehogCheck'))
+    def run = file("runs/hedgehogCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file(project.hasProperty('tracking') ? 'dev/hedgehog/tracking' : 'dev/hedgehog/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Hedgehog check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.hedgehog.report', report.absolutePath
+            systemProperty 'mushoku.hedgehog.record', project.hasProperty('recordHedgehog').toString()
+            systemProperty 'mushoku.hedgehog.sideOnly', project.hasProperty('sideOnly').toString()
+            programArguments.addAll '--username', 'HedgehogCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:6
+simulationDistance:5
+maxFps:48
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No hedgehog sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Hedgehog failed. See $report")
+            }
+        }
+    }
+}

@@ -1,5 +1,7 @@
 package com.azhi.mushoku.magic.core;
 
+import com.azhi.mushoku.magic.core.vfx.CrystalGrowth;
+
 /** A dense spray. The leading and trailing shards bound the damaging shell. */
 public final class Blizzard {
     public static final int RANGE = 12;
@@ -21,15 +23,8 @@ public final class Blizzard {
                 && distance >= radius(tick - 1 - STAGGER);
     }
 
-    // Crystal Bloom's three pushes, adapted from cb_grow. See META-INF/licenses/orbital-laser.txt.
-    private static double push(double x) {
-        double y = 1 - Math.clamp(x, 0, 1);
-        return 1 - y * y * y;
-    }
-
     public static double growth(double progress) {
-        return .3 * push(progress / .12) + .4 * push((progress - .18) / .3)
-                + .3 * push((progress - .55) / .45);
+        return CrystalGrowth.growth(progress);
     }
 
     public record Shard(double x, double y, double z, double delay, double length, double roll) {}

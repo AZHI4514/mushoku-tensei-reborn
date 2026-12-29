@@ -9,7 +9,8 @@ import net.minecraft.resources.ResourceLocation;
 public final class PanelChants {
     private PanelChants() {}
 
-    public static void checkFireSpells() {
+    public static void checkProjectiles() {
+        check(Spell.HEDGEHOG, ModEntities.HEDGEHOG.get().getDescriptionId(), 5, 240);
         check(Spell.EX_FLAME, ModEntities.EX_FLAME.get().getDescriptionId(), 5, 160);
         check(Spell.EXODUS, ModEntities.EXODUS.get().getDescriptionId(), 8, 240);
     }
@@ -19,7 +20,7 @@ public final class PanelChants {
         var full = ChantResources.lookup(spell, ChantMode.FULL);
         var shortened = ChantResources.lookup(spell, ChantMode.SHORTENED);
         if (!entityKey.equals(spell.toLanguageKey("entity")))
-            throw new AssertionError("Wrong fire projectile for " + id + ": " + entityKey);
+            throw new AssertionError("Wrong projectile for " + id + ": " + entityKey);
         if (full == null || full.lines().size() != lines || full.lines().getLast().end() != duration
                 || shortened == null || shortened.lines().size() >= lines
                 || !full.lines().getLast().zh().equals(shortened.lines().getLast().zh())

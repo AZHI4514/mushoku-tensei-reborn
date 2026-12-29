@@ -26,6 +26,7 @@ abstract class PaperScreen extends Screen {
             LIGHTNING_ART = art("lightning"), LANCE_ART = art("earth_lance"), FORTRESS_ART = art("earth_fortress"),
             BURNING_ART = art("fire_burning_place"), FLAME_ART = art("fire_ex_flame"),
             BOOKMARK = art("bookmark"), ICONS = art("schools");
+    private static final ResourceLocation HEDGEHOG_ART = art("earth_hedgehog");
     private static final ResourceLocation EXODUS_ART = art("fire_exodus_flame");
     private static final ResourceLocation MIST_ART = art("deep_mist");
     int left, top, w, h;
@@ -139,6 +140,7 @@ abstract class PaperScreen extends Screen {
     static ResourceLocation spellArt(String id) {
         return switch (id) {
             case Spell.WATER -> CUBE;
+            case Spell.HEDGEHOG -> HEDGEHOG_ART;
             case Spell.EXODUS -> EXODUS_ART;
             case Spell.BLIZZARD -> BLIZZARD_ART;
             case Spell.STORM -> CUMULONIMBUS;

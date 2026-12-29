@@ -60,6 +60,16 @@ final class PanelCheckBar extends GuiGraphics {
                 height, 104, icons, SPELLS.indexOf(Spell.EXODUS), List.of((int) Math.ceil(width * .5f)));
         SpellBarHud.clear();
         trace.sample(view, height, 110, icons, 2, List.of());
+        // Eleven spells now ship. Swap one slot instead of increasing the ten-slot capacity.
+        var swapped = new ArrayList<>(SPELLS);
+        swapped.set(0, Spell.HEDGEHOG);
+        var earth = PaperScreen.spellArt(Spell.HEDGEHOG);
+        if (earth == null || icons.contains(earth) || mc.getResourceManager().getResource(earth).isEmpty())
+            throw new AssertionError("Missing or reused Earth Hedgehog thumbnail");
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.HEDGEHOG), 120, 20));
+        trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.HEDGEHOG), swapped),
+                height, 110, swapped.stream().map(PaperScreen::spellArt).toList(), 0, List.of(width / 2));
+        SpellBarHud.clear();
         MagicUi.view = original;
     }
 

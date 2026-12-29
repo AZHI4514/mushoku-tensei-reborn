@@ -45,12 +45,13 @@ public final class PanelCheck {
         var report = Path.of(System.getProperty("mushoku.panel.report"));
         try {
             if (!(mc.screen instanceof TitleScreen) || mc.level != null) throw new IllegalStateException("No clean main menu");
-            PanelChants.checkFireSpells();
+            PanelChants.checkProjectiles();
             var spells = System.getProperty("mushoku.panel.spells");
             String outcome = null;
             if (spells != null) {
                 outcome = PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv"));
-                if ((!Boolean.getBoolean("mushoku.panel.exodus") && !Boolean.getBoolean("mushoku.panel.exFlame"))
+                if ((!Boolean.getBoolean("mushoku.panel.exodus") && !Boolean.getBoolean("mushoku.panel.exFlame")
+                        && !Boolean.getBoolean("mushoku.panel.hedgehog"))
                         || Boolean.getBoolean("mushoku.panel.zhOnly")) {
                     Files.writeString(report, outcome);
                     return;
@@ -83,7 +84,7 @@ public final class PanelCheck {
             mc.stop();
         }
         Files.writeString(report,
-                failures.isEmpty() ? "PASS both fire chants, current spell, fire details and bar clicks at five panel sizes in English and Chinese, all HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
+                failures.isEmpty() ? "PASS projectile chants, current spell, fire details and bar clicks at five panel sizes in English and Chinese, all HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
     }
 
     // Real screens need a presented frame each. A draw trace alone leaves the old menu in the main target.
@@ -94,7 +95,7 @@ public final class PanelCheck {
         if (pages == null) {
             if (!(mc.screen instanceof TitleScreen)) return;
             var catalog = PanelCheckDescriptions.load(Path.of(System.getProperty("mushoku.panel.spells")));
-            var spell = catalog.find(Spell.EXODUS);
+            var spell = catalog.find(Boolean.getBoolean("mushoku.panel.hedgehog") ? Spell.HEDGEHOG : Spell.EXODUS);
             var progress = SpellProgress.EMPTY.grant(spell, catalog);
             MagicUi.view = SpellView.of(catalog, progress);
             pages = PanelCheckDescriptions.open(mc, spell, mc.getWindow().getGuiScaledWidth());
