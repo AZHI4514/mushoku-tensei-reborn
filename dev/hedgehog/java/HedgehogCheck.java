@@ -12,6 +12,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
 import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellView;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Files;
@@ -66,6 +67,14 @@ public final class HedgehogCheck {
     private static double sideError = Double.POSITIVE_INFINITY;
     private static double minSky = 1;
     private static int nearFrames, visibleStone, bookWait;
+
+    private static SpellView view;
+    private static SpellUiPackets.Outcome study;
+
+    @SubscribeEvent public static void book(SpellUiPackets.Received event) {
+        if (event.payload instanceof SpellUiPackets.View update) view = update.data();
+        if (event.payload instanceof SpellUiPackets.Result result) study = result.outcome();
+    }
 
     private static void click(Minecraft mc, String key) {
         var text = Component.translatable("ui." + Mushoku.MOD_ID + "." + key).getString();
@@ -124,18 +133,32 @@ public final class HedgehogCheck {
             if (++bookWait % 30 == 0) mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             return;
         }
+        if (world == 43) {
+            if (study == null) return;
+            if (study != SpellUiPackets.Outcome.LEARNED || !view.selected().orElse("").equals(Spell.HEDGEHOG)) {
+                finish(mc, "FAIL Earth book did not teach " + Spell.HEDGEHOG + " result=" + study
+                        + " selected=" + view.selected());
+                return;
+            }
+        }
         if (world == 51 && !learned) return;
         if (world == 59 && mc.screen == null) return;
         world++;
         mc.player.setXRot(3.6f);
         mc.player.setYRot(0);
         if (world == 12) mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-        if (world == 20 || world == 24) {
+        if (world == 20) {
             if (mc.screen == null || !mc.screen.getClass().getSimpleName().equals("PrimerScreen")) {
                 finish(mc, "FAIL page turn before the book opened");
                 return;
             }
-            click(mc, "next");
+            // Follow the synced book order. A new lower-rank spell can move this chapter.
+            var chapters = view.inSchool(Spell.School.EARTH);
+            int chapter = chapters.indexOf(view.find(Spell.HEDGEHOG).orElseThrow());
+            if (chapter < 0) throw new AssertionError("Missing Earth Hedgehog chapter");
+            int turns = chapter * (mc.screen.width < 390 ? 2 : 1);
+            System.out.println("Earth Hedgehog chapter " + (chapter + 1) + "/" + chapters.size());
+            for (int page = 0; page < turns; page++) click(mc, "next");
         }
         if (world == 32) click(mc, "learn");
         if (world == 44) {
