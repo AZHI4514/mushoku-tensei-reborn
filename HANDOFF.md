@@ -88,3 +88,7 @@
 ### 已知限制
 
 未测公网多人、第三方光影、领地模组和个人存档。Gradle 仍报告弃用提示。`D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 已更新。
+
+### 最终核验
+
+主树 `39ebbbf` 干净，七个来源 tip 全部是祖先。正式 JAR SHA-256 为 `D5CE04EED3E82FA9BDA2E5FBBFD03FE6E4524865F43BC45B40790630F9AC`。主树重新执行普通 `test build`、JAR 契约和独立 GameTest 服务器，结果分别为成功、成功、187/187。证据汇总在 `runs/merge-seven-optimization-preflight.log`。
