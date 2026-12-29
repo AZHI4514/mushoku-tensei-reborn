@@ -1,6 +1,25 @@
 # NOTES · 狱炎火弹遇石停止｜2026-12-29
 
-## 当前｜独立分支魔力槽重绘
+## 当前｜咏唱练习计数修复 · 2026-12-29
+
+- **已完成，未合并**｜`fix/chant-practice-count` 基于本地 `main@b0fe557`，功能和回归检查 `a54bfae`。成功完整只加完整，成功截短只加截短，成功无咏唱只加无咏唱。窗口外提前松 R 没有练习收益。
+- **已验证**｜[实机对照](runs/capture/practice-count/practice-comparison.png) · [撤修及恢复](runs/capture/practice-count/proof.log) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [交接](HANDOFF.md) · [最终预检](runs/capture/practice-count/preflight.log)。
+- **下一步**｜保留工作树和分支，等用户指示。未重新计算旧档，未进入个人世界，未测公网延迟，未重跑无关套件。
+
+### 本支进度和验证
+
+- 04/90｜从干净的本地 main@b0fe557 新建 D:/Develop/mtr-practice-count，分支 fix/chant-practice-count。禁止合并。定位到 ChantMastery.recordCast 会在短档首次练习后改用 training() 入账。已记规则，下一步查实际施法、旧断言与显示路径。
+- 08/90｜已实现。普通施法以 chant.mode()、土枪落地以保存的 mode 进入同一记账点。仅调整 ChantMastery.recordCast，保留已解锁检查和溢出保护。K 面板本就逐档读数，未动界面。旧单测和连续施法 GameTest 均曾依赖代练，下步改正样本并加防回退检查。
+- 12/90｜已加两项 364 次边界回归，修正旧单测的代练样本。Wrapper 离线 test --tests "*ChantMasteryTest" --tests "*ChantPlanTest" --tests "*SpellProgressTest" build 通过，7 + 4 + 6 = 17 项，零跳过。待更新独立服连续训练样本、隔离撤修和成品对账。
+- 14/90｜服务端新增两例，分别从截短 1、无咏唱 1 出发，核对错过窗口松开与持续按住的余额及三项计数。连续训练改为每次在正确窗口松 R，遵守水弹 4 / 10 tick 冷却，保留浓雾跨法术和最后自动施放。
+- 17/90｜已验证独立 runGameTestServer 定向 29/29（含从零开始的水弹与浓雾连续练习、土枪落地和存档同步），首次启动缺 server.properties 后自动生成，服务端正常退出。源码与正式 JAR 契约退出 0，控制台转存的部分中文乱码。待在隔离副本仅回退加法并还原。
+- 25/90｜功能提交 a54bfae。隔离 runs/proof 只把 ChantMastery.java 换回 b0fe557。JUnit 和服务端各退出 1，两例 364 错升 365、两例 1 错升 2。恢复 da2ddddd… 后同命令各退出 0、2/2，386 项输入逐字节一致。见 [撤修记录](runs/capture/practice-count/proof.log)。预检功能提交对 main 无冲突。下一步核对客户端实际同步、K 面板和成品。
+- 32/90｜[成品对账](runs/capture/practice-count/audit.log) 正式、测试服、隔离恢复与开发客户端的 419 个产品文件一致。相对主线仅 ChantMastery.class 有实质差异，18 份文本仅换行。首轮客户端未取得初始进度，按键前已报错，无有效样本。临时驱动改在世界画面就绪后由服务端一次设置练习起点并等待回包。
+- 38/90｜[实机通过](runs/capture/practice-count/client-keys.log)。独立平坦世界仅初始化一次进度，按 R 七次，K 面板起点与七次结算共 8 张图，三档 [24 个显示值](runs/capture/practice-count/screens.log) 与服务器和同步数据逐个一致。错过两次均不计不扣魔，五次成功各扣 1。确认这次客户端使用的 419 个产品文件与正式包一致。
+- 47/90｜对 main 的功能预检干净。另查从同一基线开工的 Alt 模式和水下结界工作树含未提交改动，三份代码与测试均无共同路径。首轮文档同在文件开头追加有冲突，移至既有标题之下「当前」小节。未动其他工作树。
+- 50/90｜[调整后预检](runs/capture/practice-count/siblings-docs.log) 对同期两树含未提交内容逐一比对，代码、测试与文档均无冲突。最终只读核对见 [预检日志](runs/capture/practice-count/preflight.log)。本次无待修项，保留独立工作树，不合并、不推送。
+
+## 基线｜独立分支魔力槽重绘
 
 - **已完成，未合并**｜`D:/Develop/mtr-mana-hud` 的 `feature/mana-hud` 基于本地 `main@ea8a9ae`。功能提交 `d4dbbf9`。只调整客户端魔力槽。用户要求先报告，禁止合并。见 [本支交接](HANDOFF.md)。
 - **已验证**｜[新旧实机对照](runs/capture/mana-hud/comparison.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [新单测 3/3](runs/capture/mana-hud/build.log) · [客户端 11/11](runs/capture/mana-hud/restored-hud.log) · [撤修与恢复](runs/capture/mana-hud/resume.log) · [最终冲突预检](runs/capture/mana-hud/preflight.log)。

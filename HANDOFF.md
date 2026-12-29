@@ -1,6 +1,34 @@
 # HANDOFF · 狱炎火弹遇石停止 · 2026-12-29
 
-## 当前状态
+## 当前状态｜咏唱练习计数修复 · 2026-12-29
+
+已完成，**不合并、不推送**。工作树 `D:/Develop/mtr-practice-count`，分支 `fix/chant-practice-count` 从本地 `main@b0fe557` 创建，功能与检查提交 `a54bfae`。本次只调整每次施法成功后给哪一档加 1，不追溯更改已有计数。门槛仍是每档 365 次。
+
+[本支进度](NOTES.md) · [K 面板实机对照](runs/capture/practice-count/practice-comparison.png) · [撤修证明](runs/capture/practice-count/proof.log) · [冲突预检](runs/capture/practice-count/preflight.log) · [本地正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)
+
+## 已改文件
+
+- [ChantMastery.java](src/main/java/com/azhi/mushoku/magic/core/ChantMastery.java) 的 `recordCast` 只递增实际档位。保留未解锁保护、计数饱和和旧档。普通施法与土枪落地原本就传入实际档位，不用改调用处。
+- [ChantMasteryTest.java](src/test/java/com/azhi/mushoku/magic/core/ChantMasteryTest.java) 在目标档 364 次时检查三项计数和下次自动施法。旧练习循环、指令下调和跨术样本改为正确档位。
+- [ChantWindowGameTests.java](src/gameTest/java/com/azhi/mushoku/magic/runtime/ChantWindowGameTests.java) 分别从截短及无咏唱各练过一次开始，检查窗口外提前松开、继续按住至自动释放。另从零起用水弹和浓雾练满三档，每次按实际冷却和窗口施法。旧规则的替代关系见 [RULES](RULES.md)。
+- [定向构建](runs/capture/practice-count/build.log) 17/17 单测、[独立服](runs/capture/practice-count/server.log) 29/29、[源码和 JAR 契约](runs/capture/practice-count/contracts.log) 通过。与主线正式包相比，只有计数类发生实质变化，18 项文本仅换行不同。[成品对账](runs/capture/practice-count/audit.log) 记录正式包哈希和检查范围。
+- [客户端](runs/capture/practice-count/client-keys.log) 在独立平坦世界初始化水系为 365 / 364 / 0。七次模拟 R 键，五次成功各扣 1 点魔力，错过窗口的两次无变化。每次经 K 键查看练习页，起始与七次结算的 [三档读数](runs/capture/practice-count/screens.log) 共 24 项逐字形匹配。[原始截图和数值](runs/practiceCheck/a6d92be2-6ad0-44d6-a495-ad7eca722902/result.txt) 与临时驱动只在本机。
+
+## 待办
+
+本分支无剩余开发项。下一步等用户明确指示，禁止自行合并。若主线前进，按新提交核对冲突和影响范围，未变项直接使用现有证据。本次没有重跑无关全套测试，没有进入个人世界或测试公网多人延迟。
+
+## 踩过的坑
+
+- 首次命中短窗前，旧代码也能正确计数。必须用已有短档进度复现。只看总数同样会漏掉错误。新单测可用 `.\gradlew.bat --offline test --tests "*ChantMasteryTest.*DoesNotAdvance*"` 单独运行。
+- 隔离副本 `runs/proof` 固定两项单测和两项 GameTest，仅把 `ChantMastery.java` 换回 `b0fe557`。[单测失败](runs/capture/practice-count/unit-red.xml) 命中 364 错升 365，[独立服失败](runs/capture/practice-count/server-red.log) 命中 1 错升 2，两个 Wrapper 均退出 1。恢复修复文件原字节后，[单测](runs/capture/practice-count/unit-green.xml) 和 [独立服](runs/capture/practice-count/server-green.log) 同命令均退出 0、各 2/2。检查代码未改，386 份输入逐字节恢复。
+- 客户端第一次尚未取得初始计数就停止，未作为施法证据。最终驱动等世界画面可用后仅在开始时设置服务端进度，等同步再操作。新服首次缺少 `server.properties` 后自动生成。契约日志部分中文转存乱码，退出码与检查结果保留。
+
+## 主线历史｜狱炎火弹遇石停止及七支整合
+
+以下记录和路径属于原工作树。
+
+### 狱炎火弹交付状态
 
 `D:/Develop/mtr-exodus-flame-optimization` 的 `feature/exodus-flame-optimization` 基于本地 `main@ea8a9ae`。已完成，**未合并、未推送**。首版 `e376dff`，首轮交接 `c74bdb6`，最终玩法与检查 `9b8a9cc`。对本地主线的合并预览无冲突。
 
