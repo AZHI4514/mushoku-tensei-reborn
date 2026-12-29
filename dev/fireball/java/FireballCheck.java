@@ -87,7 +87,7 @@ public final class FireballCheck {
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.FIREBALL));
                 if (FIREWORKS) {
                     player.setData(PlayerSpells.KNOWN, PlayerSpells.current(player).withMastery(
-                            Spell.School.FIRE, new ChantMastery(20, 20, 0)));
+                            Spell.School.FIRE, new ChantMastery(ChantMastery.THRESHOLD, ChantMastery.THRESHOLD, 0)));
                     PlayerSpells.sync(player);
                     ready = true;
                     return;

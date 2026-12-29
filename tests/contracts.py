@@ -415,6 +415,12 @@ def check_fireball(root: Path) -> list[str]:
         return english, "".join(row["zh"] for row in rows)
 
     try:
+        # The two sky shots hold R for the shortened chant. A fixed practice count breaks that
+        # timing when the shared requirement changes, even if the driver still compiles.
+        probe = (root / "dev/fireball/java/FireballCheck.java").read_text(encoding="utf-8")
+        probe = re.sub(r"\s+", "", JAVA_NON_CODE.sub("", probe))
+        if not re.search(r"newChantMastery\((?:ChantMastery\.)?THRESHOLD,(?:ChantMastery\.)?THRESHOLD,0\)", probe):
+            errors.append("火球弹烟花实机检查的截短样本必须使用当前咏唱门槛")
         spell = load(resources / f"data/{MOD_ID}/spell/fire_fireball.json")
         if spell != dict(id=spell_id, name=key, school="fire", rank="beginner", mana=3,
                          chant_ticks=100, recovery_ticks=0, activation="chant", effect=spell_id):

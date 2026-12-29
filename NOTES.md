@@ -21,6 +21,8 @@
 - 42/90｜[新版实机](runs/capture/fireworks/client-final.log) 5 发 1400 帧，8 个时点的像素均通过。+6 tick 白亮 1632、青色 6701，+16 tick 多色外圈与拖尾，+50 消失。两次实际按 R，另有双发旁观和白天半边屋顶。[包与实机](runs/capture/fireworks/audit.log) 277 个产品类、137 份资源相同，开发驱动未入包。
 - 43/90｜已整理 [实机录像](runs/capture/fireworks/fireball-fireworks.mp4) 与 [三阶段预览](runs/capture/fireworks/preview.png)。1280×720，20 帧/秒，394 帧，19.70 秒，截取最终客户端实际截图，未插帧。
 - 44/90｜[诊断回放](runs/capture/fireworks/stderr-proof.log) 将同一组撤修帧交给驱动原始与修正后的 doLast 段，旧输出漏掉断言，新输出包含 Cyan-white Fireball core obscured by overlapping trails，无须重开游戏。
+- 48/90｜功能 7fa1277 与 main@ea8a9ae 预检无冲突。另查同期树发现 chant-365 修改练习次数，新驱动硬编码 20 会取错咏唱档，即使没有文本冲突。仅改烟花样本使用 ChantMastery.THRESHOLD 并加快速契约，产品规则未变。
+- 51/90｜[门槛撤修](runs/capture/fireworks/sample.log) 固定契约 904ba8a6…，仅在隔离副本把实机驱动换回 7fa1277，0 → 1 命中截短样本必须使用当前咏唱门槛 → 恢复 21b5c4c6… 后 0。[编译结果](runs/capture/fireworks/driver.log) 和实机录制时均为 3445d7da…，无需重录。
 
 # NOTES · 七分支整合｜2026-12-29
 
