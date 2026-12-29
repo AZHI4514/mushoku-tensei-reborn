@@ -270,15 +270,22 @@ def check_pillar(source: Path, assets: Path, data: Path) -> list[str]:
         "registry/ModEntities": ['TYPES.register("earth_pillar",', "EarthPillarEntity::new"],
         "client/ClientChant": ["ResourceLocation.parse(Spell.PILLAR)"],
         "client/ui/PaperScreen": ['PILLAR_ART=art("earth_pillar")', 'caseSpell.PILLAR->PILLAR_ART;'],
-        "client/vfx/EarthPillarRenderer": ["registerEntityRenderer(ModEntities.EARTH_PILLAR.get(),EarthPillarRenderer::new)"],
+        "client/vfx/EarthPillarRenderer": ["registerEntityRenderer(ModEntities.EARTH_PILLAR.get(),EarthPillarRenderer::new)",
+                                           "gather(pose,buffers,stone,lit,seed,age)", "StormRenderTypes.SHEET.apply(POWDER)"],
         "magic/runtime/EarthPillarEntity": ["getCollisionShape(level,pos,context)", "distance<block",
                                              "struck.add(mob.getUUID())", "PillarPlan.DAMAGE"],
     }.items():
         file = source / (path + ".java")
         code = file.read_text(encoding="utf-8") if file.exists() else ""
         code = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], code)
+        compact = re.sub(r"\s+", "", code)
+        if path == "client/vfx/EarthPillarRenderer":
+            # The impact wave is intentional. Only the pre-impact branch must be free of rings.
+            before = compact.partition("if(rock.impactAge()<0){")[2].partition("}else{")[0]
+            if re.search(r"\b(?:ring|impactRing)\(", before):
+                errors.append("土落弹撞击前不应绘制瞄准环或聚合环")
         for token in tokens:
-            if token not in re.sub(r"\s+", "", code):
+            if token not in compact:
                 errors.append(f"土落弹 {path} 缺少 {token}")
     return errors
 
