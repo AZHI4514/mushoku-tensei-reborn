@@ -220,6 +220,49 @@ public class EarthPillarGameTests {
         h.succeed();
     }
 
+    // Aim vertically so the complete 48-block ray stays in the template's ticking chunks.
+    @GameTest(template = "gametest_exodus_sky")
+    public static void pillarIncludesCreatureAtRangeLimit(GameTestHelper h) {
+        var p = caster(h);
+        var target = pig(h, TARGET.above(50));
+        p.setXRot(-90);
+        var start = target.position().subtract(0, 48.0 + p.getEyeHeight(), 0);
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.PILLAR));
+        p.setPos(start.subtract(0, .001, 0));
+        chant(p, 160);
+        h.assertTrue(rocks(p).isEmpty() && p.getData(PlayerMana.MANA) == 100
+                && PlayerSpells.current(p).practice(Spell.School.EARTH) == 0, "Paid for creature beyond 48 blocks");
+        p.setPos(start);
+        h.assertTrue(target.getY() - p.getEyeY() == 48, "Creature fixture must touch the endpoint");
+        chant(p, 160);
+        h.assertTrue(rocks(p).size() == 1, "Earth Pillar missed creature touching the 48-block endpoint");
+        var rock = rocks(p).getFirst();
+        h.assertTrue(Math.abs(rock.originY() - target.getY() - PillarPlan.HEIGHT) < .001
+                && p.getData(PlayerMana.MANA) == 80 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1,
+                "Endpoint cast did not lock and settle once");
+        rock.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus_sky")
+    public static void pillarIncludesSurfaceAtRangeLimit(GameTestHelper h) {
+        var p = caster(h);
+        var surface = TARGET.above(50);
+        h.setBlock(surface, Blocks.GLASS);
+        p.setXRot(-90);
+        var start = Vec3.atBottomCenterOf(h.absolutePos(surface)).subtract(0, 48.0 + p.getEyeHeight(), 0);
+        p.setPos(start.subtract(0, .001, 0));
+        h.assertTrue(!EarthPillarEntity.launch(p), "Acquired surface beyond 48 blocks");
+        p.setPos(start);
+        h.assertTrue(h.absolutePos(surface).getY() - p.getEyeY() == 48, "Block fixture must touch the endpoint");
+        h.assertTrue(EarthPillarEntity.launch(p), "Earth Pillar missed surface touching the 48-block endpoint");
+        var rock = rocks(p).getFirst();
+        h.assertTrue(Math.abs(rock.originY() - h.absolutePos(surface).getY() - PillarPlan.HEIGHT) < .001,
+                "Locked the wrong surface");
+        rock.discard();
+        h.succeed();
+    }
+
     @GameTest(template = "gametest_exodus_sky")
     public static void pillarRangeAndOcclusion(GameTestHelper h) {
         var p = caster(h);

@@ -76,7 +76,8 @@ public final class EarthPillarEntity extends Projectile {
     private static Vec3 target(ServerPlayer caster) {
         var level = caster.serverLevel();
         Vec3 eye = caster.getEyePosition();
-        Vec3 end = eye.add(caster.getLookAngle().normalize().scale(PillarPlan.RANGE));
+        // Both block and AABB clips exclude the far endpoint. Include first contact at exactly 48 blocks.
+        Vec3 end = eye.add(caster.getLookAngle().normalize().scale(PillarPlan.RANGE + 1e-7));
         var block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
         Vec3 limit = block.getLocation();
         Vec3 aim = block.getType() == HitResult.Type.MISS ? null : limit;
