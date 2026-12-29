@@ -28,7 +28,8 @@
 - 接续核对｜bf9c552 的 combined-proof.log 已完成两次单项回退。只在 ExodusTerrain 加入界壁碰撞，退出 1 命中应穿过两壁停在黑曜石前。只撤 SpellCatalog 单术直学，退出 1 命中土针鼠预期 LEARNED 实得 UNAVAILABLE。两次原字节恢复均退出 0、3/3，组合断言 61b0c12c… 始终不变。
 - 已复核｜resume.log 对过原日志、隔离树原始 SHA-256 和候选文本换行差异。土落弹、土书、穿界、直学共四组 0/1/0，fast-final.log 六组 1/0。d940c05 到 bf9c552 的产品、单测、驱动和构建脚本不变，复用实机证据。
 - 已新增待验｜ConfinementProjectileGameTests 从正式施法注册入口发射火球弹、火断和土针鼠，逐门核对结界近壁接触、原阵保留及解界后同路径通过。仅测弹体，不改范围效果。
-- 下一步｜定向验证三种弹体，补齐技能和 main 验收。
+- 初版失败｜0272fee 仅火球弹停在 1 格，shell-fixed.log 为 2/3。手调 Entity.tick() 不递增 tickCount。改用 ServerLevel.tickNonPassenger 并逐步断言位移，不改任何产品逻辑和命中门槛。
+- 下一步｜分别撤掉时钟推进和界壁碰撞，核对目标失败再恢复。
 
 ## 独立分支记录（以下为各来源树交付时状态，非组合验收）
 

@@ -64,7 +64,12 @@ public class ConfinementProjectileGameTests {
         h.assertTrue(shots.size() == 1, id + " expected one " + type.getSimpleName());
         T shot = shots.getFirst();
         try {
-            for (int i = 0; i < 6 && !impacted.test(shot) && !shot.isRemoved(); i++) shot.tick();
+            // Fireball derives its range from tickCount, which the level advances before Entity.tick().
+            for (int i = 0; i < 6 && !impacted.test(shot) && !shot.isRemoved(); i++) {
+                double before = shot.getZ();
+                h.getLevel().tickNonPassenger(shot);
+                h.assertTrue(shot.getZ() > before || impacted.test(shot), id + " stalled before reaching the seal");
+            }
             double distance = shot.getZ() - caster.getZ();
             h.assertTrue(!shot.isRemoved(), id + " disappeared before contact");
             if (sealed) {
