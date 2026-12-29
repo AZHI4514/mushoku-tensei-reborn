@@ -39,7 +39,8 @@ public final class SpellData extends SimplePreparableReloadListener<SpellCatalog
             Codec.intRange(1, Integer.MAX_VALUE).fieldOf("mana").forGetter(Spell::mana),
             Codec.intRange(1, Integer.MAX_VALUE).fieldOf("chant_ticks").forGetter(Spell::chantTicks),
             Codec.intRange(0, Integer.MAX_VALUE).fieldOf("recovery_ticks").forGetter(Spell::recoveryTicks),
-            CHANT.fieldOf("activation").forGetter(Spell::activation), ID.fieldOf("effect").forGetter(Spell::effect)
+            CHANT.fieldOf("activation").forGetter(Spell::activation), ID.fieldOf("effect").forGetter(Spell::effect),
+            Codec.BOOL.optionalFieldOf("direct_study", false).forGetter(Spell::directStudy)
     ).apply(i, Spell::new));
 
     private static volatile SpellCatalog catalog = new SpellCatalog(List.of(), Map.of());

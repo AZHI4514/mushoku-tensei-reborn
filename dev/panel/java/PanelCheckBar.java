@@ -83,12 +83,13 @@ final class PanelCheckBar extends GuiGraphics {
         var seen = new java.util.HashSet<>(icons);
         var replacements = Map.of(Spell.FLAME_SLICE, 4,
                 Spell.FIREBALL, 10,
-                Spell.PILLAR, 10);
+                Spell.PILLAR, 10,
+                Spell.HEDGEHOG, 20);
         for (var replacement : replacements.entrySet()) {
             var id = replacement.getKey();
             int ticks = replacement.getValue();
             var swapped = new ArrayList<>(SPELLS);
-            int slot = SpellProgress.BAR_SIZE - 1;
+            int slot = id.equals(Spell.HEDGEHOG) ? 0 : SpellProgress.BAR_SIZE - 1;
             swapped.set(slot, id);
             var art = PaperScreen.spellArt(id);
             if (art == null || !seen.add(art) || mc.getResourceManager().getResource(art).isEmpty())

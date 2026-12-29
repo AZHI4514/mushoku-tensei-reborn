@@ -43,9 +43,15 @@
 | --- | --- | --- |
 | ![火断斜斩](docs/player-media/flame-slice.png) | ![大火球出手](docs/player-media/ex-flame.png) | ![狱炎火弹横飞](docs/player-media/exodus-flame.png) |
 
-**土**　土枪 · 土落弹（Earth Pillar）· 土砦
+**土**　土枪 · 土落弹（Earth Pillar） · 土砦 · 土针鼠（Earth Hedgehog）
 
-土魔术教科书可查看这三门术，目前需用授术命令学习。试玩土落弹时，使用 `/mushoku spell learn @s mushoku_tensei_reborn:earth_pillar`，在 `K` 面板的土系中级页加入快捷栏，用 `V` 选中。
+用原版书和棕色染料合成土魔术教科书，翻到**土针鼠**就能直接学习。按 `K` 加入快捷栏，用 `V` 选中，瞄准敌群脚下按住 `R`。耗魔 35，完整咏唱 12 秒，冷却 1 秒。
+
+石弹最远飞行 48 格。命中方块或生物后，周围 5 格内的地面会刺出成片土刺，每个目标最多受到一次 24 点基础伤害。墙能挡住土刺，土刺收回后地形保持原样。
+
+![土针鼠命中后成片地刺破土](docs/player-media/earth-hedgehog.png)
+
+土枪、土落弹和土砦可在土书中查看，目前需用授术命令学习。试玩土落弹时，使用 `/mushoku spell learn @s mushoku_tensei_reborn:earth_pillar`，在 `K` 面板的土系中级页加入快捷栏，用 `V` 选中。
 
 瞄准 48 格内的生物或地面，按住 `R`。完整咏唱 8 秒，消耗 20 点魔力，冷却 0.5 秒。巨岩在发动时锁定落点，看到蓝环后仍能跑开。直径 4 格的巨岩竖直砸下，砸中的每个目标受到一次 20 点基础伤害。屋顶可以挡住巨岩，地形保持原样。
 

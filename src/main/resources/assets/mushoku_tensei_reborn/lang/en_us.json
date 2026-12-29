@@ -131,5 +131,8 @@
   "spell.mushoku_tensei_reborn.earth_pillar": "Earth Pillar",
   "entity.mushoku_tensei_reborn.earth_pillar": "Earth Pillar",
   "ui.mushoku_tensei_reborn.pillar_hint": "Aim and hold %s to drop a boulder on the target.",
-  "magic.mushoku_tensei_reborn.pillar_blocked": "Aim at a creature or ground within 48 blocks with room overhead."
+  "magic.mushoku_tensei_reborn.pillar_blocked": "Aim at a creature or ground within 48 blocks with room overhead.",
+  "spell.mushoku_tensei_reborn.earth_hedgehog": "Earth Hedgehog",
+  "entity.mushoku_tensei_reborn.earth_hedgehog": "Earth Hedgehog",
+  "ui.mushoku_tensei_reborn.hedgehog_hint": "Hold %s to fire a stone that raises piercing spikes on impact."
 }

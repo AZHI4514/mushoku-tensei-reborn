@@ -31,18 +31,19 @@ import static com.azhi.mushoku.client.ui.MagicUi.text;
 final class PanelCheckDescriptions extends GuiGraphics {
     private static final Map<String, String> HINTS = Map.ofEntries(
             Map.entry(Spell.FLAME_SLICE, "flame_slice_hint"),
+            Map.entry(Spell.FIREBALL, "fireball_hint"),
             Map.entry(Spell.PILLAR, "pillar_hint"),
             Map.entry(Spell.WATER, "water_hint"),
             Map.entry(Spell.STORM, "storm_hint"),
             Map.entry(Spell.BLIZZARD, "blizzard_hint"),
             Map.entry(Spell.EXODUS, "exodus_hint"),
-            Map.entry(Spell.FIREBALL, "fireball_hint"),
             Map.entry(Spell.DEEP_MIST, "mist_hint"),
             Map.entry(Spell.LIGHTNING, "lightning_hint"),
             Map.entry(Spell.LANCE, "lance_hint"),
             Map.entry(Spell.FORTRESS, "earth_hint"),
             Map.entry(Spell.BURNING_PLACE, "burning_hint"),
-            Map.entry(Spell.EX_FLAME, "ex_flame_hint"));
+            Map.entry(Spell.EX_FLAME, "ex_flame_hint"),
+            Map.entry(Spell.HEDGEHOG, "hedgehog_hint"));
 
     static SpellCatalog load(Path directory) throws IOException {
         var spells = new ArrayList<Spell>();
@@ -53,7 +54,8 @@ final class PanelCheckDescriptions extends GuiGraphics {
                         Spell.School.valueOf(data.get("school").getAsString().toUpperCase(Locale.ROOT)),
                         Spell.Rank.valueOf(data.get("rank").getAsString().toUpperCase(Locale.ROOT)),
                         data.get("mana").getAsInt(), data.get("chant_ticks").getAsInt(),
-                        data.get("recovery_ticks").getAsInt(), data.get("activation").getAsString(), data.get("effect").getAsString()));
+                        data.get("recovery_ticks").getAsInt(), data.get("activation").getAsString(), data.get("effect").getAsString(),
+                        data.has("direct_study") && data.get("direct_study").getAsBoolean()));
             }
         }
         var catalog = new SpellCatalog(spells, Map.of());
@@ -70,6 +72,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "flameSlice" -> Spell.FLAME_SLICE;
             case "fireball" -> Spell.FIREBALL;
             case "pillar" -> Spell.PILLAR;
+            case "hedgehog" -> Spell.HEDGEHOG;
             default -> throw new AssertionError("Unknown panel chapter");
         };
     }
@@ -114,7 +117,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             trace.flush();
                             trace.assertRows(expected);
                             if (lang.equals("zh_cn") && List.of(Spell.EXODUS, Spell.FLAME_SLICE,
-                                    Spell.FIREBALL).contains(spell.id())) {
+                                    Spell.FIREBALL, Spell.HEDGEHOG).contains(spell.id())) {
                                 var introRows = trace.lines.subList(0, trace.lines.size() - 3);
                                 if (introRows.stream().anyMatch(row -> row.matches("^[，、。].*|^.$|^.。$")))
                                     throw new AssertionError(id + " orphaned punctuation or final character: " + introRows);

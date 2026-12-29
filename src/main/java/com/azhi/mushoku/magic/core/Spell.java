@@ -2,7 +2,13 @@ package com.azhi.mushoku.magic.core;
 
 /** IDs identify spells across catalog reloads, saved bar slots and cooldowns. */
 public record Spell(String id, String name, School school, Rank rank, int mana, int chantTicks,
-                    int recoveryTicks, String activation, String effect) {
+                    int recoveryTicks, String activation, String effect, boolean directStudy) {
+    public Spell(String id, String name, School school, Rank rank, int mana, int chantTicks,
+                 int recoveryTicks, String activation, String effect) {
+        this(id, name, school, rank, mana, chantTicks, recoveryTicks, activation, effect, false);
+    }
+
+    public static final String HEDGEHOG = "mushoku_tensei_reborn:earth_hedgehog";
     public static final String WATER = "mushoku_tensei_reborn:water_waterball";
     public static final String WATER_EFFECT = "mushoku_tensei_reborn:water_ball";
     public static final String BLIZZARD = "mushoku_tensei_reborn:water_blizzard_storm";

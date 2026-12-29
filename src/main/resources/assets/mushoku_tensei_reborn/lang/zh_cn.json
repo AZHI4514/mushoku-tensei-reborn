@@ -131,5 +131,8 @@
   "spell.mushoku_tensei_reborn.earth_pillar": "土落弹",
   "entity.mushoku_tensei_reborn.earth_pillar": "土落弹",
   "ui.mushoku_tensei_reborn.pillar_hint": "瞄准并按住 %s，从目标头顶落下巨岩。",
-  "magic.mushoku_tensei_reborn.pillar_blocked": "请瞄准 48 格内的生物或地面，留出落石空间。"
+  "magic.mushoku_tensei_reborn.pillar_blocked": "请瞄准 48 格内的生物或地面，留出落石空间。",
+  "spell.mushoku_tensei_reborn.earth_hedgehog": "土针鼠",
+  "entity.mushoku_tensei_reborn.earth_hedgehog": "土针鼠",
+  "ui.mushoku_tensei_reborn.hedgehog_hint": "按住 %s 射出石弹，命中后地刺穿敌。"
 }

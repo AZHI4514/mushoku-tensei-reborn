@@ -1,0 +1,12 @@
+{
+  "id": "mushoku_tensei_reborn:earth_hedgehog",
+  "name": "spell.mushoku_tensei_reborn.earth_hedgehog",
+  "school": "earth",
+  "rank": "advanced",
+  "direct_study": true,
+  "mana": 35,
+  "chant_ticks": 240,
+  "recovery_ticks": 20,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:earth_hedgehog"
+}

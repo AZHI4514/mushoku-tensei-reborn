@@ -38,6 +38,7 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
+    private static final ResourceLocation HEDGEHOG_EFFECT = ResourceLocation.parse(Spell.HEDGEHOG);
     private static final ResourceLocation EXODUS_EFFECT = ResourceLocation.parse(Spell.EXODUS);
     private static final ResourceLocation BLIZZARD_EFFECT = ResourceLocation.parse(Spell.BLIZZARD_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
@@ -74,8 +75,8 @@ public final class ClientChant {
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
             return CastingPose.chant(age, clock.duration(),
-                    WATER_EFFECT.equals(effect) || FIREBALL_EFFECT.equals(effect)
-                            || EX_FLAME_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect));
+                    WATER_EFFECT.equals(effect) || FIREBALL_EFFECT.equals(effect) || EX_FLAME_EFFECT.equals(effect)
+                            || EXODUS_EFFECT.equals(effect) || HEDGEHOG_EFFECT.equals(effect));
         }
         Pose pose(double now) {
             if (phase == ChantPackets.Phase.INTERRUPTED) return transition.residual(now - since);
@@ -163,7 +164,12 @@ public final class ClientChant {
 
     static boolean isEarth(Player player) {
         var motion = CASTERS.get(player.getId());
-        return motion != null && EARTH_EFFECTS.contains(motion.effect());
+        return motion != null && (EARTH_EFFECTS.contains(motion.effect()) || HEDGEHOG_EFFECT.equals(motion.effect()));
+    }
+
+    public static boolean hedgehog(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && !motion.releasing() && HEDGEHOG_EFFECT.equals(motion.effect());
     }
 
     public static boolean burningPlace(Player player) {

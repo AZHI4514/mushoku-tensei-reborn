@@ -288,7 +288,7 @@ DESCRIPTION_HINTS = {
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint",
-    "FIREBALL": "fireball_hint",
+    "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint",
 }
 
 
@@ -394,7 +394,7 @@ FORMAL_DESCRIPTION_SPELLS = (
     "water_waterball", "water_deep_mist", "water_blizzard_storm",
     "water_cumulonimbus", "water_lightning", "fire_burning_place", "fire_ex_flame",
     "fire_exodus_flame", "fire_flame_slice", "fire_fireball",
-    "earth_lance", "earth_pillar", "earth_fortress",
+    "earth_lance", "earth_pillar", "earth_fortress", "earth_hedgehog",
 )
 
 
@@ -795,6 +795,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("fire_fireball", 100, 7),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
+                                  ("earth_hedgehog", 240, 5),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
@@ -884,6 +885,20 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"water_deep_mist.json 的 {key} 应为 {value}")
     if not (tex / "gui/magic/deep_mist.png").is_file():
         errors.append("缺少浓雾图鉴插图")
+    hedgehog = resource(spell_dir / "earth_hedgehog.json")
+    hedgehog_id = f"{MOD_ID}:earth_hedgehog"
+    expected_hedgehog = dict(id=hedgehog_id, name=f"spell.{MOD_ID}.earth_hedgehog", school="earth", rank="advanced",
+                             mana=35, chant_ticks=240, recovery_ticks=20, activation="chant", effect=hedgehog_id,
+                             direct_study=True)
+    for key, value in expected_hedgehog.items():
+        if type(hedgehog.get(key)) is not type(value) or hedgehog.get(key) != value:
+            errors.append(f"earth_hedgehog.json 的 {key} 应为 {value}")
+    for other in ("earth_fortress", "earth_lance"):
+        if resource(spell_dir / f"{other}.json").get("direct_study", False):
+            errors.append(f"{other} 不应继承土针鼠的直学设置")
+    for name in ("gui/magic/earth_hedgehog", "entity/earth_hedgehog"):
+        if not (assets / "textures" / f"{name}.png").is_file():
+            errors.append(f"土针鼠缺少贴图 {name}")
     earth = resource(spell_dir / "earth_fortress.json")
     earth_id = f"{MOD_ID}:earth_fortress"
     earth_expected = dict(id=earth_id, name=f"spell.{MOD_ID}.earth_fortress", school="earth", rank="advanced",
@@ -1172,6 +1187,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/earth_pillar.json",
+                     f"assets/{MOD_ID}/chant/earth_hedgehog.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_blizzard_storm.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
@@ -1188,6 +1204,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_exodus_flame", "entity/exodus_core",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
+                    "gui/magic/earth_hedgehog", "entity/earth_hedgehog",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or not (shipped / name).is_file() or archive.read(name) != (shipped / name).read_bytes():
@@ -1197,6 +1214,11 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "magic/runtime/SpellUiPackets$EditBar", "magic/runtime/SpellUiPackets$Cooldown"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少书页或 K 面板实现 {cls}")
+        for cls in ("magic/core/earth/HedgehogPlan", "magic/core/vfx/CrystalGrowth", "magic/core/SphereSweep",
+                    "magic/runtime/EarthHedgehogEntity", "magic/runtime/HedgehogField",
+                    "client/vfx/HedgehogRenderer", "client/vfx/HedgehogMesh"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少土针鼠实现 {cls}")
         for cls in ("registry/ModEntities", "magic/runtime/SpellEffects", "client/ChantResources",
                     "magic/core/ChantMode", "magic/core/ChantPlan", "magic/core/ChantMastery",
                     "magic/core/SpellProgress", "magic/core/SpellView", "magic/runtime/MasteryCommands",

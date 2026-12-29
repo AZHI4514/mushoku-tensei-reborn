@@ -32,7 +32,7 @@ public final class SpellCatalog {
     }
 
     public OptionalLong required(Spell spell) {
-        if (spell.rank() == Spell.Rank.BEGINNER) return OptionalLong.of(0);
+        if (spell.rank() == Spell.Rank.BEGINNER || spell.directStudy()) return OptionalLong.of(0);
         Long value = thresholds.get(new Spell.Cell(spell.school(), spell.rank()));
         return value == null ? OptionalLong.empty() : OptionalLong.of(value);
     }
