@@ -2,6 +2,12 @@
 
 ## 当前｜火球弹 Fireball｜2026-12-29
 
+- **交付完成**｜分支 `feature/fireball`，功能 `7f746b1`。已预检，无本轮待办，未合入 main。[交接](HANDOFF.md) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [视频](runs/capture/fireball/fireball.mp4) · [可编辑模型](dev/fireball/fire_fireball.bbmodel)。
+- **验收**｜150 项单测、139 场独立服、K 与火书 36 组介绍、客户端 1137 帧、正式包契约通过。最终实机见 [visual-core.log](runs/capture/fireball/visual-core.log)，对 main 的结果见 [preflight.log](runs/capture/fireball/preflight.log)。
+- **边界**｜单体直击，取 1 格/tick，与准星同向，首个障碍截止。侧飞为集成服模拟施法者。未测公网或第三方光影。过程中的失败与恢复分开列在下方。
+
+### 火球弹开发与验收记录
+
 - 03/90｜D:/Develop/mtr-fireball，feature/fireball 从本地 main@dffa5e8 建立。主树干净。只预检不合并。待核参考与定规格。
 - 10/90｜已对照 2 段 WebP、原文与同源 Orbital Laser@bd5351c9，用户选单体入门型。已登记 fire_fireball、写同名规格和计划。下一步注册与实现。
 - 13/90｜正式法术、同名效果和实体已注册。火书初级沿用免门槛，接入双语名、五段咏文、K/书共用提示与图标入口、右臂投掷和 README。待实测。
@@ -34,8 +40,9 @@
 - 77/90｜再单撤热芯着色，隔离客户端 core-red.log 报白热 0，插值仍 6/9。恢复后同命令 core-green.log 白热 913、橙色 584、插值 6/9 均通过。四份前端及检查指纹见 visual-proof.log。
 - 77/90｜最终包 fd07acc55965455621d6efa52bda632d6f373ddf1576a1fdad456a9e72cc07c5。仅客户端表现和中文更新，Wrapper build -x test、正式 JAR 契约通过，229 类、108 资源与最终游戏输出逐字节相同。服务器及单测部分无后续改动。见 audit.log、jar-core.log。
 - 77/90｜实机图已加入 README，1280×720 无声预览 fireball.mp4 为 18.45 秒，按 20 fps 合成。第 25 tick 无图，用上帧补 0.05 秒。侧飞为同一集成服模拟另一施法者。未测跨公网和第三方光影。
+- 81/90｜功能提交 7f746b1。git merge-tree --write-tree main HEAD 退出 0 且等于分支树。git diff --check 通过。交叉预检单列见 other-branches.log。按用户要求不合并、不推送。
 
-## 当前｜四分支合入 main｜2026-12-28
+## 上轮｜四分支合入 main｜2026-12-28
 
 - 已完成｜[本地 main 成品](build/libs/mushoku_tensei_reborn-0.1.0.jar) 已包含大火球、狱炎火弹、平顶土枪、暴雨减速。无剩余合并待办。未推送，远端 main 复核为 1c06337。日志均在 [本机取证目录](runs/capture/merge-four-20261228/)。
 - 接续核对｜四个来源提交均为 main@7d2483e 的祖先，来源树和隔离树干净。接手时主树仅有上一轮未提交的本节五行进度，已保留。主树两场独立服起点分别为 (-13644586,-59,-14185153) 和 (-2987273,-59,-9166805)，均为 132/132。见 main-server-{fixed,repeat}.log。
