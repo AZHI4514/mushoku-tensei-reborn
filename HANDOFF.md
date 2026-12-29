@@ -1,3 +1,35 @@
+# HANDOFF · Alt 法术模式｜2026-12-29
+
+## 当前状态
+
+`D:/Develop/mtr-alt-hud` · `feature/alt-hud`，基于本地 `main@b0fe557`。实现和检查提交 `10e88dc`，之后仅补交接。**已完成，未合并、未推送。** 先看 [四档实机对照](docs/player-media/alt-hud.png)、[玩家操作](README.md) 与 [逐项进度](NOTES.md)。
+
+左 Alt 共用一个键位。火球弹在攻击与烟花之间切换，土砦在土墙与堡垒之间切换。金框标当前项，施法锁定时显示锁。换术记忆、换世界复位。烟花模式朝任意方向飞行，触及实体、方块或到达射程时只绽放一次，不伤人、不点火，水会熄灭。攻击档保留直击和正上方射空烟花。两档仍每发 3 魔力，成功计一次火系练习。
+
+[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `0926cbe963f59f271608490f1f5d5e7ba6aaacdf11d66384bf1286a339300b2b`。联机两端都需更新，`start_chant` 已升到第 4 版。证据和构建物在本工作树的忽略目录。
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-29-alt-hud.md) 与 [计划](docs/plans/2026-12-29-alt-hud.md)。客户端由 ClientChant 复用 `fortress_mode`，ModeSelection 按术保存选择，ManaHud 在魔力槽上方交给 ModeLayout 和 ModeHud 绘制 [原生像素图集](src/main/resources/assets/mushoku_tensei_reborn/textures/gui/magic/spell_modes.png)。MagicUi 和中英语言文件含两枚可改绑按键。
+- SpellMode、ChantPackets、PlayerChants 和 FireballEntity 负责请求、校验、锁定与发射。旧的火球弹烟花广播、土砦结构、所选法术、存档和魔力结算沿用。服务器拒绝跨术请求并重新同步，飞行中切换不会改变上一发。
+- ModeHudTest、EarthFortressGameTests、FireballBurstGameTests、tests/contracts.py 和 dev/mana、dev/panel 保留自动检查。定向模式 4 项和 PanelLayoutTest 4 项分次通过，覆盖 504 组布局。[构建](runs/capture/alt-hud/final-build.log) · [源码和成品契约](runs/capture/alt-hud/final-contracts.log) · [独立服 49/49](runs/capture/alt-hud/server.log) · [正式包和日志对账](runs/capture/alt-hud/audit.log)。
+- [火球弹 K 与火书 36 组介绍](runs/panelCheck/d5182d76-c4eb-4ff5-abe8-9ff22743d4d3/descriptions.tsv) 覆盖中英、三宽度、三档、默认与改绑。[最终 HUD 20 个场景](runs/manaCheck/d4c083f0-069e-4dba-9e6f-9b2556e78b6b/result.txt) 由 `.\gradlew.bat --offline --project-cache-dir .gradle/manaCheck -I dev/mana/check.gradle runClient` 在独立平坦生存世界采集。图集中亮、暗两格与游戏截图逐像素匹配，键帽核对字形。确认按住 Alt 不连跳、V 轮换、斜射一次烟花、魔力 100→97、堡垒起手与取消、锁、改键、英文窄屏、持盾、F1 和旁观。
+
+## 待办
+
+无剩余实现项。按用户要求只做 [冲突预检](runs/capture/alt-hud/preflight.log)，不合并。当前 main 与同期的 `fix/chant-practice-count`、`fix/confinement-underwater` 分别与本支预检通过。两条历史分支 `feature/lightning-art-panel` 和 `fix/casting-progression-and-recasts` 与原 main 已分别有 3、15 个冲突文件，本支没有新增冲突路径。历史分支如再启用，仍须单独处理现有冲突，重看重叠的说明、语言和契约。
+
+若 main 前进，先核对 HEAD 与工作区，再预检实际新提交。不重复已验且输入未变的项目。此次未重跑无关全套，未进个人世界，未测公网多人、第三方字体、模组按键冲突或光影。
+
+## 踩过的坑
+
+- 旧 dev/mana 用 20 次准备无咏唱，已直接引用 THRESHOLD。首启独立测试服生成 server.properties 前有一次缺文件提示，49 项均正常运行。Gradle 仍有弃用提示。
+- 首轮实机虽通过图标与状态断言，原版 ALT 实宽 18，常规中文错误分行。新检查验证字形和标题位置。最终 [生存世界输出](runs/capture/alt-hud/hud-compact.log) 的 286 个类、139 个资源与正式包逐字节相同。K 与独立服运行时仅 ModeLayout.class 为键帽收窄前版本，与两者验证内容无关。
+- 隔离副本 `runs/alt-proof` 保留检查，[四组撤修](runs/capture/alt-hud/proof.log) 分别覆盖长键帽侵入计时区、常规宽度多折一行、未把烟花模式交给弹体和旧练习门槛。[最后两组](runs/capture/alt-hud/keyproof.log) 覆盖真实 ALT 字宽与漏接绘制。六组均只撤一处，命中预期断言退出 1，恢复对应原字节后退出 0。烟花服撤修同时命中伤害、木墙和斜射三项，恢复 6/6。隔离副本的产品和检查最终与本支相同。
+
+<details>
+<summary>下方是原主线继承的历史记录，路径与结论属于各自工作树</summary>
+
 # HANDOFF · 狱炎火弹遇石停止 · 2026-12-29
 
 ## 当前状态
@@ -92,3 +124,5 @@
 ### 最终核验
 
 主树工作区干净，七个来源 tip 全部是祖先。正式 JAR SHA-256 为 `D5CE04EED3E82FA9BDA2E5FBBFD03FE6E4524865F43DA45BC45B40790630F9AC`。主树重新执行普通 `test build`、JAR 契约和独立 GameTest 服务器，结果分别为成功、成功、187/187。证据汇总在 `runs/merge-seven-optimization-preflight.log`。
+
+</details>
