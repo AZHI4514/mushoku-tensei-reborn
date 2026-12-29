@@ -1,5 +1,7 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellMode;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -19,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
@@ -59,6 +62,38 @@ public class FireballBurstGameTests {
                     b -> b.getOwner() == caster).getFirst();
         }
 
+        void teach() {
+            var catalog = SpellData.catalog();
+            caster.setData(PlayerSpells.KNOWN, PlayerSpells.current(caster).grant(catalog.find(Spell.FIREBALL), catalog));
+            PlayerMana.set(caster, 12);
+            caster.setYRot(0);
+            caster.setXRot(0);
+        }
+
+        void begin(SpellMode mode) {
+            var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.NEOFORGE);
+            try {
+                var packet = new ChantPackets.Start(mode);
+                ChantPackets.Start.CODEC.encode(buf, packet);
+                var received = ChantPackets.Start.CODEC.decode(buf);
+                h.assertTrue(received.equals(packet) && !buf.isReadable(), "Wrong spell mode in transit");
+                PlayerChants.start(caster, received.mode());
+            } finally { buf.release(); }
+        }
+
+        FireballEntity cast(SpellMode mode) {
+            begin(mode);
+            h.assertTrue(PlayerChants.active(caster), "Failed to start " + mode);
+            for (int i = 0; i < 100; i++) {
+                if (i == 50) begin(mode.alternate()); // Another start must not mutate a live session.
+                PlayerChants.tick(new PlayerTickEvent.Post(caster));
+            }
+            var shots = h.getLevel().getEntitiesOfClass(FireballEntity.class, caster.getBoundingBox().inflate(3),
+                    b -> b.getOwner() == caster);
+            h.assertTrue(shots.size() == 1, "Expected exactly one " + mode + " shot");
+            return shots.getFirst();
+        }
+
         void fly(FireballEntity shot, int ticks) {
             for (int i = 0; i < ticks && !shot.isRemoved(); i++) h.getLevel().tickNonPassenger(shot);
         }
@@ -66,6 +101,83 @@ public class FireballBurstGameTests {
         @Override public void close() {
             h.getLevel().removePlayerImmediately(observer, Entity.RemovalReason.DISCARDED);
         }
+    }
+
+    @GameTest(template = "gametest_exodus_sky", skyAccess = true)
+    public static void selectedFireworksAreHarmlessAndNextAttackStillIgnites(GameTestHelper h) {
+        try (var scene = new Scene(h)) {
+            scene.teach();
+            var target = h.spawn(EntityType.VILLAGER, FEET.above(2).south(4));
+            var display = scene.cast(SpellMode.FIREWORKS);
+            // Start the next attack while the display projectile is still in flight.
+            scene.begin(SpellMode.ATTACK);
+            scene.fly(display, 8);
+            h.assertTrue(target.getHealth() == target.getMaxHealth() && !target.isOnFire(),
+                    "Fireworks damaged or ignited the target");
+            h.assertTrue(display.isRemoved() && scene.messages.size() == 1
+                    && scene.messages.getFirst().id().equals(display.getUUID())
+                    && scene.messages.getFirst().centre().distanceTo(target.position()) < 1,
+                    "Display shot did not burst once on the near side of the target");
+            PlayerChants.interrupt(scene.caster, false);
+            var attack = scene.cast(SpellMode.ATTACK);
+            scene.fly(attack, 8);
+            h.assertTrue(attack.impactTime() >= 0 && target.getHealth() == target.getMaxHealth() - 6
+                    && target.getRemainingFireTicks() == 40 && scene.messages.size() == 1,
+                    "Attack inherited fireworks or lost its hit");
+            h.assertTrue(scene.caster.getData(PlayerMana.MANA) == 6
+                    && PlayerSpells.current(scene.caster).practice(Spell.School.FIRE) == 2,
+                    "Two finished shots and one cancel must spend 6 and train twice");
+            attack.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus_sky", skyAccess = true)
+    public static void selectedFireworksRespectCoverAndWater(GameTestHelper h) {
+        try (var scene = new Scene(h)) {
+            scene.teach();
+            var pos = FEET.above(2).south(4);
+            h.setBlock(pos, Blocks.OAK_PLANKS);
+            var wood = scene.cast(SpellMode.FIREWORKS);
+            scene.fly(wood, 7);
+            h.assertTrue(wood.isRemoved() && scene.messages.size() == 1 && h.getBlockState(pos).is(Blocks.OAK_PLANKS)
+                    && Math.abs(scene.messages.getFirst().centre().z - h.absolutePos(pos).getZ() + .25) < .001,
+                    "Fireworks did not burst against the intact wall");
+            h.setBlock(pos, Blocks.WATER);
+            var wet = scene.cast(SpellMode.FIREWORKS);
+            scene.fly(wet, 7);
+            h.assertTrue(wet.isRemoved() && wet.impactTime() < 0 && scene.messages.size() == 1,
+                    "Water must quench even an explicit display shot");
+            h.setBlock(pos, Blocks.AIR);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus_sky", skyAccess = true)
+    public static void fireworksCanAimOffVerticalButRejectStaleRequests(GameTestHelper h) {
+        try (var scene = new Scene(h)) {
+            scene.teach();
+            for (var wrong : List.of(SpellMode.DEFAULT, SpellMode.WALL, SpellMode.FORTRESS)) {
+                scene.begin(wrong);
+                h.assertTrue(!PlayerChants.active(scene.caster), "Fireball accepted " + wrong);
+            }
+            scene.caster.setXRot(-80);
+            var end = scene.caster.getEyePosition().add(scene.caster.getLookAngle().normalize().scale(23.75));
+            var shot = scene.cast(SpellMode.FIREWORKS);
+            scene.fly(shot, 22);
+            h.assertTrue(!shot.isRemoved() && scene.messages.isEmpty(), "Early display burst");
+            scene.fly(shot, 1);
+            h.assertTrue(shot.isRemoved() && scene.messages.size() == 1
+                    && scene.messages.getFirst().centre().distanceTo(end) < .001, "Oblique display shot missed its burst");
+            var catalog = SpellData.catalog();
+            var book = PlayerSpells.current(scene.caster).grant(catalog.find(Spell.FORTRESS), catalog);
+            scene.caster.setData(PlayerSpells.KNOWN, book.setSlot(Spell.FORTRESS, true, catalog).select(Spell.FORTRESS, catalog));
+            PlayerMana.set(scene.caster, 100);
+            h.assertTrue(Spell.FORTRESS.equals(PlayerSpells.current(scene.caster).selected()), "Missing fortress selection");
+            scene.begin(SpellMode.FIREWORKS);
+            h.assertTrue(!PlayerChants.active(scene.caster), "Stale fireworks request started a fortress");
+        }
+        h.succeed();
     }
 
     @GameTest(template = "gametest_exodus_sky", skyAccess = true)
