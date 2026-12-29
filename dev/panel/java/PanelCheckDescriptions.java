@@ -29,11 +29,18 @@ import static com.azhi.mushoku.client.ui.MagicUi.text;
 
 /** Exercise the real client font, wrapping and chapter navigation without opening a world. */
 final class PanelCheckDescriptions extends GuiGraphics {
-    private static final Map<String, String> HINTS = Map.of(
-            Spell.WATER, "water_hint", Spell.STORM, "storm_hint", Spell.BLIZZARD, "blizzard_hint",
-            Spell.EXODUS, "exodus_hint",
-            Spell.DEEP_MIST, "mist_hint", Spell.LIGHTNING, "lightning_hint", Spell.LANCE, "lance_hint",
-            Spell.FORTRESS, "earth_hint", Spell.BURNING_PLACE, "burning_hint", Spell.EX_FLAME, "ex_flame_hint");
+    private static final Map<String, String> HINTS = Map.ofEntries(
+            Map.entry(Spell.WATER, "water_hint"),
+            Map.entry(Spell.STORM, "storm_hint"),
+            Map.entry(Spell.BLIZZARD, "blizzard_hint"),
+            Map.entry(Spell.EXODUS, "exodus_hint"),
+            Map.entry(Spell.DEEP_MIST, "mist_hint"),
+            Map.entry(Spell.LIGHTNING, "lightning_hint"),
+            Map.entry(Spell.LANCE, "lance_hint"),
+            Map.entry(Spell.FORTRESS, "earth_hint"),
+            Map.entry(Spell.BURNING_PLACE, "burning_hint"),
+            Map.entry(Spell.EX_FLAME, "ex_flame_hint"),
+            Map.entry(Spell.PILLAR, "pillar_hint"));
 
     static SpellCatalog load(Path directory) throws IOException {
         var spells = new ArrayList<Spell>();
@@ -57,7 +64,9 @@ final class PanelCheckDescriptions extends GuiGraphics {
         var catalog = load(directory);
         boolean exFlame = Boolean.getBoolean("mushoku.panel.exFlame");
         boolean exodus = Boolean.getBoolean("mushoku.panel.exodus");
-        var samples = catalog.all().stream().filter(s -> (!exFlame && !exodus)
+        boolean pillar = Boolean.getBoolean("mushoku.panel.pillar");
+        var samples = catalog.all().stream().filter(s -> (!exFlame && !exodus && !pillar)
+                || (pillar && Spell.PILLAR.equals(s.id()))
                 || (exFlame && Spell.EX_FLAME.equals(s.id())) || (exodus && Spell.EXODUS.equals(s.id()))).toList();
         if (samples.isEmpty()) throw new AssertionError("No matching spells");
         var chant = mapping(mc, "chant");

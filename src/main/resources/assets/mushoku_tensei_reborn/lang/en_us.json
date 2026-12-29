@@ -1,4 +1,8 @@
 {
+  "spell.mushoku_tensei_reborn.earth_pillar": "Earth Pillar",
+  "entity.mushoku_tensei_reborn.earth_pillar": "Earth Pillar",
+  "ui.mushoku_tensei_reborn.pillar_hint": "Aim and hold %s to drop a boulder on the target.",
+  "magic.mushoku_tensei_reborn.pillar_blocked": "Aim at a creature or ground within 48 blocks with room overhead.",
   "spell.mushoku_tensei_reborn.earth_lance": "Earth Lance",
   "magic.mushoku_tensei_reborn.lance_blocked": "Earth Lance needs firm ground, headroom and permission to build.",
   "spell.mushoku_tensei_reborn.fire_ex_flame": "Ex-Flame",

@@ -1,4 +1,8 @@
 {
+  "spell.mushoku_tensei_reborn.earth_pillar": "土落弹",
+  "entity.mushoku_tensei_reborn.earth_pillar": "土落弹",
+  "ui.mushoku_tensei_reborn.pillar_hint": "瞄准并按住 %s，从目标头顶落下巨岩。",
+  "magic.mushoku_tensei_reborn.pillar_blocked": "请瞄准 48 格内的生物或地面，留出落石空间。",
   "spell.mushoku_tensei_reborn.earth_lance": "土枪",
   "magic.mushoku_tensei_reborn.lance_blocked": "土枪上方受阻、地面不稳或此处无法建造。",
   "spell.mushoku_tensei_reborn.fire_ex_flame": "大火球",

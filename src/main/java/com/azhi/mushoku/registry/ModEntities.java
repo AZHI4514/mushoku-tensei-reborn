@@ -2,6 +2,7 @@ package com.azhi.mushoku.registry;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
+import com.azhi.mushoku.magic.runtime.EarthPillarEntity;
 import com.azhi.mushoku.magic.runtime.ExFlameEntity;
 import com.azhi.mushoku.magic.runtime.ExodusFlameEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
@@ -48,6 +49,12 @@ public final class ModEntities {
                     .clientTrackingRange(8).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(.5F, .5F) // The moving centre. The swept flame has its own spherical hit volume.
                     .build(Mushoku.MOD_ID + ":" + EXODUS_ID));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<EarthPillarEntity>> EARTH_PILLAR =
+            TYPES.register("earth_pillar", () -> EntityType.Builder
+                    .<EarthPillarEntity>of(EarthPillarEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(4, 4).build(Mushoku.MOD_ID + ":earth_pillar"));
 
     private ModEntities() {}
 }

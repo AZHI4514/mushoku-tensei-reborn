@@ -32,6 +32,7 @@ public final class PanelCheck {
     private static int frames;
     private static List<PaperScreen> pages;
     private static int page, shown;
+    private static String pageChecks = "";
 
     @SubscribeEvent public static void frame(RenderFrameEvent.Post event) throws Exception {
         var mc = Minecraft.getInstance();
@@ -94,9 +95,18 @@ public final class PanelCheck {
         if (pages == null) {
             if (!(mc.screen instanceof TitleScreen)) return;
             var catalog = PanelCheckDescriptions.load(Path.of(System.getProperty("mushoku.panel.spells")));
-            var spell = catalog.find(Spell.EXODUS);
+            boolean pillar = Boolean.getBoolean("mushoku.panel.pillar");
+            if (pillar) {
+                PanelChants.checkPillar();
+                pageChecks = PanelCheckDescriptions.check(mc, Path.of(System.getProperty("mushoku.panel.spells")),
+                        report.resolveSibling("descriptions.tsv")) + " + chant, HUD and ";
+                mc.getLanguageManager().setSelected("zh_cn");
+                mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+            }
+            var spell = catalog.find(pillar ? Spell.PILLAR : Spell.EXODUS);
             var progress = SpellProgress.EMPTY.grant(spell, catalog);
             MagicUi.view = SpellView.of(catalog, progress);
+            if (pillar) PanelCheckBar.checkPillar(mc);
             pages = PanelCheckDescriptions.open(mc, spell, mc.getWindow().getGuiScaledWidth());
             mc.setScreen(pages.getFirst());
             return;
@@ -110,7 +120,7 @@ public final class PanelCheck {
             finished = true;
             boolean distinct = Files.mismatch(report.resolveSibling("PrimerScreen.png"),
                     report.resolveSibling("MagicPanel.png")) != -1;
-            Files.writeString(report, distinct ? "PASS distinct book and panel frames" : "FAIL duplicate menu frames");
+            Files.writeString(report, distinct ? (pageChecks.isEmpty() ? "PASS " : pageChecks) + "distinct book and panel frames" : "FAIL duplicate menu frames");
             mc.stop();
         } else {
             shown = 0;
