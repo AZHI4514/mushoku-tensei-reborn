@@ -3,6 +3,7 @@ package com.azhi.mushoku.magic.runtime;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
+import com.azhi.mushoku.magic.core.SpellMode;
 import com.azhi.mushoku.magic.runtime.vfx.WaterImpact;
 import com.azhi.mushoku.registry.ModEntities;
 import com.mojang.authlib.GameProfile;
@@ -452,7 +453,7 @@ public class EarthFortressGameTests {
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.NEOFORGE);
         try {
             for (var mode : Mode.values()) {
-                var request = new ChantPackets.Start(mode);
+                var request = new ChantPackets.Start(SpellMode.earth(mode));
                 ChantPackets.Start.CODEC.encode(buf, request);
                 h.assertTrue(request.equals(ChantPackets.Start.CODEC.decode(buf)), "Mode changed");
                 var rise = EarthFortress.begin(p, mode, 240);

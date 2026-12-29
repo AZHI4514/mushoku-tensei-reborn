@@ -102,11 +102,12 @@ final class PanelCheckDescriptions extends GuiGraphics {
                     var progress = SpellProgress.EMPTY.grant(spell, catalog).withMastery(spell.school(), mastery);
                     MagicUi.view = SpellView.of(catalog, progress);
                     var cast = chant.getTranslatedKeyMessage();
-                    var hint = spell.id().equals(Spell.FORTRESS)
-                            ? text("earth_hint", mode.getTranslatedKeyMessage(), cast) : text(HINTS.get(spell.id()), cast);
+                    boolean hasMode = spell.id().equals(Spell.FORTRESS) || spell.id().equals(Spell.FIREBALL);
+                    var hint = hasMode ? text(HINTS.get(spell.id()), mode.getTranslatedKeyMessage(), cast)
+                            : text(HINTS.get(spell.id()), cast);
                     var intro = text("intro", hint).getString();
                     if (!intro.startsWith(lang.equals("zh_cn") ? "介绍：" : "Intro: ")
-                            || !intro.contains(cast.getString()) || spell.id().equals(Spell.FORTRESS)
+                            || !intro.contains(cast.getString()) || hasMode
                             && !intro.contains(mode.getTranslatedKeyMessage().getString()))
                         throw new AssertionError("Missing localized key prompt: " + intro);
                     var expected = List.of(intro, text("mana", spell.mana()).getString(),

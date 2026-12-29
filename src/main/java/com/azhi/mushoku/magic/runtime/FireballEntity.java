@@ -43,6 +43,7 @@ public final class FireballEntity extends Projectile implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private Vec3 origin;
     private Vec3 direction;
+    private boolean fireworks;
 
     public FireballEntity(EntityType<? extends FireballEntity> type, Level level) {
         super(type, level);
@@ -68,6 +69,7 @@ public final class FireballEntity extends Projectile implements GeoEntity {
         var level = caster.serverLevel();
         var ball = new FireballEntity(ModEntities.FIREBALL.get(), level);
         ball.setOwner(caster);
+        ball.fireworks = PlayerChants.fireworks(caster);
         ball.origin = caster.getEyePosition();
         ball.direction = caster.getLookAngle().normalize();
         ball.setPos(ball.origin.add(0, -Fireball.RADIUS, 0));
@@ -141,7 +143,7 @@ public final class FireballEntity extends Projectile implements GeoEntity {
         if (!Double.isFinite(trace.time)) {
             setPos(end.add(0, -Fireball.RADIUS, 0));
             if (distance >= Fireball.RANGE - Fireball.RADIUS) {
-                if (Fireball.straightUp(direction.x, direction.y, direction.z))
+                if (fireworks || Fireball.straightUp(direction.x, direction.y, direction.z))
                     FireballBurst.send(level, getUUID(), end);
                 discard();
             }
@@ -153,6 +155,12 @@ public final class FireballEntity extends Projectile implements GeoEntity {
         if (trace.water) {
             level.sendParticles(ParticleTypes.CLOUD, point.x, point.y, point.z, 5, .12, .09, .12, .025);
             level.playSound(null, blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, .6f, 1.5f);
+            discard();
+            return;
+        }
+        // Water still wins. A display shot ends here, before the damaging impact path.
+        if (fireworks) {
+            FireballBurst.send(level, getUUID(), point);
             discard();
             return;
         }

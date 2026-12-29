@@ -1,7 +1,7 @@
 package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
-import com.azhi.mushoku.client.ui.MagicUi;
+import com.azhi.mushoku.magic.core.SpellMode;
 import com.azhi.mushoku.magic.core.Mana;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.AttackIndicatorStatus;
@@ -49,12 +49,9 @@ public final class ManaHud {
         drawBar(g, gauge, gauge.filled(value, cap));
         numbers(g, gauge, mc.font, Integer.toString(value), limit);
 
-        if (MagicUi.fortressSelected()) {
-            var mode = ClientChant.modeLabel();
-            int x = Math.min(gauge.left() + 2, g.guiWidth() - mc.font.width(mode) - 4);
-            int y = gauge.top() - 11;
-            g.fill(x - 2, y - 2, x + mc.font.width(mode) + 2, y + 9, 0xe611182a);
-            g.drawString(mc.font, mode, x, y, GOLD, false);
+        if (mc.screen == null && mc.getOverlay() == null && player.isAlive() && mc.getCameraEntity() == player) {
+            var mode = ClientChant.selectedMode();
+            if (mode != SpellMode.DEFAULT) ModeHud.draw(g, gauge, mode, ClientChant.modeKey(), !ClientChant.mayOpenMagicScreen(mc));
         }
     }
 

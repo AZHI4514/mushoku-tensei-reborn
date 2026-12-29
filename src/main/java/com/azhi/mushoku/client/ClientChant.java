@@ -5,9 +5,8 @@ import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.fire.FlameSlice;
-import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
+import com.azhi.mushoku.magic.core.SpellMode;
 import com.azhi.mushoku.client.ui.MagicUi;
-import net.minecraft.network.chat.Component;
 import com.azhi.mushoku.magic.runtime.ChantPackets;
 import com.azhi.mushoku.magic.core.CastingPose;
 import com.azhi.mushoku.magic.core.ChantClock;
@@ -57,11 +56,14 @@ public final class ClientChant {
             GLFW.GLFW_KEY_V, "key.categories.gameplay");
     private static final KeyMapping MODE = new KeyMapping("key.mushoku_tensei_reborn.fortress_mode",
             GLFW.GLFW_KEY_LEFT_ALT, "key.categories.gameplay");
-    private static Mode mode = Mode.WALL;
+    private static final ModeSelection MODES = new ModeSelection();
 
-    public static Component modeLabel() {
-        return Component.translatable(mode == Mode.WALL ? "magic.mushoku_tensei_reborn.earth_wall"
-                : "magic.mushoku_tensei_reborn.earth_dome");
+    static SpellMode selectedMode() { return MODES.current(MagicUi.selectedSpell()); }
+
+    static String modeKey() {
+        if (MODE.isUnbound()) return "–";
+        return MODE.getKey().equals(MODE.getDefaultKey()) && MODE.getKeyModifier() == MODE.getDefaultKeyModifier()
+                ? "ALT" : MODE.getTranslatedKeyMessage().getString();
     }
 
     private record Motion(ChantClock clock, ChantGauge gauge, ResourceLocation spell, ResourceLocation effect,
@@ -114,7 +116,7 @@ public final class ClientChant {
             }
             while (NEXT.consumeClick()) { /* Discard presses queued in the previous world. */ }
             while (MODE.consumeClick()) { /* Discard inputs from the previous world. */ }
-            mode = Mode.WALL;
+            MODES.reset();
             INPUT.reset();
         }
     }
@@ -283,6 +285,8 @@ public final class ClientChant {
     // remapped controller or a loss of focus that clears the mapping silently.
     @SubscribeEvent
     public static void key(InputEvent.Key event) {
+        if (event.getAction() == GLFW.GLFW_REPEAT && MODE.matches(event.getKey(), event.getScanCode()))
+            MODE.consumeClick();
         if (!KEY.matches(event.getKey(), event.getScanCode())) return;
         if (event.getAction() == GLFW.GLFW_RELEASE) release();
         // Vanilla queues a click on auto-repeat, even if a screen cancelled this hold.
@@ -315,10 +319,9 @@ public final class ClientChant {
         if (level == null || mc.player == null) return;
         if (!mc.isPaused() && level.tickRateManager().runsNormally()) animationTick++;
         while (MODE.consumeClick()) {
-            if (MagicUi.fortressSelected() && mayOpenMagicScreen(mc) && !mc.player.isSpectator()) {
-                mode = mode == Mode.WALL ? Mode.FORTRESS : Mode.WALL;
-                mc.player.displayClientMessage(Component.translatable("ui.mushoku_tensei_reborn.selection",
-                        Component.translatable("spell.mushoku_tensei_reborn.earth_fortress"), modeLabel()), true);
+            if (mayOpenMagicScreen(mc) && mc.getOverlay() == null && mc.isWindowActive() && !mc.isPaused()
+                    && !mc.player.isSpectator() && mc.getCameraEntity() == mc.player) {
+                MODES.toggle(MagicUi.selectedSpell());
             }
         }
         boolean pressed = false;
@@ -339,7 +342,8 @@ public final class ClientChant {
     private static void dispatch(Minecraft mc, ChantInput.Action action) {
         switch (action) {
             case START -> {
-                if (MagicUi.fortressSelected()) {
+                var mode = selectedMode();
+                if (mode != SpellMode.DEFAULT) {
                     PacketDistributor.sendToServer(new ChantPackets.Start(mode));
                 } else {
                     PacketDistributor.sendToServer(new ChantPackets.Start());

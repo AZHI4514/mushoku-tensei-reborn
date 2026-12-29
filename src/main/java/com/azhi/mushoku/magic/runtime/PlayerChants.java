@@ -5,6 +5,7 @@ import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Confinement;
 import com.azhi.mushoku.magic.core.Mana;
 import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellMode;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,6 +31,7 @@ public final class PlayerChants {
     private final Spell spell;
     private EarthLance lance;
     private final Chant chant;
+    private final SpellMode mode;
     private CumulonimbusEntity formingCloud;
     private EarthRise earth;
     private EarthCollision barrier;
@@ -37,20 +39,31 @@ public final class PlayerChants {
     private final Set<UUID> viewers = new HashSet<>();
     private boolean completedAwaitingRelease;
 
-    private PlayerChants(ServerPlayer owner, Spell spell, ChantMastery mastery) {
+    private PlayerChants(ServerPlayer owner, Spell spell, ChantMastery mastery, SpellMode mode) {
         this.owner = owner;
         this.spell = spell;
+        this.mode = mode;
         this.chant = new Chant(spell, mastery);
     }
 
-    static void start(ServerPlayer player) { start(player, Mode.WALL); }
+    static void start(ServerPlayer player) {
+        start(player, SpellMode.initial(PlayerSpells.current(player).selected()));
+    }
 
-    static void start(ServerPlayer player, Mode mode) {
+    static void start(ServerPlayer player, Mode mode) { start(player, SpellMode.earth(mode)); }
+
+    static void start(ServerPlayer player, SpellMode mode) {
         if (ACTIVE.containsKey(player.getUUID())) return;
         if (!player.isAlive() || player.isSpectator()) return;
         var progress = PlayerSpells.current(player);
         var spell = SpellData.catalog().find(progress.selected());
         if (!progress.knows(spell)) { PlayerSpells.promptForSelection(player); return; }
+        // A V selection can reach the server before its reply reaches the HUD.
+        // Never turn a stale fireworks request into a different spell or a damaging shot.
+        if (!mode.matches(spell.id())) {
+            PlayerSpells.sync(player);
+            return;
+        }
         if (!ConfinementCast.permitted(player, spell, null)) {
             PlayerSpells.message(player, "sealed");
             return;
@@ -61,7 +74,7 @@ public final class PlayerChants {
             return;
         }
         if (spell.rank() == Spell.Rank.GOD) return; // Requires a magic circle.
-        var session = new PlayerChants(player, spell, progress.mastery(spell.school()));
+        var session = new PlayerChants(player, spell, progress.mastery(spell.school()), mode);
         int duration = session.chant.duration();
         var result = session.chant.start(player.getData(PlayerMana.MANA), player.isSpectator(), player.isAlive());
         if (result == Chant.Result.INSUFFICIENT_MANA) insufficientMana(player);
@@ -79,7 +92,8 @@ public final class PlayerChants {
             session.formingCloud = CumulonimbusEntity.beginLightning(player, duration);
             if (session.formingCloud == null) return;
         } else if (Spell.FORTRESS_EFFECT.equals(spell.effect())) {
-            session.earth = EarthFortress.begin(player, mode, duration);
+            var form = mode == SpellMode.FORTRESS ? Mode.FORTRESS : Mode.WALL;
+            session.earth = EarthFortress.begin(player, form, duration);
             if (session.earth == null) {
                 PlayerSpells.message(player, "earth_blocked");
                 return;
@@ -244,6 +258,11 @@ public final class PlayerChants {
         if (session == null || session.owner != player || session.lance != null) return false;
         session.lance = EarthLance.begin(player, session.spell, session.chant.mode());
         return session.lance != null;
+    }
+
+    static boolean fireworks(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        return session != null && session.owner == player && session.mode == SpellMode.FIREWORKS;
     }
 
     static boolean activateFortress(ServerPlayer player) {

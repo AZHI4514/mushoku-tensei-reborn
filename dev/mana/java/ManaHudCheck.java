@@ -35,6 +35,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.lwjgl.glfw.GLFW;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 /** Real HUD in a fresh survival world. No calls to the HUD renderer or its layout helpers. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
@@ -43,7 +47,15 @@ public final class ManaHudCheck {
     private record Shot(String name, int scale, int mana, int cap, int reserved) {}
     private static final List<Shot> SHOTS = List.of(
             new Shot("full", 2, 100, 100, 0),
+            new Shot("fireworks", 2, 100, 100, 0),
             new Shot("fireball", 2, 97, 100, 0),
+            new Shot("water", 2, 97, 100, 0),
+            new Shot("wall", 2, 97, 100, 0),
+            new Shot("castle", 2, 97, 100, 0),
+            new Shot("locked", 2, 97, 100, 0),
+            new Shot("cancel", 2, 97, 100, 0),
+            new Shot("back", 2, 97, 100, 0),
+            new Shot("rebound", 2, 97, 100, 0),
             new Shot("partial", 2, 65, 100, 0),
             new Shot("empty", 2, 0, 100, 0),
             new Shot("last", 2, 1, 9999, 0),
@@ -51,6 +63,7 @@ public final class ManaHudCheck {
             new Shot("compact", 3, 4321, 9999, 0),
             new Shot("attack", 3, 76, 100, 24),
             new Shot("offhand", 3, 9999, 9999, 29),
+            new Shot("longKey", 3, 9999, 9999, 29),
             new Shot("hidden", 3, 9999, 9999, 29),
             new Shot("spectator", 3, 9999, 9999, 29));
     private static final List<String> samples = new ArrayList<>();
@@ -58,11 +71,36 @@ public final class ManaHudCheck {
     private static int ticks, index, age;
     private static final InputConstants.Key R = InputConstants.getKey("key.keyboard.r");
 
+    private static final InputConstants.Key ALT = InputConstants.getKey("key.keyboard.left.alt");
+    private static final InputConstants.Key F9 = InputConstants.getKey("key.keyboard.f9");
+    private static int bursts;
+    private static boolean building, cancelled;
+
+    @SubscribeEvent public static void burst(FireballBurst.Received event) { bursts++; }
+
+    @SubscribeEvent public static void earth(EarthRise.Received event) {
+        if (event.rise.form() != EarthRise.Form.FORTRESS) return;
+        if (event.rise.phase() == ChantPackets.Phase.CHANTING) building = true;
+        if (event.rise.phase() == ChantPackets.Phase.INTERRUPTED) cancelled = true;
+    }
+
+    private static void bind(Minecraft mc, InputConstants.Key key) {
+        for (var mapping : mc.options.keyMappings) {
+            if (mapping.getName().equals("key." + Mushoku.MOD_ID + ".fortress_mode")) {
+                mapping.setKey(key);
+                KeyMapping.resetMapping();
+                return;
+            }
+        }
+        throw new AssertionError("Mode mapping not registered");
+    }
+
     @SubscribeEvent public static void tick(ClientTickEvent.Pre event) throws Exception {
         var mc = Minecraft.getInstance();
         if (done) return;
         if (++ticks > 1800) {
-            finish(mc, "FAIL timeout at " + SHOTS.get(index).name + " mana=" + ClientMana.current());
+            finish(mc, "FAIL timeout at " + SHOTS.get(index).name + " mana=" + ClientMana.current()
+                    + " selected=" + MagicUi.selectedSpell() + " bursts=" + bursts + " castle=" + building + "/" + cancelled);
             return;
         }
         if (!started && mc.screen instanceof TitleScreen title && mc.getOverlay() == null) {
@@ -79,6 +117,12 @@ public final class ManaHudCheck {
         mc.setWindowActive(true);
         var shot = SHOTS.get(index);
         if (++age == 1) prepare(mc, shot);
+        if (shot.name.equals("fireworks") && age == 4) {
+            KeyMapping.click(ALT);
+            NeoForge.EVENT_BUS.post(new InputEvent.Key(GLFW.GLFW_KEY_LEFT_ALT, 0, GLFW.GLFW_REPEAT, 0));
+        }
+        if (shot.name.equals("fireworks") && age == 6) KeyMapping.set(ALT, false);
+        if ((shot.name.equals("locked") || shot.name.equals("water")) && age == 5) KeyMapping.click(ALT);
         if (shot.name.equals("attack")) mc.player.resetAttackStrengthTicker();
         if (shot.name.equals("fireball") && age == 22) KeyMapping.set(R, false);
     }
@@ -89,11 +133,37 @@ public final class ManaHudCheck {
             mc.resizeDisplay();
         }
         mc.options.hideGui = shot.name.equals("hidden");
+        switch (shot.name) {
+            case "fireworks" -> {
+                KeyMapping.set(ALT, true);
+                KeyMapping.click(ALT);
+            }
+            case "water", "wall", "back" -> KeyMapping.click(InputConstants.getKey("key.keyboard.v"));
+            case "castle" -> KeyMapping.click(ALT);
+            case "locked" -> {
+                KeyMapping.set(R, true);
+                KeyMapping.click(R);
+            }
+            case "cancel" -> KeyMapping.set(R, false);
+            case "rebound" -> {
+                bind(mc, F9);
+                KeyMapping.click(F9);
+            }
+            case "partial" -> {
+                mc.getLanguageManager().setSelected("en_us");
+                mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+            }
+            case "empty" -> KeyMapping.click(F9);
+            case "offhand" -> bind(mc, ALT);
+            case "longKey" -> bind(mc, InputConstants.getKey("key.keyboard.right.control"));
+        }
         if (shot.name.equals("fireball")) {
             KeyMapping.set(R, true);
             KeyMapping.click(R);
-            return; // 97 must come from casting, never from the test setter.
+            return;
         }
+        // From launch to the return trip through V, never fabricate a successful payment or cancellation.
+        if (shot.mana == 97 || shot.name.equals("fireworks")) return;
         if (shot.name.equals("attack")) mc.options.attackIndicator().set(AttackIndicatorStatus.HOTBAR);
         if (shot.name.equals("offhand")) mc.options.mainHand().set(HumanoidArm.LEFT);
         var server = mc.getSingleplayerServer();
@@ -104,14 +174,14 @@ public final class ManaHudCheck {
             if (shot.name.equals("full")) {
                 p.serverLevel().setDayTime(11500);
                 p.serverLevel().getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
-                p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0, -5);
+                p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0, -12);
                 p.getInventory().setItem(1, new ItemStack(ModItems.WATER_BOOK.get()));
                 p.getInventory().setItem(2, new ItemStack(ModItems.FIRE_BOOK.get()));
                 p.getInventory().setItem(3, new ItemStack(ModItems.EARTH_BOOK.get()));
                 p.getInventory().setItem(7, new ItemStack(Items.BREAD, 8));
                 p.getInventory().setItem(8, new ItemStack(Items.TORCH, 16));
-                var progress = PlayerSpells.current(p).withMastery(Spell.School.FIRE, new ChantMastery(20, 20, 20));
-                for (var spell : List.of(Spell.FIREBALL, Spell.WATER, Spell.FORTRESS, Spell.LIGHTNING))
+                var progress = PlayerSpells.current(p).withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD));
+                for (var spell : List.of(Spell.FIREBALL, Spell.WATER, Spell.FORTRESS))
                     progress = progress.grant(catalog.find(spell), catalog).setSlot(spell, true, catalog);
                 p.setData(PlayerSpells.KNOWN, progress.select(Spell.FIREBALL, catalog));
                 PlayerSpells.sync(p);
@@ -134,47 +204,54 @@ public final class ManaHudCheck {
         var shot = SHOTS.get(index);
         if (mc.player == null || mc.screen != null || mc.getOverlay() != null
                 || ClientMana.current().orElse(-1) != shot.mana || ClientMana.cap() != shot.cap
-                || shot.name.equals("fireball") && age < 25
+                || shot.name.equals("fireball") && (age < 36 || bursts == 0)
+                || shot.name.equals("locked") && (!building || age < 16)
+                || shot.name.equals("cancel") && !cancelled
                 || shot.name.equals("spectator") != mc.player.isSpectator()
                 || shot.reserved == 29 && (mc.player.getMainArm() != HumanoidArm.LEFT
-                    || mc.player.getOffhandItem().isEmpty() || !MagicUi.fortressSelected())) return;
+                    || mc.player.getOffhandItem().isEmpty() || !Spell.FORTRESS.equals(MagicUi.selectedSpell()))) return;
         try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             image.writeToFile(REPORT.resolveSibling(shot.name + ".png"));
             String result = inspect(shot, image);
-            samples.add(shot.name + " " + shot.mana + "/" + shot.cap + " " + result);
-            failed |= result.startsWith("FAIL");
+            String mode = ModeHudPixels.inspect(shot.name, shot.scale, image);
+            samples.add(shot.name + " " + shot.mana + "/" + shot.cap + " " + result + " " + mode);
+            failed |= result.startsWith("FAIL") || mode.startsWith("FAIL");
         }
         age = 0;
-        if (++index == SHOTS.size()) finish(mc, (failed ? "FAIL " : "PASS ") + samples.size() + " mana captures");
+        if (++index == SHOTS.size()) {
+            failed |= bursts != 1;
+            finish(mc, (failed ? "FAIL " : "PASS ") + samples.size() + " mana and mode captures, bursts="
+                    + bursts + " fortress=" + building + " cancelled=" + cancelled);
+        }
     }
 
-    private static int rgb(NativeImage image, int scale, int x, int y) {
+    static int rgb(NativeImage image, int scale, int x, int y) {
         int abgr = image.getPixelRGBA(x * scale + scale / 2, y * scale + scale / 2);
         return Integer.reverseBytes(abgr) >>> 8;
     }
 
     // The font shader modulates the ink by a few RGB levels. The atlas uses an unlit blit.
-    private static boolean ink(int pixel, int target) {
+    static boolean ink(int pixel, int target) {
         return Math.abs((pixel >> 16) - (target >> 16)) <= 4
                 && Math.abs((pixel >> 8 & 255) - (target >> 8 & 255)) <= 4
                 && Math.abs((pixel & 255) - (target & 255)) <= 4;
     }
 
     // Match the actual shapes and order of the vanilla digits, including the slash.
-    private static boolean read(NativeImage image, Shot shot, NativeImage font, int start, int y, String text, int color) {
+    static boolean read(NativeImage image, int scale, NativeImage font, int start, int y, String text, int color) {
         int x = start;
-        while (x < image.getWidth() / shot.scale - 2) {
+        while (x < image.getWidth() / scale - 2) {
             boolean found = false;
-            for (int row = 0; row < 7; row++) found |= ink(rgb(image, shot.scale, x, y + row), color);
+            for (int row = 0; row < 7; row++) found |= ink(rgb(image, scale, x, y + row), color);
             if (found) break;
             x++;
         }
-        if (x + text.length() * 6 - 1 > image.getWidth() / shot.scale) return false;
+        if (x + text.length() * 6 - 1 > image.getWidth() / scale) return false;
         for (int i = 0; i < text.length(); i++) {
             int c = text.charAt(i);
             for (int row = 0; row < 7; row++) for (int col = 0; col < 5; col++) {
                 boolean glyph = (font.getPixelRGBA(c % 16 * 8 + col, c / 16 * 8 + row) >>> 24) != 0;
-                if (glyph != ink(rgb(image, shot.scale, x + i * 6 + col, y + row), color)) return false;
+                if (glyph != ink(rgb(image, scale, x + i * 6 + col, y + row), color)) return false;
             }
         }
         return true;
@@ -202,9 +279,9 @@ public final class ManaHudCheck {
         var ascii = ResourceLocation.withDefaultNamespace("textures/font/ascii.png");
         try (var in = Minecraft.getInstance().getResourceManager().open(ascii); var font = NativeImage.read(in)) {
             int textLeft = left + (wide ? 21 : 3);
-            if (!read(image, s, font, textLeft, top + 3, Integer.toString(s.mana), 0xfff6d4)
-                    || !split && !read(image, s, font, textLeft, top + 3, "/", 0xffd677)
-                    || !read(image, s, font, textLeft, top + (split ? 13 : 3),
+            if (!read(image, s.scale, font, textLeft, top + 3, Integer.toString(s.mana), 0xfff6d4)
+                    || !split && !read(image, s.scale, font, textLeft, top + 3, "/", 0xffd677)
+                    || !read(image, s.scale, font, textLeft, top + (split ? 13 : 3),
                         (split ? "/" : "") + s.cap, 0xb7dcfb)) return "FAIL unreadable mana digits";
         }
         int start = left + (wide ? 19 : 13), length = left + width - 7 - start;

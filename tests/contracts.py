@@ -341,7 +341,7 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
     hints = set()
     for spell, key in DESCRIPTION_HINTS.items():
         hint = translations.get(f"ui.{MOD_ID}.{key}", "")
-        slots = 2 if spell == "FORTRESS" else 1
+        slots = 2 if spell in ("FORTRESS", "FIREBALL") else 1
         if (not isinstance(hint, str) or hint.count("%s") != slots or hint.count("%") != slots
                 or not re.fullmatch(r"[^。.!?！？\n]+[。.!?！？]", hint)):
             errors.append(f"{locale} {key} 应为一句介绍，含 {slots} 个按键占位符")
@@ -376,7 +376,7 @@ def check_description_sources(panel: str, primer: str, paper: str, ui: str) -> l
     if f'chant=Component.keybind("key.{MOD_ID}.chant")' not in ui or 'text("intro",hint)' not in ui:
         errors.append("统一介绍未使用介绍标签或可重绑的咏唱键")
     for spell, key in DESCRIPTION_HINTS.items():
-        mode = f'Component.keybind("key.{MOD_ID}.fortress_mode"),' if spell == "FORTRESS" else ""
+        mode = f'Component.keybind("key.{MOD_ID}.fortress_mode"),' if spell in ("FORTRESS", "FIREBALL") else ""
         if f'caseSpell.{spell}->text("{key}",{mode}chant)' not in ui:
             errors.append(f"{spell} 的介绍未接入 {key} 和对应按键")
     return errors
@@ -809,6 +809,41 @@ def check_merged_feature_wiring(root: Path, source: Path) -> list[str]:
     return errors
 
 
+def check_spell_modes(root: Path, source: Path, assets: Path) -> list[str]:
+    """Catch a lost HUD, mode input or server handoff before launching the game."""
+    def code(path: Path) -> str:
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], text))
+
+    errors = []
+    art = "textures/gui/magic/spell_modes.png"
+    atlas = assets / art
+    header = atlas.read_bytes()[:24] if atlas.is_file() else b""
+    if not header.startswith(b"\x89PNG\r\n\x1a\n") or header[16:24] != (96).to_bytes(4, "big") * 2:
+        errors.append("Alt 模式图集缺失或不是 96×96 PNG")
+    hud = code(source / "client/ManaHud.java")
+    if "ModeHud.draw(" not in hud or art not in code(source / "client/ModeHud.java"):
+        errors.append("魔力槽上方缺少 Alt 模式栏或图集接线")
+    control = code(source / "client/ClientChant.java")
+    if not all(token in control for token in ("MODE.consumeClick()", "MODES.toggle(", "newChantPackets.Start(mode)",
+                                               "MODE.getTranslatedKeyMessage()", "MODES.reset()")):
+        errors.append("Alt 切换、改键、换世界重置或起手请求丢失")
+    packets = code(source / "magic/runtime/ChantPackets.java")
+    chants = code(source / "magic/runtime/PlayerChants.java")
+    entity = code(source / "magic/runtime/FireballEntity.java")
+    if ('versioned("4").playToServer(Start.TYPE' not in packets or "packet.mode()" not in packets
+            or "!mode.matches(spell.id())" not in chants or "session.mode==SpellMode.FIREWORKS" not in chants
+            or "ball.fireworks=PlayerChants.fireworks(caster)" not in entity):
+        errors.append("起手模式必须经服务端校验并随火球弹锁定")
+    if ("fireworks||Fireball.straightUp(" not in entity
+            or "if(fireworks){FireballBurst.send(level,getUUID(),point);discard();return;}" not in entity):
+        errors.append("烟花档必须在射空或接触时绽放，接触后跳过火伤")
+    probe = code(root / "dev/mana/java/ManaHudCheck.java")
+    if "newChantMastery(THRESHOLD,THRESHOLD,THRESHOLD)" not in probe:
+        errors.append("魔力槽实机检查的无咏唱样本必须使用当前练习门槛")
+    return errors
+
+
 def check_optimization_merge(root: Path, source: Path, data: Path, assets: Path) -> list[str]:
     """Keep the seven optimization branches connected after a textual merge.
 
@@ -1018,6 +1053,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_pillar(source, assets, data))
     errors.extend(check_merged_feature_wiring(root, source))
     errors.extend(check_optimization_merge(root, source, data, assets))
+    errors.extend(check_spell_modes(root, source, assets))
     errors.extend(check_flame_explosions(source))
     definitions = {p.stem: resource(p) for p in spell_dir.glob("*.json")}
     errors.extend(check_combined_spells(root, source, data, definitions))
@@ -1113,6 +1149,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for key, value in earth_expected.items():
         if type(earth.get(key)) is not type(value) or earth.get(key) != value:
             errors.append(f"earth_fortress.json 的 {key} 应为 {value}")
+    required_keys.update({f"magic.{MOD_ID}.fire_attack", f"magic.{MOD_ID}.fire_fireworks"})
     required_keys.update({f"key.{MOD_ID}.fortress_mode", f"magic.{MOD_ID}.earth_wall", f"magic.{MOD_ID}.earth_dome",
                           f"magic.{MOD_ID}.earth_blocked"})
     lance_id = f"{MOD_ID}:earth_lance"
@@ -1408,7 +1445,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{school}" for school in textbook_ids)
-        for art in ("gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
+        for art in ("gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/fire_flame_slice",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
@@ -1420,6 +1457,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             name = f"assets/{MOD_ID}/textures/{art}.png"
             if name not in names or not (shipped / name).is_file() or archive.read(name) != (shipped / name).read_bytes():
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for cls in ("client/ModeHud", "client/ModeLayout", "client/ModeSelection", "magic/core/SpellMode"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少 Alt 模式实现 {cls}")
         for cls in ("client/ui/MagicPanel", "client/ui/PaperScreen", "client/ui/PanelLayout",
                     "client/ui/MagicUi", "client/ui/PrimerScreen", "client/ui/SpellBarHud",
                     "magic/runtime/SpellUiPackets$EditBar", "magic/runtime/SpellUiPackets$Cooldown"):

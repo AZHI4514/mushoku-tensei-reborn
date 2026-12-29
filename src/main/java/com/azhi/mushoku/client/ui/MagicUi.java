@@ -29,8 +29,8 @@ public final class MagicUi {
 
     private MagicUi() {}
 
-    public static boolean fortressSelected() {
-        return view != null && view.selected().filter(Spell.FORTRESS::equals).isPresent();
+    public static String selectedSpell() {
+        return view == null ? null : view.selected().orElse(null);
     }
 
     static Component text(String key, Object... args) { return Component.translatable("ui." + Mushoku.MOD_ID + "." + key, args); }
@@ -62,7 +62,7 @@ public final class MagicUi {
             case Spell.FORTRESS -> text("earth_hint", Component.keybind("key.mushoku_tensei_reborn.fortress_mode"), chant);
             case Spell.FLAME_SLICE -> text("flame_slice_hint", chant);
             case Spell.BURNING_PLACE -> text("burning_hint", chant);
-            case Spell.FIREBALL -> text("fireball_hint", chant);
+            case Spell.FIREBALL -> text("fireball_hint", Component.keybind("key.mushoku_tensei_reborn.fortress_mode"), chant);
             case Spell.EX_FLAME -> text("ex_flame_hint", chant);
             default -> text("hold_hint", chant);
         };
