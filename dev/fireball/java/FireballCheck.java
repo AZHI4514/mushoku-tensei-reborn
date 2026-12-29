@@ -38,6 +38,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 /** Script the real key binding and a crossing shot in a fresh, disposable flat world. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
@@ -112,7 +113,7 @@ public final class FireballCheck {
             p.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 0);
         });
         if (world == 222 || world == 332) {
-            var mastery = new ChantMastery(20, 20, world == 222 ? 0 : 20);
+            var mastery = new ChantMastery(THRESHOLD, THRESHOLD, world == 222 ? 0 : THRESHOLD);
             server.execute(() -> {
                 var p = server.getPlayerList().getPlayers().getFirst();
                 p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE, mastery));

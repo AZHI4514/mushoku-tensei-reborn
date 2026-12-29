@@ -31,11 +31,12 @@ import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
 public class ConfinementGameTests {
-    private static final ChantMastery SILENT = new ChantMastery(20, 20, 20);
+    private static final ChantMastery SILENT = new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD);
 
     // Keep the creature, walls and the casting lane in a ticking chunk at every random template offset.
     private static Vec3 site(GameTestHelper h, int y) {
@@ -114,7 +115,7 @@ public class ConfinementGameTests {
             PlayerChants.start(p);
             h.assertTrue(!PlayerChants.active(p), "Recovery missing");
             creature.discard();
-            var rescuer = player(h, pos.add(0, 0, -8), Spell.CONFINEMENT, new ChantMastery(20, 20, 0));
+            var rescuer = player(h, pos.add(0, 0, -8), Spell.CONFINEMENT, new ChantMastery(THRESHOLD, THRESHOLD, 0));
             PlayerChants.start(rescuer);
             advance(rescuer, 239);
             h.assertTrue(PlayerChants.active(rescuer), "Shortened opening lost the empty barrier");
@@ -131,7 +132,7 @@ public class ConfinementGameTests {
     public static void prisonerCanOpenButCannotCastOrCompleteAReleaseWindow(GameTestHelper h) {
         var pos = site(h, 82);
         var owner = player(h, pos, Spell.WATER, SILENT);
-        var other = player(h, pos, Spell.WATER, new ChantMastery(20, 0, 0));
+        var other = player(h, pos, Spell.WATER, new ChantMastery(THRESHOLD, 0, 0));
         var held = player(h, pos, Spell.WATER, SILENT);
         PlayerChants.start(other);
         advance(other, 40);

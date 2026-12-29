@@ -25,6 +25,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
@@ -96,11 +97,11 @@ public class FlameSliceGameTests {
             p.setItemInHand(InteractionHand.MAIN_HAND, ModItems.FIRE_BOOK.toStack());
             h.assertTrue(PlayerSpells.learnFromBook(p, InteractionHand.MAIN_HAND, ID)
                     == SpellUiPackets.Outcome.LEARNED, "Cannot learn Flame Slice first");
-            var before = p == shorter ? new ChantMastery(20, 0, 0) : new ChantMastery(20, 20, 0);
+            var before = p == shorter ? new ChantMastery(THRESHOLD, 0, 0) : new ChantMastery(THRESHOLD, THRESHOLD, 0);
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE, before));
             chant(p, p == shorter ? 40 : 5);
             PlayerChants.interrupt(p, true);
-            var after = p == shorter ? new ChantMastery(20, 1, 0) : new ChantMastery(20, 20, 1);
+            var after = p == shorter ? new ChantMastery(THRESHOLD, 1, 0) : new ChantMastery(THRESHOLD, THRESHOLD, 1);
             h.assertTrue(blades(p).size() == 1 && p.getData(PlayerMana.MANA) == 92
                     && PlayerSpells.current(p).mastery(Spell.School.FIRE).equals(after), "Wrong practice window");
             blades(p).forEach(FlameSliceEntity::discard);

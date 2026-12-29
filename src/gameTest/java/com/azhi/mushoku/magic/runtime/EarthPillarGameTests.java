@@ -26,6 +26,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
@@ -78,7 +79,7 @@ public class EarthPillarGameTests {
         var catalog = SpellData.catalog();
         var hand = InteractionHand.MAIN_HAND;
         p.setItemInHand(hand, ModItems.EARTH_BOOK.toStack());
-        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, new ChantMastery(20, 0, 0)));
+        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, new ChantMastery(THRESHOLD, 0, 0)));
         h.assertTrue(PlayerSpells.learnFromBook(p, hand, ID) == SpellUiPackets.Outcome.UNAVAILABLE,
                 "Book granted a command-only spell");
         SpellCommands.grant(p, catalog.find(Spell.LANCE));
@@ -93,7 +94,7 @@ public class EarthPillarGameTests {
         chant(p, 59);
         PlayerChants.interrupt(p);
         h.assertTrue(rocks(p).isEmpty() && p.getData(PlayerMana.MANA) == 100
-                && PlayerSpells.current(p).practice(Spell.School.EARTH) == 20, "Cancelled cast settled");
+                && PlayerSpells.current(p).practice(Spell.School.EARTH) == THRESHOLD, "Cancelled cast settled");
         chant(p, 60);
         PlayerChants.interrupt(p);
         h.assertTrue(rocks(p).size() == 1 && p.getData(PlayerMana.MANA) == 80
@@ -315,7 +316,7 @@ public class EarthPillarGameTests {
         var p = caster(h);
         pig(h, TARGET);
         SpellCommands.grant(p, SpellData.catalog().find(Spell.PILLAR));
-        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, new ChantMastery(20, 20, 20)));
+        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD)));
         chant(p, 5);
         h.assertTrue(rocks(p).isEmpty() && PlayerChants.active(p), "Silent cast fired early");
         PlayerChants.tick(new PlayerTickEvent.Post(p));

@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.magic.runtime.SpellUiPackets.Outcome.*;
 
 @GameTestHolder("mushoku_tensei_reborn")
@@ -104,7 +105,7 @@ public class EarthHedgehogGameTests {
             p.setItemInHand(InteractionHand.MAIN_HAND, ModItems.EARTH_BOOK.toStack());
             PlayerSpells.learnFromBook(p, InteractionHand.MAIN_HAND, ID);
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH,
-                    new ChantMastery(20, 20, time == 8 ? 20 : 0)));
+                    new ChantMastery(THRESHOLD, THRESHOLD, time == 8 ? THRESHOLD : 0)));
             PlayerChants.start(p);
             tick(p, time - 1);
             h.assertTrue(PlayerChants.active(p), "Early release for " + time);

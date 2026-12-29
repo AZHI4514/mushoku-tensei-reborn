@@ -32,6 +32,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
@@ -267,11 +268,11 @@ public class ExodusFlameGameTests {
         p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.withMastery(Spell.School.FIRE, new ChantMastery(20, 0, 0)));
         h.assertTrue(PlayerSpells.learnFromBook(p, hand, middle) == SpellUiPackets.Outcome.LEARNED,
                 "Combined fire book lost Ex-Flame at 20");
-        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE, new ChantMastery(20, 20, 9)));
+        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE, new ChantMastery(49, 0, 0)));
         h.assertTrue(PlayerSpells.learnFromBook(p, hand, upper) == SpellUiPackets.Outcome.INSUFFICIENT,
                 "Combined fire book unlocked Exodus before 50");
         PlayerChants.start(p);
-        advance(p, 60);
+        advance(p, 160);
         var shots = h.getLevel().getEntitiesOfClass(ExFlameEntity.class, p.getBoundingBox().inflate(5), f -> f.getOwner() == p);
         h.assertTrue(shots.size() == 1 && shots.getFirst().impactTime() < 0 && p.getData(PlayerMana.MANA) == 75
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 50, "Ex-Flame did not unlock the next chapter");
@@ -283,7 +284,7 @@ public class ExodusFlameGameTests {
         // Only the chant is advanced manually. Both cooldowns start on the same server tick.
         PlayerChants.start(p);
         h.assertTrue(PlayerChants.active(p), "Ex-Flame recovery blocked Exodus");
-        advance(p, 100);
+        advance(p, 240);
         var shot = projectile(h, p);
         h.assertTrue(!shots.getFirst().isRemoved() && p.getData(PlayerMana.MANA) == 25
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 51, "Spells replaced each other or charged twice");
@@ -350,8 +351,8 @@ public class ExodusFlameGameTests {
         var b = caster(h);
         var catalog = SpellData.catalog();
         var known = SpellProgress.EMPTY.grant(catalog.find(Spell.EXODUS), catalog);
-        a.setData(PlayerSpells.KNOWN, known.withMastery(Spell.School.FIRE, new ChantMastery(20, 20, 20)));
-        b.setData(PlayerSpells.KNOWN, known.withMastery(Spell.School.FIRE, new ChantMastery(20, 20, 0)));
+        a.setData(PlayerSpells.KNOWN, known.withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD)));
+        b.setData(PlayerSpells.KNOWN, known.withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, 0)));
         for (var p : new ServerPlayer[]{a, b}) {
             p.setXRot(-90);
             PlayerChants.start(p);

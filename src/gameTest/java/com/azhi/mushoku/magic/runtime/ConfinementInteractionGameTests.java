@@ -20,6 +20,7 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
@@ -37,7 +38,7 @@ public class ConfinementInteractionGameTests {
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Binder"));
         var catalog = SpellData.catalog();
         var known = SpellProgress.EMPTY.grant(catalog.find(Spell.CONFINEMENT), catalog)
-                .withMastery(Spell.School.BARRIER, new ChantMastery(20, 20, 20));
+                .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD));
         caster.setData(PlayerSpells.KNOWN, known);
         caster.setPos(origin.add(0, 0, -8));
         caster.setYRot(0);
