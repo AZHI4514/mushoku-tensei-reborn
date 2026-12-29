@@ -15,6 +15,7 @@
 
 ## 待办
 
+- [冲突预检](runs/capture/fireworks/preflight.log) 对本地 main@ea8a9ae 无冲突。同期 chant-365、结界优化、土落弹优化、狱炎火弹优化、魔力 HUD、水弹缩略图六个工作树，逐一比对仅 `NOTES.md`、`RULES.md`、`HANDOFF.md` 有文本冲突。包含当时的未提交编辑，没有做组合构建。新实机样本和旧驱动可同时使用共享门槛。
 - 本轮无待做功能。保留独立工作树。合并须等用户另行安排。未重跑无关全量套件，未验公网双客户端、第三方光影。临时世界和日志由 Git 忽略。
 - 如画面代码有后续变化，定向实机入口为 `.\gradlew.bat --offline --project-cache-dir .gradle/fireballCheck -I dev/fireball/check.gradle -Pfireworks -PrecordFireball runClient`。加 `-PcoreOnly` 可仅验单发亮芯。独立服本轮筛选脚本在 `runs/capture/fireworks/sky.gradle`。
 

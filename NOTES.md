@@ -2,6 +2,13 @@
 
 ## 当前
 
+- **已完成，未合并、未推送**。独立树 `D:/Develop/mtr-fireball-fireworks`，分支 `feature/fireball-fireworks`。产品提交 `7fa1277`，门槛样本和检查 `02ec8c9`。无剩余功能待办，按用户要求保留分支。
+- **试玩**｜瞄准正上方，火球弹无碰撞飞满 24 格绽放一次。原射程、碰撞、伤害和入水规则不变。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [19.7 秒实机](runs/capture/fireworks/fireball-fireworks.mp4) · [预览](runs/capture/fireworks/preview.png) · [交接](HANDOFF.md)
+- **已验证**｜相关单测 11/11、独立服 3/3、临时客户端 5 发和 8 个时点、正式包和契约。已在隔离副本验证漏发、斜射误放、尾迹压暗光芯和硬编码练习次数，按目标断言失败后恢复。无关套件不重复跑，未验公网双客户端或第三方光影。
+- **冲突**｜[最终预检](runs/capture/fireworks/preflight.log) 对本地 main 无冲突。与六个同期工作树逐一核对均无产品、测试或驱动代码冲突，仅进度与交接文档存在重叠。未做跨分支组合构建或合并。
+
+### 本轮经过
+
 - 03/90｜从干净的本地 main@ea8a9ae 建立 D:/Develop/mtr-fireball-fireworks 与 feature/fireball-fireworks，已更新 RULES。只加向上彩色烟花，不合并。下一步对照指定动画和 orbital-laser，核对原射程终点及客户端路径。
 - 13/90｜参考 WebP 已解码 134 帧。远端和本地参考均为 bd5351c9，复用 MIT 的 strike.wgsl。已写同名规格、计划并登记 fireball_burst。发现原向上射空测试要求第 24 格立即移除弹体，保留此行为，单发纯视觉消息。
 - 14/90｜已实现服务端判定、fireball_burst 消息和试玩说明。仅在无碰撞到达原终点且发射向量朝正上方时发给同维度附近玩家，弹体照常移除。未验，下一步轨迹与渲染。
@@ -23,6 +30,7 @@
 - 44/90｜[诊断回放](runs/capture/fireworks/stderr-proof.log) 将同一组撤修帧交给驱动原始与修正后的 doLast 段，旧输出漏掉断言，新输出包含 Cyan-white Fireball core obscured by overlapping trails，无须重开游戏。
 - 48/90｜功能 7fa1277 与 main@ea8a9ae 预检无冲突。另查同期树发现 chant-365 修改练习次数，新驱动硬编码 20 会取错咏唱档，即使没有文本冲突。仅改烟花样本使用 ChantMastery.THRESHOLD 并加快速契约，产品规则未变。
 - 51/90｜[门槛撤修](runs/capture/fireworks/sample.log) 固定契约 904ba8a6…，仅在隔离副本把实机驱动换回 7fa1277，0 → 1 命中截短样本必须使用当前咏唱门槛 → 恢复 21b5c4c6… 后 0。[编译结果](runs/capture/fireworks/driver.log) 和实机录制时均为 3445d7da…，无需重录。
+- 54/90｜02ec8c9 的 git merge-tree 对 main@ea8a9ae 退出 0，结果与分支树相同。同期六树含在途修改，仅 HANDOFF、NOTES、RULES 有冲突。后续只补本条与当前状态，预检结果保留在本机日志。
 
 # NOTES · 七分支整合｜2026-12-29
 
