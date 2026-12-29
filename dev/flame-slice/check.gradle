@@ -1,0 +1,56 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/sliceCheck -I dev/flame-slice/check.gradle runClient
+// Add -PrecordSlice to save one image per sampled game tick.
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/sliceCheck'))
+    def run = file("runs/sliceCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/flame-slice/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Slice check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.slice.report', report.absolutePath
+            systemProperty 'mushoku.slice.record', project.hasProperty('recordSlice').toString()
+            programArguments.addAll '--username', 'SliceCheck', '--width', '960', '--height', '540'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No slice sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Slice failed. See $report")
+                if (project.hasProperty('recordSlice')) {
+                    def frames = run.listFiles().findAll { it.name ==~ /tick-[0-9]+[.]png/ }
+                    if (frames.size() < 300) throw new GradleException("Incomplete Flame Slice recording: ${frames.size()} samples in $run")
+                    println "Recorded ${frames.size()} frames in $run"
+                }
+                def pixels = project.providers.exec {
+                    ignoreExitValue = true
+                    commandLine new File(System.getProperty('java.home'), 'bin/java').absolutePath,
+                        file('dev/flame-slice/CheckSlice.java').absolutePath, run.absolutePath, project.hasProperty('recordSlice').toString()
+                }
+                println pixels.standardOutput.asText.get()
+                if (pixels.result.get().exitValue != 0) println pixels.standardError.asText.get()
+                if (pixels.result.get().exitValue != 0)
+                    throw new GradleException("Slice rendered pixels failed. See $report")
+            }
+        }
+    }
+}

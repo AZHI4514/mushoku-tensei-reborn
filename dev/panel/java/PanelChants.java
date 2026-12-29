@@ -10,6 +10,7 @@ public final class PanelChants {
     private PanelChants() {}
 
     public static void checkFireSpells() {
+        check(Spell.FLAME_SLICE, ModEntities.FLAME_SLICE.get().getDescriptionId(), 3, 100);
         check(Spell.EX_FLAME, ModEntities.EX_FLAME.get().getDescriptionId(), 5, 160);
         check(Spell.EXODUS, ModEntities.EXODUS.get().getDescriptionId(), 8, 240);
     }

@@ -31,7 +31,8 @@ public final class ChantResources {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
             for (String id : List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
-                    Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.EXODUS)) {
+                    Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE,
+                    Spell.FLAME_SLICE, Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.EXODUS)) {
                 var spell = ResourceLocation.parse(id);
                 var path = spell.withPath("chant/" + spell.getPath() + ".json");
                 try (var reader = manager.openAsReader(path)) {

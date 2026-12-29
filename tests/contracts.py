@@ -30,6 +30,7 @@ JAVA_NON_CODE = re.compile(
 )
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 SHADERS = {
+    "flame_slice": (set(), {"Motion"}),
     "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
     "exodus_flame": ({"SceneDepth", "Profile"}, {"Base", "Axis", "Motion"}),
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
@@ -58,6 +59,60 @@ def validate_chant(rows, duration: int, count: int):
             raise ValueError(f"第 {i} 组缺英文重读或中文")
     if end != duration:
         raise ValueError("咒文未覆盖咏唱全程")
+
+
+def check_slice_recording(root: Path) -> list[str]:
+    """Reject a probe reading another effect's flag even when individual stills succeed."""
+    folder = root / "dev/flame-slice"
+    try:
+        driver = (folder / "java/SliceCheck.java").read_text(encoding="utf-8")
+        settings = (folder / "check.gradle").read_text(encoding="utf-8")
+    except OSError as exc:
+        return [f"火断录制入口缺失 {exc}"]
+    key = "mushoku.slice.record"
+    if (f"systemProperty '{key}', project.hasProperty('recordSlice')" not in settings
+            or f'Boolean.getBoolean("{key}")' not in driver):
+        return ["火断 -PrecordSlice 未接通 mushoku.slice.record，截图通过也可能没有连续帧"]
+    return []
+
+
+def check_flame_slice(source: Path, data: Path, assets: Path) -> list[str]:
+    errors = []
+    name = "fire_flame_slice"
+    spell_id = f"{MOD_ID}:{name}"
+    key = f"spell.{MOD_ID}.{name}"
+
+    def load(file):
+        return json.loads(file.read_text(encoding="utf-8"))
+
+    try:
+        if load(data / f"spell/{name}.json") != dict(
+                id=spell_id, name=key, school="fire", rank="beginner", mana=8, chant_ticks=100,
+                recovery_ticks=0, activation="chant", effect=spell_id):
+            errors.append("火断应为火系初级，耗魔 8、咏唱 100、冷却 0 tick")
+        lines = load(assets / f"chant/{name}.json")
+        english = " ".join(row[part] for row in lines for part in ("lead", "stress", "tail") if row[part])
+        if (english != "Take up thy burnt blade and pierce through thy enemy! Flame Slice!"
+                or "".join(row["zh"] for row in lines) != "执起你的焦灼之刃，贯穿敌人。火断！"):
+            errors.append("火断咒文与设定原文不符")
+        for lang, label in (("zh_cn", "火断"), ("en_us", "Flame Slice")):
+            if load(assets / f"lang/{lang}.json").get(key) != label:
+                errors.append(f"{lang} 火断术名应为 {label}")
+        image = (assets / f"textures/gui/magic/{name}.png").read_bytes()
+        if image[16:24] != (96).to_bytes(4, "big") * 2:
+            errors.append("火断图鉴应为 96×96")
+        for file, token in (
+            ("magic/runtime/SpellEffects", "register(Spell.FLAME_SLICE,FlameSliceEntity::launch)"),
+            ("client/ui/PaperScreen", 'SLICE_ART=art("fire_flame_slice")'),
+            ("client/ui/PaperScreen", "caseSpell.FLAME_SLICE->SLICE_ART"),
+            ("client/vfx/ClientFlameSlice", "registerEntityRenderer(ModEntities.FLAME_SLICE.get(),"),
+        ):
+            code = (source / f"{file}.java").read_text(encoding="utf-8")
+            if token not in "".join(code.split()):
+                errors.append(f"{file} 火断未接入 {token}")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        errors.append(f"火断资源异常 {exc}")
+    return errors
 
 
 def check_exodus(source: Path, data: Path, assets: Path, root: Path) -> list[str]:
@@ -195,7 +250,7 @@ DESCRIPTION_HINTS = {
     "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
     "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
-    "EXODUS": "exodus_hint",
+    "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint",
 }
 
 
@@ -300,7 +355,7 @@ FULL_RANK_NAMES = {
 FORMAL_DESCRIPTION_SPELLS = (
     "water_waterball", "water_deep_mist", "water_blizzard_storm",
     "water_cumulonimbus", "water_lightning", "fire_burning_place", "fire_ex_flame",
-    "fire_exodus_flame",
+    "fire_exodus_flame", "fire_flame_slice",
     "earth_lance", "earth_fortress",
 )
 
@@ -482,9 +537,9 @@ def check_entity_names(source: Path, languages: dict[str, dict]) -> list[str]:
             errors.append(f"无法解析实体注册 ID {token}")
         else:
             ids.add(name)
-    fire_shots = {"fire_ex_flame", "fire_exodus_flame"}
+    fire_shots = {"fire_ex_flame", "fire_exodus_flame", "fire_flame_slice"}
     for name in sorted(fire_shots - ids):
-        errors.append(f"双火术缺少注册实体 {name}")
+        errors.append(f"火术缺少注册实体 {name}")
     for locale, translations in languages.items():
         for name in sorted(ids):
             key = f"entity.{MOD_ID}.{name}"
@@ -492,7 +547,7 @@ def check_entity_names(source: Path, languages: dict[str, dict]) -> list[str]:
             if not isinstance(label, str) or not label.strip():
                 errors.append(f"{locale} 缺少注册实体名 {key}")
             elif name in fire_shots and label != translations.get(f"spell.{MOD_ID}.{name}"):
-                errors.append(f"{locale} 火弹实体与对应法术名称不符 {key}")
+                errors.append(f"{locale} 火术实体与对应法术名称不符 {key}")
     return errors
 
 
@@ -629,7 +684,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
-                                  ("fire_exodus_flame", 240, 8),
+                                  ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3)):
@@ -668,6 +723,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         errors.append("教科书模型应使用本模组的水属性封面")
     required_keys = {f"magic.{MOD_ID}.empty_bar", expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
     errors.extend(check_exodus(source, data, assets, root))
+    errors.extend(check_flame_slice(source, data, assets))
+    errors.extend(check_slice_recording(root))
     fire_id = f"{MOD_ID}:fire_burning_place"
     fire = resource(spell_dir / "fire_burning_place.json")
     for key, value in dict(id=fire_id, name=f"spell.{MOD_ID}.fire_burning_place", school="fire", rank="beginner",
@@ -985,6 +1042,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             f"assets/{MOD_ID}/models/item/spell_book_{school}.json")]
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
                      f"data/{MOD_ID}/spell_threshold/fire.json",
+                     f"assets/{MOD_ID}/chant/fire_flame_slice.json",
                      f"assets/{MOD_ID}/chant/fire_ex_flame.json",
                      f"assets/{MOD_ID}/geo/fire_ex_flame.geo.json",
                      f"assets/{MOD_ID}/animations/fire_ex_flame.animation.json",
@@ -1006,6 +1064,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
         for art in ("gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
+                    "gui/magic/fire_flame_slice",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
@@ -1047,6 +1106,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for cls in ("magic/runtime/BlizzardStorm", "magic/runtime/BlizzardBurst", "client/vfx/ClientBlizzard"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少吹雪类 {cls}")
+        for cls in ("magic/runtime/FlameSliceEntity", "magic/core/fire/FlameSlice", "magic/core/fire/FlameSlice$Sweep",
+                    "client/vfx/ClientFlameSlice", "client/vfx/SliceMesh"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少火断实现 {cls}")
         for cls in ("magic/runtime/ExodusFlameEntity", "magic/runtime/ExodusTerrain", "magic/core/fire/ExodusFlame",
                     "client/ExodusFlameModel", "client/ExodusFlameRenderer", "client/vfx/ClientExodus", "client/vfx/ExodusVolume"):
             if f"{PKG}/{cls}.class" not in names:
