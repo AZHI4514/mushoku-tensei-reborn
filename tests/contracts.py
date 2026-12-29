@@ -915,6 +915,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         errors.append("燃烧领域缺少书页及面板共用插图")
     resources = root / "src/main/resources"
     metadata = (resources / MOD_METADATA).read_text(encoding="utf-8")
+    confinement_config = f"{MOD_ID}.confinement.mixins.json"
+    confinement_mixins = resource(resources / confinement_config)
+    if (confinement_mixins.get("package") != "com.azhi.mushoku.mixin"
+            or not {"ConfinementSpellMixin", "ConfinementMovementMixin"}.issubset(confinement_mixins.get("mixins", []))
+            or not re.search(r'\[\[mixins\]\]\s*config\s*=\s*"' + re.escape(confinement_config) + '"', metadata)):
+        errors.append("封锁结界缺少双端单向移动或禁魔 Mixin 注册")
     storm_mixins = resource(resources / STORM_MIXINS)
     if (storm_mixins.get("package") != "com.azhi.mushoku.mixin"
             or "StormMobMixin" not in storm_mixins.get("mixins", [])
@@ -1314,7 +1320,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             errors.append("正式 JAR 缺少原版施法禁用配置或加载声明")
         for cls in ("magic/core/Confinement", "magic/runtime/ConfinementData", "magic/runtime/ConfinementTravel",
                     "magic/runtime/ConfinementShell", "magic/runtime/ConfinementView", "magic/runtime/ConfinementCast",
-                    "client/vfx/ClientConfinement", "mixin/ConfinementSpellMixin"):
+                    "client/vfx/ClientConfinement", "mixin/ConfinementSpellMixin", "mixin/ConfinementMovementMixin"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少封锁结界实现 {cls}")
         for cls in ("magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",

@@ -137,8 +137,8 @@
   "ui.mushoku_tensei_reborn.hedgehog_hint": "按住 %s 射出石弹，命中后地刺穿敌。",
   "spell.mushoku_tensei_reborn.barrier_confinement_barrier": "封锁结界",
   "item.mushoku_tensei_reborn.spell_book_barrier": "结界魔术教科书",
-  "ui.mushoku_tensei_reborn.confinement_hint": "按住 %s 困敌禁魔，对结界再施可解除。",
-  "magic.mushoku_tensei_reborn.sealed": "结界内无法施法，可用封锁结界解开此阵",
-  "magic.mushoku_tensei_reborn.barrier_aim": "请瞄准 24 格内的生物或结界",
-  "magic.mushoku_tensei_reborn.barrier_lost": "目标已离开或被遮挡，封锁中止"
+  "ui.mushoku_tensei_reborn.confinement_hint": "对空地按住 %s 成界，再施可解界。",
+  "magic.mushoku_tensei_reborn.sealed": "施法失败！仅王级及以上攻击魔术或封锁结界可破界",
+  "magic.mushoku_tensei_reborn.barrier_aim": "请瞄准 24 格内有足够空间的地方或结界，水中也可以",
+  "magic.mushoku_tensei_reborn.barrier_lost": "落点受阻、超距或结界已消失，施法中止"
 }

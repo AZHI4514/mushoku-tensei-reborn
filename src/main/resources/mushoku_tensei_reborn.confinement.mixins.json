@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.azhi.mushoku.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ConfinementSpellMixin"],
+  "mixins": ["ConfinementSpellMixin", "ConfinementMovementMixin"],
   "injectors": { "defaultRequire": 1 }
 }

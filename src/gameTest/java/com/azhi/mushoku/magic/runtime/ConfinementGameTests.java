@@ -35,15 +35,15 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
 public class ConfinementGameTests {
-    private static final ChantMastery SILENT = new ChantMastery(20, 20, 20);
+    static final ChantMastery SILENT = new ChantMastery(20, 20, 20);
 
     // Keep the creature, walls and the casting lane in a ticking chunk at every random template offset.
-    private static Vec3 site(GameTestHelper h, int y) {
+    static Vec3 site(GameTestHelper h, int y) {
         var chunk = new ChunkPos(h.absolutePos(new BlockPos(1, 1, 1)));
         return Vec3.atBottomCenterOf(chunk.getBlockAt(8, y, 10));
     }
 
-    private static ServerPlayer player(GameTestHelper h, Vec3 pos, String spell, ChantMastery mastery) {
+    static ServerPlayer player(GameTestHelper h, Vec3 pos, String spell, ChantMastery mastery) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Warden"));
         p.setPos(pos);
         p.setYRot(0);
@@ -56,11 +56,11 @@ public class ConfinementGameTests {
         return p;
     }
 
-    private static void advance(ServerPlayer player, int ticks) {
+    static void advance(ServerPlayer player, int ticks) {
         for (int i = 0; i < ticks; i++) PlayerChants.tick(new PlayerTickEvent.Post(player));
     }
 
-    private static Pig pig(GameTestHelper h, Vec3 pos) {
+    static Pig pig(GameTestHelper h, Vec3 pos) {
         var pig = EntityType.PIG.create(h.getLevel());
         pig.setNoAi(true);
         pig.setNoGravity(true);
@@ -69,7 +69,7 @@ public class ConfinementGameTests {
         return pig;
     }
 
-    private static ConfinementView seal(GameTestHelper h, Vec3 pos, UUID owner) {
+    static ConfinementView seal(GameTestHelper h, Vec3 pos, UUID owner) {
         var level = h.getLevel();
         var view = new ConfinementView(level.dimension().location(), UUID.randomUUID(), owner, pos,
                 level.getGameTime() - 1000000000L, Stage.SEALED, -1, 0);
@@ -77,35 +77,37 @@ public class ConfinementGameTests {
         return view;
     }
 
-    private static void remove(GameTestHelper h, ConfinementView view) {
+    static void remove(GameTestHelper h, ConfinementView view) {
         ConfinementData.publish(h.getLevel(), view.stage(Stage.REMOVE));
     }
 
     @GameTest(template = "gametest_empty", batch = "confinement")
-    public static void learnLockOneTargetSettleAndOpenFromOutside(GameTestHelper h) {
+    public static void learnSealFixedPointAndOpenFromOutside(GameTestHelper h) {
         var pos = site(h, 64);
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Reader"));
         p.setPos(pos.add(0, 0, -8));
-        p.setXRot(8);
         p.setYRot(0);
         var id = ResourceLocation.parse(Spell.CONFINEMENT);
         p.setItemInHand(InteractionHand.MAIN_HAND, ModItems.BARRIER_BOOK.toStack());
         h.assertTrue(PlayerSpells.learnFromBook(p, InteractionHand.MAIN_HAND, id)
                 == SpellUiPackets.Outcome.LEARNED, "First barrier requires prior practice");
         PlayerSpells.select(p, Optional.of(id));
-        var creature = pig(h, pos);
+        var expected = p.getEyePosition().add(0, 0, 24);
+        var creature = pig(h, p.getEyePosition().add(0, -.4, 8));
         PlayerChants.start(p);
         advance(p, 599);
-        h.assertTrue(PlayerChants.active(p) && ConfinementData.inside(creature, false) == null, "Premature seal");
+        h.assertTrue(PlayerChants.active(p) && ConfinementData.get(h.getLevel()).all().stream()
+                .noneMatch(v -> v.owner().equals(p.getUUID())), "Premature seal");
         PlayerChants.interrupt(p);
         h.assertTrue(p.getData(PlayerMana.MANA) == 100 && !PlayerChants.active(p), "Cancelled seal charged");
         PlayerChants.start(p);
         creature.setPos(pos.add(1, 0, 0));
         p.setYRot(180);
         advance(p, 600);
-        var view = ConfinementData.inside(creature, false);
-        h.assertTrue(view != null && view.origin().equals(creature.position()) && view.owner().equals(p.getUUID()),
-                "Lost the original moving target");
+        var view = ConfinementData.get(h.getLevel()).all().stream()
+                .filter(v -> v.owner().equals(p.getUUID())).findFirst().orElse(null);
+        h.assertTrue(view != null && view.origin().distanceTo(expected) < 1e-7
+                && !ConfinementData.silenced(creature), "Barrier followed a creature or changed with the caster's aim");
         try {
             h.assertTrue(p.getData(PlayerMana.MANA) == 0 && PlayerSpells.current(p).practice(Spell.School.BARRIER) == 1,
                     "Expected one 100-mana payment and practice");
@@ -147,13 +149,16 @@ public class ConfinementGameTests {
             PlayerChants.start(other);
             h.assertTrue(!PlayerChants.active(other), "Prisoner started ordinary magic");
             PlayerChants.start(owner);
-            advance(owner, 5);
-            h.assertTrue(owner.getData(PlayerMana.MANA) == 99, "Creator was silenced");
+            h.assertTrue(!PlayerChants.active(owner) && owner.getData(PlayerMana.MANA) == 100,
+                    "Creator was allowed to start ordinary magic");
             var inside = player(h, pos, Spell.CONFINEMENT, SILENT);
             PlayerChants.start(inside);
             advance(inside, 14);
-            h.assertTrue(inside.getData(PlayerMana.MANA) == 0 && ConfinementData.inside(other, false) == null,
+            h.assertTrue(inside.getData(PlayerMana.MANA) == 0 && ConfinementData.inside(other) == null,
                     "Prisoner cannot open from within");
+            PlayerChants.start(owner);
+            h.assertTrue(PlayerChants.active(owner), "Failed cast left the creator on cooldown");
+            PlayerChants.interrupt(owner, false);
             PlayerChants.start(other);
             h.assertTrue(PlayerChants.active(other), "Silence persisted after unsealing");
             PlayerChants.interrupt(other, false);
@@ -223,23 +228,38 @@ public class ConfinementGameTests {
     }
 
     @GameTest(template = "gametest_empty", batch = "confinement")
-    public static void missObstructionAndTargetLossNeverCharge(GameTestHelper h) {
-        var pos = site(h, 132);
-        var p = player(h, pos.add(0, 0, -8), Spell.CONFINEMENT, SILENT);
-        p.setXRot(8);
-        PlayerChants.start(p);
-        h.assertTrue(!PlayerChants.active(p), "Cast on air");
-        var pig = pig(h, pos);
-        var wall = BlockPos.containing(pos.add(0, 1, -5));
-        h.getLevel().setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
-        PlayerChants.start(p);
-        h.assertTrue(!PlayerChants.active(p), "Acquired through stone");
-        h.getLevel().removeBlock(wall, false);
-        PlayerChants.start(p);
-        h.assertTrue(PlayerChants.active(p), "Could not acquire creature");
-        pig.discard();
-        advance(p, 14);
-        h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 100, "Lost target charged");
+    public static void obstructionOrLeavingRangeNeverCharges(GameTestHelper h) {
+        var p = player(h, site(h, 132), Spell.CONFINEMENT, SILENT);
+        var level = h.getLevel();
+        var origin = p.getEyePosition().add(0, 0, 24);
+        var edge = BlockPos.containing(origin.add(3, 3, 0));
+        var wall = BlockPos.containing(origin.add(0, 0, -12));
+        try {
+            level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+            PlayerChants.start(p);
+            h.assertTrue(!PlayerChants.active(p), "Solid block off the ray occupied the barrier volume");
+            level.removeBlock(edge, false);
+            for (var obstruction : new BlockPos[] {edge, wall}) {
+                PlayerChants.start(p);
+                h.assertTrue(PlayerChants.active(p), "Could not aim at free space");
+                advance(p, 13);
+                level.setBlockAndUpdate(obstruction, Blocks.STONE.defaultBlockState());
+                advance(p, 1);
+                h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 100,
+                        "Late obstruction did not prevent settlement at " + obstruction);
+                level.removeBlock(obstruction, false);
+            }
+            PlayerChants.start(p);
+            h.assertTrue(PlayerChants.active(p), "Could not retry after obstruction");
+            p.setPos(p.position().add(0, 0, -.001));
+            advance(p, 14);
+            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 100
+                    && ConfinementData.get(level).all().stream().noneMatch(v -> v.owner().equals(p.getUUID())),
+                    "Barrier settled beyond 24 blocks");
+        } finally {
+            level.removeBlock(edge, false);
+            level.removeBlock(wall, false);
+        }
         h.succeed();
     }
 

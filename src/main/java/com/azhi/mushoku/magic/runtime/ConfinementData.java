@@ -21,6 +21,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -122,22 +123,51 @@ public final class ConfinementData extends SavedData {
             LEVELS.computeIfAbsent(level, ignored -> new ConfinementData()).index(view, view.stage() == Stage.SEALED);
     }
 
-    /** If several prisons overlap, an owned one cannot override another caster's silence. */
-    static ConfinementView inside(Entity entity, boolean foreignOnly) {
-        var data = LEVELS.get(entity.level());
-        if (data == null) return null;
-        var pos = entity.getBoundingBox().getCenter();
-        var local = data.chunks.get(ChunkPos.asLong(chunk(pos.x), chunk(pos.z)));
+    ConfinementView at(Vec3 pos) {
+        var local = chunks.get(ChunkPos.asLong(chunk(pos.x), chunk(pos.z)));
         if (local != null) for (var seal : local) {
-            if ((!foreignOnly || !seal.owner().equals(entity.getUUID())) && seal.contains(pos)) return seal;
+            if (seal.contains(pos)) return seal;
         }
         return null;
     }
 
-    public static boolean silenced(Entity entity) { return inside(entity, true) != null; }
+    static ConfinementView inside(Entity entity) {
+        var data = LEVELS.get(entity.level());
+        return data == null ? null : data.at(entity.getBoundingBox().getCenter());
+    }
+
+    public static boolean silenced(Entity entity) { return inside(entity) != null; }
 
     static boolean free(Entity entity) {
         return entity.isSpectator() || entity instanceof Player player && player.isCreative();
+    }
+
+    /**
+     * Vanilla ignores a wall already overlapping the body. Guard the centre while a new entrant
+     * straddles it, and catch a single move crossing the whole cylinder between collision queries.
+     */
+    public static Vec3 limitMovement(Entity entity, Vec3 move) {
+        if (!(entity instanceof LivingEntity) || move.lengthSqr() == 0) return move;
+        var data = LEVELS.get(entity.level());
+        if (data == null || data.chunks.isEmpty() || free(entity)) return move;
+        var from = entity.getBoundingBox().getCenter();
+        // The index includes a one-block margin. Only long strides can reach seals outside it.
+        var candidates = Math.abs(move.x) > 1 || Math.abs(move.z) > 1
+                ? data.all() : data.chunks.get(ChunkPos.asLong(chunk(from.x), chunk(from.z)));
+        if (candidates == null) return move;
+        for (var seal : candidates) {
+            var d = from.subtract(seal.origin());
+            if (Confinement.inside(d.x + move.x, d.y + move.y, d.z + move.z)) continue;
+            if (Confinement.inside(d.x, d.y, d.z)) {
+                boolean side = !Confinement.inside(d.x + move.x, d.y, d.z + move.z);
+                boolean cap = !Confinement.inside(d.x, d.y + move.y, d.z);
+                move = new Vec3(side ? 0 : move.x, cap ? 0 : move.y, side ? 0 : move.z);
+            } else {
+                double fraction = Confinement.crossingFraction(d.x, d.y, d.z, move.x, move.y, move.z);
+                if (fraction < 1) move = move.scale(fraction);
+            }
+        }
+        return move;
     }
 
     public static VoxelShape collision(Level level, BlockPos pos, CollisionContext context, VoxelShape original) {
@@ -148,6 +178,9 @@ public final class ConfinementData extends SavedData {
                 || actor.getEntity() == null || free(actor.getEntity())) return original;
         var result = original;
         for (var seal : local) {
+            // Only living entrants pass through. Projectile collision stays bidirectional.
+            if (actor.getEntity() instanceof LivingEntity living && !seal.contains(living.getBoundingBox().getCenter()))
+                continue;
             double y = pos.getY() - seal.origin().y;
             if (y < -2 || y > Confinement.HEIGHT + 1) continue;
             var part = data.shells.computeIfAbsent(seal.id(), id -> new ConfinementShell(seal.origin())).at(pos.asLong());

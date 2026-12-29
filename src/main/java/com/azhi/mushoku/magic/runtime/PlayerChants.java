@@ -2,6 +2,7 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Chant;
 import com.azhi.mushoku.magic.core.ChantMastery;
+import com.azhi.mushoku.magic.core.Confinement;
 import com.azhi.mushoku.magic.core.Mana;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.earth.FortressPlan.Mode;
@@ -50,7 +51,7 @@ public final class PlayerChants {
         var progress = PlayerSpells.current(player);
         var spell = SpellData.catalog().find(progress.selected());
         if (!progress.knows(spell)) { PlayerSpells.promptForSelection(player); return; }
-        if (!Spell.CONFINEMENT.equals(spell.effect()) && !ConfinementCast.permitted(player, null)) {
+        if (!ConfinementCast.permitted(player, spell, null)) {
             PlayerSpells.message(player, "sealed");
             return;
         }
@@ -132,7 +133,7 @@ public final class PlayerChants {
     }
 
     private boolean eligible() {
-        if (!ConfinementCast.permitted(owner, confinement)) {
+        if (!ConfinementCast.permitted(owner, spell, confinement)) {
             PlayerSpells.message(owner, "sealed");
             return false;
         }
@@ -152,6 +153,8 @@ public final class PlayerChants {
             finish(Phase.INTERRUPTED);
             return;
         }
+        // A successful king-rank attack is the force that breaks the prison from inside.
+        if (Confinement.breakingAttack(spell)) ConfinementCast.breakInside(owner);
         if (lance != null) {
             // EarthLance takes the payment and awards practice only on landing.
             notifyViewers(Phase.COMPLETED);
