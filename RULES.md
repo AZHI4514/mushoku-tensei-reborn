@@ -2,6 +2,7 @@
 
 - 2026-12-29｜本轮用户指定 feature/flame-explosions@07e60cc、feature/flame-slice@80d9cf0、feature/fireball@dd165d5、feature/earth-pillar@2865397、feature/earth-hedgehog@b842f3d、feature/confinement-barrier@34fc3b7 和 feature/chant-world-text@9164adc，验证完成后合入本地 main。取代七支独立交付时暂不合并的限制，玩法冲突交由用户裁决。
 - 2026-12-29｜先查组合冲突和功能完整性，修复后保留新增检查，在隔离副本只撤修复，见目标断言失败再恢复复验，更新既有 merge-branch-runtime-repair 技能。依据为本轮用户要求。
+- 2026-12-29｜本轮接续按用户要求复用已验证且输入和覆盖未变的结果。先查隔离树与实际日志，再处理交接里未完成的项目。保留新增检查的撤修与恢复、合并后主树的交付验收，避免因换代理重跑相同场次。
 
 ## 两门火弹的爆炸｜2026-12-29
 
