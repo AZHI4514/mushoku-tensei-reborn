@@ -22,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.GameRules;
@@ -44,6 +45,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ConfinementCheck {
     private static final Path REPORT = Path.of(System.getProperty("mushoku.confinement.report"));
+    private static final boolean UNDERWATER = Boolean.getBoolean("mushoku.confinement.underwater");
     private static final boolean REOPEN = Boolean.getBoolean("mushoku.confinement.reopen");
     private static final boolean RECORD = Boolean.getBoolean("mushoku.confinement.record");
     private static final Set<String> CAPTURES = new HashSet<>();
@@ -57,6 +59,21 @@ public final class ConfinementCheck {
     private static final float AIM = (float) Math.toDegrees(Math.atan2(1.62, 10));
     private static float pitch = AIM;
     private static java.util.UUID sheepId;
+
+    private static void pool(ServerPlayer p) {
+        var level = p.serverLevel();
+        var floor = BlockPos.containing(center);
+        level.setDayTime(6000);
+        // Six source layers keep even the top of the four-block cylinder submerged.
+        for (var pos : BlockPos.betweenClosed(floor.offset(-9, 0, -9), floor.offset(9, 5, 9))) {
+            boolean rim = Math.max(Math.abs(pos.getX() - floor.getX()), Math.abs(pos.getZ() - floor.getZ())) == 9;
+            level.setBlock(pos, (rim ? Blocks.STONE : Blocks.WATER).defaultBlockState(), 2);
+        }
+        level.setBlockAndUpdate(floor.offset(0, 9, -10), Blocks.STONE.defaultBlockState());
+        // Block placement off the aim ray for one attempt, then restore the water.
+        level.setBlockAndUpdate(floor.offset(2, 1, 0), Blocks.STONE.defaultBlockState());
+        pitch = (float) Math.toDegrees(Math.atan2(10 + p.getEyeHeight(), 10));
+    }
 
     private static void setup(ServerPlayer p) throws Exception {
         var level = p.serverLevel();
@@ -76,22 +93,32 @@ public final class ConfinementCheck {
             level.setDayTime(13100);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
             center = Vec3.atBottomCenterOf(p.blockPosition().offset(0, 0, 10));
-            var sheep = EntityType.SHEEP.create(level);
-            sheep.setPos(center);
-            sheep.setNoAi(true);
-            sheep.setPersistenceRequired();
-            if (!level.addFreshEntity(sheep)) throw new AssertionError("Missing moving subject");
-            sheepId = sheep.getUUID();
+            if (UNDERWATER) {
+                pool(p);
+            } else {
+                var sheep = EntityType.SHEEP.create(level);
+                sheep.setPos(center);
+                sheep.setNoAi(true);
+                sheep.setPersistenceRequired();
+                if (!level.addFreshEntity(sheep)) throw new AssertionError("Missing moving subject");
+                sheepId = sheep.getUUID();
+            }
             SpellCommands.grant(p, SpellData.catalog().find(Spell.CONFINEMENT));
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
                     .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, 0)));
         }
         PlayerSpells.sync(p);
-        p.connection.teleport(center.x, center.y, center.z - 10, 0, pitch);
+        p.connection.teleport(center.x, center.y + (UNDERWATER ? 10 : 0), center.z - 10, 0, pitch);
         ready = true;
     }
 
     @SubscribeEvent public static void message(ClientChatReceivedEvent.System event) {
+        if (UNDERWATER && event.isOverlay() && event.getMessage().getContents() instanceof TranslatableContents text
+                && text.getKey().equals("magic.mushoku_tensei_reborn.barrier_aim")) {
+            String message = event.getMessage().getString();
+            SAMPLES.add("blocked " + message);
+            denied = message.contains("24") && !message.contains("水");
+        }
         if (REOPEN && event.isOverlay() && event.getMessage().getContents() instanceof TranslatableContents text
                 && text.getKey().equals("magic.mushoku_tensei_reborn.sealed")) denied = true;
     }
@@ -130,7 +157,30 @@ public final class ConfinementCheck {
         world++;
         mc.player.setXRot(pitch);
         mc.player.setYRot(0);
-        if (!REOPEN) {
+        if (UNDERWATER) {
+            if (world == 32 || world == 83) press(true);
+            if (world == 39 || world == 340) press(false);
+            var floor = BlockPos.containing(center);
+            if (world == 55) {
+                if (!denied) ERROR.set(new AssertionError("Wrong or missing placement message"));
+                server.execute(() -> server.getPlayerList().getPlayer(id).serverLevel()
+                        .setBlockAndUpdate(floor.offset(2, 1, 0), Blocks.WATER.defaultBlockState()));
+            }
+            if (world == 360) server.execute(() -> {
+                var p = server.getPlayerList().getPlayer(id);
+                var level = p.serverLevel();
+                var seals = ConfinementData.get(level).all();
+                verified = seals.size() == 1 && seals.iterator().next().origin().distanceTo(center) < .01
+                        && p.getData(PlayerMana.MANA) == 0 && level.getFluidState(floor.above(5)).is(FluidTags.WATER);
+                // The same camera must not see through a solid cover.
+                for (var pos : BlockPos.betweenClosed(floor.offset(-8, 6, -8), floor.offset(8, 6, 8)))
+                    level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
+            });
+            if (world >= 405) {
+                boolean ok = verified && CAPTURES.containsAll(Set.of("before", "drawing", "rising", "closing", "sealed", "covered"));
+                finish(mc, ok ? "PASS paid seal at pool floor, camera above water" : "FAIL pool samples, position or payment");
+            }
+        } else if (!REOPEN) {
             if (world == 25 || world == 94) press(true);
             if (world == 62 || world == 350) press(false);
             if (world == 125) server.execute(() -> {
@@ -258,7 +308,17 @@ public final class ConfinementCheck {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         double progress = ClientChant.progress(mc.player, partial);
         String label = null;
-        if (REOPEN) {
+        if (UNDERWATER) {
+            if (world >= 72 && world < 82) label = "before";
+            if (progress > .29 && progress < .32) label = "drawing";
+            if (progress > .65 && progress < .72) label = "rising";
+            if (progress > .92 && progress < .98) label = "closing";
+            if (world >= 345 && world < 358) label = "sealed";
+            if (world >= 390 && world < 404) label = "covered";
+            if (label != null && (mc.gameRenderer.getMainCamera().getPosition().y <= center.y + 6
+                    || !mc.level.getFluidState(BlockPos.containing(center).above(5)).is(FluidTags.WATER)))
+                ERROR.set(new AssertionError("Expected a dry camera and submerged seal"));
+        } else if (REOPEN) {
             if (world >= 20 && world < 30) label = "reload";
             if (world >= 110 && world < 115) label = "inside";
             if (denied && world >= 122 && world < 132) label = "denied";

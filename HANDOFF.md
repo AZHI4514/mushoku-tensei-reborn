@@ -1,4 +1,29 @@
 # HANDOFF · 狱炎火弹遇石停止 · 2026-12-29
+## 当前状态｜从水面外看水下封锁结界 · 2026-12-29
+
+进度与版本见 [NOTES 当前](NOTES.md)。工作树 `D:/Develop/mtr-confinement-underwater`，分支 `fix/confinement-underwater`，基于干净的本地 `main@b0fe557`。功能和检查 `d1e7d58`。**已完成，未合并、未推送**。
+
+- 实际按 R 从水面上方瞄准 6 格深池底，能看见底阵、升壁、封顶和成阵，石板仍挡住视线。空间受阻只提示「请瞄准 24 格内有足够空间的地方或结界」。[修复前后对照](runs/capture/underwater/comparison.png) · [默认画质](runs/capture/underwater/pool-green.log) · [Fabulous 画质](runs/capture/underwater/pool-fabulous.log)
+- [K 面板](runs/panelCheck/d12b3ccf-c131-4238-a2b8-1fb4d2931060/MagicPanel.png)和[教科书](runs/panelCheck/d12b3ccf-c131-4238-a2b8-1fb4d2931060/PrimerScreen.png)共用介绍。圆柱半径 4 格、高 4 格，几何体积 64π，约 201 立方格。屏宽 320、390、640，三档含改键，[中文](runs/panelCheck/d12b3ccf-c131-4238-a2b8-1fb4d2931060/descriptions.tsv)与[英文](runs/panelCheck/eef5bb37-2686-490b-b5e8-2341ae7e8cc1/descriptions.tsv)各 18 组匹配成品。英文沿用首轮记录，中文以调整换行后的记录为准。
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 `3d4df6139244d76cff4b5d19e97fed898a3cae1424dd068d61d70a4844d73243`。[构建](runs/capture/underwater/build.log) · [成品契约](runs/capture/underwater/jar.log) · [逐项核对](runs/capture/underwater/audit.log)。按用户要求复用未变的主树 179 项单测和 187 项独立服结果，本树执行 Wrapper build -x test。
+
+### 已改文件
+
+- 正式产品只改 `ClientConfinement.java` 与两份语言的 `confinement_hint`、`barrier_aim`。结界在方块实体后、水面写入深度前绘制，掌心保留原时机。布局、着色器、服务端判定和数值均未变。
+- `tests/contracts.py` 提前拦截绘制阶段和文案回退。面板驱动把结界纳入孤字检查。`dev/confinement` 增设专用场景，使用新临时世界和 Python Pillow。需要重验改动后的版本时运行 `.\gradlew.bat --offline --project-cache-dir .gradle/confinementCheck -I dev/confinement/check.gradle -PunderwaterBarrier runClient`。无变化无需重复。
+
+### 待办
+
+当前无剩余开发项。[只读冲突预检](runs/capture/underwater/preflight.log)显示与本地主线无冲突，同期两份工作树快照的重叠文件也无文本冲突。如有新提交，需重新核对变动部分。保留分支与隔离证据，未经用户新指示不得合并。未进入个人存档，未测公网多人和第三方光影。
+
+### 踩过的坑
+
+- [撤修证据](runs/capture/underwater/proof.log)固定检查不变。仅在 `runs/proof` 换回主线渲染类，真实按键和落点成功，画面检查仍因四阶段缺阵纹退出 1。原字节恢复后退出 0，石盖下 0 像素。两个文案键分别回退各报对应两种语言，再恢复各通过。隔离文件已还原。
+- 水面混色后不能照搬岸上紫色阈值。新检查对照同机位空水池，用上缘区分画底、升壁和封顶，同时排除手、图标及技能栏。首轮水池日志保留调试过程，以恢复实测为准。
+
+---
+
+**以下为原主线历史记录**
 
 ## 当前状态
 

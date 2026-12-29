@@ -970,6 +970,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         translations = resource(lang_dir / f"{loc}.json")
         if translations.get(f"spell.{MOD_ID}.{barrier}") != name:
             errors.append(f"{loc} 缺少设定原名 {name}")
+        hint = re.sub(r"\s+", "", str(translations.get(f"ui.{MOD_ID}.confinement_hint", ""))).lower()
+        dimensions = (("圆柱", "半径4格", "高4格", "201立方格") if loc == "zh_cn"
+                      else ("cylinder", "radius4", "height4", "201cubicblocks"))
+        if not all(part in hint for part in dimensions):
+            errors.append(f"{loc} 封锁结界介绍应说明圆柱半径 4 格、高 4 格和体积约 201 立方格")
+        aim = str(translations.get(f"magic.{MOD_ID}.barrier_aim", ""))
+        if "24" not in aim or re.search(r"水|water", aim, re.I):
+            errors.append(f"{loc} 封锁结界落点提示应保留 24 格射程，去掉水的提示")
         for key in ("sealed", "barrier_aim", "barrier_lost"):
             if not translations.get(f"magic.{MOD_ID}.{key}"):
                 errors.append(f"{loc} 缺少封锁结界提示 {key}")
@@ -1000,6 +1008,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_deep_mist_hostile_detection(root, source))
     errors.extend(check_recast_views(source))
     errors.extend(check_storm_formation(source))
+    # Fast guard for the water depth regression. The client probe also checks the actual pixels.
+    renderer = source / "client/vfx/ClientConfinement.java"
+    java = renderer.read_text(encoding="utf-8") if renderer.is_file() else ""
+    code = JAVA_NON_CODE.sub("", java)
+    if "Stage.AFTER_BLOCK_ENTITIES" not in code or "NO_DEPTH_TEST" in code:
+        errors.append("封锁结界应在水面写入深度前绘制，并保留实体方块遮挡")
     errors.extend(check_lance_geometry(source))
     errors.extend(check_pillar(source, assets, data))
     errors.extend(check_merged_feature_wiring(root, source))
