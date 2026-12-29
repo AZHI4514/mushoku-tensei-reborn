@@ -1,3 +1,8 @@
+# RULES · 七分支整合｜2026-12-29
+
+- 2026-12-29｜本轮用户指定 feature/flame-explosions@07e60cc、feature/flame-slice@80d9cf0、feature/fireball@dd165d5、feature/earth-pillar@2865397、feature/earth-hedgehog@b842f3d、feature/confinement-barrier@34fc3b7 和 feature/chant-world-text@9164adc，验证完成后合入本地 main。取代七支独立交付时暂不合并的限制，玩法冲突交由用户裁决。
+- 2026-12-29｜先查组合冲突和功能完整性，修复后保留新增检查，在隔离副本只撤修复，见目标断言失败再恢复复验，更新既有 merge-branch-runtime-repair 技能。依据为本轮用户要求。
+
 # RULES · 四分支合入 main｜2026-12-28
 
 - 2026-12-28｜用户本次明确授权把 feature/ex-flame、feature/exodus-flame、feature/earth-lance-rectangular 和 feature/rain-slowdown 验证后合入本地 main。替代这四支各自只预检、暂不合并的交付限制，保留各自玩法决定。
