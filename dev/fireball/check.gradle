@@ -1,5 +1,7 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/fireballCheck -I dev/fireball/check.gradle runClient
 // -PrecordFireball saves the run. -PsideOnly isolates colour and movement of a crossing shot.
+// -Pfireworks verifies the straight-up shot, a third-person cast, two overlapping bursts and daylight cover.
+// Add -PcoreOnly to -Pfireworks for a single cast and an isolated core brightness check.
 // A disposable flat world. The probe is never compiled into a release.
 allprojects { project ->
     layout.buildDirectory.set(file('build/fireballCheck'))
@@ -12,6 +14,8 @@ allprojects { project ->
             gameDirectory = run
             systemProperty 'mushoku.fireball.report', report.absolutePath
             systemProperty 'mushoku.fireball.sideOnly', project.hasProperty('sideOnly').toString()
+            systemProperty 'mushoku.fireball.coreOnly', project.hasProperty('coreOnly').toString()
+            systemProperty 'mushoku.fireball.fireworks', project.hasProperty('fireworks').toString()
             systemProperty 'mushoku.fireball.record', project.hasProperty('recordFireball').toString()
             programArguments.addAll '--username', 'FireballCheck', '--width', '1280', '--height', '720'
         }
@@ -40,12 +44,13 @@ fullscreen:false
                 def pixels = project.providers.exec {
                     ignoreExitValue = true
                     commandLine new File(System.getProperty('java.home'), 'bin/java').absolutePath,
-                        file('dev/fireball/CheckFireball.java').absolutePath, run.absolutePath,
-                        project.hasProperty('sideOnly').toString()
+                        file(project.hasProperty('fireworks') ? 'dev/fireball/CheckFireworks.java' :
+                            'dev/fireball/CheckFireball.java').absolutePath, run.absolutePath,
+                        project.hasProperty('coreOnly') ? 'core' : project.hasProperty('sideOnly').toString()
                 }
                 println pixels.standardOutput.asText.get()
                 if (pixels.result.get().exitValue != 0)
-                    throw new GradleException("Fireball rendered pixels or movement failed. See $report")
+                    throw new GradleException("Fireball pixel check failed. See $report\n${pixels.standardError.asText.get()}")
             }
         }
     }

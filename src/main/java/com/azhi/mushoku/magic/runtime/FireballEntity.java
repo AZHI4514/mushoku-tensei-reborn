@@ -140,7 +140,11 @@ public final class FireballEntity extends Projectile implements GeoEntity {
 
         if (!Double.isFinite(trace.time)) {
             setPos(end.add(0, -Fireball.RADIUS, 0));
-            if (distance >= Fireball.RANGE - Fireball.RADIUS) discard();
+            if (distance >= Fireball.RANGE - Fireball.RADIUS) {
+                if (Fireball.straightUp(direction.x, direction.y, direction.z))
+                    FireballBurst.send(level, getUUID(), end);
+                discard();
+            }
             return;
         }
         // Leave the flash on the near side of the surface, including on thin panes.

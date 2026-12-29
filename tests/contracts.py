@@ -30,6 +30,7 @@ JAVA_NON_CODE = re.compile(
 )
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 SHADERS = {
+    "fireball_burst": (set(), set()),
     "flame_slice": (set(), {"Motion"}),
     "confinement": (set(), {"SealCenter", "SealPhase"}),
     "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
@@ -1342,7 +1343,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 errors.append(f"正式 JAR 缺少燃烧领域实现 {cls}")
         for cls in ("magic/core/fire/Fireball", "magic/runtime/FireballEntity", "magic/runtime/FireballEntity$Trace",
                     "client/FireballRenderer", "client/FireballRenderer$Model", "client/vfx/ClientFireball",
-                    "client/vfx/ClientFireball$Launch"):
+                    "client/vfx/ClientFireball$Launch", "magic/runtime/FireballBurst", "magic/runtime/FireballBurst$Received",
+                    "magic/core/fire/FireballBloom", "magic/core/fire/FireballBloom$Spark",
+                    "client/vfx/ClientFireworks", "client/vfx/ClientFireworks$Bloom", "client/vfx/ClientFireworks$Brush"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少火球弹实现 {cls}")
         for cls in ("magic/core/earth/PillarPlan", "magic/runtime/EarthPillarEntity",

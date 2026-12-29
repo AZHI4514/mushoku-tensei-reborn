@@ -1,3 +1,27 @@
+# NOTES · 火球弹向上烟花｜2026-12-29
+
+## 当前
+
+- 03/90｜从干净的本地 main@ea8a9ae 建立 D:/Develop/mtr-fireball-fireworks 与 feature/fireball-fireworks，已更新 RULES。只加向上彩色烟花，不合并。下一步对照指定动画和 orbital-laser，核对原射程终点及客户端路径。
+- 13/90｜参考 WebP 已解码 134 帧。远端和本地参考均为 bd5351c9，复用 MIT 的 strike.wgsl。已写同名规格、计划并登记 fireball_burst。发现原向上射空测试要求第 24 格立即移除弹体，保留此行为，单发纯视觉消息。
+- 14/90｜已实现服务端判定、fireball_burst 消息和试玩说明。仅在无碰撞到达原终点且发射向量朝正上方时发给同维度附近玩家，弹体照常移除。未验，下一步轨迹与渲染。
+- 15/90｜已写 FireballBloom，以每发的种子生成壳层与七向内层，使用有阻力和重力的轨迹，最长 48 tick。已补随包 MIT 来源。待接着色器、预算与实机。
+- 16/90｜客户端已接一次性消息、按维度和 UUID 独立播放、时钟过期及卸载清理，和水弹共用每帧与存活预算。画面使用有深度检测的世界坐标拖尾和光心。待打包着色器并编译。
+- 17/90｜已添加 fireball_burst 顶点和片元着色器，按参考实现光核、柔光、拖尾和星芒，未引入其他资源。
+- 22/90｜已编译首版。新增方向与表现单测、正式包与 GLSL 契约、独立服三场实收消息断言。按同维度 64 格内逐玩家分发，模拟旁观者记录真实连接发出的载荷。下一步定向独立服与实机。
+- 23/90｜[独立服](runs/capture/fireworks/server.log) 3/3。实际两发分别仅发一次，锁出手方向、终点、时钟与编解码正确。斜射后抬头不触发，24 格处木板、直击 6 点及 40 火 tick、入水均优先。无重复验证其他旧场。下一步隔离撤修。
+- 26/90｜已复用 dev/fireball 的临时平坦世界，增加 -Pfireworks。用实际 R 键施放两次、转头、旁观错峰双发及白天半边木屋顶。独立副本仅回退弹体服务端入口，已见缺失消息断言。
+- 27/90｜[撤修证明](runs/capture/fireworks/proof.log) 保持测试 e71fcc8a…，隔离副本仅还原 FireballEntity 到 ea8a9ae，退出 1，报期望 1 次实际 0。还原后单撤方向限制，退出 1，斜射误触发。恢复 ca205480… 后同三场 3/3，src/tests 372 份字节一致。
+- 28/90｜已写 CheckFireworks，按真实接收时刻测金芯、青白光、彩色外圈、淡出、第三人称、旁观重叠和木顶遮挡。准备实机。
+- 30/90｜[定向单测](runs/capture/fireworks/unit.log) FireballBloomTest 3 项与共享粒子预算所在 WaterShapeTest 8 项通过，JUnit XML 无失败、错误或跳过。
+- 34/90｜[首轮实机](runs/capture/fireworks/client-initial.log) 5 发，1404 帧，8 个时点均通过首版检查。复查发现起始多条尾迹压暗青白芯，+6 tick 中间 44×44 仅 12 个白亮像素。旧检查混用了散星和中心，无法约束参考动图的青白阶段。已调整亮芯合成顺序、外缘光晕和拖尾宽度，待专门检查。
+- 35/90｜已加 44×44 中央白亮像素和半径 60 内青白像素的实机断言。隔离副本只撤 ClientFireworks 视觉修正，目标为 Cyan-white Fireball core obscured。
+- 38/90｜Wrapper build -x test（已跑相关单测）与 compileGameTestJava、[源码和成品契约](runs/capture/fireworks/contracts.log) 均退出 0。日志中文被 PowerShell 错误解码，保留原始退出与 [OK] 行，不重跑。正式包 SHA-256 3cf813f9bbe9bc62a209f6add22a5b7d7ecb5e480d8a6e2966de72c5c40cd107。
+- 39/90｜[单发撤修](runs/capture/fireworks/client-red.log) 仅将客户端渲染还原到 9abaaa96…，+6 tick 白亮 9、青色 892，退出 1。原 Gradle 驱动吞了 stderr，外层取证没有读到报错文本。已用未改的检查读取该样本，见 [目标断言](runs/capture/fireworks/client-red-assertion.log)，已恢复 776d6c02…，驱动失败时打印 stderr。
+- 42/90｜[新版实机](runs/capture/fireworks/client-final.log) 5 发 1400 帧，8 个时点的像素均通过。+6 tick 白亮 1632、青色 6701，+16 tick 多色外圈与拖尾，+50 消失。两次实际按 R，另有双发旁观和白天半边屋顶。[包与实机](runs/capture/fireworks/audit.log) 277 个产品类、137 份资源相同，开发驱动未入包。
+- 43/90｜已整理 [实机录像](runs/capture/fireworks/fireball-fireworks.mp4) 与 [三阶段预览](runs/capture/fireworks/preview.png)。1280×720，20 帧/秒，394 帧，19.70 秒，截取最终客户端实际截图，未插帧。
+- 44/90｜[诊断回放](runs/capture/fireworks/stderr-proof.log) 将同一组撤修帧交给驱动原始与修正后的 doLast 段，旧输出漏掉断言，新输出包含 Cyan-white Fireball core obscured by overlapping trails，无须重开游戏。
+
 # NOTES · 七分支整合｜2026-12-29
 
 ## 当前

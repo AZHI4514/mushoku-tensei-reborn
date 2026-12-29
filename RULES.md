@@ -1,3 +1,8 @@
+# RULES · 火球弹向上烟花｜2026-12-29
+
+- 用户本轮限定火球弹。垂直向上发射时增加彩色烟花，画面只对照 Fireball_2.webp，使用 AZHI4514/orbital-laser 合适实现并保留许可。不参考原版烟花。替代向上射空时仅消失的表现，原施法、碰撞、伤害、入水熄灭、不爆炸和不改块等规则不变。
+- 从本地 main 开独立工作树和分支，90 轮内记录进度，复用有效验证。新增回归检查须隔离撤修见目标断言失败、恢复后通过。只检查冲突与功能，禁止合入 main。下方七支合并授权仅限已交付的七支。
+
 # RULES · 七分支整合｜2026-12-29
 
 - 2026-12-29｜本轮用户指定 feature/flame-explosions@07e60cc、feature/flame-slice@80d9cf0、feature/fireball@dd165d5、feature/earth-pillar@2865397、feature/earth-hedgehog@b842f3d、feature/confinement-barrier@34fc3b7 和 feature/chant-world-text@9164adc，验证完成后合入本地 main。取代七支独立交付时暂不合并的限制，玩法冲突交由用户裁决。
@@ -223,8 +228,9 @@
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，王级门槛见 `spell_threshold/barrier.json`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
 | 当前伤害类型 | `water`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`learn_from_book`、`vfx_sample` |
-| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`burning_place_view`、`open_spell_book`、`book_result`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
+| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`burning_place_view`、`open_spell_book`、`book_result`、`water_impact`、`fireball_burst`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
+- `fireball_burst` 只向同维度附近客户端发送向上射空的火球弹 UUID、时刻和弹心。客户端按同一随机种子绘制，不新增法术或持久实体。
 - `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。土砦模式请求保持第 3 版，不接受土枪作为土砦模式。
 - `spell_view` 第 4 版同步本人的九系三段进度、所选术与最多 10 格快捷栏，保留面板所需的硬直时长。冷却按术 ID 分别同步。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
 - `chant_state` 第 3 版同步起手锁定的术阶、自动档及可用窗口。`interrupt_chant` 第 3 版区分主动松键与系统中断，施法档位、扣魔与计次由服务端判定。

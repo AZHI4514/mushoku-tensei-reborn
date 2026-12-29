@@ -43,6 +43,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class FireballCheck {
     private static final Path REPORT = Path.of(System.getProperty("mushoku.fireball.report"));
+    private static final boolean FIREWORKS = Boolean.getBoolean("mushoku.fireball.fireworks");
     private static final boolean SIDE_ONLY = Boolean.getBoolean("mushoku.fireball.sideOnly");
     private static final Set<String> CAPTURES = new HashSet<>();
     private static final ArrayList<String> SAMPLES = new ArrayList<>();
@@ -79,11 +80,18 @@ public final class FireballCheck {
             server.execute(() -> {
                 var player = server.getPlayerList().getPlayer(id);
                 var level = player.serverLevel();
-                level.setDayTime(12750);
+                level.setDayTime(FIREWORKS ? 14800 : 12750);
                 level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
                 level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
                 player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 0);
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.FIREBALL));
+                if (FIREWORKS) {
+                    player.setData(PlayerSpells.KNOWN, PlayerSpells.current(player).withMastery(
+                            Spell.School.FIRE, new ChantMastery(20, 20, 0)));
+                    PlayerSpells.sync(player);
+                    ready = true;
+                    return;
+                }
                 for (int x = -5; x <= 5; x++) for (int y = 0; y < 6; y++) {
                     var wood = Math.abs(x) == 5 || y == 5 ? Blocks.STRIPPED_SPRUCE_LOG : Blocks.SPRUCE_PLANKS;
                     level.setBlockAndUpdate(base.offset(x, y, 15),
@@ -94,6 +102,10 @@ public final class FireballCheck {
         }
         if (!ready) return;
         mc.setWindowActive(true);
+        if (FIREWORKS) {
+            sky(mc, ++world);
+            return;
+        }
         if (SIDE_ONLY && world == 20) world = 303;
         world++;
         if (SIDE_ONLY && world == 335) {
@@ -148,6 +160,44 @@ public final class FireballCheck {
         }
     }
 
+    private static int bursts;
+
+    @SubscribeEvent public static void received(FireballBurst.Received event) {
+        if (!FIREWORKS) return;
+        SAMPLES.add("burst " + world + " " + event.burst);
+        bursts++;
+    }
+
+    private static void sky(Minecraft mc, int tick) throws Exception {
+        var server = mc.getSingleplayerServer();
+        mc.player.setYRot(0);
+        // Tilt after the second release to keep the player's head out of the centre.
+        mc.player.setXRot(tick < 205 ? -90 : tick < 277 ? -90 + Math.min(15, tick - 205) :
+                tick < 380 ? -53 : -76);
+        if (tick == 30 || tick == 160) key(true);
+        if (tick == 80 || tick == 210) key(false);
+        if (tick == 150) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        if (tick == 277) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        mc.options.hideGui = (tick >= 81 && tick < 150) || tick >= 211;
+        if (tick == 380) server.execute(() -> {
+            var level = server.overworld();
+            level.setDayTime(2800);
+            for (int x = 1; x <= 6; x++) for (int z = -4; z <= 6; z++)
+                level.setBlockAndUpdate(base.offset(x, 6, z), Blocks.SPRUCE_PLANKS.defaultBlockState());
+        });
+        if (tick == 291 || tick == 305 || tick == 400) server.execute(() -> {
+            var level = server.overworld();
+            var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "SkyCaster"));
+            var offset = tick == 400 ? base.south(6) : base.offset(tick == 291 ? 10 : -10, 0, 18);
+            other.setPos(Vec3.atBottomCenterOf(offset));
+            other.setXRot(-90);
+            FireballEntity.launch(other);
+        });
+        if (tick == 113 && Boolean.getBoolean("mushoku.fireball.coreOnly"))
+            finish(mc, (bursts == 1 ? "PASS" : "FAIL") + " core bursts=" + bursts);
+        if (tick == 482) finish(mc, (bursts == 5 ? "PASS" : "FAIL") + " sky bursts=" + bursts);
+    }
+
     private static void key(boolean down) {
         var r = InputConstants.getKey("key.keyboard.r");
         KeyMapping.set(r, down);
@@ -181,8 +231,12 @@ public final class FireballCheck {
                 if (world < 220 && elapsed >= 2 && elapsed < 6) picture = "impact";
             }
         }
+        if (FIREWORKS) picture = null;
         boolean still = picture != null && CAPTURES.add(picture);
-        boolean record = Boolean.getBoolean("mushoku.fireball.record") && world > recorded && world >= 15 && world <= 383;
+        boolean record = world > recorded && world >= 15 && (FIREWORKS
+                ? Boolean.getBoolean("mushoku.fireball.record") || (world >= 80 && world < 150)
+                        || (world >= 210 && world < 277) || world >= 307
+                : Boolean.getBoolean("mushoku.fireball.record") && world <= 383);
         if (still || record) {
             var frame = Screenshot.takeScreenshot(mc.getMainRenderTarget());
             int at = world;
@@ -207,7 +261,7 @@ public final class FireballCheck {
         if (!WRITER.awaitTermination(30, TimeUnit.SECONDS) || ERROR.get() != null)
             status = "FAIL image writer " + ERROR.get();
         Files.write(REPORT.resolveSibling("samples.txt"), SAMPLES);
-        Files.writeString(REPORT, status + " frames=" + frames + " clean=" + clear + " views=" + CAPTURES);
+        Files.writeString(REPORT, status + " frames=" + frames + (FIREWORKS ? "" : " clean=" + clear + " views=" + CAPTURES));
         mc.stop();
     }
 }
