@@ -2,6 +2,14 @@
 
 ## 当前｜土针鼠｜2026-12-29
 
+- **完成**｜独立树 `D:/Develop/mtr-earth-hedgehog`，`feature/earth-hedgehog` 自 `main@dffa5e8` 建立。功能、检查和资源提交 `11cd1d9`，后续仅文档。未合并、未推送。接续见 [HANDOFF](HANDOFF.md)。
+- **试玩**｜[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [6.6 秒实机](runs/capture/hedgehog/earth-hedgehog.mp4) · [含完整咏唱的录像](runs/capture/hedgehog/earth-hedgehog-full.mp4) · [土书](runs/capture/hedgehog/PrimerScreen.png) · [K 面板](runs/capture/hedgehog/MagicPanel.png)。构建和取证保存在本机。土书可直接学土针鼠，同阶土砦及土枪保持原状。
+- **已验**｜16 项定向单测和 4 项 PanelLayoutTest，独立服 5/5，36 组双语界面介绍，真实客户端生存施法、旁观、移除重追踪与两片刺群并存。成品与通过的实机版本对账见 [audit.log](runs/capture/hedgehog/audit.log)。撤修与恢复证据见下方过程。
+- **预检**｜[功能提交对 main 无冲突](runs/capture/hedgehog/preflight-feature.log)，输出为本分支树。包含交接的结果见 [preflight.log](runs/capture/hedgehog/preflight.log)。土落弹、火球弹、火断、结界工作区快照与本支存在产品路径冲突。其他工作树会继续变化，未修改或整合。
+- **边界**｜没有本轮剩余实现项。按用户要求不重复全量单测和全量 GameTest。未进个人存档，未测公网、光影或第三方领地模组。未经新授权不合并。
+
+### 土针鼠过程｜以下按执行先后保留，以上方完成状态为准
+
 - 03/90｜从干净 main@dffa5e8 建立 D:/Develop/mtr-earth-hedgehog，feature/earth-hedgehog。下一步查咒文、动图、上游及注册点，完成实装、定向验证、隔离撤修与冲突预检。
 - 13/90｜已登记 earth_hedgehog 及同名规格。动图 96 帧，6.61 秒。上游 bd5351c9 部分克隆检出失败，已按固定提交读取 mod 的 crystal.rs 与 crystalbloom.wgsl。设定 116、240 行有名称与时序，公开咒文无本术。下一步接注册、石弹和破土。
 - 14/90｜按用户选择更新 RULES 与规格、计划。35 魔、48 格、5 格、24 点。原创中英咏文，限本术土书直接学。
