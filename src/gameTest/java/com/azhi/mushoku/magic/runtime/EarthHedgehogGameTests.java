@@ -3,8 +3,6 @@ package com.azhi.mushoku.magic.runtime;
 import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
-import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,7 +11,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -25,7 +22,6 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
-import static com.azhi.mushoku.magic.runtime.SpellUiPackets.Outcome.*;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
@@ -36,6 +32,7 @@ public class EarthHedgehogGameTests {
 
     private static ServerPlayer caster(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "ThornCaster"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(FEET)));
         p.setYRot(0);
         p.setXRot(0);
@@ -54,17 +51,9 @@ public class EarthHedgehogGameTests {
     }
 
     @GameTest(template = "gametest_exodus")
-    public static void hedgehogDirectStudyAndFullCast(GameTestHelper h) {
+    public static void hedgehogGrantAndFullCast(GameTestHelper h) {
         var p = caster(h);
-        var hand = InteractionHand.MAIN_HAND;
-        p.setItemInHand(hand, ModItems.FIRE_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, ID) == WRONG_BOOK, "Learned from fire book");
-        p.setItemInHand(hand, ModItems.EARTH_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, ID) == LEARNED, "Earth book must teach Hedgehog at zero practice");
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, ID) == ALREADY_KNOWN, "Repeated study");
-        for (var other : new String[]{Spell.FORTRESS, Spell.LANCE})
-            h.assertTrue(PlayerSpells.learnFromBook(p, hand, ResourceLocation.parse(other)) == UNAVAILABLE,
-                    "Direct study leaked to " + other);
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.HEDGEHOG));
         var entry = SpellView.of(SpellData.catalog(), PlayerSpells.current(p)).find(Spell.HEDGEHOG).orElseThrow();
         h.assertTrue(entry.school() == Spell.School.EARTH && entry.rank() == Spell.Rank.ADVANCED && entry.learned()
                 && entry.mana() == 35 && entry.chantTicks() == 240 && entry.recoveryTicks() == 20, "Wrong panel entry");
@@ -102,8 +91,7 @@ public class EarthHedgehogGameTests {
         for (int time : new int[]{100, 8}) {
             var p = caster(h);
             p.setXRot(-90);
-            p.setItemInHand(InteractionHand.MAIN_HAND, ModItems.EARTH_BOOK.toStack());
-            PlayerSpells.learnFromBook(p, InteractionHand.MAIN_HAND, ID);
+            SpellCommands.grant(p, SpellData.catalog().find(Spell.HEDGEHOG));
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH,
                     new ChantMastery(THRESHOLD, THRESHOLD, time == 8 ? THRESHOLD : 0)));
             PlayerChants.start(p);

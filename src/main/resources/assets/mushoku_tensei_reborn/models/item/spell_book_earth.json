@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "mushoku_tensei_reborn:item/spell_book_earth"
-  }
-}

@@ -23,7 +23,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.InteractionHand;
 
 import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.client.ui.MagicUi.text;
@@ -139,14 +138,10 @@ final class PanelCheckDescriptions extends GuiGraphics {
 
     static List<PaperScreen> open(Minecraft mc, Spell spell, int width) {
         int height = width == 640 ? 480 : 240;
-        var book = new PrimerScreen(InteractionHand.MAIN_HAND, ModItems.book(spell.school()).get());
+        var item = ModItems.TEXTBOOKS.stream().map(holder -> holder.get())
+                .filter(book -> book.spellId().equals(spell.id())).findFirst().orElseThrow();
+        var book = new PrimerScreen(item);
         book.init(mc, width, height);
-        int chapter = MagicUi.view.inSchool(spell.school()).indexOf(MagicUi.view.find(spell.id()).orElseThrow());
-        for (int page = 0; page < chapter * (width < 390 ? 2 : 1); page++) {
-            book.children().stream().filter(PaperScreen.PaperButton.class::isInstance)
-                    .map(PaperScreen.PaperButton.class::cast).filter(b -> b.active && b.getMessage().equals(text("next")))
-                    .findFirst().orElseThrow().onPress();
-        }
         var panel = new MagicPanel();
         panel.init(mc, width, height);
         return List.of(book, panel);

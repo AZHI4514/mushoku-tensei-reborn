@@ -5,7 +5,6 @@ import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.storm.StormParams;
 import com.azhi.mushoku.magic.core.storm.StormPlan;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -30,7 +29,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -466,23 +464,18 @@ public class CumulonimbusGameTests {
     }
 
     @GameTest(template = "gametest_empty", batch = "cumulonimbus_learn", timeoutTicks = 600)
-    public static void learnAtOneHundredThenCastFromTheTextbook(GameTestHelper h) {
+    public static void grantAndCastWithOneHundredWaterCasts(GameTestHelper h) {
         var reader = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "StormLearner"));
+        SpellTestContent.prepareCaster(reader);
         Vec3 at = site(h, 3);
         var release = forceLoad(h.getLevel(), at);
         var releaseAim = forceLoad(h.getLevel(), at.add(0, 0, StormParams.DEFAULT.range()));
         reader.setPos(at.x, h.getLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
                 (int) Math.floor(at.x), (int) Math.floor(at.z)), at.z);
-        reader.setItemInHand(InteractionHand.MAIN_HAND, ModItems.WATER_BOOK.toStack());
         var storm = ResourceLocation.parse(Spell.STORM);
         reader.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.WATER,
-                new SpellProgress.Practice(Spell.School.WATER, 99)), Spell.WATER));
-        h.assertTrue(PlayerSpells.learnFromBook(reader, InteractionHand.MAIN_HAND, storm) == SpellUiPackets.Outcome.INSUFFICIENT,
-                "Learned with 99 water casts");
-        reader.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.WATER,
                 new SpellProgress.Practice(Spell.School.WATER, 100)), Spell.WATER));
-        h.assertTrue(PlayerSpells.learnFromBook(reader, InteractionHand.MAIN_HAND, storm) == SpellUiPackets.Outcome.LEARNED,
-                "Could not learn with 100 water casts");
+        SpellCommands.grant(reader, SpellData.catalog().find(Spell.STORM));
         var progress = PlayerSpells.current(reader);
         h.assertTrue(progress.title(Spell.School.WATER, SpellData.catalog()).orElseThrow() == Spell.Rank.SAINT, "Title not raised to saint");
         PlayerSpells.editBar(reader, storm, true);
@@ -532,6 +525,7 @@ public class CumulonimbusGameTests {
         Vec3 at = site(h, 4);
         var release = forceLoad(level, at);
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormCancel"));
+        SpellTestContent.prepareCaster(caster);
         caster.setPos(at);
         caster.setXRot(80);
         caster.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.STORM,
@@ -664,6 +658,7 @@ public class CumulonimbusGameTests {
         var center = site(h, 7);
         var release = forceLoad(level, center);
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "LightningCaster"));
+        SpellTestContent.prepareCaster(caster);
         caster.setPos(center);
         level.addNewPlayer(caster);
         var storm = CumulonimbusEntity.summon(caster, center, 4513);
@@ -708,6 +703,7 @@ public class CumulonimbusGameTests {
         var center = site(h, 8);
         var release = forceLoad(level, center);
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "LightningChanter"));
+        SpellTestContent.prepareCaster(caster);
         caster.setPos(center);
         caster.setXRot(90);
         caster.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.LIGHTNING,

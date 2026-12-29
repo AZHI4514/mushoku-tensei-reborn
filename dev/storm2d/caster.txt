@@ -12,8 +12,12 @@ cmd tp @s -174.5 119 -141.5 0 2.1
 cmd gamemode survival
 cmd effect give @s minecraft:resistance infinite 4 true
 cmd effect give @s minecraft:fire_resistance infinite 0 true
+cmd mushoku spell learn @s water_waterball
 cmd mushoku spell learn @s water_cumulonimbus
+cmd mushoku mana max @s 100
 cmd mushoku mana fill @s
+wait 10
+addstorm
 wait 30
 keydown v
 wait 2

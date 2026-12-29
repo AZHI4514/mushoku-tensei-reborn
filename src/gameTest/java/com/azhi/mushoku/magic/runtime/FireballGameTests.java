@@ -4,7 +4,6 @@ import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.UUID;
@@ -37,6 +36,7 @@ public class FireballGameTests {
 
     private static ServerPlayer caster(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "FireballCaster"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(FEET)));
         p.setYRot(0);
         p.setXRot(0);
@@ -44,9 +44,7 @@ public class FireballGameTests {
     }
 
     private static void learn(GameTestHelper h, ServerPlayer p) {
-        p.setItemInHand(InteractionHand.MAIN_HAND, ModItems.FIRE_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(p, InteractionHand.MAIN_HAND, ID) == SpellUiPackets.Outcome.LEARNED,
-                "A new reader could not learn Fireball");
+        h.assertTrue(SpellCommands.grant(p, SpellData.catalog().find(Spell.FIREBALL)), "Fireball grant failed");
     }
 
     private static void advance(ServerPlayer p, int ticks) {
@@ -68,11 +66,8 @@ public class FireballGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void fireballFirstBookCostCancelAndRepeat(GameTestHelper h) {
+    public static void fireballGrantCostCancelAndRepeat(GameTestHelper h) {
         var p = caster(h);
-        p.setItemInHand(InteractionHand.MAIN_HAND, ModItems.WATER_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(p, InteractionHand.MAIN_HAND, ID) == SpellUiPackets.Outcome.WRONG_BOOK,
-                "Water book taught Fireball");
         learn(h, p);
         var progress = PlayerSpells.current(p);
         var entry = SpellView.of(SpellData.catalog(), progress).find(Spell.FIREBALL).orElseThrow();

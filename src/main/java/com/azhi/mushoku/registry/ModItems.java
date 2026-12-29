@@ -3,39 +3,39 @@ package com.azhi.mushoku.registry;
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.runtime.SpellBook;
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Mushoku.MOD_ID);
 
-    public static final DeferredItem<SpellBook> WATER_BOOK = ITEMS.registerItem("spell_book_water",
-            properties -> new SpellBook(properties, Spell.School.WATER));
-    public static final DeferredItem<SpellBook> FIRE_BOOK = ITEMS.registerItem("spell_book_fire",
-            properties -> new SpellBook(properties, Spell.School.FIRE));
-    public static final DeferredItem<SpellBook> WIND_BOOK = ITEMS.registerItem("spell_book_wind",
-            properties -> new SpellBook(properties, Spell.School.WIND));
-    public static final DeferredItem<SpellBook> EARTH_BOOK = ITEMS.registerItem("spell_book_earth",
-            properties -> new SpellBook(properties, Spell.School.EARTH));
-    public static final DeferredItem<SpellBook> HEALING_BOOK = ITEMS.registerItem("spell_book_healing",
-            properties -> new SpellBook(properties, Spell.School.HEALING));
-    public static final DeferredItem<SpellBook> DETOXIFICATION_BOOK = ITEMS.registerItem("spell_book_detoxification",
-            properties -> new SpellBook(properties, Spell.School.DETOXIFICATION));
+    // Registries freeze before the server loads spell data. Mirror SpellCatalog.all() for shipped spells.
+    public static final List<DeferredItem<SpellBook>> TEXTBOOKS = List.of(
+            book(Spell.School.WATER, Spell.WATER),
+            book(Spell.School.WATER, Spell.DEEP_MIST),
+            book(Spell.School.WATER, Spell.BLIZZARD),
+            book(Spell.School.WATER, Spell.STORM),
+            book(Spell.School.WATER, Spell.LIGHTNING),
 
-    public static final DeferredItem<SpellBook> BARRIER_BOOK = ITEMS.registerItem("spell_book_barrier",
-            properties -> new SpellBook(properties, Spell.School.BARRIER));
+            book(Spell.School.FIRE, Spell.BURNING_PLACE),
+            book(Spell.School.FIRE, Spell.FIREBALL),
+            book(Spell.School.FIRE, Spell.FLAME_SLICE),
+            book(Spell.School.FIRE, Spell.EX_FLAME),
+            book(Spell.School.FIRE, Spell.EXODUS),
 
-    public static DeferredItem<SpellBook> book(Spell.School school) {
-        return switch (school) {
-            case WATER -> WATER_BOOK;
-            case FIRE -> FIRE_BOOK;
-            case WIND -> WIND_BOOK;
-            case EARTH -> EARTH_BOOK;
-            case HEALING -> HEALING_BOOK;
-            case DETOXIFICATION -> DETOXIFICATION_BOOK;
-            case BARRIER -> BARRIER_BOOK;
-            case DIVINE, SUMMONING -> null;
-        };
+            book(Spell.School.EARTH, Spell.LANCE),
+            book(Spell.School.EARTH, Spell.PILLAR),
+            book(Spell.School.EARTH, Spell.FORTRESS),
+            book(Spell.School.EARTH, Spell.HEDGEHOG),
+
+            book(Spell.School.BARRIER, Spell.CONFINEMENT)
+    );
+
+    private static DeferredItem<SpellBook> book(Spell.School school, String spellId) {
+        String name = "spell_book_" + ResourceLocation.parse(spellId).getPath();
+        return ITEMS.registerItem(name, properties -> new SpellBook(properties, school, spellId));
     }
 
     private ModItems() {}

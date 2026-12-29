@@ -119,6 +119,7 @@ public class ConfinementOptimizationGameTests {
             }
         };
         p.setPos(origin);
+        SpellTestContent.prepareCaster(p);
         var catalog = SpellData.catalog();
         var storm = catalog.find(Spell.STORM);
         p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(storm, catalog));

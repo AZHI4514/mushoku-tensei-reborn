@@ -49,6 +49,7 @@ public class ChantWindowGameTests {
 
     private static ServerPlayer caster(GameTestHelper h, String id, ChantMastery mastery) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "WindowCaster"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(FOOT)));
         var catalog = SpellData.catalog();
         var spell = catalog.find(id);

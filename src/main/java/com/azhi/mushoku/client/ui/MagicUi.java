@@ -25,7 +25,6 @@ public final class MagicUi {
     static final KeyMapping PANEL = new KeyMapping("key.mushoku_tensei_reborn.magic_panel", GLFW.GLFW_KEY_K, "key.categories.gameplay");
     static SpellView view;
     static boolean practiceTab;
-    private static int request;
 
     private MagicUi() {}
 
@@ -69,8 +68,6 @@ public final class MagicUi {
         return text("intro", hint);
     }
 
-    static int nextRequest() { return ++request; }
-
     @SubscribeEvent public static void register(RegisterKeyMappingsEvent event) { event.register(PANEL); }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
@@ -95,11 +92,8 @@ public final class MagicUi {
             }
             case SpellUiPackets.Open packet -> {
                 if (ClientChant.mayOpenMagicScreen(mc) && BuiltInRegistries.ITEM.get(packet.book()) instanceof SpellBook book) {
-                    mc.setScreen(new PrimerScreen(packet.hand(), book));
+                    mc.setScreen(new PrimerScreen(book));
                 }
-            }
-            case SpellUiPackets.Result result -> {
-                if (mc.screen instanceof PrimerScreen reader) reader.receive(result);
             }
             default -> { }
         }

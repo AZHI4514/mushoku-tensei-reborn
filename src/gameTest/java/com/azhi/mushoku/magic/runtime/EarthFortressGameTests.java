@@ -44,6 +44,7 @@ public class EarthFortressGameTests {
 
     private static ServerPlayer prepare(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "EarthCaster"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(CENTER)));
         p.setYRot(0);
         for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++)

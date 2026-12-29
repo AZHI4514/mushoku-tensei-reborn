@@ -1,3 +1,33 @@
+# HANDOFF · 一术一书｜2026-12-29
+
+## 当前状态
+
+独立工作树 `D:/Develop/mtr-spell-textbooks`，分支 `feature/spell-textbooks`，基线 `main@19e974c`，功能与测试 `8463bbd`。用户要求只做完整性和冲突预检，**不合并、不推送**。[规格](docs/specs/2026-12-29-spell-textbooks.md) · [计划](docs/plans/2026-12-29-spell-textbooks.md) · [最终预检](runs/capture/spell-textbooks/preflight.log)
+
+创造页和搜索共 15 本正式术书，系内按等级和 ID 排列。旧七本、旧配方与对应染料标签均已移除。所有教材仅供查阅。仅权限等级 2 的管理员可用 `/mushoku spell learn <玩家> <术式 ID 或 all>` 授术。新玩家 10/10，重生回满个人上限。保存过的进度、魔力和上限保留。具体命令见 [README](README.md)。
+
+## 已改文件
+
+- `ModItems`、`ModCreativeTabs`、`SpellBook`、`PrimerScreen` 和 `MagicUi` 按 ID 对单本取术。窄屏只有介绍与插画两页。15 个模型和 15 张独立 64×64 静态书封沿用原版 generated 单层模型。水弹、结界保留原徽记，其余重画。中英标题带系别与术名。
+- `PlayerSpells`、`SpellUiPackets` 和 `SpellProgress` 移除读书学习、回执、按门槛写入和缺档自动授水弹。历史门槛数据暂存，不参与授术。`Mana` 默认值为 10。旧物品 ID 不迁移，升级会失去旧书，联机两端一起换包。
+- `tests/contracts.py`、`src/test`、`src/gameTest` 和受影响的 `dev` 准备步骤同步。实机入口在 [dev/textbooks/check.gradle](dev/textbooks/check.gradle)，截图和 [逐格检查](dev/textbooks/verify_covers.py) 用法在文件开头。仅使用一次性世界。
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `5a1cf837d12f1ebdd83b30f000c23598ecbc0d1f36b725ec5890badbdf5fa18a`。正式包、实机和最后一项定向服的 281 类、135 资源逐项相同。[对账](runs/capture/spell-textbooks/audit.log) · [实机内容](runs/textbookCheck/8ae6bc6f-2865-4bae-8cca-893d676a1f87/pages.txt) · [创造栏](docs/player-media/textbook-shelf.png) · [书页](docs/player-media/textbook-page.png)
+
+## 待办
+
+本支开发和验收已完成。等待用户明确安排再集成。新会话先读 NOTES、RULES、HANDOFF，再核对当前工作树和本地 main。复用未变的验证。构建和取证目录在当前工作树，Git 忽略。实机为中文，英语已核对资源。未测试公网联机、第三方资源包与个人存档。
+
+## 踩过的坑
+
+- [Wrapper test build](runs/capture/spell-textbooks/build.log) 185 项单测通过，零跳过。[源码和成品契约](runs/capture/spell-textbooks/contracts.log) 通过。后加开发样本检查单独撤修复验，[开发驱动联编](runs/capture/spell-textbooks/dev-final.log) 通过。
+- [独立服首轮](runs/capture/spell-textbooks/gametest.log) 190 项中 186 项通过，4 个样本仍依赖原 100 点余额或缺少登录初始化。只复验改过的 [4 项](runs/capture/spell-textbooks/gametest-focus.log)，全部通过。此后移除了正式代码中已无调用的纯逻辑 learn 方法，加入 [新玩家完整流程](runs/capture/spell-textbooks/gametest-journey.log) 1/1。按分项计 191 项通过。首启缺 server.properties 后自动生成。
+- [实机记录](runs/capture/spell-textbooks/client.log) 在同一临时世界检查创造页、15 本依次打开、窄屏翻页、授术回显和 10/10 提高至 100/100，保留 21 张图。[逐格对照](runs/capture/spell-textbooks/creative-pixels.log) 各有 604 个不透明逻辑像素，最大通道差 3。原版父模型来自本机 1.21.1 资源包，结构工具仅作辅助。
+- [九组撤修](runs/capture/spell-textbooks/proof.log) 在 `runs/proof` 隔离验证。逐次恢复缺档送水弹、打乱同系顺序、默认 100、旧学习协议、合订页、旧配方、仅重启补魔、HUD 旧书、浓雾串用水弹封面，固定检查命中相应错误后均已还原通过。开发样本要求的高额魔力须在样本中显式配置。
+
+---
+
+## 以下为主线历史交接
+
 # HANDOFF · 三支合入 main｜2026-12-29
 
 # HANDOFF · 全书魔术分级数值｜2026-12-29

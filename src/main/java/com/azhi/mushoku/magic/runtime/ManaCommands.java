@@ -47,7 +47,6 @@ public final class ManaCommands {
     }
 
     private static int report(CommandSourceStack source, ServerPlayer player, int value) {
-        // Same text as before 2c for the default cap: "name: 37 / 100".
         source.sendSuccess(() -> Component.translatableWithFallback("commands." + Mushoku.MOD_ID + ".mana",
                 player.getScoreboardName() + ": " + value + " / " + PlayerMana.cap(player),
                 player.getScoreboardName(), value, PlayerMana.cap(player)), false);

@@ -528,7 +528,7 @@ def check_ex_flame(root: Path) -> list[str]:
                          chant_ticks=160, recovery_ticks=10, activation="chant", effect=spell_id):
             errors.append("大火球应为火系中级，耗魔 25、咏唱 160、冷却 10 tick")
         if load(data / "spell_threshold/fire.json").get("intermediate") != 20:
-            errors.append("大火球火系学习门槛应为 20")
+            errors.append("保留火系中级的历史门槛数据 20")
         for lang, name in (("zh_cn", "大火球"), ("en_us", "Ex-Flame")):
             if load(assets / f"lang/{lang}.json").get(key) != name:
                 errors.append(f"{lang} 大火球名称错误")
@@ -783,6 +783,97 @@ def check_chant_reload(source: Path, expected: set[str]) -> list[str]:
     return [f"客户端咏文载入清单缺少 {name}" for name in sorted(expected - loaded)]
 
 
+def check_textbook_probes(root: Path) -> list[str]:
+    """Dev clients run outside the ordinary build. Catch stale book/character setup before launch."""
+    errors = []
+    dev = root / "dev"
+    stale = re.compile(r"ModItems\.[A-Z_]+_BOOK\b|SpellUiPackets\.(?:Learn|Outcome|Result)\b"
+                       r"|:spell_book_(?:water|fire|wind|earth|healing|detoxification|barrier)\b")
+    for path in dev.rglob("*"):
+        if path.suffix in (".java", ".txt") and stale.search(path.read_text(encoding="utf-8")):
+            errors.append(f"开发检查仍引用旧教材或学习协议 {path.relative_to(root)}")
+    # The barrier check uses the same setup for a fresh pool and a reopened one.
+    path = dev / "confinement/java/ConfinementCheck.java"
+    setup = path.read_text(encoding="utf-8") if path.is_file() else ""
+    shared = setup.partition("void setup(ServerPlayer p)")[2].partition("if (REOPEN)")[0]
+    if not re.search(r"PlayerMana\.setCap\(p, 100\);\s*PlayerMana\.fill\(p\);", shared):
+        errors.append("结界首次与重启实机检查都需预设 100 点施法魔力")
+    return errors
+
+
+def check_textbooks(source, assets, data, definitions, resource):
+    """Derive the shelf independently from shipped spell metadata. Test content is deliberately absent."""
+    errors = []
+    schools = "water fire wind earth healing detoxification divine barrier summoning".split()
+    ranks = "beginner intermediate advanced saint king emperor god".split()
+
+    def code(path):
+        path = source / path
+        java = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], java))
+
+    def position(keys, value):
+        return keys.index(value) if value in keys else len(keys)
+
+    def sort_key(name):
+        spell = definitions[name]
+        return position(schools, spell.get("school")), position(ranks, spell.get("rank")), name
+
+    ids = dict(re.findall(r'staticfinalString(\w+)="' + MOD_ID + r':(\w+)";', code("magic/core/Spell.java")))
+    items = code("registry/ModItems.java")
+    actual = [(school.lower(), ids.get(key)) for school, key in
+              re.findall(r"book\(Spell\.School\.(\w+),Spell\.(\w+)\)", items)]
+    expected = [(definitions[name].get("school"), name) for name in sorted(definitions, key=sort_key)]
+    if not expected or actual != expected:
+        errors.append(f"创造栏教科书必须逐术按系别、等级和 ID 排列，实际 {actual}")
+    if "ModItems.TEXTBOOKS.forEach(" not in code("registry/ModCreativeTabs.java"):
+        errors.append("创造栏未使用有序的单术教材清单")
+    reader = code("client/ui/PrimerScreen.java")
+    if "view.find(book.spellId())" not in reader or "view.inSchool(" in reader or "book.school()" not in reader:
+        errors.append("书页必须只取本书绑定的术式与系别")
+    packets = code("magic/runtime/SpellUiPackets.java")
+    player = code("magic/runtime/PlayerSpells.java")
+    if ("learn_from_book" in packets or "book_result" in packets or "learnFromBook(" in player
+            or "SpellProgress.LEGACY" in player or "SpellUiPackets.Learn" in reader
+            or "SpellProgresslearn(" in code("magic/core/SpellProgress.java")):
+        errors.append("魔术只能通过指令授予，禁止恢复读书学习或缺档自动授术")
+    if "publicstaticfinalintMAX=10;" not in code("magic/core/Mana.java"):
+        errors.append("新玩家的默认魔力上限必须是 10")
+
+    names = {"spell_book_" + name for name in definitions}
+    for folder, ext in (("models/item", "json"), ("textures/item", "png")):
+        found = {p.stem for p in (assets / folder).glob(f"spell_book_*.{ext}")}
+        if names != found:
+            errors.append(f"术式与 {folder} 教科书清单不一致 {sorted(names ^ found)}")
+    for recipe in (data / "recipe").rglob("*.json"):
+        if recipe.name.startswith("spell_book_") or f"{MOD_ID}:spell_book_" in recipe.read_text(encoding="utf-8"):
+            errors.append(f"教科书只可通过创造栏或命令取得，发现配方 {recipe.name}")
+    if any((data / "tags/item").glob("*_book_dye.json")):
+        errors.append("仍存在已取消配方的教科书染料标签")
+    covers = set()
+    for item in sorted(names):
+        model = resource(assets / "models/item" / f"{item}.json")
+        if model != {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD_ID}:item/{item}"}}:
+            errors.append(f"单术书模型未引用自己的封面 {item}")
+        path = assets / "textures/item" / f"{item}.png"
+        png = path.read_bytes() if path.is_file() else b""
+        if png[:8] != b"\x89PNG\r\n\x1a\n" or png[16:24] != (64).to_bytes(4, "big") * 2 or png in covers:
+            errors.append(f"教材应具有独立的 64×64 封面 {item}")
+        covers.add(png)
+    for loc in ("zh_cn", "en_us"):
+        lang = resource(assets / "lang" / f"{loc}.json")
+        prefix = f"item.{MOD_ID}."
+        if {key.removeprefix(prefix) for key in lang if key.startswith(prefix + "spell_book_")} != names:
+            errors.append(f"{loc} 的教科书物品名清单不符")
+        for school, name in expected:
+            title = lang.get(f"{prefix}spell_book_{name}", "")
+            spell = lang.get(definitions[name].get("name"))
+            label = lang.get(f"magic.{MOD_ID}.school.{school}")
+            if not spell or not label or not title.endswith(" · " + spell) or not title.startswith(label):
+                errors.append(f"{loc} 教科书名缺少对应系别或术名 {name}")
+    return errors
+
+
 def check_combined_spells(root: Path, source: Path, data: Path, definitions: dict[str, dict]) -> list[str]:
     """Check dispatch and study routes shared by the new chapters before starting Minecraft."""
     errors = []
@@ -806,7 +897,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
         if registry.count(f"register(Spell.{key},") != 1 or f"register(Spell.{key},{action});" not in registry:
             errors.append(f"组合施法注册错误 {name} 应唯一指向 {action}")
 
-    # Direct study is per spell. Unlocking a whole rank also opens command-only siblings.
+    # Keep legacy progression data intact while grants are command-only.
     catalog = code(source / "magic/core/SpellCatalog.java")
     if "spell.directStudy()" not in catalog:
         errors.append("SpellCatalog 未读取土针鼠的 direct_study 单术学习设置")
@@ -818,17 +909,16 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
         try:
             thresholds = json.loads(earth.read_text(encoding="utf-8"))
             if not isinstance(thresholds, dict) or {"intermediate", "advanced"} & thresholds.keys():
-                errors.append("土书不能开放中级或上级整阶，earth_fortress、earth_lance 和 earth_pillar 仍须授术")
+                errors.append("历史土系门槛数据不应增加中级或上级整阶")
         except (OSError, ValueError) as exc:
             errors.append(f"土书门槛无法读取 {exc}")
 
-    # The book gained an intermediate chapter. Fixed click counts silently point to a different spell.
+    # One spread per book. The old chapter index would skip the entire narrow book.
     probe = code(root / "dev/hedgehog/java/HedgehogCheck.java")
     if not all(token in probe for token in (
-            "view.inSchool(Spell.School.EARTH)", "chapters.indexOf(view.find(Spell.HEDGEHOG)",
-            "narrow=mc.screen.width<390", "intturns=narrow?chapter*2+1:chapter;", "page<turns",
-            "study!=SpellUiPackets.Outcome.LEARNED")):
-        errors.append("土针鼠实机检查必须按同步法术 ID 翻页，窄屏翻到右页并核对学习回包")
+            "book.spellId().equals(Spell.HEDGEHOG)", "narrow=mc.screen.width<390",
+            "narrow!=click(mc,", "PlayerSpells.current(player).known().isEmpty()", "performPrefixedCommand(")):
+        errors.append("土针鼠实机检查必须验证单术、窄屏翻页、只读和命令授术")
     return errors
 
 
@@ -1124,8 +1214,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     # 8. 水术目录、教科书与执行能力对账。
     spell_id = f"{MOD_ID}:water_waterball"
     effect = f"{MOD_ID}:water_ball"
-    book_id = f"{MOD_ID}:spell_book_water"
-    dye_tag = f"{MOD_ID}:water_book_dye"
     spell_dir = data / "spell"
     errors.extend(check_full_timing_sources(root, spell_dir))
     errors.extend(check_ex_flame(root))
@@ -1147,7 +1235,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             mana=100, chant_ticks=600, recovery_ticks=100, activation="chant", effect=f"{MOD_ID}:{barrier}"):
         errors.append("封锁结界的术阶、消耗、时长或效果与登记不一致")
     if resource(data / "spell_threshold/barrier.json").get("king") != 0:
-        errors.append("结界系第一门王级术应能零练习读书学习")
+        errors.append("保留结界王级的历史门槛数据 0，当前仅指令授术")
     for loc, name in (("zh_cn", "封锁结界"), ("en_us", "Confinement Barrier")):
         translations = resource(lang_dir / f"{loc}.json")
         if translations.get(f"spell.{MOD_ID}.{barrier}") != name:
@@ -1211,17 +1299,13 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))
     for path, references in [
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),
-        (source / "registry/ModItems.java", ['registerItem("spell_book_water"', 'new SpellBook(properties, Spell.School.WATER)']),
         (source / "magic/runtime/SpellEffects.java", ['register(Spell.WATER_EFFECT, WaterBallEntity::launch)']),
     ]:
         text = path.read_text(encoding="utf-8") if path.is_file() else ""
         for ref in references:
             if ref not in text:
                 errors.append(f"{path.relative_to(root)} 缺少对应引用 {ref}")
-    model = resource(assets / "models/item/spell_book_water.json")
-    if model.get("textures", {}).get("layer0") != f"{MOD_ID}:item/spell_book_water":
-        errors.append("教科书模型应使用本模组的水属性封面")
-    required_keys = {f"magic.{MOD_ID}.empty_bar", expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
+    required_keys = {f"magic.{MOD_ID}.empty_bar", expected['name'], f"key.{MOD_ID}.next_spell", f"itemGroup.{MOD_ID}.main"}
     errors.extend(check_exodus(source, data, assets, root))
     errors.extend(check_flame_slice(source, data, assets))
     errors.extend(check_slice_recording(root))
@@ -1324,12 +1408,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                         ("rank", "beginner intermediate advanced saint king emperor god")]:
         required_keys.update(f"magic.{MOD_ID}.{kind}.{key}" for key in names.split())
     required_keys.update(f"magic.{MOD_ID}.{key}" for key in
-                         "title learned already_known practice_needed unavailable learn_first chanting invalid_selection mana recovering".split())
+                         "title learn_first chanting invalid_selection mana recovering".split())
     required_keys.update({f"key.{MOD_ID}.magic_panel", f"key.{MOD_ID}.chant"})
     required_keys.update(f"commands.{MOD_ID}.mastery.{key}" for key in ("busy", "report"))
     required_keys.update(f"magic.{MOD_ID}.chantmode.{key}" for key in ("full", "shortened", "silent"))
-    ui_keys = ("empty_book catalog practice current none sync learn known unknown empty untitled count hold_hint "
-               "panel_hint unavailable wrong_book insufficient chanting school_rank previous next schools "
+    ui_keys = ("empty_book catalog practice current none sync textbook command_only known unknown empty untitled count hold_hint "
+               "panel_hint school_rank previous next schools "
                "total title selection").split()
     required_keys.update(f"ui.{MOD_ID}.{key}" for key in ui_keys)
     for loc in ("en_us", "zh_cn"):
@@ -1344,25 +1428,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if missing:
             errors.append(f"{loc} 缺少魔术或书的语言键 {sorted(missing)}")
 
-    # 8a. 属性教科书的注册、模型、染料标签和无序配方。
-    textbooks = {
-        "water": "light_blue_dye",
-        "fire": "red_dye",
-        "wind": "white_dye",
-        "earth": "brown_dye",
-        "healing": "pink_dye",
-        "detoxification": "green_dye",
-        "barrier": "purple_dye",
-    }
-    expected_zh_book_names = {
-        "water": "水魔术教科书",
-        "fire": "火魔术教科书",
-        "wind": "风魔术教科书",
-        "earth": "土魔术教科书",
-        "healing": "治愈魔术教科书",
-        "detoxification": "解毒魔术教科书",
-        "barrier": "结界魔术教科书",
-    }
+    errors.extend(check_textbooks(source, assets, data, definitions, resource))
+    errors.extend(check_textbook_probes(root))
 
     # 8c. K 面板研习册控件必须使用独立样式，不能把教科书按钮一并染色。
     # 这项源码契约用于在合并前尽早发现布局回退、漏翻译或误删描述/缩略图入口。
@@ -1428,39 +1495,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             full = f"ui.{MOD_ID}.{key}"
             if not isinstance(lang.get(full), str) or not lang[full].strip():
                 errors.append(f"{loc} 缺少 K 面板语言键 {full}")
-    for school in textbooks:
-        name_key = f"item.{MOD_ID}.spell_book_{school}"
-        zh_name = resource(lang_dir / "zh_cn.json").get(name_key, "")
-        expected_name = expected_zh_book_names[school]
-        if zh_name != expected_name:
-            errors.append(f"中文教科书名称应保持为 {expected_name} {name_key}")
-    recipe = resource(data / "recipe/spell_book_water.json")
-    ingredients = recipe.get("ingredients", [])
-    if (recipe.get("type") != "minecraft:crafting_shapeless" or not isinstance(ingredients, list)
-            or len(ingredients) != 2 or {"item": "minecraft:book"} not in ingredients or {"tag": dye_tag} not in ingredients
-            or recipe.get("result") != {"id": book_id, "count": 1}):
-        errors.append("水属性魔术教科书无序配方应为原版书和一个水系染料，产出一本教科书")
-    tag_path = Path("tags/item/water_book_dye.json")
-    water_dye = "minecraft:light_blue_dye"
-    if resource(data / tag_path).get("values") != [water_dye]:
-        errors.append(f"正式水属性魔术教科书的染料标签须只含 {water_dye}")
-    if (root / "src/gameTest/resources/data" / MOD_ID / tag_path).exists():
-        errors.append("合成 GameTest 应直接使用正式的水系染料标签")
-
-    for school, dye in textbooks.items():
-        item = f"spell_book_{school}"
-        model = resource(assets / "models/item" / f"{item}.json")
-        if model.get("textures", {}).get("layer0") != f"{MOD_ID}:item/{item}":
-            errors.append(f"{item} 模型应使用本属性书封面")
-        recipe = resource(data / "recipe" / f"{item}.json")
-        expected_tag = f"{MOD_ID}:{school}_book_dye"
-        if (recipe.get("type") != "minecraft:crafting_shapeless"
-                or recipe.get("ingredients") != [{"item": "minecraft:book"}, {"tag": expected_tag}]
-                or recipe.get("result") != {"id": f"{MOD_ID}:{item}", "count": 1}):
-            errors.append(f"{item} 无序配方应为原版书和对应染料标签")
-        if resource(data / "tags/item" / f"{school}_book_dye.json").get("values") != [f"minecraft:{dye}"]:
-            errors.append(f"{item} 染料标签须只含 minecraft:{dye}")
-
     # 8b. 切片 2c：圣级水术「豪雷积雨云」、学习门槛与魔力上限。
     storm_id = f"{MOD_ID}:water_cumulonimbus"
     storm_effect = f"{MOD_ID}:cumulonimbus"
@@ -1559,11 +1593,14 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         definitions = {p.relative_to(shipped).as_posix() for p in (shipped / prefix).rglob("*.json")}
         if {n for n in names if n.startswith(prefix) and n.endswith(".json")} != definitions:
             errors.append("正式 JAR 的法术目录与正式数据源不一致")
-        textbook_ids = ("water", "fire", "wind", "earth", "healing", "detoxification", "barrier")
-        textbook_resources = [name for school in textbook_ids for name in (
-            f"data/{MOD_ID}/recipe/spell_book_{school}.json",
-            f"data/{MOD_ID}/tags/item/{school}_book_dye.json",
-            f"assets/{MOD_ID}/models/item/spell_book_{school}.json")]
+        textbook_ids = sorted(Path(spell).stem for spell in definitions)
+        textbook_resources = [f"assets/{MOD_ID}/models/item/spell_book_{spell}.json" for spell in textbook_ids]
+        if {n for n in names if n.startswith(f"assets/{MOD_ID}/models/item/spell_book_")} != set(textbook_resources):
+            errors.append("正式 JAR 的教科书清单与术式不符")
+        for name in names:
+            if (name.startswith(f"data/{MOD_ID}/recipe/spell_book_") or name.endswith("_book_dye.json")
+                    or name.endswith(("SpellUiPackets$Learn.class", "SpellUiPackets$Result.class"))):
+                errors.append(f"正式 JAR 混入旧教材或学习协议 {name}")
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
                      f"data/{MOD_ID}/spell_threshold/fire.json",
                      f"assets/{MOD_ID}/chant/fire_flame_slice.json",
@@ -1593,7 +1630,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/lang/en_us.json"]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
-        textbook_art = tuple(f"item/spell_book_{school}" for school in textbook_ids)
+        textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
         for art in ("gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/fire_flame_slice",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
@@ -1609,7 +1646,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for cls in ("client/ModeHud", "client/ModeLayout", "client/ModeSelection", "magic/core/SpellMode"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少 Alt 模式实现 {cls}")
-        for cls in ("client/ui/MagicPanel", "client/ui/PaperScreen", "client/ui/PanelLayout",
+        for cls in ("registry/ModItems", "registry/ModCreativeTabs", "magic/runtime/SpellBook",
+                    "client/ui/MagicPanel", "client/ui/PaperScreen", "client/ui/PanelLayout",
                     "client/ui/MagicUi", "client/ui/PrimerScreen", "client/ui/SpellBarHud",
                     "magic/runtime/SpellUiPackets$EditBar", "magic/runtime/SpellUiPackets$Cooldown"):
             if f"{PKG}/{cls}.class" not in names:

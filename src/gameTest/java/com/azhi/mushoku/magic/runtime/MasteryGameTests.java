@@ -46,7 +46,7 @@ public class MasteryGameTests {
     private static ServerPlayer load(GameTestHelper h, CompoundTag saved) {
         var p = player(h, "Returning");
         p.load(saved);
-        PlayerSpells.loaded(new PlayerEvent.LoadFromFile(p, new File("."), p.getStringUUID()));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new PlayerEvent.LoadFromFile(p, new File("."), p.getStringUUID()));
         PlayerSpells.login(new PlayerEvent.PlayerLoggedInEvent(p));
         return p;
     }
@@ -200,7 +200,7 @@ public class MasteryGameTests {
         for (int i = 0; i < 5; i++) PlayerChants.tick(new PlayerTickEvent.Post(p));
         h.assertTrue(PlayerChants.active(p), "Silent cast still automatic");
         PlayerChants.interrupt(p, true);
-        h.assertTrue(!PlayerChants.busy(p) && p.getData(PlayerMana.MANA) == 100 && lowered.equals(PlayerSpells.current(p)),
+        h.assertTrue(!PlayerChants.busy(p) && p.getData(PlayerMana.MANA) == 10 && lowered.equals(PlayerSpells.current(p)),
                 "Silent window still open");
         run(p, "mushoku mastery set @s water shortened " + THRESHOLD);
         h.assertTrue(PlayerSpells.current(p).mastery(WATER).automatic() == ChantMode.SILENT, "Silent progress lost");

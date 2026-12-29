@@ -119,6 +119,9 @@ public final class StormDriver {
             case "waitjoin" -> { if (mc.player == null || ClientMana.current().isEmpty() || DevView.view() == null) return; }
             case "wait" -> waiting = Integer.parseInt(arg);
             case "cmd" -> mc.player.connection.sendCommand(arg);
+            case "addstorm" -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(
+                    new com.azhi.mushoku.magic.runtime.SpellUiPackets.EditBar(
+                            net.minecraft.resources.ResourceLocation.parse(com.azhi.mushoku.magic.core.Spell.STORM), true));
             case "look" -> {
                 String[] a = arg.split(" ");
                 mc.player.setYRot(Float.parseFloat(a[0]));

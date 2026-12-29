@@ -85,6 +85,8 @@ public final class FireballCheck {
                 level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
                 level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
                 player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 0);
+                PlayerMana.setCap(player, 100);
+                PlayerMana.fill(player);
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.FIREBALL));
                 if (FIREWORKS) {
                     player.setData(PlayerSpells.KNOWN, PlayerSpells.current(player).withMastery(

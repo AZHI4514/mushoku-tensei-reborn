@@ -82,6 +82,7 @@ public record SpellProgress(Map<String, Spell.School> known, String selected,
                 .map(Spell::rank).max(Spell.Rank::compareTo);
     }
 
+    /** Retained threshold data for progression calculations. This cannot award spells. */
     public Eligibility eligibility(Spell spell, SpellCatalog catalog) {
         if (spell == null || !spell.equals(catalog.find(spell.id()))) return Eligibility.UNAVAILABLE;
         if (knows(spell)) return Eligibility.ALREADY_KNOWN;
@@ -89,10 +90,6 @@ public record SpellProgress(Map<String, Spell.School> known, String selected,
         var required = catalog.required(spell);
         if (required.isEmpty()) return Eligibility.UNAVAILABLE;
         return practice(spell.school()) >= required.getAsLong() ? Eligibility.CAN_LEARN : Eligibility.INSUFFICIENT;
-    }
-
-    public SpellProgress learn(Spell spell, SpellCatalog catalog) {
-        return eligibility(spell, catalog) == Eligibility.CAN_LEARN ? grant(spell, catalog) : this;
     }
 
     /** Administrator grants skip the threshold but never create practice or change a saved school. */

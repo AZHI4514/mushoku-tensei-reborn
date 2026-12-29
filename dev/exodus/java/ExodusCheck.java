@@ -93,6 +93,8 @@ public final class ExodusCheck {
                 level.setDayTime(13000);
                 level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
                 player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 0);
+                PlayerMana.setCap(player, 100);
+                PlayerMana.fill(player);
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.EXODUS));
                 player.setData(PlayerSpells.KNOWN, PlayerSpells.current(player)
                         .withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, 0)));

@@ -84,6 +84,8 @@ public final class PillarCheck {
                 level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
                 level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
                 player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 3);
+                PlayerMana.setCap(player, 100);
+                PlayerMana.fill(player);
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.PILLAR));
                 cow = EntityType.COW.create(level);
                 cow.setNoAi(true);

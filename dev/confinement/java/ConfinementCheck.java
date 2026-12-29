@@ -78,13 +78,14 @@ public final class ConfinementCheck {
     private static void setup(ServerPlayer p) throws Exception {
         var level = p.serverLevel();
         var data = ConfinementData.get(level);
+        PlayerMana.setCap(p, 100);
+        PlayerMana.fill(p);
         if (REOPEN) {
             if (data.all().size() != 1) throw new AssertionError("Missing or duplicate saved seal");
             var seal = data.all().iterator().next();
             if (!seal.toString().equals(Files.readString(REPORT.resolveSibling("sealed.txt"))))
                 throw new AssertionError("Seal changed during restart");
             center = seal.origin();
-            PlayerMana.fill(p);
             var catalog = SpellData.catalog();
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).grant(catalog.find(Spell.WATER), catalog)
                     .setSlot(Spell.WATER, true, catalog).select(Spell.WATER, catalog)

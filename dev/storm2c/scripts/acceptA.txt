@@ -14,26 +14,26 @@ cmd tp StormB @s
 cmd effect give @s minecraft:resistance infinite 4 true
 cmd effect give @s minecraft:fire_resistance infinite 0 true
 cmd clear @s
-cmd give @s mushoku_tensei_reborn:spell_book_water
+cmd mushoku mana max @s 100
+cmd mushoku mana fill @s
+cmd item replace entity @s weapon.mainhand with mushoku_tensei_reborn:spell_book_water_waterball
 wait 20
 state fresh
 use
 waitscreen
 wait 10
 snap 01-book-waterball
-click 下一页
-wait 10
-snap 02-book-storm-locked
-click 学习咏唱
-wait 20
-snap 03-book-storm-insufficient
-state insufficient
-click 上一页
-wait 10
-click 学习咏唱
-wait 20
 close
 wait 10
+cmd item replace entity @s weapon.mainhand with mushoku_tensei_reborn:spell_book_water_cumulonimbus
+wait 20
+use
+waitscreen
+wait 10
+snap 02-book-storm-read-only
+close
+cmd mushoku spell learn @s water_waterball
+wait 20
 state learned-ball
 look 0 70
 keydown r
@@ -443,13 +443,13 @@ wait 10
 use
 waitscreen
 wait 10
-click 下一页
-wait 10
-click 学习咏唱
+cmd mushoku spell learn @s water_cumulonimbus
 wait 20
 snap 04-book-storm-learned
 state learned-storm
 close
+wait 10
+addstorm
 wait 10
 keydown v
 wait 2

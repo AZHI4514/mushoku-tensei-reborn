@@ -16,28 +16,28 @@ class SpellProgressTest {
     final SpellCatalog catalog = new SpellCatalog(List.of(a, b, c, high), Map.of(new Cell(School.WATER, Rank.SAINT), 3L));
 
     @Test void learningThresholdAndTitles() {
-        var p = SpellProgress.EMPTY.learn(a, catalog).learn(b, catalog).learn(c, catalog);
+        var p = SpellProgress.EMPTY.grant(a, catalog).grant(b, catalog).grant(c, catalog);
         assertEquals(0, p.practice(School.WATER));
         p = p.recordCast(a).recordCast(b).recordCast(c).recordCast(c).recordCast(c);
         assertEquals(2, p.practice(School.WATER));
         assertEquals(3, p.practice(School.WIND));
         assertEquals(INSUFFICIENT, p.eligibility(high, catalog));
-        assertSame(p, p.learn(high, catalog));
+        assertFalse(p.knows(high));
         p = p.recordCast(b);
         assertEquals(3, p.mastery(School.WATER).full());
         assertEquals(CAN_LEARN, p.eligibility(high, catalog));
         assertEquals(CAN_LEARN, p.recordCast(a).eligibility(high, catalog));
         assertEquals(Rank.BEGINNER, p.title(School.WATER, catalog).orElseThrow());
-        p = p.learn(high, catalog);
+        p = p.grant(high, catalog);
         assertEquals(Rank.SAINT, p.title(School.WATER, catalog).orElseThrow());
         assertEquals(ALREADY_KNOWN, p.eligibility(high, catalog));
-        assertSame(p, p.learn(high, catalog));
+        assertSame(p, p.grant(high, catalog));
         assertEquals(3, p.practice(School.WATER));
         assertTrue(p.title(School.FIRE, catalog).isEmpty());
     }
 
     @Test void personalViewUsesSchoolTotalsAndLiveDefinitions() {
-        var progress = SpellProgress.EMPTY.learn(a, catalog).learn(b, catalog).learn(c, catalog);
+        var progress = SpellProgress.EMPTY.grant(a, catalog).grant(b, catalog).grant(c, catalog);
         var first = SpellView.of(catalog, progress);
         assertEquals(new SpellView.Practice(ChantMastery.EMPTY, java.util.Optional.of(Rank.BEGINNER)), first.practice(School.WATER));
         assertEquals(a.id(), first.selected().orElseThrow());
@@ -68,7 +68,7 @@ class SpellProgressTest {
                 .mapToObj(i -> sample("sample:spell" + i, School.WATER, Rank.BEGINNER)).toList();
         var all = new SpellCatalog(spells, Map.of());
         var p = SpellProgress.EMPTY;
-        for (var spell : spells) p = p.learn(spell, all).setSlot(spell.id(), true, all);
+        for (var spell : spells) p = p.grant(spell, all).setSlot(spell.id(), true, all);
         var order = spells.subList(0, 10).stream().map(Spell::id).toList();
         assertEquals(12, p.known().size());
         assertEquals(order, p.bar());
@@ -91,12 +91,12 @@ class SpellProgressTest {
     }
 
     @Test void clearingBarIsPersistentAndRemovingTheLastSelectedSlotWraps() {
-        var p = SpellProgress.EMPTY.learn(c, catalog).learn(b, catalog);
+        var p = SpellProgress.EMPTY.grant(c, catalog).grant(b, catalog);
         assertSame(p, p.setSlot(a.id(), true, catalog));
         assertSame(p, p.setSlot("gone:missing", true, catalog));
         p = p.setSlot(b.id(), true, catalog).next(catalog).setSlot(b.id(), false, catalog);
         assertEquals(c.id(), p.selected());
-        p = p.setSlot(c.id(), false, catalog).learn(a, catalog).recordCast(a);
+        p = p.setSlot(c.id(), false, catalog).grant(a, catalog).recordCast(a);
         assertTrue(p.bar().isEmpty());
         assertNull(p.next(catalog).selected());
         assertEquals(a.id(), p.setSlot(a.id(), true, catalog).selected());
@@ -105,10 +105,10 @@ class SpellProgressTest {
     @Test void stableSelectionAndDefinitionRecovery() {
         var empty = SpellProgress.EMPTY;
         assertNull(empty.next(catalog).selected());
-        var p = empty.learn(b, catalog);
+        var p = empty.grant(b, catalog);
         assertEquals(b.id(), p.selected());
         assertSame(p, p.next(catalog));
-        p = p.learn(a, catalog).learn(c, catalog).recordCast(b);
+        p = p.grant(a, catalog).grant(c, catalog).recordCast(b);
         assertSame(p, p.next(catalog), "Learning alone must not enqueue more spells");
         p = p.setSlot(a.id(), true, catalog).setSlot(c.id(), true, catalog);
         assertEquals(a.id(), p.next(catalog).selected());

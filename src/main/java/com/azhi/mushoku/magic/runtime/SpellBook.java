@@ -13,13 +13,16 @@ import net.minecraft.world.level.Level;
 
 public final class SpellBook extends Item {
     private final Spell.School school;
+    private final String spellId;
 
-    public SpellBook(Properties properties, Spell.School school) {
+    public SpellBook(Properties properties, Spell.School school, String spellId) {
         super(properties);
         this.school = school;
+        this.spellId = spellId;
     }
 
     public Spell.School school() { return school; }
+    public String spellId() { return spellId; }
 
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         if (player instanceof ServerPlayer reader && !PlayerChants.active(reader)) {

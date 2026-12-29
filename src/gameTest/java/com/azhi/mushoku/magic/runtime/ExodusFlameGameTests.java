@@ -7,7 +7,6 @@ import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.magic.core.fire.ExodusFlame;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,7 +17,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -45,6 +43,7 @@ public class ExodusFlameGameTests {
 
     private static ServerPlayer caster(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "ExodusCaster"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(FEET)));
         p.setYRot(0);
         p.setXRot(0);
@@ -77,18 +76,13 @@ public class ExodusFlameGameTests {
     }
 
     @GameTest(template = "gametest_exodus")
-    public static void exodusBookBarCancelPaymentAndCooldown(GameTestHelper h) {
+    public static void exodusGrantBarCancelPaymentAndCooldown(GameTestHelper h) {
         var p = caster(h);
-        var hand = InteractionHand.MAIN_HAND;
         var id = ResourceLocation.parse(Spell.EXODUS);
         var catalog = SpellData.catalog();
         var known = SpellProgress.EMPTY.grant(catalog.find(Spell.BURNING_PLACE), catalog);
-        p.setItemInHand(hand, ModItems.FIRE_BOOK.toStack());
-        for (int n : new int[]{49, 50}) {
-            p.setData(PlayerSpells.KNOWN, known.withMastery(Spell.School.FIRE, new ChantMastery(n, 0, 0)));
-            var expected = n == 49 ? SpellUiPackets.Outcome.INSUFFICIENT : SpellUiPackets.Outcome.LEARNED;
-            h.assertTrue(PlayerSpells.learnFromBook(p, hand, id) == expected, "Fire textbook threshold " + n);
-        }
+        p.setData(PlayerSpells.KNOWN, known.withMastery(Spell.School.FIRE, new ChantMastery(50, 0, 0)));
+        SpellCommands.grant(p, catalog.find(Spell.EXODUS));
         PlayerSpells.editBar(p, id, true);
         PlayerSpells.select(p, Optional.of(id));
         var entry = SpellView.of(catalog, PlayerSpells.current(p)).find(Spell.EXODUS).orElseThrow();
@@ -319,26 +313,19 @@ public class ExodusFlameGameTests {
     }
 
     @GameTest(template = "gametest_exodus_sky")
-    public static void fireBookUnlocksBothShotsOnOneBarWithIndependentRecovery(GameTestHelper h) {
+    public static void grantedShotsOnOneBarWithIndependentRecovery(GameTestHelper h) {
         var p = caster(h);
         p.setXRot(-90);
-        var hand = InteractionHand.MAIN_HAND;
-        var middle = ResourceLocation.parse(Spell.EX_FLAME);
         var upper = ResourceLocation.parse(Spell.EXODUS);
-        p.setItemInHand(hand, ModItems.FIRE_BOOK.toStack());
-        p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.withMastery(Spell.School.FIRE, new ChantMastery(20, 0, 0)));
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, middle) == SpellUiPackets.Outcome.LEARNED,
-                "Combined fire book lost Ex-Flame at 20");
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.EX_FLAME));
         p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE, new ChantMastery(49, 0, 0)));
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, upper) == SpellUiPackets.Outcome.INSUFFICIENT,
-                "Combined fire book unlocked Exodus before 50");
         PlayerChants.start(p);
         advance(p, 160);
         var shots = h.getLevel().getEntitiesOfClass(ExFlameEntity.class, p.getBoundingBox().inflate(5), f -> f.getOwner() == p);
         h.assertTrue(shots.size() == 1 && shots.getFirst().impactTime() < 0 && p.getData(PlayerMana.MANA) == 75
-                && PlayerSpells.current(p).practice(Spell.School.FIRE) == 50, "Ex-Flame did not unlock the next chapter");
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, upper) == SpellUiPackets.Outcome.LEARNED,
-                "Combined fire book lost Exodus at 50");
+                && PlayerSpells.current(p).practice(Spell.School.FIRE) == 50
+                && !PlayerSpells.current(p).knows(SpellData.catalog().find(Spell.EXODUS)), "Practice granted Exodus");
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.EXODUS));
         PlayerSpells.editBar(p, upper, true);
         PlayerSpells.select(p, Optional.empty());
         h.assertTrue(Spell.EXODUS.equals(PlayerSpells.current(p).selected()), "V did not reach Exodus");

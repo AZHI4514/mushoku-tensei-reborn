@@ -13,8 +13,8 @@ public final class ModCreativeTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup." + Mushoku.MOD_ID + ".main"))
-                    .icon(ModItems.WATER_BOOK::toStack)
-                    .displayItems((parameters, output) -> ModItems.ITEMS.getEntries().forEach(item -> output.accept(item.get())))
+                    .icon(() -> ModItems.TEXTBOOKS.getFirst().toStack())
+                    .displayItems((parameters, output) -> ModItems.TEXTBOOKS.forEach(item -> output.accept(item.get())))
                     .build());
 
     private ModCreativeTabs() {}

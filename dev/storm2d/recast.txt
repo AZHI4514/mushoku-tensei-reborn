@@ -4,12 +4,10 @@ wait 40
 cmd gamemode survival
 cmd tp @s -174.5 119 -141.5 0 2.1
 cmd mushoku mana fill @s
-cmd item replace entity @s weapon.mainhand with mushoku_tensei_reborn:spell_book_water
+cmd item replace entity @s weapon.mainhand with mushoku_tensei_reborn:spell_book_water_cumulonimbus
 wait 30
 use
 waitscreen
-wait 10
-click 下一页
 wait 10
 snap storm-book
 close
