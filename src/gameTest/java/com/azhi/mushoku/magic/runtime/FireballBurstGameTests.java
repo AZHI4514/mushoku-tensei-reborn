@@ -40,6 +40,7 @@ public class FireballBurstGameTests {
             this.h = h;
             var level = h.getLevel();
             caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "SkyCaster"));
+            SpellTestContent.prepareCaster(caster);
             var eye = Vec3.atBottomCenterOf(h.absolutePos(FEET.above(2)));
             caster.setPos(eye.add(0, -caster.getEyeHeight(), 0));
             observer = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "SkyObserver"));

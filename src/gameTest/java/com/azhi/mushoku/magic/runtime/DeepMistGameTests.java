@@ -2,7 +2,6 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -15,11 +14,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -34,6 +31,7 @@ import net.neoforged.neoforge.network.connection.ConnectionType;
 public class DeepMistGameTests {
     private static ServerPlayer caster(GameTestHelper h) {
         var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "MistCaster"));
+        SpellTestContent.prepareCaster(player);
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 3, 2))));
         player.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(SpellData.catalog().find(Spell.DEEP_MIST),
                 SpellData.catalog()));
@@ -46,26 +44,18 @@ public class DeepMistGameTests {
     }
 
     @GameTest(template = "gametest_empty")
-    public static void waterBookUnlocksMistAfterTwentySuccessfulCasts(GameTestHelper h) {
+    public static void twentySuccessfulCastsStillNeedAMistGrant(GameTestHelper h) {
         var p = caster(h);
-        var hand = InteractionHand.OFF_HAND;
-        var id = ResourceLocation.parse(Spell.DEEP_MIST);
         var spell = SpellData.catalog().find(Spell.DEEP_MIST);
         h.assertTrue(spell.school() == Spell.School.WATER && spell.rank() == Spell.Rank.INTERMEDIATE
                 && spell.mana() == 20 && spell.chantTicks() == 160 && spell.recoveryTicks() == 10,
                 "Unexpected Deep Mist definition");
-        p.setItemInHand(hand, ModItems.WATER_BOOK.toStack());
         p.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.WATER,
                 new SpellProgress.Practice(Spell.School.WATER, 19)), Spell.WATER));
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, id) == SpellUiPackets.Outcome.INSUFFICIENT,
-                "Mist available at 19 casts");
         p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).recordCast(SpellData.catalog().find(Spell.WATER)));
-        p.setItemInHand(hand, ModItems.FIRE_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, id) == SpellUiPackets.Outcome.WRONG_BOOK,
-                "Mist learned from the wrong book");
-        p.setItemInHand(hand, ModItems.WATER_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, id) == SpellUiPackets.Outcome.LEARNED
-                && PlayerSpells.current(p).selected().equals(Spell.WATER), "Mist did not unlock at 20 casts");
+        h.assertTrue(!PlayerSpells.current(p).knows(spell), "Twenty casts granted Deep Mist automatically");
+        h.assertTrue(SpellCommands.grant(p, spell) && PlayerSpells.current(p).selected().equals(Spell.WATER),
+                "Grant changed selection");
         h.succeed();
     }
 

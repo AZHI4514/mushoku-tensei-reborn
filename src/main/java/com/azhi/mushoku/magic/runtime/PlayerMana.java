@@ -22,7 +22,7 @@ public final class PlayerMana {
                     .copyOnDeath()
                     .sync((holder, recipient) -> holder == recipient, ByteBufCodecs.VAR_INT)
                     .build());
-    // New players and respawned players start full at their own cap (100 unless an administrator changed it).
+    // New players and respawned players start full at their own cap (10 unless an administrator changed it).
     public static final Supplier<AttachmentType<Integer>> MANA = ATTACHMENTS.register("mana",
             () -> AttachmentType.<Integer>builder(holder -> holder instanceof Player player ? cap(player) : Mana.MAX)
                     .serialize(Codec.INT.xmap(value -> Mana.clamp(value, Mana.MAX_CAP), value -> value))

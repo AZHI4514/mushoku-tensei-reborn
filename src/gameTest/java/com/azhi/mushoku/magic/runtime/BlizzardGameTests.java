@@ -1,13 +1,10 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Spell;
-import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,7 +13,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -35,6 +31,7 @@ public class BlizzardGameTests {
 
     private static ServerPlayer caster(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "IceCaster"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(CENTER)));
         return p;
     }
@@ -54,21 +51,14 @@ public class BlizzardGameTests {
     }
 
     @GameTest(template = "gametest_empty")
-    public static void blizzardBookGateAndBurstProtocol(GameTestHelper h) {
+    public static void blizzardGrantAndBurstProtocol(GameTestHelper h) {
         var p = caster(h);
         var spell = SpellCommands.resolve(ResourceLocation.parse("water_blizzard_storm"));
         h.assertTrue(spell != null && spell.id().equals(Spell.BLIZZARD) && spell.rank() == Spell.Rank.ADVANCED
                 && spell.school() == Spell.School.WATER && spell.mana() == 30 && spell.chantTicks() == 240
-                && spell.recoveryTicks() == 20, "Invalid Blizzard chapter");
-        var hand = InteractionHand.MAIN_HAND;
-        var id = ResourceLocation.parse(Spell.BLIZZARD);
-        p.setItemInHand(hand, ModItems.WATER_BOOK.toStack());
-        for (int n : new int[]{49, 50}) {
-            p.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.WATER,
-                    new SpellProgress.Practice(Spell.School.WATER, n)), Spell.WATER));
-            var expected = n == 49 ? SpellUiPackets.Outcome.INSUFFICIENT : SpellUiPackets.Outcome.LEARNED;
-            h.assertTrue(PlayerSpells.learnFromBook(p, hand, id) == expected, "Wrong gate at " + n);
-        }
+                && spell.recoveryTicks() == 20, "Invalid Blizzard definition");
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.WATER));
+        SpellCommands.grant(p, spell);
         h.assertTrue(PlayerSpells.current(p).knows(spell) && Spell.WATER.equals(PlayerSpells.current(p).selected()),
                 "Learning must preserve selection");
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.NEOFORGE);

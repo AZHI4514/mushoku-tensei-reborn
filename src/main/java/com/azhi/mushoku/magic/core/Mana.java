@@ -2,7 +2,7 @@ package com.azhi.mushoku.magic.core;
 
 /** Mana arithmetic. The no-cap overloads use the default cap {@link #MAX}; per-player caps come from {@code mana_max}. */
 public final class Mana {
-    public static final int MAX = 100;
+    public static final int MAX = 10;
     public static final int MIN_CAP = 1;
     public static final int MAX_CAP = 9999;
 

@@ -2,7 +2,6 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
-import com.azhi.mushoku.magic.runtime.SpellUiPackets.Outcome;
 import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
@@ -14,8 +13,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
@@ -27,33 +24,21 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
 public class MergedSpellBookGameTests {
-    private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
-
-    private static void study(GameTestHelper h, ServerPlayer player, String id, Outcome expected) {
-        var result = PlayerSpells.learnFromBook(player, HAND, ResourceLocation.parse(id));
-        h.assertTrue(result == expected, "Book result for " + id + " expected " + expected + " got " + result);
-    }
-
     @GameTest(template = "gametest_empty")
-    public static void oneReaderKeepsTheTwoKindsOfOpenChapterSeparate(GameTestHelper h) {
-        var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Reader"));
-        player.setItemInHand(HAND, ModItems.EARTH_BOOK.toStack());
-        study(h, player, Spell.LANCE, Outcome.UNAVAILABLE);
-        study(h, player, Spell.PILLAR, Outcome.UNAVAILABLE);
-        study(h, player, Spell.FORTRESS, Outcome.UNAVAILABLE);
-        study(h, player, Spell.HEDGEHOG, Outcome.LEARNED);
-        study(h, player, Spell.CONFINEMENT, Outcome.WRONG_BOOK);
-        player.setItemInHand(HAND, ModItems.BARRIER_BOOK.toStack());
-        study(h, player, Spell.CONFINEMENT, Outcome.LEARNED);
-        player.setItemInHand(HAND, ModItems.FIRE_BOOK.toStack());
-        study(h, player, Spell.FIREBALL, Outcome.LEARNED);
-        study(h, player, Spell.FLAME_SLICE, Outcome.LEARNED);
-        study(h, player, Spell.BURNING_PLACE, Outcome.LEARNED);
-        study(h, player, Spell.EX_FLAME, Outcome.INSUFFICIENT);
-        study(h, player, Spell.EXODUS, Outcome.INSUFFICIENT);
-        var progress = PlayerSpells.current(player);
-        h.assertTrue(progress.known().size() == 5 && progress.bar().equals(List.of(Spell.HEDGEHOG))
-                && progress.masteries().isEmpty(), "Learning changed the initial bar or awarded practice");
+    public static void everyTextbookHasAnIndependentGrantCommand(GameTestHelper h) {
+        var reader = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Reader"));
+        int learned = 0;
+        for (var item : ModItems.TEXTBOOKS) {
+            var book = item.get();
+            var spell = SpellData.catalog().find(book.spellId());
+            var path = ResourceLocation.parse(spell.id()).getPath();
+            ManaCapGameTests.run(reader, "mushoku spell learn @s " + path);
+            var progress = PlayerSpells.current(reader);
+            learned++;
+            h.assertTrue(progress.knows(spell) && progress.known().size() == learned
+                    && progress.bar().equals(List.of(Spell.WATER)) && progress.masteries().isEmpty(),
+                    "Command printed in the book must grant exactly " + path);
+        }
         h.succeed();
     }
 
@@ -67,8 +52,7 @@ public class MergedSpellBookGameTests {
         caster.setXRot(0);
         var prisoner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Prisoner"));
         prisoner.setPos(origin);
-        prisoner.setItemInHand(HAND, ModItems.FIRE_BOOK.toStack());
-        study(h, prisoner, Spell.FIREBALL, Outcome.LEARNED);
+        SpellCommands.grant(prisoner, SpellData.catalog().find(Spell.FIREBALL));
         var seal = new ConfinementView(level.dimension().location(), UUID.randomUUID(), UUID.randomUUID(),
                 origin, level.getGameTime(), ConfinementView.Stage.SEALED, -1, 0);
         ConfinementData.publish(level, seal);
@@ -103,7 +87,7 @@ public class MergedSpellBookGameTests {
             }
             PlayerChants.start(prisoner);
             h.assertTrue(seal.equals(ConfinementData.inside(prisoner)) && !PlayerChants.active(prisoner)
-                    && prisoner.getData(PlayerMana.MANA) == 100, "Blast removed confinement or silence");
+                    && prisoner.getData(PlayerMana.MANA) == 10, "Blast removed confinement or silence");
         } finally {
             ConfinementData.publish(level, seal.stage(ConfinementView.Stage.REMOVE));
         }

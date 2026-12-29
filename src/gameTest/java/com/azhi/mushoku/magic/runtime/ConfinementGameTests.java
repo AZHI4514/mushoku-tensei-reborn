@@ -4,7 +4,6 @@ import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.runtime.ConfinementView.Stage;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,7 +13,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.animal.Pig;
@@ -46,6 +44,7 @@ public class ConfinementGameTests {
 
     static ServerPlayer player(GameTestHelper h, Vec3 pos, String spell, ChantMastery mastery) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Warden"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(pos);
         p.setYRot(0);
         p.setXRot(0);
@@ -86,12 +85,11 @@ public class ConfinementGameTests {
     public static void learnSealFixedPointAndOpenFromOutside(GameTestHelper h) {
         var pos = site(h, 64);
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Reader"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(pos.add(0, 0, -8));
         p.setYRot(0);
         var id = ResourceLocation.parse(Spell.CONFINEMENT);
-        p.setItemInHand(InteractionHand.MAIN_HAND, ModItems.BARRIER_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(p, InteractionHand.MAIN_HAND, id)
-                == SpellUiPackets.Outcome.LEARNED, "First barrier requires prior practice");
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.CONFINEMENT));
         PlayerSpells.select(p, Optional.of(id));
         var expected = p.getEyePosition().add(0, 0, 24);
         var creature = pig(h, p.getEyePosition().add(0, -.4, 8));

@@ -45,6 +45,7 @@ public class EarthLanceGameTests {
 
     private static ServerPlayer prepare(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "LanceCaster"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(FOOT)));
         for (int x = -1; x <= 5; x++) for (int z = -1; z <= 1; z++)
             h.setBlock(FOOT.offset(x, -1, z), Blocks.GRASS_BLOCK);

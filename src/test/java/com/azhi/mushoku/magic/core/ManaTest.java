@@ -7,18 +7,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ManaTest {
     @Test
-    void clampsToZeroAndOneHundred() {
+    void defaultCapIsTen() {
         assertEquals(0, Mana.clamp(-1));
-        assertEquals(100, Mana.clamp(101));
-        assertEquals(37, Mana.clamp(37));
+        assertEquals(10, Mana.MAX);
+        assertEquals(10, Mana.clamp(11));
+        assertEquals(7, Mana.clamp(7));
     }
 
     @Test
     void spendsAndRestoresWithinRange() {
-        assertEquals(30, Mana.spend(37, 7));
-        assertEquals(44, Mana.restore(37, 7));
-        assertEquals(37, Mana.spend(37, 0));
-        assertEquals(37, Mana.restore(37, 0));
+        assertEquals(3, Mana.spend(7, 4));
+        assertEquals(9, Mana.restore(3, 6));
+        assertEquals(7, Mana.spend(7, 0));
+        assertEquals(7, Mana.restore(7, 0));
     }
 
     @Test
@@ -28,18 +29,18 @@ class ManaTest {
 
     @Test
     void restorationStopsAtMaximum() {
-        assertEquals(100, Mana.restore(98, 5));
+        assertEquals(10, Mana.restore(8, 5));
     }
 
     @Test
     void maximumAmountsDoNotWrap() {
         assertEquals(0, Mana.spend(3, Integer.MAX_VALUE));
-        assertEquals(100, Mana.restore(98, Integer.MAX_VALUE));
+        assertEquals(10, Mana.restore(8, Integer.MAX_VALUE));
     }
 
     @Test
     void clampsCurrentBeforeArithmetic() {
-        assertEquals(93, Mana.spend(Integer.MAX_VALUE, 7));
+        assertEquals(3, Mana.spend(Integer.MAX_VALUE, 7));
         assertEquals(7, Mana.restore(Integer.MIN_VALUE, 7));
     }
 
@@ -51,7 +52,7 @@ class ManaTest {
 
     @Test
     void capsBoundEveryOperation() {
-        for (int cap : new int[] {1, 80, 100, 9999}) {
+        for (int cap : new int[] {1, 10, 80, 100, 9999}) {
             assertEquals(cap, Mana.clamp(Integer.MAX_VALUE, cap));
             assertEquals(0, Mana.clamp(-5, cap));
             assertEquals(cap, Mana.restore(cap - 1, 5, cap));

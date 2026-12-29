@@ -89,6 +89,8 @@ public final class SliceCheck {
                 level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
                 level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
                 player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 0);
+                PlayerMana.setCap(player, 100);
+                PlayerMana.fill(player);
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.FLAME_SLICE));
                 for (int x = -6; x <= 6; x++) for (int y = 0; y < 5; y++) {
                     level.setBlockAndUpdate(base.offset(x, y, 9),

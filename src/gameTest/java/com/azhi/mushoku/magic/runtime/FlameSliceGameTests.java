@@ -3,7 +3,6 @@ package com.azhi.mushoku.magic.runtime;
 import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Optional;
@@ -14,7 +13,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -35,6 +33,7 @@ public class FlameSliceGameTests {
 
     private static ServerPlayer caster(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "SliceCaster"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(FEET)));
         p.setYRot(0);
         p.setXRot(0);
@@ -59,15 +58,10 @@ public class FlameSliceGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void sliceBookBarCancelCostAndFirePractice(GameTestHelper h) {
+    public static void sliceGrantBarCancelCostAndFirePractice(GameTestHelper h) {
         var p = caster(h);
-        var hand = InteractionHand.MAIN_HAND;
-        p.setItemInHand(hand, ModItems.WATER_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, ID) == SpellUiPackets.Outcome.WRONG_BOOK, "Wrong element");
-        p.setItemInHand(hand, ModItems.FIRE_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, ResourceLocation.parse(Spell.BURNING_PLACE))
-                == SpellUiPackets.Outcome.LEARNED, "Missing existing beginner");
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, ID) == SpellUiPackets.Outcome.LEARNED, "Requires practice");
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.BURNING_PLACE));
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.FLAME_SLICE));
         PlayerSpells.editBar(p, ID, true);
         PlayerSpells.select(p, Optional.empty());
         h.assertTrue(Spell.FLAME_SLICE.equals(PlayerSpells.current(p).selected()), "V missed the second beginner");
@@ -94,9 +88,7 @@ public class FlameSliceGameTests {
         var shorter = caster(h);
         var silent = caster(h);
         for (var p : List.of(shorter, silent)) {
-            p.setItemInHand(InteractionHand.MAIN_HAND, ModItems.FIRE_BOOK.toStack());
-            h.assertTrue(PlayerSpells.learnFromBook(p, InteractionHand.MAIN_HAND, ID)
-                    == SpellUiPackets.Outcome.LEARNED, "Cannot learn Flame Slice first");
+            SpellCommands.grant(p, SpellData.catalog().find(Spell.FLAME_SLICE));
             var before = p == shorter ? new ChantMastery(THRESHOLD, 0, 0) : new ChantMastery(THRESHOLD, THRESHOLD, 0);
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE, before));
             chant(p, p == shorter ? 40 : 5);

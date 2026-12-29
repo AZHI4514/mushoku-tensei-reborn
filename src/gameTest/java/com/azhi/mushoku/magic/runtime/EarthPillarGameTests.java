@@ -5,7 +5,6 @@ import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.magic.core.earth.PillarPlan;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +15,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -36,6 +34,7 @@ public class EarthPillarGameTests {
 
     private static ServerPlayer caster(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "PillarCaster"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(TARGET.north(6))));
         p.setYRot(0);
         p.setXRot((float) Math.toDegrees(Math.atan2(p.getEyeHeight() - .5, 6)));
@@ -73,15 +72,11 @@ public class EarthPillarGameTests {
     }
 
     @GameTest(template = "gametest_exodus_sky")
-    public static void pillarBookGrantCancelAndShortenedWindow(GameTestHelper h) {
+    public static void pillarGrantCancelAndShortenedWindow(GameTestHelper h) {
         var p = caster(h);
         pig(h, TARGET);
         var catalog = SpellData.catalog();
-        var hand = InteractionHand.MAIN_HAND;
-        p.setItemInHand(hand, ModItems.EARTH_BOOK.toStack());
         p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, new ChantMastery(THRESHOLD, 0, 0)));
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, ID) == SpellUiPackets.Outcome.UNAVAILABLE,
-                "Book granted a command-only spell");
         SpellCommands.grant(p, catalog.find(Spell.LANCE));
         SpellCommands.grant(p, catalog.find(Spell.PILLAR));
         PlayerSpells.editBar(p, ID, true);

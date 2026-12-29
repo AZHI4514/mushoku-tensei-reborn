@@ -1,7 +1,7 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/hedgehogCheck -I dev/hedgehog/check.gradle runClient
 // -PrecordHedgehog records the casting sequence. -PsideOnly checks the crossing shot.
 // -Ptracking exercises removal, re-pairing and overlapping fields in a separate run.
-// -PnarrowStudy checks the learning page in the single-page layout and exits after server confirmation.
+// -PnarrowStudy checks a narrow read-only page, then verifies the command grant.
 // A disposable flat world. The probe is never compiled into a release.
 allprojects { project ->
     layout.buildDirectory.set(file('build/hedgehogCheck'))

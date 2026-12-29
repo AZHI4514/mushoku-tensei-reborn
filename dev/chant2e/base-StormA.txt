@@ -14,7 +14,10 @@ cmd gamemode survival
 cmd clear @s
 cmd mushoku spell learn @s water_waterball
 cmd mushoku spell learn @s all
+cmd mushoku mana max @s 100
 cmd mushoku mana fill @s
+wait 10
+addstorm
 cmd tp StormB -2.5 160 3.5 -135 7
 wait 70
 state ready

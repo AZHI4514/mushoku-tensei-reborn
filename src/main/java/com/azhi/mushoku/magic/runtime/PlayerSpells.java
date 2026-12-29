@@ -1,12 +1,8 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.ChantMastery;
-import com.azhi.mushoku.magic.core.Spell;
-import com.azhi.mushoku.magic.core.SpellCatalog;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
-import com.azhi.mushoku.magic.runtime.SpellUiPackets.Outcome;
-import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.network.PacketDistributor;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -59,17 +55,9 @@ public final class PlayerSpells {
     private PlayerSpells() {}
 
     public static void register(IEventBus gameBus) {
-        gameBus.addListener(PlayerSpells::loaded);
         gameBus.addListener(PlayerSpells::login);
         gameBus.addListener(PlayerSpells::reload);
         gameBus.addListener(PlayerSpells::respawn);
-    }
-
-    /** NeoForge fires LoadFromFile after deserializing an existing player, including the integrated-server owner. */
-    public static void loaded(PlayerEvent.LoadFromFile event) {
-        if (event.getEntity() instanceof ServerPlayer player && !player.hasData(KNOWN)) {
-            player.setData(KNOWN, SpellProgress.LEGACY);
-        }
     }
 
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
@@ -100,29 +88,6 @@ public final class PlayerSpells {
         PacketDistributor.sendToPlayer(player, new SpellUiPackets.View(SpellView.of(SpellData.catalog(), current(player))));
     }
 
-    static Outcome learnFromBook(ServerPlayer player, InteractionHand hand, ResourceLocation requested) {
-        if (PlayerChants.active(player)) return Outcome.CHANTING;
-        if (!player.isAlive() || player.isSpectator()) return Outcome.UNAVAILABLE;
-        if (!(player.getItemInHand(hand).getItem() instanceof SpellBook book)) return Outcome.WRONG_BOOK;
-        return read(player, book.school(), requested.toString(), SpellData.catalog());
-    }
-
-    static Outcome read(ServerPlayer player, Spell.School school, String spellId, SpellCatalog catalog) {
-        var spell = catalog.find(spellId);
-        if (spell == null) return Outcome.UNAVAILABLE;
-        if (spell.school() != school) return Outcome.WRONG_BOOK;
-        var progress = current(player);
-        return switch (progress.eligibility(spell, catalog)) {
-            case ALREADY_KNOWN -> Outcome.ALREADY_KNOWN;
-            case INSUFFICIENT -> Outcome.INSUFFICIENT;
-            case UNAVAILABLE -> Outcome.UNAVAILABLE;
-            case CAN_LEARN -> {
-                player.setData(KNOWN, progress.learn(spell, catalog));
-                yield Outcome.LEARNED;
-            }
-        };
-    }
-
     static void message(ServerPlayer player, String key, Object... args) {
         player.displayClientMessage(Component.translatable("magic.mushoku_tensei_reborn." + key, args), true);
     }
@@ -132,8 +97,7 @@ public final class PlayerSpells {
             message(player, "empty_bar", Component.keybind("key.mushoku_tensei_reborn.magic_panel"));
             return;
         }
-        message(player, "learn_first", Component.keybind("key.use"),
-                Component.translatable("item.mushoku_tensei_reborn.spell_book_water"));
+        message(player, "learn_first");
     }
 
     static void editBar(ServerPlayer player, ResourceLocation requested, boolean add) {

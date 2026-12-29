@@ -70,11 +70,13 @@ public final class HedgehogCheck {
     private static int nearFrames, visibleStone, bookWait;
 
     private static SpellView view;
-    private static SpellUiPackets.Outcome study;
+    private static SpellBook textbook() {
+        return ModItems.TEXTBOOKS.stream().map(item -> item.get())
+                .filter(book -> book.spellId().equals(Spell.HEDGEHOG)).findFirst().orElseThrow();
+    }
 
     @SubscribeEvent public static void book(SpellUiPackets.Received event) {
         if (event.payload instanceof SpellUiPackets.View update) view = update.data();
-        if (event.payload instanceof SpellUiPackets.Result result) study = result.outcome();
     }
 
     private static boolean click(Minecraft mc, String key) {
@@ -113,7 +115,9 @@ public final class HedgehogCheck {
                 level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
                 level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
                 player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 3.6f);
-                if (!SIDE_ONLY) player.setItemInHand(InteractionHand.MAIN_HAND, ModItems.EARTH_BOOK.toStack());
+                PlayerMana.setCap(player, 100);
+                PlayerMana.fill(player);
+                if (!SIDE_ONLY) player.setItemInHand(InteractionHand.MAIN_HAND, textbook().getDefaultInstance());
                 for (int x : new int[]{0, -3, 3, 6}) {
                     var cow = EntityType.COW.create(level);
                     cow.setNoAi(true);
@@ -130,23 +134,15 @@ public final class HedgehogCheck {
         }
         if (!ready) return;
         mc.setWindowActive(true);
-        if (world == 11 && (!mc.player.getMainHandItem().is(ModItems.EARTH_BOOK.get()) || mc.screen != null)) return;
+        if (world == 11 && (!mc.player.getMainHandItem().is(textbook()) || mc.screen != null)) return;
         // Wait for an actual Open response. The integrated server can be several ticks behind.
         if (world == 19 && mc.screen == null) {
             if (++bookWait % 30 == 0) mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             return;
         }
-        if (world == 43) {
-            if (study == null) return;
-            if (study != SpellUiPackets.Outcome.LEARNED || !view.selected().orElse("").equals(Spell.HEDGEHOG)) {
-                finish(mc, "FAIL Earth book did not teach " + Spell.HEDGEHOG + " result=" + study
-                        + " selected=" + view.selected());
-                return;
-            }
-        }
-        if (world == 51 && !learned) return;
+        if (world == 51 && (!learned || !view.selected().orElse("").equals(Spell.HEDGEHOG))) return;
         if (world == 51 && NARROW_STUDY) {
-            finish(mc, "PASS narrow study=" + study + " selected=" + view.selected().orElseThrow());
+            finish(mc, "PASS narrow read-only page, command selected=" + view.selected().orElseThrow());
             return;
         }
         if (world == 59 && mc.screen == null) return;
@@ -159,28 +155,15 @@ public final class HedgehogCheck {
                 finish(mc, "FAIL page turn before the book opened");
                 return;
             }
-            // Follow the synced book order. A new lower-rank spell can move this chapter.
-            var chapters = view.inSchool(Spell.School.EARTH);
-            int chapter = chapters.indexOf(view.find(Spell.HEDGEHOG).orElseThrow());
-            if (chapter < 0) throw new AssertionError("Missing Earth Hedgehog chapter");
             boolean narrow = mc.screen.width < 390;
-            if (NARROW_STUDY && !narrow) {
-                finish(mc, "FAIL expected single-page layout, width=" + mc.screen.width);
+            if (NARROW_STUDY && !narrow || narrow != click(mc, "next") || click(mc, "next")) {
+                finish(mc, "FAIL expected exactly one spread for Earth Hedgehog");
                 return;
             }
-            // Single-page books start on the description. Learning is on the right page.
-            int turns = narrow ? chapter * 2 + 1 : chapter;
-            System.out.println("Earth Hedgehog chapter " + (chapter + 1) + "/" + chapters.size()
-                    + " width=" + mc.screen.width + " turns=" + turns);
-            for (int page = 0; page < turns; page++) {
-                if (!click(mc, "next")) {
-                    finish(mc, "FAIL Earth book stopped after " + page + " turns");
-                    return;
-                }
-            }
         }
-        if (world == 32 && !click(mc, "learn")) {
-            finish(mc, "FAIL no active Learn button on Earth Hedgehog page, width=" + mc.screen.width);
+        if (world == 32 && (view.find(Spell.HEDGEHOG).orElseThrow().learned()
+                || mc.screen.children().stream().filter(Button.class::isInstance).count() != (mc.screen.width < 390 ? 2 : 0))) {
+            finish(mc, "FAIL unexpected grant or control on the read-only page");
             return;
         }
         if (world == 44) {
@@ -188,6 +171,9 @@ public final class HedgehogCheck {
             var id = mc.player.getUUID();
             server.execute(() -> {
                 var player = server.getPlayerList().getPlayer(id);
+                if (!PlayerSpells.current(player).known().isEmpty()) throw new AssertionError("Reading granted a spell");
+                server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2),
+                        "mushoku spell learn @s earth_hedgehog");
                 var progress = PlayerSpells.current(player);
                 learned = Spell.HEDGEHOG.equals(progress.selected()) && progress.practice(Spell.School.EARTH) == 0;
                 player.setItemInHand(InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
@@ -234,7 +220,7 @@ public final class HedgehogCheck {
                 return;
             }
             finish(mc, (pass ? "PASS" : "FAIL") + (SIDE_ONLY ? " side-only" :
-                    " study=" + learned + " hits=" + hit + " mana=" + ClientMana.current()) + " sideError=" + sideError
+                    " granted=" + learned + " hits=" + hit + " mana=" + ClientMana.current()) + " sideError=" + sideError
                     + " sky=" + minSky + " near=" + nearFrames + " stone=" + visibleStone
                     + " flight=" + flightFrames + " rise=" + riseFrames + " bystander=" + observed);
         }

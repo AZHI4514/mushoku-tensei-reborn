@@ -25,6 +25,7 @@ import static com.azhi.mushoku.magic.runtime.PlayerChants.*;
 public class SpellCooldownGameTests {
     private static ServerPlayer caster(GameTestHelper h) {
         var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "SpellBar"));
+        SpellTestContent.prepareCaster(p);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(7, 3, 7))));
         var catalog = SpellData.catalog();
         p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(catalog.find(Spell.DEEP_MIST), catalog)

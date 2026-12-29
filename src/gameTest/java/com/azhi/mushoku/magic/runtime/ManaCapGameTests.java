@@ -44,8 +44,11 @@ public class ManaCapGameTests {
     @GameTest(template = "gametest_empty")
     public static void maxTruncatesFillRefillsAndCapSurvivesDeath(GameTestHelper h) {
         var a = player(h, "CapA");
+        PlayerMana.onLogin(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(a));
         var fresh = player(h, "CapFresh");
-        h.assertTrue(run(fresh, "mushoku mana get @s").equals(List.of("CapFresh: 100 / 100")), "Default report changed");
+        h.assertTrue(run(fresh, "mushoku mana get @s").equals(List.of("CapFresh: 10 / 10")), "New players must start at 10 / 10");
+        h.assertTrue(run(a, "mushoku mana max @s 100").equals(List.of("CapA: 10 / 100")),
+                "Raising the cap should not refill the player");
         PlayerMana.set(a, 80);
         h.assertTrue(run(a, "mushoku mana max @s 50").equals(List.of("CapA: 50 / 50")), "max did not truncate");
         PlayerMana.set(a, 10);

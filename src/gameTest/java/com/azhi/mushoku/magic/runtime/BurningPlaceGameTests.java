@@ -2,7 +2,6 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
@@ -15,11 +14,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -43,13 +40,9 @@ public class BurningPlaceGameTests {
 
     private static ServerPlayer prepare(GameTestHelper h) {
         var caster = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "FireCaster"));
+        SpellTestContent.prepareCaster(caster);
         caster.setPos(Vec3.atBottomCenterOf(h.absolutePos(FOOT)));
-        var hand = InteractionHand.MAIN_HAND;
-        var id = ResourceLocation.parse(Spell.BURNING_PLACE);
-        caster.setItemInHand(hand, ModItems.WATER_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(caster, hand, id) == SpellUiPackets.Outcome.WRONG_BOOK, "Wrong school");
-        caster.setItemInHand(hand, ModItems.FIRE_BOOK.toStack());
-        h.assertTrue(PlayerSpells.learnFromBook(caster, hand, id) == SpellUiPackets.Outcome.LEARNED, "Fire textbook");
+        SpellCommands.grant(caster, SpellData.catalog().find(Spell.BURNING_PLACE));
         return caster;
     }
 

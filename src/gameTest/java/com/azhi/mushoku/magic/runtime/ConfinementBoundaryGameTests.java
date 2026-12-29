@@ -30,6 +30,7 @@ public class ConfinementBoundaryGameTests {
         var level = h.getLevel();
         var pos = site(h, 175);
         var p = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Boundary"));
+        SpellTestContent.prepareCaster(p);
         var catalog = SpellData.catalog();
         p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(catalog.find(Spell.CONFINEMENT), catalog)
                 .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD)));

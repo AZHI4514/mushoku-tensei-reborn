@@ -3,7 +3,6 @@ package com.azhi.mushoku.magic.runtime;
 import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
-import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import java.util.List;
 import java.util.Optional;
@@ -14,7 +13,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -37,6 +35,7 @@ public class ExFlameGameTests {
 
     private static ServerPlayer caster(GameTestHelper h, BlockPos at) {
         var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "FlameCaster"));
+        SpellTestContent.prepareCaster(player);
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(at)));
         player.setYRot(0);
         player.setXRot(0);
@@ -54,15 +53,11 @@ public class ExFlameGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void exFlameBookBarCancelCostAndCooldown(GameTestHelper h) {
+    public static void exFlameGrantBarCancelCostAndCooldown(GameTestHelper h) {
         var p = caster(h, CENTRE.north(4));
-        var hand = InteractionHand.MAIN_HAND;
-        p.setItemInHand(hand, ModItems.FIRE_BOOK.toStack());
-        PlayerSpells.learnFromBook(p, hand, ResourceLocation.parse(Spell.BURNING_PLACE));
-        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE, new ChantMastery(19, 0, 0)));
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, ID) == SpellUiPackets.Outcome.INSUFFICIENT, "Unlocked before 20");
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.BURNING_PLACE));
         p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE, new ChantMastery(20, 0, 0)));
-        h.assertTrue(PlayerSpells.learnFromBook(p, hand, ID) == SpellUiPackets.Outcome.LEARNED, "Missing fire chapter");
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.EX_FLAME));
         PlayerSpells.editBar(p, ID, true);
         PlayerSpells.select(p, Optional.empty());
         h.assertTrue(Spell.EX_FLAME.equals(PlayerSpells.current(p).selected()), "V missed Ex-Flame");

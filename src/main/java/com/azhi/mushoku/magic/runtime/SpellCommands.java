@@ -19,7 +19,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 /**
  * Administrator spell grants, permission level 2:
  * {@code /mushoku spell learn <players> <spell>} and {@code /mushoku spell learn <players> all}.
- * They skip the practice threshold and the textbook, preserving all school practice.
+ * The only way to learn a spell. Grants preserve existing practice and bar assignments.
  */
 public final class SpellCommands {
     private static final String KEY = "commands." + Mushoku.MOD_ID + ".spell.";

@@ -175,9 +175,12 @@ public final class ManaHudCheck {
                 p.serverLevel().setDayTime(11500);
                 p.serverLevel().getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
                 p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0, -12);
-                p.getInventory().setItem(1, new ItemStack(ModItems.WATER_BOOK.get()));
-                p.getInventory().setItem(2, new ItemStack(ModItems.FIRE_BOOK.get()));
-                p.getInventory().setItem(3, new ItemStack(ModItems.EARTH_BOOK.get()));
+                int slot = 1;
+                for (String spellId : List.of(Spell.WATER, Spell.FIREBALL, Spell.FORTRESS)) {
+                    var book = ModItems.TEXTBOOKS.stream().filter(item -> item.get().spellId().equals(spellId))
+                            .findFirst().orElseThrow();
+                    p.getInventory().setItem(slot++, book.toStack());
+                }
                 p.getInventory().setItem(7, new ItemStack(Items.BREAD, 8));
                 p.getInventory().setItem(8, new ItemStack(Items.TORCH, 16));
                 var progress = PlayerSpells.current(p).withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD));

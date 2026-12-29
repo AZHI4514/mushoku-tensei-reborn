@@ -101,13 +101,13 @@ class ChantMasteryTest {
         assertEquals(new ChantMastery(31, 0, 0), progress.mastery(WATER));
         for (int i = 0; i < 18; i++) progress = progress.recordCast(mist, FULL);
         assertEquals(49, progress.practice(WATER));
-        assertSame(progress, progress.learn(storm, catalog));
+        assertFalse(progress.knows(storm));
         assertSame(progress, progress.recordCast(storm, FULL));
         progress = progress.recordCast(ball, FULL);
         assertEquals(50, progress.practice(WATER));
         assertFalse(progress.knows(storm));
         assertEquals(ball.id(), progress.selected());
-        progress = progress.learn(storm, catalog);
+        progress = progress.grant(storm, catalog);
         assertTrue(progress.knows(storm));
         assertFalse(progress.mastery(WATER).unlocked(SHORTENED));
         assertEquals(ball.id(), progress.selected());

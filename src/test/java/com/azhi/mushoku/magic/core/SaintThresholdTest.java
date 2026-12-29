@@ -19,10 +19,11 @@ class SaintThresholdTest {
                 wind.id(), new SpellProgress.Practice(School.WIND, windCasts)), ball.id());
     }
 
-    @Test void ninetyNineIsRejectedOneHundredAndAboveLearn() {
+    @Test void historicalThresholdIsMetadataOnly() {
         assertEquals(INSUFFICIENT, practiced(99, 0).eligibility(storm, catalog));
         assertEquals(CAN_LEARN, practiced(100, 0).eligibility(storm, catalog));
         assertEquals(CAN_LEARN, practiced(101, 0).eligibility(storm, catalog));
+        assertFalse(practiced(101, 0).knows(storm));
     }
 
     @Test void otherSchoolsDoNotCount() {
@@ -32,7 +33,7 @@ class SaintThresholdTest {
     @Test void learningRaisesTheTitleToSaintAndKeepsTheSelection() {
         var before = practiced(100, 0);
         assertEquals(Rank.BEGINNER, before.title(School.WATER, catalog).orElseThrow());
-        var after = before.learn(storm, catalog);
+        var after = before.grant(storm, catalog);
         assertTrue(after.knows(storm));
         assertEquals(Rank.SAINT, after.title(School.WATER, catalog).orElseThrow());
         assertEquals(ball.id(), after.selected());

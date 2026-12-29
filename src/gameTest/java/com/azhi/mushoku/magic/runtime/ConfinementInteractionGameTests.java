@@ -40,6 +40,7 @@ public class ConfinementInteractionGameTests {
         further.setPos(origin.add(0, 0, 5));
         h.assertTrue(level.addFreshEntity(target) && level.addFreshEntity(further), "Missing target pair");
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Binder"));
+        SpellTestContent.prepareCaster(caster);
         var catalog = SpellData.catalog();
         var known = SpellProgress.EMPTY.grant(catalog.find(Spell.CONFINEMENT), catalog)
                 .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD));
@@ -64,6 +65,7 @@ public class ConfinementInteractionGameTests {
         ConfinementData.publish(level, other);
         try {
             var visitor = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Visitor"));
+            SpellTestContent.prepareCaster(visitor);
             visitor.setData(PlayerSpells.KNOWN, known);
             visitor.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
             visitor.setPos(origin.add(0, 8, 0));

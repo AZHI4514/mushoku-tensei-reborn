@@ -1,7 +1,6 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Spell;
-import com.azhi.mushoku.magic.core.SpellCatalog;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.registry.ModItems;
 import com.azhi.mushoku.registry.ModCreativeTabs;
@@ -42,97 +41,99 @@ public class PlayerSpellGameTests {
         return player;
     }
 
-    private static void readBook(ServerPlayer player, ItemStack book, String spell) {
-        player.setItemInHand(InteractionHand.MAIN_HAND, book);
-        player.gameMode.useItem(player, player.level(), book, InteractionHand.MAIN_HAND);
-        PlayerSpells.learnFromBook(player, InteractionHand.MAIN_HAND, ResourceLocation.parse(spell));
-    }
-
     private static void advance(ServerPlayer player, int ticks) {
         for (int i = 0; i < ticks; i++) PlayerChants.tick(new PlayerTickEvent.Post(player));
     }
 
-    private record TextbookSample(String id, Spell.School school,
-                                  net.neoforged.neoforge.registries.DeferredItem<SpellBook> item,
-                                  net.minecraft.world.item.Item dye) {}
-
     @GameTest(template = "gametest_empty")
-    public static void textbookLearnsEachWaterChapterAndRejectsWind(GameTestHelper h) {
-        var reader = player(h);
-        var hand = InteractionHand.OFF_HAND;
-        reader.setItemInHand(hand, ModItems.WATER_BOOK.toStack());
-        var additional = ResourceLocation.parse("mushoku_tensei_reborn:waterball_test_chapter");
-        h.assertTrue(PlayerSpells.learnFromBook(reader, hand, additional) == SpellUiPackets.Outcome.LEARNED, "Second water chapter unavailable");
-        h.assertTrue(PlayerSpells.learnFromBook(reader, hand, ResourceLocation.parse(Spell.WATER)) == SpellUiPackets.Outcome.LEARNED, "Original chapter unavailable");
-        var progress = PlayerSpells.current(reader);
-        h.assertTrue(progress.known().size() == 2 && additional.toString().equals(progress.selected()), "Learning changed the selected chapter");
-        h.assertTrue(PlayerSpells.learnFromBook(reader, hand, ResourceLocation.parse(SpellTestContent.WIND)) == SpellUiPackets.Outcome.WRONG_BOOK, "Water textbook taught wind");
-        h.assertTrue(PlayerSpells.learnFromBook(reader, hand, ResourceLocation.parse("test:removed")) == SpellUiPackets.Outcome.UNAVAILABLE, "Accepted removed definition");
-        h.assertTrue(progress.equals(PlayerSpells.current(reader)), "Rejected request changed the reader's progress");
-        h.succeed();
-    }
-
-    @GameTest(template = "gametest_empty")
-    public static void creativeTabContainsRegisteredModItems(GameTestHelper h) {
+    public static void creativeBooksMatchShippedCatalogInOrder(GameTestHelper h) {
         var level = h.getLevel();
         var tab = ModCreativeTabs.MAIN.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess()));
-        var displayed = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
-        h.assertTrue(tab.getIconItem().is(ModItems.WATER_BOOK.get()), "Creative tab icon");
-        h.assertTrue(displayed.size() == ModItems.ITEMS.getEntries().size()
-                && ModItems.ITEMS.getEntries().stream().allMatch(item -> displayed.contains(item.get())), "Creative tab contents");
-        h.succeed();
-    }
-
-    @GameTest(template = "gametest_empty")
-    public static void allSchoolTextbooksHaveRecipesAndSchoolIdentity(GameTestHelper h) {
-        var level = h.getLevel();
-        var samples = List.of(
-                new TextbookSample("barrier", Spell.School.BARRIER, ModItems.BARRIER_BOOK, Items.PURPLE_DYE),
-                new TextbookSample("fire", Spell.School.FIRE, ModItems.FIRE_BOOK, Items.RED_DYE),
-                new TextbookSample("wind", Spell.School.WIND, ModItems.WIND_BOOK, Items.WHITE_DYE),
-                new TextbookSample("earth", Spell.School.EARTH, ModItems.EARTH_BOOK, Items.BROWN_DYE),
-                new TextbookSample("healing", Spell.School.HEALING, ModItems.HEALING_BOOK, Items.PINK_DYE),
-                new TextbookSample("detoxification", Spell.School.DETOXIFICATION, ModItems.DETOXIFICATION_BOOK, Items.GREEN_DYE));
-        for (var sample : samples) {
-            var stack = sample.item().toStack();
-            h.assertTrue(stack.getItem() instanceof SpellBook book && book.school() == sample.school(),
-                    "Wrong school on " + sample.id() + " textbook");
-            var key = ResourceLocation.parse("mushoku_tensei_reborn:spell_book_" + sample.id());
-            var recipe = level.getRecipeManager().byKey(key).orElseThrow().value();
-            var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1,
-                    List.of(new ItemStack(Items.BOOK), new ItemStack(sample.dye())));
-            h.assertTrue(recipe instanceof net.minecraft.world.item.crafting.CraftingRecipe crafting
-                    && crafting.matches(input, level)
-                    && crafting.assemble(input, level.registryAccess()).is(sample.item().get()),
-                    "Recipe failed for " + sample.id() + " textbook");
+        var books = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
+        var expected = List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
+                Spell.BURNING_PLACE, Spell.FIREBALL, Spell.FLAME_SLICE, Spell.EX_FLAME, Spell.EXODUS,
+                Spell.LANCE, Spell.PILLAR, Spell.FORTRESS, Spell.HEDGEHOG, Spell.CONFINEMENT);
+        h.assertTrue(books.size() == expected.size() && books.size() == ModItems.ITEMS.getEntries().size(),
+                "Expected precisely one creative item per shipped spell");
+        h.assertTrue(tab.getIconItem().is(books.getFirst()), "Tab icon must be Water Ball");
+        h.assertTrue(tab.getSearchTabDisplayItems().stream().map(ItemStack::getItem).toList().equals(books),
+                "Creative search and the textbook shelf differ");
+        for (int i = 0; i < expected.size(); ++i) {
+            var spell = SpellData.catalog().find(expected.get(i));
+            var item = books.get(i);
+            h.assertTrue(spell != null && item instanceof SpellBook book && book.spellId().equals(spell.id())
+                    && book.school() == spell.school(), "Textbook order or binding at slot " + i + " expected " + expected.get(i));
+            h.assertTrue(BuiltInRegistries.ITEM.getKey(item).getPath().equals("spell_book_" +
+                    ResourceLocation.parse(spell.id()).getPath()), "Mislabeled book " + spell.id());
         }
         h.succeed();
     }
 
     @GameTest(template = "gametest_empty")
-    public static void bookClickRechecksTheHeldBookAndReader(GameTestHelper h) {
-        var a = player(h);
-        var b = player(h);
-        var book = ModItems.WATER_BOOK.toStack();
-        var id = ResourceLocation.parse(Spell.WATER);
-        var hand = InteractionHand.OFF_HAND;
-        PlayerMana.set(a, 0);
-        a.setItemInHand(hand, book);
-        a.gameMode.useItem(a, a.level(), book, hand);
-        h.assertTrue(PlayerSpells.current(a).equals(SpellProgress.EMPTY), "Opening the reader learned a spell");
-        h.assertTrue(PlayerSpells.learnFromBook(a, InteractionHand.MAIN_HAND, id) == SpellUiPackets.Outcome.WRONG_BOOK, "Accepted wrong hand");
-        a.setItemInHand(hand, ItemStack.EMPTY);
-        h.assertTrue(PlayerSpells.learnFromBook(a, hand, id) == SpellUiPackets.Outcome.WRONG_BOOK, "Accepted a removed book");
-        a.setItemInHand(hand, book);
-        h.assertTrue(PlayerSpells.learnFromBook(a, hand, id) == SpellUiPackets.Outcome.LEARNED, "First click failed");
-        h.assertTrue(PlayerSpells.learnFromBook(a, hand, id) == SpellUiPackets.Outcome.ALREADY_KNOWN, "Duplicate learned twice");
-        h.assertTrue(a.getData(PlayerMana.MANA) == 0 && a.getItemInHand(hand) == book, "Learning cost mana or the book");
-        a.setItemInHand(hand, ItemStack.EMPTY);
-        b.setItemInHand(hand, book);
-        h.assertTrue(PlayerSpells.current(b).equals(SpellProgress.EMPTY), "Book transferred the owner's progress");
-        h.assertTrue(PlayerSpells.learnFromBook(b, hand, id) == SpellUiPackets.Outcome.LEARNED, "Second reader failed");
-        h.assertTrue(PlayerSpells.current(a).equals(SpellProgress.LEGACY) && PlayerSpells.current(b).equals(SpellProgress.LEGACY), "Unexpected practice or selection");
+    public static void retiredBooksAndCraftingAreAbsent(GameTestHelper h) {
+        var level = h.getLevel();
+        for (String school : List.of("water", "fire", "wind", "earth", "healing", "detoxification", "barrier")) {
+            var old = ResourceLocation.parse("mushoku_tensei_reborn:spell_book_" + school);
+            h.assertTrue(!BuiltInRegistries.ITEM.containsKey(old) && level.getRecipeManager().byKey(old).isEmpty(),
+                    "Retired school book still present " + school);
+        }
+        for (var recipe : level.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING)) {
+            h.assertTrue(!(recipe.value().getResultItem(level.registryAccess()).getItem() instanceof SpellBook),
+                    "Unexpected crafting route " + recipe.id());
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void bothHandsReadOnlyEvenWithFullPractice(GameTestHelper h) {
+        var reader = player(h);
+        var trained = SpellProgress.EMPTY;
+        for (var school : Spell.School.values())
+            trained = trained.withMastery(school, new com.azhi.mushoku.magic.core.ChantMastery(365, 365, 365));
+        for (var hand : InteractionHand.values()) {
+            var before = hand == InteractionHand.MAIN_HAND ? SpellProgress.EMPTY : trained;
+            reader.setData(PlayerSpells.KNOWN, before);
+            for (var item : ModItems.TEXTBOOKS) {
+                var stack = item.toStack();
+                reader.setItemInHand(hand, stack);
+                var result = reader.gameMode.useItem(reader, reader.level(), stack, hand);
+                h.assertTrue(result.consumesAction() && reader.getItemInHand(hand).is(item.get()) && stack.getCount() == 1,
+                        "Reader could not open or keep " + item.getId());
+                h.assertTrue(PlayerSpells.current(reader).equals(before) && reader.getData(PlayerMana.MANA) == 10,
+                        "Reading granted a spell or changed progress " + item.getId());
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void newReaderNeedsBothAGrantAndEnoughMana(GameTestHelper h) {
+        var reader = player(h);
+        var login = new PlayerEvent.PlayerLoggedInEvent(reader);
+        PlayerMana.onLogin(login);
+        PlayerSpells.login(login);
+        var book = ModItems.TEXTBOOKS.stream().filter(item -> item.get().spellId().equals(Spell.DEEP_MIST))
+                .findFirst().orElseThrow().toStack();
+        reader.setItemInHand(InteractionHand.MAIN_HAND, book);
+        reader.gameMode.useItem(reader, reader.level(), book, InteractionHand.MAIN_HAND);
+        var grant = "mushoku spell learn @s water_deep_mist";
+        reader.getServer().getCommands().performPrefixedCommand(reader.createCommandSourceStack().withPermission(1), grant);
+        h.assertTrue(PlayerSpells.current(reader).known().isEmpty(), "Reading or permission 1 granted Deep Mist");
+
+        ManaCapGameTests.run(reader, grant);
+        h.assertTrue(Spell.DEEP_MIST.equals(PlayerSpells.current(reader).selected()), "No selection after the first grant");
+        PlayerChants.start(reader);
+        h.assertTrue(!PlayerChants.active(reader) && reader.getData(PlayerMana.MANA) == 10 && PlayerMana.cap(reader) == 10,
+                "A grant must not pay the 20-point cost or raise the default cap");
+        ManaCapGameTests.run(reader, "mushoku mana max @s 20");
+        ManaCapGameTests.run(reader, "mushoku mana fill @s");
+        PlayerChants.start(reader);
+        advance(reader, 160);
+        h.assertTrue(DeepMistField.current(reader).size() == 1 && reader.getData(PlayerMana.MANA) == 0
+                && PlayerSpells.current(reader).practice(Spell.School.WATER) == 1
+                && reader.getMainHandItem().is(book.getItem()) && book.getCount() == 1,
+                "Expected one paid mist and one intact book");
         h.succeed();
     }
 
@@ -151,26 +152,22 @@ public class PlayerSpellGameTests {
     public static void learningAndInheritance(GameTestHelper h) {
         var a = player(h);
         var b = player(h);
-        var book = ModItems.WATER_BOOK.toStack();
         PlayerChants.start(a);
         h.assertTrue(!PlayerChants.active(a), "Fresh player started a chant");
-        readBook(a, book, Spell.WATER);
-        readBook(a, book, Spell.WATER);
-        a.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        readBook(b, book, Spell.WATER);
-        h.assertTrue(b.getMainHandItem() == book && book.getCount() == 1, "Book consumed or replaced");
-        h.assertTrue(PlayerSpells.current(a).equals(SpellProgress.LEGACY) && PlayerSpells.current(b).equals(SpellProgress.LEGACY), "Independent learning failed");
-        readBook(a, new ItemStack(BuiltInRegistries.ITEM.get(SpellTestContent.BOOK)), SpellTestContent.WIND);
+        ManaCapGameTests.run(a, "mushoku spell learn @s water_waterball");
+        h.assertTrue(PlayerSpells.current(a).equals(SpellProgress.LEGACY) && PlayerSpells.current(b).equals(SpellProgress.EMPTY),
+                "Grant must affect only the target");
+        ManaCapGameTests.run(a, "mushoku spell learn @s " + SpellTestContent.WIND);
         PlayerSpells.editBar(a, ResourceLocation.parse(SpellTestContent.WIND), true);
         PlayerSpells.select(a, Optional.of(ResourceLocation.parse(SpellTestContent.WIND)));
         PlayerChants.start(a);
         PlayerSpells.select(a, Optional.empty());
         advance(a, 19);
-        h.assertTrue(a.getData(PlayerMana.MANA) == 100 && PlayerChants.active(a), "Wind finished early");
+        h.assertTrue(a.getData(PlayerMana.MANA) == 10 && PlayerChants.active(a), "Wind finished early");
         advance(a, 2);
         var progress = PlayerSpells.current(a);
         h.assertTrue(progress.selected().equals(SpellTestContent.WIND) && progress.practice(Spell.School.WIND) == 1
-                && a.getData(PlayerMana.MANA) == 97 && PlayerSpells.current(b).practice(Spell.School.WIND) == 0, "Locked wind failed to settle exactly once");
+                && a.getData(PlayerMana.MANA) == 7 && PlayerSpells.current(b).practice(Spell.School.WIND) == 0, "Locked wind failed to settle exactly once");
         PlayerSpells.select(a, Optional.of(ResourceLocation.parse("sample:missing")));
         h.assertTrue(progress.equals(PlayerSpells.current(a)), "Invalid request changed selection");
         var unknown = new SpellProgress(Map.of("gone:spell", new SpellProgress.Practice(Spell.School.WATER, 23)), "gone:spell");
@@ -180,7 +177,7 @@ public class PlayerSpellGameTests {
         }
         var clone = player(h);
         clone.restoreFrom(a, false);
-        h.assertTrue(progress.equals(PlayerSpells.current(clone)) && clone.getData(PlayerMana.MANA) == 100, "Death inheritance");
+        h.assertTrue(progress.equals(PlayerSpells.current(clone)) && clone.getData(PlayerMana.MANA) == 10, "Death inheritance");
         h.succeed();
     }
 
@@ -188,16 +185,17 @@ public class PlayerSpellGameTests {
     public static void legacyLoadAndInitializedEmpty(GameTestHelper h) {
         for (boolean legacy : List.of(false, true)) {
             var first = player(h);
+            PlayerMana.setCap(first, 125);
             PlayerMana.set(first, 37);
             if (!legacy) PlayerSpells.login(new PlayerEvent.PlayerLoggedInEvent(first));
             CompoundTag saved = first.saveWithoutId(new CompoundTag());
             for (int login = 0; login < 2; login++) {
                 var next = player(h);
                 next.load(saved);
-                PlayerSpells.loaded(new PlayerEvent.LoadFromFile(next, new java.io.File("."), next.getStringUUID()));
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new PlayerEvent.LoadFromFile(next, new java.io.File("."), next.getStringUUID()));
                 PlayerSpells.login(new PlayerEvent.PlayerLoggedInEvent(next));
-                h.assertTrue(PlayerSpells.current(next).equals(legacy ? SpellProgress.LEGACY : SpellProgress.EMPTY)
-                        && next.getData(PlayerMana.MANA) == 37, "Migration on login " + login + " legacy=" + legacy);
+                h.assertTrue(PlayerSpells.current(next).equals(SpellProgress.EMPTY)
+                        && PlayerMana.cap(next) == 125 && next.getData(PlayerMana.MANA) == 37, "Migration on login " + login + " legacy=" + legacy);
                 saved = next.saveWithoutId(new CompoundTag());
             }
         }
@@ -205,30 +203,23 @@ public class PlayerSpellGameTests {
     }
 
     @GameTest(template = "gametest_empty")
-    public static void higherRankStillRequiresReading(GameTestHelper h) {
-        Spell water = SpellData.catalog().find(Spell.WATER);
-        Spell high = new Spell("test:advanced", "test.advanced", Spell.School.WATER, Spell.Rank.ADVANCED, 1, 5, 0, "chant", water.effect());
-        var catalog = new SpellCatalog(List.of(water, high), Map.of(new Spell.Cell(high.school(), high.rank()), 3L));
-        for (long count : List.of(2L, 3L, 4L)) {
-            var p = player(h);
-            var known = new SpellProgress(Map.of(water.id(), new SpellProgress.Practice(water.school(), count),
-                    SpellTestContent.WIND, new SpellProgress.Practice(Spell.School.WIND, 99)), water.id());
-            p.setData(PlayerSpells.KNOWN, known);
-            h.assertTrue(known.title(high.school(), catalog).orElseThrow() == Spell.Rank.BEGINNER, "Practice alone changed title");
-            PlayerSpells.read(p, high.school(), high.id(), catalog);
-            var result = p.getData(PlayerSpells.KNOWN);
-            h.assertTrue(result.knows(high) == (count >= 3), "Wrong threshold at " + count);
-            h.assertTrue(result.title(high.school(), catalog).orElseThrow() == (count < 3 ? water.rank() : high.rank()), "Wrong title");
-            PlayerSpells.read(p, high.school(), high.id(), catalog);
-            h.assertTrue(p.getData(PlayerSpells.KNOWN).equals(result) && result.practice(high.school()) == count, "Repeat counted");
-        }
+    public static void savedGrantAndPracticeSurviveRelog(GameTestHelper h) {
+        var first = player(h);
+        ManaCapGameTests.run(first, "mushoku spell learn @s water_waterball");
+        var before = PlayerSpells.current(first).recordCast(SpellData.catalog().find(Spell.WATER));
+        first.setData(PlayerSpells.KNOWN, before);
+        var next = player(h);
+        next.load(first.saveWithoutId(new CompoundTag()));
+        PlayerSpells.login(new PlayerEvent.PlayerLoggedInEvent(next));
+        h.assertTrue(PlayerSpells.current(next).equals(before), "Login changed saved grants or practice");
         h.succeed();
     }
 
     @GameTest(template = "gametest_empty")
     public static void movingAndSwappingBothHandsKeepsOneContinuousCast(GameTestHelper h) {
         var caster = player(h);
-        readBook(caster, ModItems.WATER_BOOK.toStack(), Spell.WATER);
+        SpellTestContent.prepareCaster(caster);
+        SpellCommands.grant(caster, SpellData.catalog().find(Spell.WATER));
         PlayerMana.set(caster, 37);
         PlayerChants.start(caster);
         for (int tick = 0; tick < 100; tick++) {
@@ -251,7 +242,8 @@ public class PlayerSpellGameTests {
     @GameTest(template = "gametest_empty")
     public static void interruptedChantsNeverSettle(GameTestHelper h) {
         var p = player(h);
-        readBook(p, ModItems.WATER_BOOK.toStack(), Spell.WATER);
+        SpellTestContent.prepareCaster(p);
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.WATER));
         List<Runnable> endings = List.of(() -> PlayerChants.interrupt(p), () -> PlayerMana.set(p, 0),
                 () -> PlayerChants.death(new LivingDeathEvent(p, p.damageSources().generic())),
                 () -> PlayerChants.logout(new PlayerEvent.PlayerLoggedOutEvent(p)),
@@ -285,7 +277,8 @@ public class PlayerSpellGameTests {
         for (int i = 0; i < 6; i++) target.tick();
         target.setYRot(180); target.setYHeadRot(180);
         h.assertTrue(target.isBlocking(), "Shield not raised");
-        readBook(p, ModItems.WATER_BOOK.toStack(), Spell.WATER);
+        SpellTestContent.prepareCaster(p);
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.WATER));
         PlayerChants.start(p);
         advance(p, 101);
         var balls = h.getLevel().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(3), b -> b.getOwner() == p);
@@ -299,28 +292,11 @@ public class PlayerSpellGameTests {
     }
 
     @GameTest(template = "gametest_empty")
-    public static void shapelessPrimer(GameTestHelper h) {
-        var recipe = h.getLevel().getRecipeManager().byKey(ResourceLocation.parse("mushoku_tensei_reborn:spell_book_water")).orElseThrow().value();
-        var crafting = (net.minecraft.world.item.crafting.CraftingRecipe) recipe;
-        var plain = new ItemStack(net.minecraft.world.item.Items.BOOK);
-        var dye = new ItemStack(net.minecraft.world.item.Items.LIGHT_BLUE_DYE);
-        for (var grid : List.of(List.of(plain, dye), List.of(dye, plain))) {
-            var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, grid);
-            var result = crafting.assemble(input, h.getLevel().registryAccess());
-            h.assertTrue(crafting.matches(input, h.getLevel()) && result.is(ModItems.WATER_BOOK.get()) && result.getCount() == 1, "Shapeless result");
-        }
-        for (var wrongDye : List.of(net.minecraft.world.item.Items.BLUE_DYE, net.minecraft.world.item.Items.RED_DYE)) {
-            var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(plain, new ItemStack(wrongDye)));
-            h.assertTrue(!crafting.matches(input, h.getLevel()), "Unexpected dye accepted: " + wrongDye);
-        }
-        h.succeed();
-    }
-
-    @GameTest(template = "gametest_empty")
     public static void hitMissAndWallEachSettleOnce(GameTestHelper h) {
         var p = player(h);
         var level = h.getLevel();
-        readBook(p, ModItems.WATER_BOOK.toStack(), Spell.WATER);
+        SpellTestContent.prepareCaster(p);
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.WATER));
         PlayerMana.set(p, 37);
         var origin = h.absolutePos(new BlockPos(1, 12, 1));
         for (int stage = 0; stage < 3; stage++) {
