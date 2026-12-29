@@ -10,6 +10,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
@@ -22,6 +23,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -74,7 +76,7 @@ final class ExodusTerrain {
             var state = level.getBlockState(pos);
             if (passable(state)) continue;
             float hardness = state.getDestroySpeed(level, pos);
-            if (!state.is(MELTABLE) || state.hasBlockEntity() || hardness < 0 || hardness > 3
+            if (!meltable(state) || state.hasBlockEntity() || hardness < 0 || hardness > 3
                     || !state.getFluidState().isEmpty() || !editable(owner, pos)
                     || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, owner)).isCanceled()
                     || level.getBlockState(pos) != state
@@ -85,6 +87,17 @@ final class ExodusTerrain {
 
     private static boolean passable(BlockState state) {
         return state.isAir() || state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE);
+    }
+
+    // A pack may extend the meltable tag. Stone families still stop the moving head.
+    private static boolean meltable(BlockState state) {
+        return state.is(MELTABLE)
+                && !state.is(BlockTags.BASE_STONE_OVERWORLD) && !state.is(BlockTags.BASE_STONE_NETHER)
+                && !state.is(Tags.Blocks.STONES) && !state.is(Tags.Blocks.COBBLESTONES)
+                && !state.is(BlockTags.STONE_BRICKS) && !state.is(Tags.Blocks.SANDSTONE_BLOCKS)
+                && !state.is(BlockTags.TERRACOTTA) && !state.is(Tags.Blocks.END_STONES)
+                && !state.is(Blocks.CALCITE) && !state.is(Blocks.DRIPSTONE_BLOCK)
+                && !state.is(Blocks.POINTED_DRIPSTONE);
     }
 
     // Search down from the flight plane, never under a roof or through a fluid.

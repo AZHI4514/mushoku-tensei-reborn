@@ -141,7 +141,37 @@ def check_exodus(source: Path, data: Path, assets: Path, root: Path) -> list[str
         for lang, label in (("zh_cn", "狱炎火弹"), ("en_us", "Exodus Flame")):
             if load(assets / f"lang/{lang}.json").get(spell["name"]) != label:
                 errors.append(f"狱炎火弹 {lang} 法术名不符")
+        meltable = load(data / "tags" / "block" / "exodus_meltable.json")
+        values = {entry["id"] if isinstance(entry, dict) else entry for entry in meltable["values"]}
+        stone_values = {
+            "#minecraft:base_stone_overworld", "#minecraft:base_stone_nether",
+            "#minecraft:stone_bricks", "#minecraft:terracotta", "#c:stones", "#c:cobblestones",
+            "#c:sandstone/blocks", "#c:end_stones",
+            "minecraft:stone", "minecraft:granite", "minecraft:diorite", "minecraft:andesite",
+            "minecraft:deepslate", "minecraft:tuff", "minecraft:cobblestone", "minecraft:mossy_cobblestone",
+            "minecraft:cobbled_deepslate", "minecraft:netherrack", "minecraft:basalt", "minecraft:blackstone",
+            "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:terracotta", "minecraft:end_stone",
+            "minecraft:calcite", "minecraft:dripstone_block", "minecraft:pointed_dripstone",
+        }
+        if not all(isinstance(v, str) for v in values):
+            raise ValueError("熔穿白名单条目必须指向方块或标签")
+        leaked = sorted(v for v in values if v in stone_values or v.endswith("_terracotta"))
+        if leaked:
+            errors.append(f"狱炎火弹熔穿白名单重新包含石头类方块: {', '.join(leaked)}")
+        for required in ("#minecraft:logs", "#minecraft:leaves", "#minecraft:sand", "minecraft:dirt"):
+            if required not in values:
+                errors.append(f"狱炎火弹熔穿白名单意外失去可熔材料 {required}")
         terrain = (source / "magic/runtime/ExodusTerrain.java").read_text(encoding="utf-8")
+        terrain_code = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", terrain))
+        guards = ("BlockTags.BASE_STONE_OVERWORLD", "BlockTags.BASE_STONE_NETHER", "BlockTags.STONE_BRICKS",
+                  "Tags.Blocks.STONES", "Tags.Blocks.COBBLESTONES", "Tags.Blocks.SANDSTONE_BLOCKS",
+                  "BlockTags.TERRACOTTA", "Tags.Blocks.END_STONES", "Blocks.CALCITE",
+                  "Blocks.DRIPSTONE_BLOCK", "Blocks.POINTED_DRIPSTONE")
+        if "if(!meltable(state)" not in terrain_code or "state.is(MELTABLE)" not in terrain_code:
+            errors.append("狱炎火弹熔穿入口未检查可熔白名单及石材")
+        missing = [guard for guard in guards if f"!state.is({guard})" not in terrain_code]
+        if missing:
+            errors.append("狱炎火弹熔穿入口缺少石材挡停保护 " + ", ".join(missing))
         if re.search(r"BlockPos\.betweenClosed\(\s*\w+\s*\)", JAVA_NON_CODE.sub("", terrain)):
             errors.append("狱炎火弹扫掠边界错误，1.21.1 的 betweenClosed 需要最小和最大方块坐标")
         if "ExodusFlameEntity::launch" not in (source / "magic/runtime/SpellEffects.java").read_text(encoding="utf-8"):

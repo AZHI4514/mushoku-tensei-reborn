@@ -1,6 +1,35 @@
-# HANDOFF · 七分支已合入本地 main · 2026-12-29
+# HANDOFF · 狱炎火弹遇石停止 · 2026-12-29
 
 ## 当前状态
+
+`D:/Develop/mtr-exodus-flame-optimization` 的 `feature/exodus-flame-optimization` 基于本地 `main@ea8a9ae`。已完成，**未合并、未推送**。首版 `e376dff`，首轮交接 `c74bdb6`，最终玩法与检查 `9b8a9cc`。对本地主线的合并预览无冲突。
+
+狱炎火弹可以熔穿普通土木，石材接触火弹前缘时即挡停。终点仍有一次威力 5 的爆炸，能破坏部分石块。沿途每目标一次 36 点火伤、射程 80 格、半径 10 格火海及穿过封锁结界的规则保留。
+
+[本分支正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `e85f2a7b37501f659b52df92340a9ef5d5b9313ef905f40d183bfc8314db5d85`。日志和构建物只在本机。先看 [最终对账](runs/capture/exodus-flame-optimization/final-audit.log) 和 [当前进度](NOTES.md)。
+
+## 已改文件
+
+- `exodus_meltable.json` 删除 15 项、保留 42 项。`ExodusTerrain.meltable` 再用原版和 NeoForge 标签拦截石材。没有修改爆炸、结界或其他法术。玩家说明、两种语言的按键提示、[规则](RULES.md)、[规格](docs/specs/2026-12-29-exodus-flame-no-stone-melting.md) 与 [计划](docs/plans/2026-12-29-exodus-flame-no-stone-melting.md) 已同步。
+- `tests/contracts.py` 检查标签、直接方块和运行时保护。`ExodusFlameGameTests` 检查 20 种材料、首个接触时刻、后方泥土、纯泥土对照和保护否决。`dev/exodus/java/ExodusCheck.java` 用真实施法的爆心验证停点。
+- [构建](runs/capture/exodus-flame-optimization/branch-build.log) 与 169 项单测、[源码及成品契约](runs/capture/exodus-flame-optimization/branch-contract-jar.log) 通过。[独立测试服](runs/capture/exodus-flame-optimization/branch-server.log) 狱炎和组合两个测试类共 13/13，过滤配置在同目录的 `targeted.gradle`。未重跑无关 GameTest。
+- [实机](runs/capture/exodus-flame-optimization/client-stone.log) 在独立平坦世界熔穿第 14 格土墙，石墙位于第 30 格，爆心 Z 偏移 27.5。673 帧，5 组像素检查通过。[逐帧样本](runs/exodusCheck/fc434f19-a998-4d70-b716-656690a2bde4/samples.txt) 与截图保留在本工作树。未进入个人世界。
+
+## 待办
+
+本次无剩余实现或验证任务，等待用户明确指示再合并。若主线或本分支有新提交，先核对提交和工作区，再预检差异。未变的证据直接沿用。
+
+## 踩过的坑
+
+- 爆炸后墙上缺块不能证明曾经熔穿。服务端在爆炸前调用 `carve`，实机另核对弹心距石墙正好 2.5 格。石头不再可熔，破坏事件的否决样例必须使用原本可熔的泥土。
+- 隔离副本 `runs/proof` 仅启用两项相关测试。保留检查并换回 `ea8a9ae` 的运行类和标签，[普通石头穿透退出 1](runs/capture/exodus-flame-optimization/stone-original-red.log)，[恢复后 2/2](runs/capture/exodus-flame-optimization/stone-original-green.log)。在同一份 [扩展标签](runs/capture/exodus-flame-optimization/expanded-tag.json) 下，`e376dff` [圆石穿透退出 1](runs/capture/exodus-flame-optimization/expanded-red.log)，仅改运行类，[恢复后 2/2](runs/capture/exodus-flame-optimization/expanded-green.log)。未穷举第三方自定义分类。
+- `runs/contract-proof` 单独撤掉圆石判断，或添加可选圆石条目，分别触发 [缺少运行时保护](runs/capture/exodus-flame-optimization/guard-withdrawn.log) 与 [白名单回退](runs/capture/exodus-flame-optimization/contract-stone-id-red.log)，恢复原字节均通过。两份隔离副本的产品文件已还原。
+- 首版定向服未带测试风术注册，最终定向服已带上 `SpellTestContent`，与客户端均无 ERROR 或 FATAL。早期日志和下方历史数字不用于最终验收。
+
+<details>
+<summary>历史基线 · 七分支已于本轮前合入 main，以下产物和日志属于 D:/Develop/mushoku-tensei-reborn</summary>
+
+### 基线状态
 
 本地 `main` 已从 `dffa5e8` 快进到 `0eaaaac`，后续交接只改文档。七个指定提交全部是主线祖先。已处理 18 个不同文件的冲突，其中产品目录 7 个。七支共改动的 152 个路径均已保留，整合时另加两份 GameTest。[合并前记录](runs/capture/merge-seven-20261229/advance-check.log) · [主树核对](runs/capture/merge-seven-20261229/main-audit.log)
 
@@ -19,20 +48,22 @@
 - 主树 JDK 21 [构建及三套运行预备](runs/capture/merge-seven-20261229/main-build.log)、169 项单测（含 4 项布局）、[源码与正式包契约](runs/capture/merge-seven-20261229/main-contracts.log)、[独立测试服 177/177](runs/capture/merge-seven-20261229/main-server.log) 全部通过。[正式包专服](runs/capture/merge-seven-20261229/release-server.log) 排除开发输出，在本机回环地址验证模组加载、指令和正常退出。
 - 实机沿用 [同产品候选](runs/capture/merge-seven-20261229/candidate-audit.log) 的五尺寸面板、540 组双语介绍、15 门咏文载入、十格快捷栏及新术画面。另有 [咒文移动与中断](runs/capture/merge-seven-20261229/world.log)、[双爆炸对照](runs/capture/merge-seven-20261229/comparison.log)、[结界重启](runs/capture/merge-seven-20261229/barrier-reopen.log) 和本轮窄屏右页学习取证。
 
-## 已改文件
+### 已改文件
 
 - 玩法与注册在 `src/main`。整合修复 `c7dda38` 让 EarthPillarEntity 的瞄准射线包含远端，保留最近遮挡和原结算。说明、学习方式与实机图见 [README](README.md)，最新玩法裁决看 [RULES](RULES.md)。
 - `tests/contracts.py`、`src/gameTest`、`dev/panel` 和 `dev/hedgehog` 保留分支检查，补齐施法分发、跨书学习、满栏换术、弹体与界壁、读书后的真实回包。窄屏实机场次使用 `.\gradlew.bat --offline --project-cache-dir .gradle/hedgehogCheck -I dev/hedgehog/check.gradle -PnarrowStudy runClient`。
 - 本机 `D:/Skill/skills/merge-branch-runtime-repair` 的入口、清单和 UI 已更新，保留原有编辑，未提交外部技能库。[技能验证](runs/capture/merge-seven-20261229/skill-final.log) · [逐项进度](NOTES.md)
 
-## 待办
+### 待办
 
 本轮无剩余待合并项。未推送，远端最后核对为 `dffa5e8`。保留七条来源分支、`D:/Develop/mtr-integration-7` 和 `D:/Develop/mtr-integration-7-proof`。构建与取证目录由 Git 忽略。未进入个人存档，未测公网多人、第三方光影和领地模组。Wrapper 9.2.1 报弃用提示，未升级 Gradle。
 
-## 踩过的坑
+### 踩过的坑
 
 - 土落弹测试里，整数 48 与单精度眼高相加会把样本舍入到射程以内。改用双精度并断言真实距离。撤掉修复能同时抓到生物和方块端点漏判，恢复后 11/11，48.001 格仍拒绝。[端点证据](runs/capture/merge-seven-20261229/pillar-proof.log)
 - 土落弹加入后土针鼠移到第 4 章。按同步 ID 定位，宽屏翻 3 次，窄屏翻 7 次到学习键。恢复旧算法分别命中 [学错章](runs/capture/merge-seven-20261229/book-proof.log) 和 [右页按钮缺失](runs/capture/merge-seven-20261229/narrow-proof.log)。只看介绍页会漏掉后者。
 - [六组快速契约回退](runs/capture/merge-seven-20261229/fast-final.log) 覆盖漏注册、错接效果、误开整阶、直学与固定页数。接手时先读 [恢复证据](runs/capture/merge-seven-20261229/resume.log)，以最新窄屏检查补充原翻页检查。
 - 按用户裁决，狱炎火弹穿过两侧界壁，阵内目标只受一次 36 点伤害。大火球在近壁爆炸。两次后仍禁魔。模拟狱炎被挡、撤掉土针鼠直学均触发对应断言，[恢复后 3/3](runs/capture/merge-seven-20261229/combined-proof.log)。
 - 直接调用 `shot.tick()` 让火球弹的计时停在首步。改为 `tickNonPassenger` 后，分别撤计时推进和界壁碰撞，前者命中停滞，后者命中火球弹、火断和土针鼠越界，[逐次恢复均 3/3](runs/capture/merge-seven-20261229/wall-proof.log)。未扩大范围伤害、地刺或地形效果的隔绝规则。
+
+</details>

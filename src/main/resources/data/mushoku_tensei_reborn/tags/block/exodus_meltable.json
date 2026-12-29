@@ -1,8 +1,6 @@
 {
   "replace": false,
   "values": [
-    "#minecraft:base_stone_overworld",
-    "#minecraft:base_stone_nether",
     "#minecraft:logs",
     "#minecraft:leaves",
     "#minecraft:sand",
@@ -15,12 +13,6 @@
     "minecraft:mud",
     "minecraft:clay",
     "minecraft:gravel",
-    "minecraft:sandstone",
-    "minecraft:red_sandstone",
-    "minecraft:terracotta",
-    "minecraft:calcite",
-    "minecraft:dripstone_block",
-    "minecraft:pointed_dripstone",
     "minecraft:moss_block",
     "minecraft:moss_carpet",
     "minecraft:short_grass",
@@ -35,7 +27,6 @@
     "minecraft:packed_ice",
     "minecraft:soul_sand",
     "minecraft:soul_soil",
-    "minecraft:end_stone",
     "minecraft:crimson_nylium",
     "minecraft:warped_nylium",
     "minecraft:nether_wart_block",
@@ -51,12 +42,6 @@
     "minecraft:muddy_mangrove_roots",
     "minecraft:azalea",
     "minecraft:flowering_azalea",
-    "#minecraft:flowers",
-    "minecraft:white_terracotta",
-    "minecraft:orange_terracotta",
-    "minecraft:yellow_terracotta",
-    "minecraft:brown_terracotta",
-    "minecraft:red_terracotta",
-    "minecraft:light_gray_terracotta"
+    "#minecraft:flowers"
   ]
 }
