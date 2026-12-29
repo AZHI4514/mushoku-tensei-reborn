@@ -1,3 +1,8 @@
+# RULES · 水弹缩略图｜2026-12-29
+
+- 2026-12-29｜仅水弹｜用户指出旧缩略图与其他法术风格不一致，要求重画。替换旧画，保留 K 面板、教科书与快捷栏共用的资源入口，既有水系配色与玩法规则继续有效。
+- 2026-12-29｜本次交付｜用户要求基于当前本地 main 新开工作树与分支，90 轮内完成并记进度。复用未变化的验证，保留新检查并隔离撤图见错、恢复复验。只查冲突和功能完整性，不合入 main。此前合并授权不适用于本支。
+
 # RULES · 七分支整合｜2026-12-29
 
 - 2026-12-29｜本轮用户指定 feature/flame-explosions@07e60cc、feature/flame-slice@80d9cf0、feature/fireball@dd165d5、feature/earth-pillar@2865397、feature/earth-hedgehog@b842f3d、feature/confinement-barrier@34fc3b7 和 feature/chant-world-text@9164adc，验证完成后合入本地 main。取代七支独立交付时暂不合并的限制，玩法冲突交由用户裁决。

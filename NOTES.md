@@ -1,3 +1,20 @@
+# NOTES · 水弹缩略图｜2026-12-29
+
+## 当前
+
+- 04/90｜从干净的本地 main@ea8a9ae 新建 D:/Develop/mtr-waterball-thumbnail 和 feature/waterball-thumbnail。仅改水弹插图，独立交付不合并。下一步核对旧图、同系列像素图和实际显示尺寸。
+- 12/90｜已核对 15 张正式法术图，旧水弹含 821 个半透明像素、1242 种可见 RGBA，另 14 张均为二值透明、8–40 色。PaperScreen.spellArt 共用，K 最大 64，水书 100，快捷栏通常 20。已写同名规格和计划，下一步重画。
+- 21/90｜已按 48×48 网格画两版水弹并等比放大。第二版收窄水尾、加入青绿色反光和分流。稿件与对照在 runs/capture/waterball-thumbnail。继续修正下缘衔接，再装入正式资源。
+- 26/90｜已换入 water_cube.png，三面亮度、水纹高光与两股分离水尾定稿。描边扫描发现下方小水滴缺一个格，补齐后通过。96×96、10 色、5524 个实色像素、外缘各留 4 像素，SHA-256 a1b0a156…，旧图 ccadfd52…。下一步加入像素测试、隔离撤图。
+- 28/90｜已新增 WaterBallThumbnailTest，以 ImageIO 解码正式资源，核对宽高、透明底、半透明像素数和同系列实色范围。成品契约已有 water_cube 与源图逐字节比对，不再重复添加。
+- 31/90｜Wrapper build test --tests "*WaterBallThumbnailTest" 成功，新增一项检查已通过。布局与玩法代码未变，未重复执行全量单测和独立游戏测试服。开始隔离回退。
+- 34/90｜隔离 [proof.log](runs/capture/waterball-thumbnail/proof.log) 保持测试 23b232cc… 不变，仅换回 ea8a9ae 旧图。退出 1，命中半透明 821、实色 842 两条断言。恢复 a1b0a156… 后同一测试 1/1，退出 0，364 个 src 文件逐字节相同。源码与正式包契约一次通过。
+- 40/90｜[成品审计](runs/capture/waterball-thumbnail/audit.log) 正式包 274ea8d2… 与主线包 5772d1ac… 的 270 个类全部相同，18 条文本仅换行差异，只有水弹 PNG 内容变。首场临时主菜单探针错误假定 grant 十术即自动满栏，实际只自动装首术，取图前按断言退出。只在本机探针追加 setSlot 后取证。
+- 46/90｜[客户端](runs/capture/waterball-thumbnail/client.log) 在独立主菜单用正式目录装入十格，未进存档。[像素核对](runs/capture/waterball-thumbnail/frames.log) 加载资源与源图相同。水书 200²、K 128²、快捷栏首格 40² 实际帧均有 10 色，考虑最近邻等距采样后错位 0。待对照预览、提交和冲突预检。
+- 48/90｜已输出 [前后对照](runs/capture/waterball-thumbnail/preview.png)、[同系列联排](runs/capture/waterball-thumbnail/series.png) 和三张客户端截图。下一步提交与只读冲突检查。
+
+## 既往交付记录
+
 # NOTES · 七分支整合｜2026-12-29
 
 ## 当前
