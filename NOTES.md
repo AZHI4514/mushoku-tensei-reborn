@@ -1,5 +1,12 @@
 # NOTES · 当前｜土落弹 Earth Pillar｜2026-12-29
 
+- **交付完成**｜`D:/Develop/mtr-earth-pillar`，`feature/earth-pillar`，功能提交 `38123dd`，基线 `main@dffa5e8`。授术试玩，未合并、未推送。下一步仅供用户试玩，无本轮开发待办。过程记录中已解决事项以本节和 [HANDOFF.md](HANDOFF.md) 为准。
+- **本机交付**｜[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [16.35 秒实机](runs/capture/pillar/earth-pillar.mp4) · [最终连帧](runs/capture/pillar/sequence.jpg) · [土书](runs/capture/pillar/PrimerScreen.png) · [K](runs/capture/pillar/MagicPanel.png) · [玻璃顶](runs/capture/pillar/roof.png)。构建和取证目录由 Git 忽略。
+- **验证**｜源码和 JAR 契约、7 个定向单测、独立服 9 个土落弹场景及 1 个法术清单场景、36 组双语书页与面板、两次隔离撤修、实机生存与模拟旁观通过。成品 226 个类和 106 份资源与最终实机客户端逐字节一致。未重跑无关套件，未测双机公网及第三方光影或领地模组。
+- **预检**｜`38123dd` 与 `main@dffa5e8` 的 merge-tree 退出 0，结果等于功能树。土针鼠、结界同期提交各有 5 个产品文件冲突。记录见 [功能快照](runs/capture/pillar/feature-preflight.json) 和[含交接的最终快照](runs/capture/pillar/preflight.json)，禁止据此合并。
+
+### 本轮过程与验证
+
 - 03/90｜基于干净 main@dffa5e8，已建 D:/Develop/mtr-earth-pillar，feature/earth-pillar。只预检不合并。取证目录 runs/capture/pillar/。
 - 10/90｜用户已选均衡型、授术学习、三段补写，已登记 RULES。参考 Earth_Pillar.webp 为 512×288、157 帧、6.58 秒，取样 ref.jpg。下一步规格、接线与效果。
 - 14/90｜已写规格与计划 docs/{specs,plans}/2026-12-29-earth-pillar.md。已登记法术、实体、效果，接入双语书页/K/咏文、土系动作，未改门槛。GitHub 直拉中断，核实同一 origin 的本地干净副本 bd5351c9。待实现落岩与表现。

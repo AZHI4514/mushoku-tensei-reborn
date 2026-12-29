@@ -1,33 +1,28 @@
-# HANDOFF · 四分支已合入本地 main · 2026-12-28
+# HANDOFF · 土落弹 Earth Pillar · 2026-12-29
 
 ## 当前状态
 
-- 从本地 `1141c91` 开始整合。四个来源提交均为 `main` 的祖先，合并时涉及的 85 个路径都已核对。最后一次 GameTest 修正为 `7d2483e`，快速契约更新为 `aaaf306`，交接只改文档。
-
-| 功能 | 来源 | 合并 | 组合结果 |
-| --- | --- | --- | --- |
-| 大火球 | `feature/ex-flame@374d324` | `cabd36d` | 火系 20 次读火书，耗魔 25，命中范围伤害与地火 |
-| 狱炎火弹 | `feature/exodus-flame@2b0f1db` | `59a276f` | 火系 50 次读同一本书，耗魔 50，沿途单次伤害、熔穿与终点火海 |
-| 土枪 | `feature/earth-lance-rectangular@25dc9ce` | `e5138d6` | 单次抬升，3×3×4 平顶共 36 块，升起时上角能拦住两种火弹 |
-| 暴雨 | `feature/rain-slowdown@a4e15f7` | `7394c32` | 豪雷、雷光淋雨半速，含施法者，创造豁免，重叠不叠加，避雨恢复 |
-
-- [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `87ceaebc4938583ad8e5b0e90070020bad261b18d9d1e9751946bed167a8cb04`。[玩家说明与实机图](README.md) · [版本与验证范围](NOTES.md) · [本机证据](runs/capture/merge-four-20261228/)。构建和运行日志由 Git 忽略。
-- 主树 JDK 21 下 Wrapper 构建通过，147/147 单测含 4 项面板布局。独立 GameTest 两个随机起点各 132/132。源码与成品契约、九份启动文件和 221 个产品类、102 份资源通过[审计](runs/capture/merge-four-20261228/resume-audit.log)。[独立专服](runs/capture/merge-four-20261228/server-jar-final.log) 在隔离目录只加载正式包与运行依赖，识别三组模组命令后正常退出。
-- 主树真实客户端通过五尺寸双语面板、十术图标、双火术咏文与独立冷却、360 组书页面板介绍、土枪迟到校正和狱炎火弹 674 帧。大火球、土枪整段抬升和暴雨玩家实走复用同一产品源码的候选实机。两包仅 22 份文本换行不同，见[交叉复核](runs/capture/merge-four-20261228/resume-verification.log)。
+- 工作树 `D:/Develop/mtr-earth-pillar`，分支 `feature/earth-pillar`，从本地 `main@dffa5e8` 创建。功能、源码、实机验收驱动与检查提交 `38123dd`。后续仅交接文档。**用户要求只报告，不合并、不推送。**
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实机录像](runs/capture/pillar/earth-pillar.mp4) · [凝聚到撞击](runs/capture/pillar/sequence.jpg) · [玻璃拦截](runs/capture/pillar/roof.png) · [K 面板](runs/capture/pillar/MagicPanel.png) · [土魔术教科书](runs/capture/pillar/PrimerScreen.png)。上述构建和取证仅本机保留，玩家图已入 [README](README.md)。
+- `/mushoku spell learn @s mushoku_tensei_reborn:earth_pillar` 授术，土书可查看。K 面板土系中级第二页，加入快捷栏，V 选术。按住 R，成功时瞄准 48 格内目标或地面。耗魔 20，完整、截短、无咏唱与冷却分别为 160/10、60/10、6/20 tick。设定无专属咒文，采用用户选定的三段项目补写，[来源与规格](docs/specs/2026-12-29-earth-pillar.md)。
+- 服务器在目标脚下高度上方 10 格形成直径 4 格巨岩，22 tick 聚合后加速竖落。落点固定，可以闪避。每个直接砸中的目标一次 20 点基础伤害，保留原版减伤和友军保护。实块与升起的土枪能拦，地形保持。无有效瞄点或生成空间不足不收费。没有凭空开放土书学习。
+- [成品审计](runs/capture/pillar/audit.log) 226 个产品类、106 份资源与最终客户端逐字节一致。SHA-256 `694a541804f9affff79b3e72dee265ef165f5865b066d8b1288b8252907d0996`。JDK 21，Wrapper 定向单测 7/7，[独立服](runs/capture/pillar/games.log) 7/7，[补验](runs/capture/pillar/extra.log) 3/3，完整 GameTest 编译、build -x test、[源码与正式 JAR 契约](runs/capture/pillar/jar.log) 通过。独立服分批只发现相关用例，未重复无关套件。
+- [实机最终结果](runs/capture/pillar/live-final.log) 1162 帧，生存 R 取消、完整念完、切换第一与第三人称、扣魔和命中、模拟另一施法者、顶面拦截和退场均通过。[书页和面板](runs/capture/pillar/descriptions.tsv) 36 组，含三档、三宽度、两种语言与改键，另查三土术 HUD、咏文真实加载和两张截图。
 
 ## 已改文件
 
-- `src/main` 保留双火术注册、门槛、独立效果、资源与许可，补齐大火球和水弹双语实体名。土枪几何在 `LancePlan`，雨幕判定和输入修正在 `StormPlan`、`CumulonimbusEntity`、`StormRain`、`StormMobMixin`。
-- `tests/contracts.py`、`src/test`、`src/gameTest` 和 `dev/panel` 覆盖注册、真实载入、同一玩家切换双术、临时土枪碰撞、半速实走和测试场地。README、玩家截图及两本账同步。
-- 本机 `D:/Skill/skills/merge-branch-runtime-repair` 的入口、检查清单与 UI 提示已更新。保留原有本地修改，未提交外部技能仓库。[技能验证记录](runs/capture/merge-four-20261228/skill-final.log)。
+- `Spell`、`ModEntities`、`SpellEffects`、正式数据和两种语言登记同名 ID。动作与文字在 `ClientChant`、`ChantResources`，共用介绍和像素图在 `MagicUi`、`PaperScreen`。没有增加附件或修改土枪、土砦门槛。
+- `PillarPlan` 计算下落与球体接触距离，`EarthPillarEntity` 管选点、拦截、结算和追踪，`EarthPillarRenderer`、`PillarMesh`、两张原创贴图负责聚岩、蓝环、石块与扬尘。许可在 `META-INF/licenses/orbital-laser.txt`。GitHub 直拉中断后使用同一 origin 的干净本地副本 `bd5351c9`，按 MIT 改写 `mod/shaders/strike.wgsl` 分束与轨迹。
+- `tests/contracts.py`、`PillarPlanTest`、`EarthPillarGameTests`、`ChantWindowGameTests` 及 `dev/panel`、`dev/pillar`。面板入口加 `-PpillarOnly`。实景入口见 `dev/pillar/check.gradle`，仅查低视角用 `-PimpactOnly`，导出逐刻原始图加 `-PrecordPillar`。均使用一次性目录。
 
 ## 待办
 
-- 本次无剩余待办。保留四条来源分支和隔离树 `D:/Develop/mtr-integration-4`。远端 `main` 复核为 `1c06337`，未推送。未进入个人存档，未测公网或第三方光影、领地模组。
+- 本轮无实现待办。主线预检无冲突。若未来另获合并授权，再按当时分支顶点核对 [最终预检](runs/capture/pillar/preflight.json)。当前分支从未执行合并。
+- [功能提交快照](runs/capture/pillar/feature-preflight.json) 对土针鼠 `b842f3d` 和结界 `71f5abc`，产品冲突均为 `ChantResources`、`PaperScreen` 和两个语言文件，另分别为 `ModEntities`、Orbital Laser 许可。三方要同时保留注册、咏文、插图和各自学习规则。其他分支尚未提交的文件仅列为可能冲突。
+- 没有进入个人存档。旁观使用同一集成服模拟另一施法者，未验公网双机、第三方光影和领地模组。画面对照使用实机原始帧的像素测量，浏览器不支持 file 预览。最终录像 70–396 刻，采到 326 帧，咏唱前段第 90 刻未采到，保留原时长，不影响两次落岩。
 
 ## 踩过的坑
 
-- 双火术直接预检有 16 个冲突文件，其中 7 个在产品目录。首支合入后另写了 NOTES，实际第二次合并多 1 个文档冲突。土枪仅两份文档冲突，暴雨为三份文档和一个面板探针。单取一边的火书会丢掉另一门的门槛。
-- 两种语言可同时缺同一实体名。咏文的时长表仍有 ID 也可能漏载。隔离撤修时固定检查，逐门只撤载入项，10 次都只报对应 ID，逐次恢复通过。见[快速检查](runs/capture/merge-four-20261228/chant-fast-proof.log)、[实体名](runs/capture/merge-four-20261228/entity-final-proof.log)、[火书](runs/capture/merge-four-20261228/book-proof.log)、[客户端](runs/capture/merge-four-20261228/chant-proof.log)与[成品隔离](runs/capture/merge-four-20261228/packaging-proof.log)。
-- 首次主树独立服 129/131。随机起点可能让跑道和蜜蜂落在不更新实体的区块。修正测试摆位并检查 256 个偏移，保留原速度和位移判定。[只撤摆位](runs/capture/merge-four-20261228/rain-site-proof.log) 命中越界断言，原样恢复后通过。
-- 两术都不爆炸。关闭 `doFireTick` 会阻止铺火，狱炎仍可熔掉白名单内材料，包含玩家放置的同种方块。
+- 同一 tick 能穿过活板门和猪背。服务端先算实体与方块的接触距离，再让较近的方块拦截。只撤 `distance < block` 后，唯一测试明确报穿顶伤猪，恢复相同生产字节后 1/1。[撤修证据](runs/capture/pillar/roof-proof.log)。
+- 初版纯水平冲击波在低视角几乎看不到。固定像素断言，只换回原渲染器，308 个有效帧中撞击亮边为 0，退出 1。恢复有高度的前缘后 293 帧，撞击 1956、散场 0，退出 0。[画面撤修](runs/capture/pillar/visual-proof.log)。最终完整录像中地面 2110、屋顶 2141，散场 0。
+- 正式法术已超过十门，`Map.of` 最多十对，面板验收字典使用 `Map.ofEntries`。快捷栏仍为十格。服务端首轮新建目录出现一次 server.properties 尚不存在提示，后续生成正常。
