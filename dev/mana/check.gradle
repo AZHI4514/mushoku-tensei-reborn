@@ -1,0 +1,38 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/manaCheck -I dev/mana/check.gradle runClient
+allprojects { project ->
+    layout.buildDirectory.set(file('build/manaCheck'))
+    def run = file("runs/manaCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/mana/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('HUD probe is for development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.mana.report', report.absolutePath
+            programArguments.addAll '--username', 'ManaCheck', '--width', '960', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No mana samples in $run")
+                println report.getText('UTF-8')
+                if (!report.getText('UTF-8').startsWith("PASS ")) throw new GradleException("Mana HUD failed. See $report")
+            }
+        }
+    }
+}

@@ -2,11 +2,14 @@ package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.ui.MagicUi;
-import net.minecraft.client.Minecraft;
+import com.azhi.mushoku.magic.core.Mana;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.AttackIndicatorStatus;
-import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.HumanoidArm;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -15,6 +18,11 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ManaHud {
+    private static final ResourceLocation ART = ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID,
+            "textures/gui/magic/mana.png");
+    private static final int ATLAS = 96;
+    private static final int IVORY = 0xfffff6d4, GOLD = 0xffffd677, ICE = 0xffb7dcfb;
+
     private ManaHud() {}
 
     @SubscribeEvent
@@ -23,46 +31,69 @@ public final class ManaHud {
                 (graphics, delta) -> ClientMana.current().ifPresent(value -> draw(graphics, value)));
     }
 
-    private static void draw(GuiGraphics graphics, int value) {
+    private static void draw(GuiGraphics g, int value) {
+        var mc = Minecraft.getInstance();
+        var player = mc.player;
+        if (mc.options.hideGui || player == null || player.isSpectator()) return;
+        int reserved = 0;
+        if (player.getMainArm() == HumanoidArm.LEFT && !player.getOffhandItem().isEmpty()) reserved = 29;
+        else if (player.getMainArm() == HumanoidArm.RIGHT && mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR
+                && player.getAttackStrengthScale(0) < 1) reserved = 24;
+
         int cap = ClientMana.cap();
-        value = Math.min(value, cap);
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.options.hideGui) return;
-        var player = minecraft.player;
-        if (player == null || player.isSpectator()) return;
-        int right = graphics.guiWidth() / 2 + 91;
-        if (player.getMainArm() == HumanoidArm.LEFT && !player.getOffhandItem().isEmpty()) right += 29;
-        else if (player.getMainArm() == HumanoidArm.RIGHT && minecraft.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR
-                && player.getAttackStrengthScale(0) < 1) right += 24;
-        int left = right + 3;
-        int width = Math.min(85, graphics.guiWidth() - left - 2);
-        if (width < 3) return;
-        int bottom = graphics.guiHeight();
-        int top = bottom - 5;
-        graphics.fill(left, top, left + width, bottom, 0xff293f51);
-        graphics.fill(left + 1, top + 1, left + width - 1, bottom - 1, 0xff152935);
-        graphics.fill(left + 1, top + 1, left + 1 + (int) ((long) (width-2)*value/cap), bottom - 1, 0xff66b8ea);
-        var font = minecraft.font;
+        value = Mana.clamp(value, cap);
+        String limit = Integer.toString(cap);
+        // Reserve the width of the cap on both sides so spending mana never switches plates.
+        int lineWidth = mc.font.width("/") + mc.font.width(limit);
+        var gauge = ManaGauge.layout(g.guiWidth(), g.guiHeight(), reserved, mc.font.width(limit) + lineWidth, lineWidth);
+        drawBar(g, gauge, gauge.filled(value, cap));
+        numbers(g, gauge, mc.font, Integer.toString(value), limit);
+
         if (MagicUi.fortressSelected()) {
             var mode = ClientChant.modeLabel();
-            int x = Math.min(left, graphics.guiWidth() - font.width(mode) - 3);
-            int y = top - (width < font.width(value + "/" + cap) ? 31 : 21);
-            graphics.fill(x - 2, y - 2, x + font.width(mode) + 2, y + 9, 0xa32c2118);
-            graphics.drawString(font, mode, x, y, 0xffffd998, false);
+            int x = Math.min(gauge.left() + 2, g.guiWidth() - mc.font.width(mode) - 4);
+            int y = gauge.top() - 11;
+            g.fill(x - 2, y - 2, x + mc.font.width(mode) + 2, y + 9, 0xe611182a);
+            g.drawString(mc.font, mode, x, y, GOLD, false);
         }
-        String label = value + " / " + cap;
-        if (width >= font.width(label) + 12) {
-            int x = left + 3, y = top - 6;
-            graphics.fill(x-1,y-3,x+2,y+3,0xff99d4ef);
-            graphics.fill(x-3,y-1,x+4,y+1,0xff99d4ef);
-            graphics.drawString(font,label,x+8,top-10,0xffffffff, false);
-        } else {
-            label = value + "/" + cap;
-            if (font.width(label) <= width) graphics.drawString(font,label,left,top-10,0xffffffff, false);
-            else {
-                graphics.drawString(font,String.valueOf(value),left,top-20,0xffffffff, false);
-                graphics.drawString(font,"/" + cap,left,top-10,0xffffffff, false);
-            }
+    }
+
+    private static void drawBar(GuiGraphics g, ManaGauge gauge, int filled) {
+        var frame = gauge.frame();
+        int body = gauge.width() - ManaGauge.TAIL;
+        int x = gauge.trackLeft(), y = gauge.bottom() - 8;
+        RenderSystem.enableBlend();
+        // Keep both the crest and the pointed ferrule at 1:1 scale.
+        g.blit(ART, gauge.left(), gauge.top(), 0, frame.v, body, frame.height, ATLAS, ATLAS);
+        g.blit(ART, gauge.left() + body, gauge.top(), ManaGauge.WIDTH - ManaGauge.TAIL, frame.v,
+                ManaGauge.TAIL, frame.height, ATLAS, ATLAS);
+        if (filled > 0) {
+            g.blit(ART, x, y, 0, 80, filled, 5, ATLAS, ATLAS);
+            if (filled < gauge.length()) g.blit(ART, x + filled - 1, y, 72, 80, 1, 5, ATLAS, ATLAS);
         }
+        for (int i = 1; i <= 3; i++) {
+            int mark = x + gauge.length() * i / 4;
+            g.blit(ART, mark - 1, y + 5, i == 2 ? 78 : 74, 80, 3, 2, ATLAS, ATLAS);
+        }
+        RenderSystem.disableBlend();
+    }
+
+    private static void numbers(GuiGraphics g, ManaGauge gauge, Font font, String current, String limit) {
+        int y = gauge.top() + 3;
+        int left = gauge.left() + gauge.frame().textLeft;
+        int space = gauge.frame().textRoom(gauge.width());
+        if (gauge.frame() == ManaGauge.Frame.STACKED) {
+            g.drawString(font, current, left + (space - font.width(current)) / 2, y, IVORY, false);
+            String lower = "/" + limit;
+            g.drawString(font, lower, left + (space - font.width(lower)) / 2, y + 10, ICE, false);
+            return;
+        }
+        int width = font.width(current) + font.width("/") + font.width(limit);
+        int gap = Math.clamp((space - width) / 2, 0, 3);
+        int x = left + (space - width) / 2 - gap;
+        g.drawString(font, current, x, y, IVORY, false);
+        x += font.width(current) + gap;
+        g.drawString(font, "/", x, y, GOLD, false);
+        g.drawString(font, limit, x + font.width("/") + gap, y, ICE, false);
     }
 }
