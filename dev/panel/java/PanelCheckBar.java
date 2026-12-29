@@ -60,6 +60,16 @@ final class PanelCheckBar extends GuiGraphics {
                 height, 104, icons, SPELLS.indexOf(Spell.EXODUS), List.of((int) Math.ceil(width * .5f)));
         SpellBarHud.clear();
         trace.sample(view, height, 110, icons, 2, List.of());
+        // Eleven spells, ten slots. Replace one slot and exercise the actual selected barrier icon.
+        var swapped = new ArrayList<>(SPELLS);
+        swapped.set(9, Spell.CONFINEMENT);
+        var replacement = swapped.stream().map(PaperScreen::spellArt).toList();
+        if (icons.contains(replacement.getLast()) || mc.getResourceManager().getResource(replacement.getLast()).isEmpty())
+            throw new AssertionError("Missing or reused barrier thumbnail");
+        SpellBarHud.receive(new Cooldown(ResourceLocation.parse(Spell.CONFINEMENT), 150, 100));
+        trace.sample(new SpellView(view.entries(), view.schools(), Optional.of(Spell.CONFINEMENT), swapped),
+                height, 100, replacement, 9, List.of((int) Math.ceil(width * .5f)));
+        SpellBarHud.clear();
         MagicUi.view = original;
     }
 

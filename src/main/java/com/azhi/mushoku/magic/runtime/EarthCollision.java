@@ -234,7 +234,7 @@ public final class EarthCollision {
     }
 
     /** Split moving boxes at grid planes so vanilla finds the first occupied cell and face. */
-    private static void add(Long2ObjectMap<VoxelShape> cells, double x0, double y0, double z0,
+    static void add(Long2ObjectMap<VoxelShape> cells, double x0, double y0, double z0,
                             double x1, double y1, double z1) {
         for (int x = Mth.floor(x0); x < x1; x++)
             for (int y = Mth.floor(y0); y < y1; y++)

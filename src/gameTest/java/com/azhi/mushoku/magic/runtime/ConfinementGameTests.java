@@ -1,0 +1,306 @@
+package com.azhi.mushoku.magic.runtime;
+
+import com.azhi.mushoku.magic.core.ChantMastery;
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellProgress;
+import com.azhi.mushoku.magic.runtime.ConfinementView.Stage;
+import com.azhi.mushoku.registry.ModItems;
+import com.mojang.authlib.GameProfile;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.projectile.EvokerFangs;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder("mushoku_tensei_reborn")
+@PrefixGameTestTemplate(false)
+public class ConfinementGameTests {
+    private static final ChantMastery SILENT = new ChantMastery(20, 20, 20);
+
+    // Keep the creature, walls and the casting lane in a ticking chunk at every random template offset.
+    private static Vec3 site(GameTestHelper h, int y) {
+        var chunk = new ChunkPos(h.absolutePos(new BlockPos(1, 1, 1)));
+        return Vec3.atBottomCenterOf(chunk.getBlockAt(8, y, 10));
+    }
+
+    private static ServerPlayer player(GameTestHelper h, Vec3 pos, String spell, ChantMastery mastery) {
+        var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Warden"));
+        p.setPos(pos);
+        p.setYRot(0);
+        p.setXRot(0);
+        var catalog = SpellData.catalog();
+        var definition = catalog.find(spell);
+        p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(definition, catalog)
+                .withMastery(definition.school(), mastery));
+        PlayerSpells.select(p, Optional.of(ResourceLocation.parse(spell)));
+        return p;
+    }
+
+    private static void advance(ServerPlayer player, int ticks) {
+        for (int i = 0; i < ticks; i++) PlayerChants.tick(new PlayerTickEvent.Post(player));
+    }
+
+    private static Pig pig(GameTestHelper h, Vec3 pos) {
+        var pig = EntityType.PIG.create(h.getLevel());
+        pig.setNoAi(true);
+        pig.setNoGravity(true);
+        pig.setPos(pos);
+        h.assertTrue(h.getLevel().addFreshEntity(pig), "No target");
+        return pig;
+    }
+
+    private static ConfinementView seal(GameTestHelper h, Vec3 pos, UUID owner) {
+        var level = h.getLevel();
+        var view = new ConfinementView(level.dimension().location(), UUID.randomUUID(), owner, pos,
+                level.getGameTime() - 1000000000L, Stage.SEALED, -1, 0);
+        ConfinementData.publish(level, view);
+        return view;
+    }
+
+    private static void remove(GameTestHelper h, ConfinementView view) {
+        ConfinementData.publish(h.getLevel(), view.stage(Stage.REMOVE));
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement")
+    public static void learnLockOneTargetSettleAndOpenFromOutside(GameTestHelper h) {
+        var pos = site(h, 64);
+        var p = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Reader"));
+        p.setPos(pos.add(0, 0, -8));
+        p.setXRot(8);
+        p.setYRot(0);
+        var id = ResourceLocation.parse(Spell.CONFINEMENT);
+        p.setItemInHand(InteractionHand.MAIN_HAND, ModItems.BARRIER_BOOK.toStack());
+        h.assertTrue(PlayerSpells.learnFromBook(p, InteractionHand.MAIN_HAND, id)
+                == SpellUiPackets.Outcome.LEARNED, "First barrier requires prior practice");
+        PlayerSpells.select(p, Optional.of(id));
+        var creature = pig(h, pos);
+        PlayerChants.start(p);
+        advance(p, 599);
+        h.assertTrue(PlayerChants.active(p) && ConfinementData.inside(creature, false) == null, "Premature seal");
+        PlayerChants.interrupt(p);
+        h.assertTrue(p.getData(PlayerMana.MANA) == 100 && !PlayerChants.active(p), "Cancelled seal charged");
+        PlayerChants.start(p);
+        creature.setPos(pos.add(1, 0, 0));
+        p.setYRot(180);
+        advance(p, 600);
+        var view = ConfinementData.inside(creature, false);
+        h.assertTrue(view != null && view.origin().equals(creature.position()) && view.owner().equals(p.getUUID()),
+                "Lost the original moving target");
+        try {
+            h.assertTrue(p.getData(PlayerMana.MANA) == 0 && PlayerSpells.current(p).practice(Spell.School.BARRIER) == 1,
+                    "Expected one 100-mana payment and practice");
+            PlayerMana.fill(p);
+            p.setYRot(0);
+            PlayerChants.start(p);
+            h.assertTrue(!PlayerChants.active(p), "Recovery missing");
+            creature.discard();
+            var rescuer = player(h, pos.add(0, 0, -8), Spell.CONFINEMENT, new ChantMastery(20, 20, 0));
+            PlayerChants.start(rescuer);
+            advance(rescuer, 239);
+            h.assertTrue(PlayerChants.active(rescuer), "Shortened opening lost the empty barrier");
+            advance(rescuer, 1);
+            h.assertTrue(ConfinementData.get(h.getLevel()).find(view.id()) == null
+                    && rescuer.getData(PlayerMana.MANA) == 0, "A stranger could not open from outside");
+        } finally {
+            remove(h, view);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement")
+    public static void prisonerCanOpenButCannotCastOrCompleteAReleaseWindow(GameTestHelper h) {
+        var pos = site(h, 82);
+        var owner = player(h, pos, Spell.WATER, SILENT);
+        var other = player(h, pos, Spell.WATER, new ChantMastery(20, 0, 0));
+        var held = player(h, pos, Spell.WATER, SILENT);
+        PlayerChants.start(other);
+        advance(other, 40);
+        PlayerChants.start(held);
+        advance(held, 4);
+        h.assertTrue(PlayerChants.active(other) && PlayerChants.active(held), "Missing pre-existing chants");
+        var view = seal(h, pos, owner.getUUID());
+        try {
+            PlayerChants.interrupt(other);
+            advance(held, 1);
+            h.assertTrue(other.getData(PlayerMana.MANA) == 100 && held.getData(PlayerMana.MANA) == 100
+                    && !PlayerChants.active(held), "In-flight magic escaped through release or last tick");
+            PlayerChants.start(other);
+            h.assertTrue(!PlayerChants.active(other), "Prisoner started ordinary magic");
+            PlayerChants.start(owner);
+            advance(owner, 5);
+            h.assertTrue(owner.getData(PlayerMana.MANA) == 99, "Creator was silenced");
+            var inside = player(h, pos, Spell.CONFINEMENT, SILENT);
+            PlayerChants.start(inside);
+            advance(inside, 14);
+            h.assertTrue(inside.getData(PlayerMana.MANA) == 0 && ConfinementData.inside(other, false) == null,
+                    "Prisoner cannot open from within");
+            PlayerChants.start(other);
+            h.assertTrue(PlayerChants.active(other), "Silence persisted after unsealing");
+            PlayerChants.interrupt(other, false);
+        } finally {
+            remove(h, view);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement")
+    public static void collisionAcrossSidesCapsAndCreativeFlight(GameTestHelper h) {
+        var pos = site(h, 98).add(.173, .25, -.08);
+        var view = seal(h, pos, UUID.randomUUID());
+        var creature = pig(h, pos);
+        try {
+            for (int i = 0; i < 32; i++) {
+                double angle = Math.TAU * i / 32;
+                creature.setPos(pos);
+                creature.move(MoverType.SELF, new Vec3(6 * Math.cos(angle), 0, 6 * Math.sin(angle)));
+                double distance = creature.position().distanceTo(pos);
+                h.assertTrue(distance >= 3 && distance < 4, "Creature escaped or stuck at angle " + i + " distance " + distance);
+            }
+            creature.setPos(pos);
+            creature.move(MoverType.SELF, new Vec3(0, -3, 0));
+            h.assertTrue(Math.abs(creature.getY() - pos.y) < 1e-6, "Floor breach");
+            creature.move(MoverType.SELF, new Vec3(0, 7, 0));
+            h.assertTrue(Math.abs(creature.getBoundingBox().maxY - pos.y - 4) < 1e-6, "Ceiling breach");
+            var p = player(h, pos, Spell.WATER, SILENT);
+            p.move(MoverType.PLAYER, new Vec3(0, 0, 6));
+            h.assertTrue(p.getZ() - pos.z < 4, "Survival crossed the shell");
+            p.setPos(pos);
+            p.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            p.getAbilities().flying = true;
+            PlayerChants.start(p);
+            h.assertTrue(!PlayerChants.active(p), "Creative flight bypassed silence");
+            p.move(MoverType.PLAYER, new Vec3(0, 6, 0));
+            h.assertTrue(p.getY() > pos.y + 5 && !ConfinementData.silenced(p), "Creative flight blocked");
+        } finally {
+            remove(h, view);
+        }
+        creature.setPos(pos);
+        creature.move(MoverType.SELF, new Vec3(6, 0, 0));
+        h.assertTrue(creature.getX() - pos.x > 5.9, "Invisible collision after removal");
+        creature.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement")
+    public static void savedSealOutlastsExplosionAndBlocksTeleport(GameTestHelper h) {
+        var pos = site(h, 116);
+        var level = h.getLevel();
+        var view = seal(h, pos, UUID.randomUUID());
+        try {
+            level.explode(null, pos.x + 4, pos.y + 1, pos.z, 3, Level.ExplosionInteraction.NONE);
+            var data = ConfinementData.get(level);
+            var restored = ConfinementData.load(data.save(new CompoundTag(), level.registryAccess()), level.dimension().location());
+            h.assertTrue(view.equals(restored.find(view.id())), "Lost old seal, owner or origin after blast and save");
+            var p = player(h, pos, Spell.WATER, SILENT);
+            var fruit = new EntityTeleportEvent.ChorusFruit(p, pos.x + 8, pos.y, pos.z);
+            var portal = new EntityTravelToDimensionEvent(p, Level.NETHER);
+            h.assertTrue(NeoForge.EVENT_BUS.post(fruit).isCanceled() && NeoForge.EVENT_BUS.post(portal).isCanceled(),
+                    "Fruit or portal escaped prison");
+        } finally {
+            remove(h, view);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement")
+    public static void missObstructionAndTargetLossNeverCharge(GameTestHelper h) {
+        var pos = site(h, 132);
+        var p = player(h, pos.add(0, 0, -8), Spell.CONFINEMENT, SILENT);
+        p.setXRot(8);
+        PlayerChants.start(p);
+        h.assertTrue(!PlayerChants.active(p), "Cast on air");
+        var pig = pig(h, pos);
+        var wall = BlockPos.containing(pos.add(0, 1, -5));
+        h.getLevel().setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        PlayerChants.start(p);
+        h.assertTrue(!PlayerChants.active(p), "Acquired through stone");
+        h.getLevel().removeBlock(wall, false);
+        PlayerChants.start(p);
+        h.assertTrue(PlayerChants.active(p), "Could not acquire creature");
+        pig.discard();
+        advance(p, 14);
+        h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 100, "Lost target charged");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement")
+    public static void noDoubleOpeningOrReplacingRemovedSeal(GameTestHelper h) {
+        var pos = site(h, 150);
+        var first = player(h, pos, Spell.CONFINEMENT, SILENT);
+        var second = player(h, pos.add(0, 0, -8), Spell.CONFINEMENT, SILENT);
+        var view = seal(h, pos, UUID.randomUUID());
+        var nearby = seal(h, pos.add(9, 0, 0), UUID.randomUUID());
+        try {
+            PlayerChants.start(first);
+            PlayerChants.start(second);
+            h.assertTrue(PlayerChants.active(first) && PlayerChants.active(second), "Missing concurrent openings");
+            advance(first, 14);
+            advance(second, 14);
+            var data = ConfinementData.get(h.getLevel());
+            h.assertTrue(data.find(view.id()) == null && nearby.equals(data.find(nearby.id()))
+                    && second.getData(PlayerMana.MANA) == 100, "Stale opening consumed mana or affected another seal");
+        } finally {
+            remove(h, view);
+            remove(h, nearby);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement_boundary")
+    public static void vanillaSpellGoalCannotStartOrFinishInside(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = site(h, 195);
+        var at = BlockPos.containing(pos);
+        for (int z = -8; z <= 0; z++) level.setBlockAndUpdate(at.offset(0, -1, z), Blocks.STONE.defaultBlockState());
+        var mob = EntityType.EVOKER.create(level);
+        mob.setPos(pos);
+        var target = EntityType.VILLAGER.create(level);
+        target.setPos(pos.add(0, 0, -6));
+        mob.setTarget(target);
+        var attack = mob.goalSelector.getAvailableGoals().stream().map(g -> g.getGoal())
+                .filter(g -> g.getClass().getSimpleName().equals("EvokerAttackSpellGoal")).findFirst().orElseThrow();
+        var seal = new ConfinementView(level.dimension().location(), UUID.randomUUID(), UUID.randomUUID(),
+                pos, level.getGameTime(), Stage.SEALED, -1, 0);
+        var area = mob.getBoundingBox().inflate(10);
+        ConfinementData.publish(level, seal);
+        try {
+            attack.start();
+            h.assertTrue(!mob.isCastingSpell(), "Evoker started magic inside seal");
+            ConfinementData.publish(level, seal.stage(Stage.REMOVE));
+            attack.start();
+            h.assertTrue(mob.isCastingSpell(), "Evoker did not start cast outside");
+            ConfinementData.publish(level, seal);
+            for (int i = 0; i < 24; i++) attack.tick();
+            h.assertTrue(level.getEntitiesOfClass(EvokerFangs.class, area).isEmpty(), "Evoker cast through seal");
+        } finally {
+            ConfinementData.publish(level, seal.stage(Stage.REMOVE));
+        }
+        attack.start();
+        for (int i = 0; i < 24; i++) attack.tick();
+        var fangs = level.getEntitiesOfClass(EvokerFangs.class, area);
+        h.assertTrue(!fangs.isEmpty(), "Unsealed control did not produce real fangs");
+        fangs.forEach(e -> e.discard());
+        for (int z = -8; z <= 0; z++) level.removeBlock(at.offset(0, -1, z), false);
+        h.succeed();
+    }
+}

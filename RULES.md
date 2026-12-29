@@ -1,3 +1,10 @@
+# 封锁结界｜2026-12-29
+
+- 用户指定王级封锁结界（Confinement Barrier），单体封锁，空间内除制作者外禁魔，创造能飞出，不自然消失，常规手段不能破坏。唯一例外是任何人从内或外对该界再施同术，可解界。此例外优先于界内禁魔。
+- 依《魔术设定.md》、教科书与 K 面板规范，玩法与视觉参照 Confinement_Barrier.webp，允许复用 orbital-laser 合适代码与效果。只在 main 新工作树独立开发，90 轮内记录交接。已有对应验证不重复，修复后补检查、隔离单撤命中并恢复。只预检冲突，旧合并授权不适用。
+- 用户本轮定值取代候选组，耗魔 100，射程 24 格，半径 4 格，王级直接读结界书学习。设定没有本术公开咏文，按用户选择补写游戏原创双语八段，以原术名收尾，不挪用幻影结界的解除词。
+- 本术登记｜法术及效果 `barrier_confinement_barrier`。结界书 `spell_book_barrier` 用紫色染料标签 `barrier_book_dye`，复用创造栏与书页，门槛 `spell_threshold/barrier.json`。本术取代下方结界系只留目录的旧范围。
+
 # RULES · 四分支合入 main｜2026-12-28
 
 - 2026-12-28｜用户本次明确授权把 feature/ex-flame、feature/exodus-flame、feature/earth-lance-rectangular 和 feature/rain-slowdown 验证后合入本地 main。替代这四支各自只预检、暂不合并的交付限制，保留各自玩法决定。
@@ -165,13 +172,14 @@
 | 类别 | 已在本分支核实的 ID |
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
-| 物品 / 物品标签 / 创造页 | `spell_book_<系>` / `<系>_book_dye` / `main`。六系为 water、fire、wind、earth、healing、detoxification |
+| 物品 / 物品标签 / 创造页 | `spell_book_<系>` / `<系>_book_dye` / `main`。七系为 water、fire、wind、earth、healing、detoxification、barrier |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_deep_mist`、`water_blizzard_storm`。豪雷与雷光共用积雨云实体 |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_ex_flame`、`fire_exodus_flame`。后两术各有同名实体，火书共用 `spell_threshold/fire.json`，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升 |
+| 结界系法术 → 同名效果 | `barrier_confinement_barrier`，王级门槛见 `spell_threshold/barrier.json`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
 | 当前伤害类型 | `water`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`learn_from_book`、`vfx_sample` |
-| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`deep_mist_view`、`burning_place_view`、`open_spell_book`、`book_result`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
+| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`burning_place_view`、`open_spell_book`、`book_result`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
 - `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。土砦模式请求保持第 3 版，不接受土枪作为土砦模式。
 - `spell_view` 第 4 版同步本人的九系三段进度、所选术与最多 10 格快捷栏，保留面板所需的硬直时长。冷却按术 ID 分别同步。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
@@ -201,6 +209,7 @@
 
 | 法术 | 等级 / 学习门槛 | 耗魔 | 咏唱 / 硬直（tick） | 命中 |
 | --- | --- | ---: | --- | --- |
+| `barrier_confinement_barrier` 封锁结界 | 王级 / 0 | 100 | 600 / 100 | 射程 24 格，半径 4 格，永久留存，同术开界 |
 | `water_waterball` 水弹 | 初级 / 0 | 1 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |
 | `water_cumulonimbus` 豪雷积雨云 | 圣级 / 水系 100 次 | 80 | 400 / 60 | 固定单末雷，水平半径 6 格，一次 80 点水属性伤害 |
 | `fire_burning_place` 燃烧领域 | 初级 / 0 | 10 | 100 / 0 | 随身火环 |

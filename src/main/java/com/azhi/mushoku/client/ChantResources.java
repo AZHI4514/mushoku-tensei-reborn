@@ -31,7 +31,8 @@ public final class ChantResources {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
             for (String id : List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
-                    Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.EXODUS)) {
+                    Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.BURNING_PLACE, Spell.EX_FLAME,
+                    Spell.EXODUS, Spell.CONFINEMENT)) {
                 var spell = ResourceLocation.parse(id);
                 var path = spell.withPath("chant/" + spell.getPath() + ".json");
                 try (var reader = manager.openAsReader(path)) {
@@ -41,12 +42,12 @@ public final class ChantResources {
                         case Spell.LANCE, Spell.EX_FLAME -> 160;
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM -> 400;
-                        case Spell.LIGHTNING -> 600;
+                        case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
                         case Spell.DEEP_MIST -> 160;
                         default -> 100;
                     };
                     int expectedLines = switch (id) {
-                        case Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING -> 8;
+                        case Spell.CONFINEMENT, Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING -> 8;
                         case Spell.DEEP_MIST -> 4;
                         case Spell.EX_FLAME -> 5;
                         default -> 3;

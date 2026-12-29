@@ -22,6 +22,9 @@ public final class ModItems {
     public static final DeferredItem<SpellBook> DETOXIFICATION_BOOK = ITEMS.registerItem("spell_book_detoxification",
             properties -> new SpellBook(properties, Spell.School.DETOXIFICATION));
 
+    public static final DeferredItem<SpellBook> BARRIER_BOOK = ITEMS.registerItem("spell_book_barrier",
+            properties -> new SpellBook(properties, Spell.School.BARRIER));
+
     public static DeferredItem<SpellBook> book(Spell.School school) {
         return switch (school) {
             case WATER -> WATER_BOOK;
@@ -30,7 +33,8 @@ public final class ModItems {
             case EARTH -> EARTH_BOOK;
             case HEALING -> HEALING_BOOK;
             case DETOXIFICATION -> DETOXIFICATION_BOOK;
-            case DIVINE, BARRIER, SUMMONING -> null;
+            case BARRIER -> BARRIER_BOOK;
+            case DIVINE, SUMMONING -> null;
         };
     }
 

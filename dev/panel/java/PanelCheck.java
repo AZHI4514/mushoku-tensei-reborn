@@ -45,12 +45,12 @@ public final class PanelCheck {
         var report = Path.of(System.getProperty("mushoku.panel.report"));
         try {
             if (!(mc.screen instanceof TitleScreen) || mc.level != null) throw new IllegalStateException("No clean main menu");
-            PanelChants.checkFireSpells();
+            PanelChants.checkSpells();
             var spells = System.getProperty("mushoku.panel.spells");
             String outcome = null;
             if (spells != null) {
                 outcome = PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv"));
-                if ((!Boolean.getBoolean("mushoku.panel.exodus") && !Boolean.getBoolean("mushoku.panel.exFlame"))
+                if ((!Boolean.getBoolean("mushoku.panel.barrier") && !Boolean.getBoolean("mushoku.panel.exodus") && !Boolean.getBoolean("mushoku.panel.exFlame"))
                         || Boolean.getBoolean("mushoku.panel.zhOnly")) {
                     Files.writeString(report, outcome);
                     return;
@@ -94,7 +94,20 @@ public final class PanelCheck {
         if (pages == null) {
             if (!(mc.screen instanceof TitleScreen)) return;
             var catalog = PanelCheckDescriptions.load(Path.of(System.getProperty("mushoku.panel.spells")));
-            var spell = catalog.find(Spell.EXODUS);
+            boolean barrier = Boolean.getBoolean("mushoku.panel.barrier");
+            if (barrier) {
+                PanelChants.checkSpells();
+                var text = PanelCheckDescriptions.check(mc, Path.of(System.getProperty("mushoku.panel.spells")),
+                        report.resolveSibling("descriptions.tsv"));
+                System.out.println(text);
+                mc.getLanguageManager().setSelected("zh_cn");
+                mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+                var progress = SpellProgress.EMPTY.grant(catalog.find(Spell.WATER), catalog)
+                        .grant(catalog.find(Spell.BURNING_PLACE), catalog);
+                MagicUi.view = SpellView.of(catalog, progress);
+                PanelCheckBar.check(mc);
+            }
+            var spell = catalog.find(barrier ? Spell.CONFINEMENT : Spell.EXODUS);
             var progress = SpellProgress.EMPTY.grant(spell, catalog);
             MagicUi.view = SpellView.of(catalog, progress);
             pages = PanelCheckDescriptions.open(mc, spell, mc.getWindow().getGuiScaledWidth());

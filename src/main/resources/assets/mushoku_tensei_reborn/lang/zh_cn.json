@@ -1,4 +1,10 @@
 {
+  "spell.mushoku_tensei_reborn.barrier_confinement_barrier": "封锁结界",
+  "item.mushoku_tensei_reborn.spell_book_barrier": "结界魔术教科书",
+  "ui.mushoku_tensei_reborn.confinement_hint": "按住 %s 困敌禁魔，对结界再施可解除。",
+  "magic.mushoku_tensei_reborn.sealed": "结界内无法施法，可用封锁结界解开此阵",
+  "magic.mushoku_tensei_reborn.barrier_aim": "请瞄准 24 格内的生物或结界",
+  "magic.mushoku_tensei_reborn.barrier_lost": "目标已离开或被遮挡，封锁中止",
   "spell.mushoku_tensei_reborn.earth_lance": "土枪",
   "magic.mushoku_tensei_reborn.lance_blocked": "土枪上方受阻、地面不稳或此处无法建造。",
   "spell.mushoku_tensei_reborn.fire_ex_flame": "大火球",

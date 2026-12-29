@@ -1,0 +1,48 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/confinementCheck -I dev/confinement/check.gradle runClient
+// -PbarrierSample=name [-PrecordBarrier] creates a disposable flat world.
+// Repeat with the same name and -PreopenBarrier to test disk reload and opening. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/confinementCheck'))
+    def sample = providers.gradleProperty('barrierSample').getOrElse(UUID.randomUUID().toString())
+    if (!(sample ==~ /[a-zA-Z0-9_-]+/)) throw new GradleException('Invalid sample name')
+    def run = file("runs/confinementCheck/$sample")
+    def reopen = project.hasProperty('reopenBarrier')
+    def report = new File(run, reopen ? 'reopened.txt' : 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/confinement/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Confinement check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.confinement.report', report.absolutePath
+            systemProperty 'mushoku.confinement.reopen', reopen.toString()
+            systemProperty 'mushoku.confinement.record', project.hasProperty('recordBarrier').toString()
+            programArguments.addAll '--username', 'ConfinementCheck', '--width', '960', '--height', '540'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                def world = new File(run, 'saves/Confinement/level.dat')
+                if (world.exists() != reopen || report.exists()) throw new GradleException("Use a fresh sample, or reopen a saved sample once")
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:6
+simulationDistance:5
+maxFps:48
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No confinement sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Confinement failed. See $report")
+            }
+        }
+    }
+}
