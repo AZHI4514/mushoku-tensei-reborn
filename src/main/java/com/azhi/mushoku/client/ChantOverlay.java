@@ -1,6 +1,7 @@
 package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.CastGeometry.Vector;
 import com.azhi.mushoku.magic.core.CastingPose;
 import com.azhi.mushoku.magic.core.ChantText;
 import com.azhi.mushoku.magic.core.ChantText.Beat;
@@ -9,6 +10,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import java.util.List;
 import java.util.stream.IntStream;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
@@ -16,6 +18,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -32,7 +35,6 @@ public final class ChantOverlay {
     private static final List<Component> RUNES = IntStream.rangeClosed('a', 'z')
             .mapToObj(letter -> (Component) Component.literal(Character.toString(letter))
                     .withStyle(style -> style.withFont(SCRIPT))).toList();
-    private static final int GOLD = 0xffdf9c;
     private static int drawn;
 
     private ChantOverlay() {}
@@ -45,44 +47,39 @@ public final class ChantOverlay {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
         var camera = event.getCamera();
-        var eye = camera.getPosition();
-        var forward = new Vec3(camera.getLookVector());
         var buffers = mc.renderBuffers().bufferSource();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        boolean worldRunes = false;
         for (var player : mc.level.players()) {
-            if (player == camera.getEntity() && !camera.isDetached()) continue;
             Reading reading = ClientChant.reading(player, partial);
             if (reading == null || player.isInvisibleTo(mc.player) || player.distanceToSqr(mc.player) > 48 * 48) continue;
-            var center = player.getPosition(partial).add(0, player.getEyeHeight() * .91, 0);
-            var delta = center.subtract(eye);
-            if (delta.dot(forward) <= 0) continue;
-            if (mc.level.clip(new ClipContext(eye, center, ClipContext.Block.VISUAL,
-                    ClipContext.Fluid.NONE, mc.player)).getType() != HitResult.Type.MISS) continue;
-            var pose = new PoseStack();
-            pose.translate(delta.x, delta.y, delta.z);
-            float scale = player.getScale();
-            pose.scale(scale, scale, scale);
-            var ink = new Ink(mc.font, pose, buffers, reading, ClientChant.isEarth(player), ClientChant.fireChant(player));
-            double distance = delta.length() / scale;
-            if (distance < 24) {
-                for (int index = 0; index < ChantText.RUNE_COUNT; index++) {
-                    var rune = reading.rune(index);
-                    double radius = .68 + .23 * rune.life() + .24 * reading.fade();
-                    pose.pushPose();
-                    pose.translate(radius * Math.cos(rune.angle()), 1.42 * rune.life() - .99 + .33 * reading.fade(),
-                            radius * Math.sin(rune.angle()));
-                    pose.mulPose(camera.rotation());
-                    pose.scale(.015f, -.015f, .015f);
-                    ink.rune(index, rune.angle(), rune.opacity() * CastingPose.smooth((24 - distance) / 6));
-                    pose.popPose();
-                }
-            }
-            pose.mulPose(camera.rotation());
-            float size = (float) Math.clamp(.013 + (distance - 4) * .0015, .011, .038);
-            pose.scale(size, -size, size);
-            ink.verses(.72f / size, 0, 142);
+            boolean first = player == camera.getEntity() && !camera.isDetached();
+            var ink = new Ink(mc.font, new PoseStack(), buffers, reading,
+                    ClientChant.isEarth(player), ClientChant.fireChant(player));
+            // Capture the line even off camera. Looking back must not move it to the caster's new position.
+            var beat = reading.frame().current();
+            var track = ClientChant.verses(player);
+            var verse = track.current(beat.index(), () -> {
+                // At two blocks forward the outer edge can be 1.97 blocks off-axis.
+                // Fit it once to the caster's horizontal field of view, including 4:3 windows.
+                float fit = player == mc.player ? Math.min(1, .90f / event.getProjectionMatrix().m00()) : 1;
+                return ink.spawn(player, partial, beat, fit);
+            });
+            if (first && !FirstPersonCastEffects.localView()) continue;
+            ink.verse(camera, verse, beat);
+            if (reading.frame().fading() != null && track.previous() != null)
+                ink.verse(camera, track.previous(), reading.frame().fading());
+            if (!first) worldRunes |= ink.worldRunes(camera, player, partial);
         }
-        if (drawn > 0) buffers.endBatch();
+        if (drawn > 0 || worldRunes) buffers.endBatch();
+    }
+
+    private static boolean visible(Camera camera, Vec3 point) {
+        var mc = Minecraft.getInstance();
+        var eye = camera.getPosition();
+        return point.subtract(eye).dot(new Vec3(camera.getLookVector())) > 0
+                && mc.level.clip(new ClipContext(eye, point, ClipContext.Block.VISUAL,
+                        ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
     }
 
     @SubscribeEvent
@@ -109,7 +106,6 @@ public final class ChantOverlay {
             ink.rune(index, rune.angle(), rune.opacity() * .78);
             pose.popPose();
         }
-        ink.verses(width * .112f, -height * .087f, Math.min(158, width * .32f));
         pose.popPose();
         graphics.flush();
     }
@@ -149,64 +145,68 @@ public final class ChantOverlay {
             pose.mulPose(Axis.ZP.rotation((float) (.34 * Math.cos(angle))));
             pose.scale(size, size, size);
             Component glyph = RUNES.get((index * 7 + (reading.storm() ? 11 : 0)) % RUNES.size());
-            int color = index % 4 == 0 ? GOLD : tint();
+            int color = index % 4 == 0 ? ChantVerse.GOLD : tint();
             font.drawInBatch(glyph, -font.width(glyph) * .5f, -4, argb(color, alpha), true,
                     pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
         }
 
-        void verses(float margin, float baseline, float limit) {
-            verse(reading.frame().current(), margin, baseline, limit);
-            if (reading.frame().fading() != null) verse(reading.frame().fading(), margin, baseline, limit);
+        boolean worldRunes(Camera camera, Player player, float partial) {
+            var center = player.getPosition(partial).add(0, player.getEyeHeight() * .91, 0);
+            var delta = center.subtract(camera.getPosition());
+            float scale = player.getScale();
+            double distance = delta.length() / scale;
+            if (distance >= 24 || !visible(camera, center)) return false;
+            pose.translate(delta.x, delta.y, delta.z);
+            pose.scale(scale, scale, scale);
+            for (int index = 0; index < ChantText.RUNE_COUNT; index++) {
+                var rune = reading.rune(index);
+                double radius = .68 + .23 * rune.life() + .24 * reading.fade();
+                pose.pushPose();
+                pose.translate(radius * Math.cos(rune.angle()), 1.42 * rune.life() - .99 + .33 * reading.fade(),
+                        radius * Math.sin(rune.angle()));
+                pose.mulPose(camera.rotation());
+                pose.scale(.015f, -.015f, .015f);
+                rune(index, rune.angle(), rune.opacity() * CastingPose.smooth((24 - distance) / 6));
+                pose.popPose();
+            }
+            return true;
         }
 
-        private void verse(Beat beat, float margin, float baseline, float limit) {
-            var line = reading.text().lines().get(beat.index());
-            String lead = line.lead().isBlank() ? "" : line.lead() + " ";
-            String tail = line.tail().isBlank() ? "" : " " + line.tail();
-            float english = font.width(lead) + font.width(line.stress()) + font.width(tail);
-            float chinese = font.width(line.zh()) * 1.42f;
-            float width = Math.max(english, chinese + 26);
-            float scale = Math.min(1.10f, limit / width);
-            double drift = beat.fraction() + reading.fade() * .55;
-            double center = beat.side() * (margin + width * scale * .5 + 9 * drift);
+        ChantVerse spawn(Player player, float partial, Beat beat, float fit) {
+            var lines = reading.text().lines();
+            var line = lines.get(beat.index());
+            double ticks = (line.end() - line.start()) * (double) ClientChant.duration(player) / lines.getLast().end();
+            var right = Vec3.directionFromRotation(0, player.getViewYRot(partial) + 90);
+            var forward = player.getViewVector(partial);
+            float scale = player.getScale();
+            var center = player.getEyePosition(partial).add(forward.scale(2 * scale))
+                    .add(right.cross(forward).scale(.27 * scale));
+            return ChantVerse.spawn(line, ticks, beat.side(), tint(), font::width,
+                    new Vector(center.x, center.y, center.z), new Vector(right.x, right.y, right.z), scale * fit);
+        }
+
+        void verse(Camera camera, ChantVerse verse, Beat beat) {
+            double alpha = beat.opacity() * reading.opacity();
+            var origin = verse.origin();
+            var point = new Vec3(origin.x(), origin.y(), origin.z());
+            if (alpha < .04 || !visible(camera, point)) return;
+            var delta = point.subtract(camera.getPosition());
             pose.pushPose();
-            pose.translate(center, baseline - 22 * drift + 2 * Math.sin(reading.age() * .12), 0);
-            pose.scale(scale, scale, scale);
-            float start = -english * .5f;
-            double accent = lead.isEmpty() ? 0 : .18;
-            words(beat, lead, start, 0, 0xe1edff);
-            words(beat, line.stress(), start + font.width(lead), accent, GOLD);
-            words(beat, tail, start + font.width(lead) + font.width(line.stress()), accent + .17, 0xe1edff);
-            float reveal = beat.reveal(accent, .16);
-            text(line.zh(), -chinese * .5f, -10, 1.42f, reveal, 0xfff4d6);
-            float ornament = chinese * .5f + 6 + reveal * 2;
-            text("◇", -ornament - font.width("◇"), -8, 1, reveal, tint());
-            text("◇", ornament, -8, 1, reveal, tint());
+            pose.translate(delta.x, delta.y, delta.z);
+            pose.mulPose(camera.rotation());
+            pose.scale(verse.scale(), -verse.scale(), verse.scale());
+            for (var glyph : verse.glyphs()) {
+                if (!verse.visible(glyph, beat.fraction())) continue;
+                float y = glyph.y() + verse.offsetY(glyph, beat.fraction(), reading.age());
+                pose.pushPose();
+                pose.translate(glyph.x(), y, 0);
+                pose.scale(glyph.size(), glyph.size(), glyph.size());
+                font.drawInBatch(glyph.value(), 0, 0, argb(glyph.color(), alpha), true, pose.last().pose(),
+                        buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+                pose.popPose();
+            }
             pose.popPose();
             drawn++;
-        }
-
-        private void words(Beat beat, String phrase, float start, double delay, int color) {
-            if (phrase.isBlank()) return;
-            String[] words = phrase.strip().split(" ");
-            float cursor = start + (phrase.startsWith(" ") ? font.width(" ") : 0);
-            for (int index = 0; index < words.length; index++) {
-                float reveal = beat.reveal(delay + .15 * index / words.length, .1);
-                float wave = (float) Math.sin(reading.age() * .16 + cursor * .065);
-                text(words[index], cursor, 6 + wave, 1, reveal, color);
-                cursor += font.width(words[index]) + font.width(" ");
-            }
-        }
-
-        private void text(String value, float left, float top, float size, double reveal, int color) {
-            double alpha = reveal * reading.opacity();
-            if (alpha < .04) return;
-            pose.pushPose();
-            pose.translate(left * (1 + .09 * reading.fade()), top + 4 * (1 - reveal), 0);
-            pose.scale(size, size, size);
-            font.drawInBatch(value, 0, 0, argb(color, alpha), true, pose.last().pose(), buffers,
-                    Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
-            pose.popPose();
         }
 
         private static int argb(int color, double alpha) { return (int) (alpha * 240) << 24 | color; }

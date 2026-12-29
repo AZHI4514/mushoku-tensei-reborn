@@ -14,6 +14,7 @@
 - earth-pillar `git show 2865397:HANDOFF.md`
 - earth-hedgehog `git show b842f3d:HANDOFF.md`
 - confinement-barrier `git show 34fc3b7:HANDOFF.md`
+- chant-world-text `git show 9164adc:HANDOFF.md`
 
 ## 待办
 

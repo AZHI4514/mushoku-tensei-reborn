@@ -1,0 +1,45 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/chantWorld -I dev/chantWorld/check.gradle runClient
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/chantWorld'))
+    def run = file("runs/chantWorld/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    def narrow = project.hasProperty('narrowChant')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/chantWorld/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Chant check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.chantWorld.report', report.absolutePath
+            systemProperty 'mushoku.chantWorld.record', project.hasProperty('recordChant').toString()
+            systemProperty 'mushoku.chantWorld.narrow', narrow.toString()
+            programArguments.addAll '--username', 'ChantWorld', '--width', (narrow ? '800' : '1280'),
+                    '--height', (narrow ? '600' : '720')
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:4
+simulationDistance:5
+guiScale:2
+lang:zh_cn
+bobView:false
+maxFps:60
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No chant sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Chant rendering failed. See $report")
+            }
+        }
+    }
+}

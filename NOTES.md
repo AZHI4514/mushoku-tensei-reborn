@@ -9,6 +9,7 @@
 - 隔离合并｜earth-pillar@2865397，13 个冲突路径，其中产品 4 个。合入巨岩、土书查看与授权学习限制。见 merge-3.log。
 - 隔离合并｜earth-hedgehog@b842f3d，14 个冲突路径，其中产品 4 个。合入土针鼠单术直学、碰撞共用与地刺，保留土落弹授术。见 merge-4.log。
 - 隔离合并｜confinement-barrier@34fc3b7，14 个冲突路径，其中产品 4 个。合入王级直接学习、存档、禁魔和解界，保留土针鼠单术例外。见 merge-5.log。
+- 隔离合并｜chant-world-text@9164adc，2 个冲突路径，其中产品 0 个。合入世界坐标双语逐字显字与中断退场，保留新术动作。见 merge-6.log。
 - 下一步｜在 D:/Develop/mtr-integration-7 隔离整合，核对七份最新裁决和共享文件，验证后才前移 main。
 
 ## 独立分支记录（以下为各来源树交付时状态，非组合验收）
@@ -238,6 +239,31 @@
 - 54/90｜integration.log 16/16。补上真实玩家类型的近远选择、99 点拒绝、另一施法者从顶部解界、两界互不移除、穿行和骑乘。正式配方与创造栏、已有玩家施法、解码测试通过。结合此前分场共 24 项不同 GameTest 通过，其中 10 项封锁专项。
 - 57/90｜Wrapper test --tests "*ConfinementTest" compileGameTestJava build 通过，新增 3 项单测通过。正式 JAR 0.1.0 SHA-256 e592da694571555d366e1bcc40cdb68d612738336ce89d9ea10564e1756bb877，契约 --jar 通过。渲染像素断言取消/解界 0、成界 19964、重进 20210、界内 37557，见 pixels.log。
 - 60/90｜专服在临时世界绑定回环地址，只加载正式 JAR 和运行依赖，三组命令、启动、保存退出无 ERROR/FATAL。audit.log 核对 234 产品类、114 资源、129 组中英翻译，实机及首批专项与成品差异仅为端点修复，最终集成与复原服的产品类与成品相同。
+
+### 独立分支验收｜咒文显示｜2026-12-29
+
+- 已交付｜`feature/chant-world-text@4d10564`，后续提交只更新交接。逐字显出、写完轻微上下抖动、每组留在世界原处三项均已实现，未改原文。没有剩余实现待办，不合并、不推送。
+- [实机](runs/capture/chant-world/chant-world.mp4) · [放慢看打字](runs/capture/chant-world/chant-detail.mp4) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [交接与验证范围](HANDOFF.md) · [本机证据](runs/capture/chant-world/)。
+- 04/90｜D:/Develop/mushoku-task-chant-world-text，feature/chant-world-text 从 main@dffa5e8 建立，主树干净。三项范围已记 RULES，未合并。
+- 15/90｜已核对 ChantOverlay 双路径、ClientChant 进度刷新和十份资源。旧版第一人称 GUI、世界逐帧跟人，英文整词淡入、中文整行出现。已写 docs/{specs,plans}/2026-12-29-chant-world-text.md。
+- 19/90｜已从原帖视频 ID 2131132244593094656 的公开纯画面流采样。5.3→5.4 秒左组可辨 4→7 个字母，6.5→6.7 秒右组 3→6→8，旧组放大移出画外。取约每秒 30 余字为起点。见 runs/capture/chant-world/{shots.jpg,typing.jpg,reference.log}。
+- 20/90｜已实现 ChantVerse 整行预排、按 Unicode 码点显字、双语完成后才渐入 ±0.65 字体像素的上下运动。手边符文未改。位置在每组生成时一次计算。
+- 21/90｜已把一、三人称与旁观咒文统一到世界渲染。每次起手新建位置记录，刷新、退场沿用。新旧句分开判遮挡，旧句不随玩家或镜头走。GUI 仍绘掌边符文和计时条。
+- 23/90｜compileJava 通过。新增 ChantVerseTest 验证首词、中文、补充平面字、微抖门槛、移动与换句位置。十术实文后移到客户端检查。
+- 26/90｜初版单测编译失败。普通 test 不加载 Minecraft 与 Gson，已改用项目 CastGeometry.Vector，十术实文在客户端使用实载资源验证，未增加依赖。此次编译失败不算撤修命中。
+- 27/90｜补回测试 List 导入后，定向 ChantVerseTest 4/4 通过，见 target-final.log。此前缺导入与依赖范围错误仅属测试编译失败。
+- 32/90｜三项撤修已证明。最初简化隔离构建找不到离线 JUnit，换回项目自己的 build/settings 后，分别只撤显字、微抖、位置缓存，均退出 1，报首帧整行、无双向微抖、行坐标跟走。逐一还原后原命令退出 0，ChantVerse SHA-256 289bfbd2…、测试 6fa98dbe… 不变。证据 proof.log、*-red.xml、*-restored.xml。
+- 37/90｜实机 dev/chantWorld 单次运行完成。临时平坦世界真按 R 和后退键，582 帧、73 组完整和截短双语、16 个观察点通过。含 F5 前后、转身与回看、中断和重新施法；旁观是集成服发送状态给客户端模拟的远端角色，含迟入、移动刷新、遮挡和移除。
+- 43/90｜实机 1280×720 中，首行从 x=134 起，前缀右缘 x=213→254→438→521，后退后宽度 388→225 像素。另查出 4:3 默认视野半宽仅 1.87 格，最外侧约 1.97 格会裁掉字首。已让本人生成时按投影限宽，常规宽屏系数仍为 1，移动和缩放不重排。
+- 52/90｜800×600 专项隔离副本保留同一检查 2b5e38a5…，只取消 fit 时首字横向投影为 1.055（超出边缘 22 像素）退出 1。恢复为 8ff3e07b… 后投影 0.8865，退出 0。宽屏 1280×720 默认视野的 fit 为 1，前轮画面沿用。见 width.log、narrow-{red,restored}.png。
+- 54/90｜定向 ChantWordsTest 1/1、ChantTextTest 3/3 和 build 通过，另有先前新测 4/4，独立 runGameTestServer 132/132。源码与成品一次契约通过。初用旧树 JAR 做负样本含多处换行差异，改在本次包副本移除 ChantVerse 三个类，检查仅报三缺口，副本原样还原。见 audit.log、contracts.log、server.log。
+- 核包｜JAR SHA-256 c3990e5f80c4b5827b438175cab4f01c5d3cc117dfca1d1822193e29396c1f05。224 个产品类与最终窄屏验收构建逐字节相同。相对 main 成品仅三份客户端源码的类和 18 份资源的 CRLF/LF 有差异，十术原文与时段全部一致，资源目录 Git 无改动。
+- 60/90｜已输出原速 9.92 秒和 0.4 倍局部 3.88 秒两段静音实机。初用整块金色像素取顶点，第 254 帧误计同色符文。改追 W 的左竖笔后，同一批 44 帧 x=349、y=306→310→306。中英字宽增长、走远缩小、回看、遮挡和中断均由已有帧验证。两段解码 595 帧及 233 帧无空帧。见 frame-proof.log。
+- 63/90｜初步对照并行的 6 个同基线工作树当前文件，ClientChant 和 tests/contracts.py 的重叠改动均可自动组合，仅有进度和规则文档冲突。见 cross-initial.log。未接入其他树的法术。
+- 66/90｜功能提交 4d10564 对 main@dffa5e8 的 git merge-tree --write-tree 退出 0，结果与该提交树相同。包含交接文档的最终预检见 [preflight.log](runs/capture/chant-world/preflight.log)，并行工作树只读对照见 [cross-final.log](runs/capture/chant-world/cross-final.log)。没有合并、推送或改写其他工作树。
+- 未验｜未跑公网多客户端、第三方光影或跨维度实走。旁观走模拟远端角色，十门术在客户端读取实文检查，实际按键录像使用水弹。已通过的同版本项目未另起场重复。
+
+## 上次｜四分支合入 main｜2026-12-28
 
 # NOTES · 进度账本
 

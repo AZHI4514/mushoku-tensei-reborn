@@ -65,7 +65,7 @@ public final class ClientChant {
     }
 
     private record Motion(ChantClock clock, ChantGauge gauge, ResourceLocation spell, ResourceLocation effect,
-                          Handoff transition, double since, ChantPackets.Phase phase) {
+                          Handoff transition, double since, ChantPackets.Phase phase, ChantVerse.Track verses) {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
         Pose sample(double age) {
             if (MIST_EFFECT.equals(effect)) return DeepMist.pose(age, clock.duration());
@@ -93,7 +93,7 @@ public final class ClientChant {
         }
         Motion finish(double now, ChantPackets.Phase result) {
             if (releasing()) return this;
-            return new Motion(clock, gauge, spell, effect, capture(now), now, result);
+            return new Motion(clock, gauge, spell, effect, capture(now), now, result, verses);
         }
     }
 
@@ -136,7 +136,7 @@ public final class ClientChant {
             if (old != null && !old.releasing() && old.spell.equals(state.spell())
                     && state.remainingTicks() != state.totalTicks()) {
                 return new Motion(old.clock.refresh(state.remainingTicks(), tick), old.gauge, old.spell, old.effect,
-                        old.transition, old.since, old.phase);
+                        old.transition, old.since, old.phase, old.verses);
             }
             // A late observer samples the current pose directly, without replaying the lift.
             boolean restart = state.remainingTicks() == state.totalTicks();
@@ -144,7 +144,7 @@ public final class ClientChant {
                     : new ChantClock(state.totalTicks(), state.remainingTicks(), tick);
             var gauge = new ChantGauge(state.plan(), state.totalTicks());
             return new Motion(clock, gauge, state.spell(), state.effect(), restart && old != null ? old.capture(now) : Handoff.IDLE,
-                    restart ? now : tick, state.phase());
+                    restart ? now : tick, state.phase(), new ChantVerse.Track());
         });
     }
 
@@ -199,6 +199,10 @@ public final class ClientChant {
 
     static boolean fireChant(Player player) {
         return flameSlice(player) || burningPlace(player) || fireball(player) || exFlame(player) || exodus(player);
+    }
+
+    static ChantVerse.Track verses(Player player) {
+        return CASTERS.get(player.getId()).verses;
     }
 
     static ChantText.Reading reading(Player player, float partial) {

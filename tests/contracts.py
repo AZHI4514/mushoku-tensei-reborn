@@ -1245,7 +1245,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "magic/core/ChantMode", "magic/core/ChantPlan", "magic/core/ChantMastery",
                     "magic/core/SpellProgress", "magic/core/SpellView", "magic/runtime/MasteryCommands",
                     "magic/runtime/PlayerChants", "magic/runtime/ChantPackets", "magic/runtime/PlayerSpells",
-                    "client/ChantGauge", "client/ChantOverlay", "client/ChantInput", "client/ChantWords"):
+                    "client/ChantGauge", "client/ChantOverlay", "client/ChantInput", "client/ChantWords",
+                    "client/ChantVerse", "client/ChantVerse$Glyph", "client/ChantVerse$Track"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少属性咏唱实现 {cls}")
         for cls in ("magic/core/storm/StormPlan$Frame", "magic/runtime/StormView",
