@@ -823,6 +823,13 @@ def check_optimization_merge(root: Path, source: Path, data: Path, assets: Path)
         text = path.read_text(encoding="utf-8") if path.is_file() else ""
         return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], text))
 
+    def load_json(path: Path) -> dict:
+        try:
+            value = json.loads(path.read_text(encoding="utf-8"))
+            return value if isinstance(value, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
     mastery = compact(source / "magic/core/ChantMastery.java")
     if "THRESHOLD=365" not in mastery:
         errors.append("七支整合丢失咏唱每阶段 365 次门槛")

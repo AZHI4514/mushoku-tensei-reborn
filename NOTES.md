@@ -1340,3 +1340,12 @@
 - `mist_instances` 检查确认 BlizzardStorm 与 CumulonimbusEntity 已支持同一施法者多实例，BurningPlace 仍是独立单环实现，未扩大本任务范围。浓雾改为每世界 List、每片独立 id，客户端按 id 保存。
 - `mastery_gate` 已提交 `dd49f47`。`ChantPlan.forCaster` 现要求 shortened 达到阈值才开放 silent，`runs/chant-qa/mastery-gate/red.log` 记录撤修后 3 项失败，`green.log` 记录恢复后 BUILD SUCCESSFUL。
 
+
+## 七个优化分支整合｜2026-12-29
+
+- 已合入本地 `main@fc0f1f8`｜`feature/exodus-flame-optimization`、`feature/earth-pillar-optimization`、`feature/waterball-thumbnail`、`feature/chant-365`、`feature/mana-hud`、`feature/fireball-fireworks`、`feature/confinement-barrier-optimization` 七个 tip 均已核验为主线祖先。远端未推送。
+- 冲突预检｜七支都从 `ea8a9ae` 分叉。交接文档有预期冲突，产品/检查冲突集中在 `dev/exodus/java/ExodusCheck.java`、`dev/confinement/java/ConfinementCheck.java`、`ConfinementGameTests.java`。已合并两套行为，驱动和 GameTest 使用 `ChantMastery.THRESHOLD`，未丢石材挡停、固定落点、双端移动或禁魔检查。
+- 新增组合契约｜`tests/contracts.py:check_optimization_merge` 同时检查 365 次门槛、狱炎白名单与石材挡停、土落弹碎岩沙尘、水弹 96×96 资源、魔力槽窄屏布局、火球弹烟花服务端到客户端路径和封锁结界双端入口。
+- 回归证明｜临时把候选树 `ChantMastery.THRESHOLD = 365` 改为 20，`python tests/contracts.py --root D:/Develop/mtr-integration-optimization` 退出 1，命中新增整合契约。恢复原字节后同命令退出 0，SHA-256 恢复一致。红测日志 `D:/Develop/mtr-integration-optimization-red2.log`，绿测日志 `D:/Develop/mtr-integration-optimization-green2.log`。
+- 候选验证｜Wrapper `test build` 通过，契约通过，独立 `runGameTestServer` 为 187/187 通过。JDK 21.0.13。仍有 Gradle 弃用提示与首次专服自动生成 `server.properties` 提示。
+- skill 已更新｜`D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 增加七支优化接线检查、撤修红绿证明和冲突合并记录规矩。

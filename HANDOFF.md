@@ -67,3 +67,24 @@
 - 直接调用 `shot.tick()` 让火球弹的计时停在首步。改为 `tickNonPassenger` 后，分别撤计时推进和界壁碰撞，前者命中停滞，后者命中火球弹、火断和土针鼠越界，[逐次恢复均 3/3](runs/capture/merge-seven-20261229/wall-proof.log)。未扩大范围伤害、地刺或地形效果的隔绝规则。
 
 </details>
+
+## 本轮七支优化合并交接｜2026-12-29
+
+### 当前
+
+本地 `main` 已快进到 `fc0f1f8`，七个指定分支均已进入主线。没有推送远端。隔离整合树 `D:/Develop/mtr-integration-optimization` 保留供追溯。
+
+### 合并处理
+
+- 文档冲突保留主线整合账本。
+- `ExodusCheck` 合并狱炎石材挡停样本与咏唱 365 常量。
+- `ConfinementCheck` 和 `ConfinementGameTests` 合并固定落点、双端移动、禁魔断言，并把旧的 20 次样本替换为 `ChantMastery.THRESHOLD`。
+- 其余产品冲突均已进入同一候选树，七支 tip 全部通过祖先核验。
+
+### 验证
+
+`test build`、源码契约、独立 GameTest 服务器 187/187 已通过。新增契约撤掉 365 门槛后退出 1，恢复后退出 0 且字节哈希一致。正式成品尚未从当前 main 重新打包给远端，接手时应再跑一次 main 工作树的 `test build`、`python tests/contracts.py --jar build/libs/<实际文件名>.jar` 和独立 `runGameTestServer`。
+
+### 已知限制
+
+未测公网多人、第三方光影、领地模组和个人存档。Gradle 仍报告弃用提示。`D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 已更新。
