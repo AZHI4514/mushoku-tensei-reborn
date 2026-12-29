@@ -50,6 +50,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class HedgehogCheck {
     private static final boolean SIDE_ONLY = Boolean.getBoolean("mushoku.hedgehog.sideOnly");
+    private static final boolean NARROW_STUDY = Boolean.getBoolean("mushoku.hedgehog.narrowStudy");
     private static final Path REPORT = Path.of(System.getProperty("mushoku.hedgehog.report"));
     private static final Set<String> CAPTURES = new HashSet<>();
     private static final ArrayList<String> SAMPLES = new ArrayList<>();
@@ -76,10 +77,12 @@ public final class HedgehogCheck {
         if (event.payload instanceof SpellUiPackets.Result result) study = result.outcome();
     }
 
-    private static void click(Minecraft mc, String key) {
+    private static boolean click(Minecraft mc, String key) {
         var text = Component.translatable("ui." + Mushoku.MOD_ID + "." + key).getString();
-        mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(b -> b.active && b.getMessage().getString().equals(text)).findFirst().orElseThrow().onPress();
+        var button = mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> b.visible && b.active && b.getMessage().getString().equals(text)).findFirst();
+        button.ifPresent(Button::onPress);
+        return button.isPresent();
     }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Pre event) throws Exception {
@@ -142,6 +145,10 @@ public final class HedgehogCheck {
             }
         }
         if (world == 51 && !learned) return;
+        if (world == 51 && NARROW_STUDY) {
+            finish(mc, "PASS narrow study=" + study + " selected=" + view.selected().orElseThrow());
+            return;
+        }
         if (world == 59 && mc.screen == null) return;
         world++;
         mc.player.setXRot(3.6f);
@@ -156,11 +163,26 @@ public final class HedgehogCheck {
             var chapters = view.inSchool(Spell.School.EARTH);
             int chapter = chapters.indexOf(view.find(Spell.HEDGEHOG).orElseThrow());
             if (chapter < 0) throw new AssertionError("Missing Earth Hedgehog chapter");
-            int turns = chapter * (mc.screen.width < 390 ? 2 : 1);
-            System.out.println("Earth Hedgehog chapter " + (chapter + 1) + "/" + chapters.size());
-            for (int page = 0; page < turns; page++) click(mc, "next");
+            boolean narrow = mc.screen.width < 390;
+            if (NARROW_STUDY && !narrow) {
+                finish(mc, "FAIL expected single-page layout, width=" + mc.screen.width);
+                return;
+            }
+            // Single-page books start on the description. Learning is on the right page.
+            int turns = narrow ? chapter * 2 + 1 : chapter;
+            System.out.println("Earth Hedgehog chapter " + (chapter + 1) + "/" + chapters.size()
+                    + " width=" + mc.screen.width + " turns=" + turns);
+            for (int page = 0; page < turns; page++) {
+                if (!click(mc, "next")) {
+                    finish(mc, "FAIL Earth book stopped after " + page + " turns");
+                    return;
+                }
+            }
         }
-        if (world == 32) click(mc, "learn");
+        if (world == 32 && !click(mc, "learn")) {
+            finish(mc, "FAIL no active Learn button on Earth Hedgehog page, width=" + mc.screen.width);
+            return;
+        }
         if (world == 44) {
             mc.setScreen(null);
             var id = mc.player.getUUID();

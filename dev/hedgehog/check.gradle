@@ -1,11 +1,15 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/hedgehogCheck -I dev/hedgehog/check.gradle runClient
 // -PrecordHedgehog records the casting sequence. -PsideOnly checks the crossing shot.
 // -Ptracking exercises removal, re-pairing and overlapping fields in a separate run.
+// -PnarrowStudy checks the learning page in the single-page layout and exits after server confirmation.
 // A disposable flat world. The probe is never compiled into a release.
 allprojects { project ->
     layout.buildDirectory.set(file('build/hedgehogCheck'))
     def run = file("runs/hedgehogCheck/${UUID.randomUUID()}")
     def report = new File(run, 'result.txt')
+    def narrowStudy = project.hasProperty('narrowStudy')
+    if (narrowStudy && ['tracking', 'sideOnly', 'recordHedgehog'].any { project.hasProperty(it) })
+        throw new GradleException('Run -PnarrowStudy separately from tracking, side and recording checks')
     afterEvaluate {
         sourceSets.main.java.srcDir(file(project.hasProperty('tracking') ? 'dev/hedgehog/tracking' : 'dev/hedgehog/java'))
         tasks.named('jar') { doFirst { throw new GradleException('Hedgehog check is a development run only') } }
@@ -14,7 +18,9 @@ allprojects { project ->
             systemProperty 'mushoku.hedgehog.report', report.absolutePath
             systemProperty 'mushoku.hedgehog.record', project.hasProperty('recordHedgehog').toString()
             systemProperty 'mushoku.hedgehog.sideOnly', project.hasProperty('sideOnly').toString()
-            programArguments.addAll '--username', 'HedgehogCheck', '--width', '1280', '--height', '720'
+            systemProperty 'mushoku.hedgehog.narrowStudy', narrowStudy.toString()
+            programArguments.addAll '--username', 'HedgehogCheck', '--width', (narrowStudy ? '720' : '1280'),
+                    '--height', (narrowStudy ? '540' : '720')
         }
         tasks.named('runClient') {
             doFirst {

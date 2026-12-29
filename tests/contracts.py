@@ -671,8 +671,9 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     probe = code(root / "dev/hedgehog/java/HedgehogCheck.java")
     if not all(token in probe for token in (
             "view.inSchool(Spell.School.EARTH)", "chapters.indexOf(view.find(Spell.HEDGEHOG)",
-            "intturns=chapter*", "page<turns", "study!=SpellUiPackets.Outcome.LEARNED")):
-        errors.append("土针鼠实机检查必须按同步法术 ID 翻页并核对学习回包")
+            "narrow=mc.screen.width<390", "intturns=narrow?chapter*2+1:chapter;", "page<turns",
+            "study!=SpellUiPackets.Outcome.LEARNED")):
+        errors.append("土针鼠实机检查必须按同步法术 ID 翻页，窄屏翻到右页并核对学习回包")
     return errors
 
 
