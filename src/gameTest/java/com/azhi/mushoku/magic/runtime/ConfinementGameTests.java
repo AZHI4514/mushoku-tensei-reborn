@@ -31,6 +31,7 @@ import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)

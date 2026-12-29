@@ -37,6 +37,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
 /** Actual R binding, client/server collision and two JVM lifetimes in a disposable world. */
