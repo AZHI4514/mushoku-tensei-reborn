@@ -31,6 +31,7 @@ JAVA_NON_CODE = re.compile(
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 SHADERS = {
     "flame_slice": (set(), {"Motion"}),
+    "confinement": (set(), {"SealCenter", "SealPhase"}),
     "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
     "exodus_flame": ({"SceneDepth", "Profile"}, {"Base", "Axis", "Motion"}),
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
@@ -288,7 +289,7 @@ DESCRIPTION_HINTS = {
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint",
-    "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint",
+    "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
 }
 
 
@@ -393,7 +394,7 @@ FULL_RANK_NAMES = {
 FORMAL_DESCRIPTION_SPELLS = (
     "water_waterball", "water_deep_mist", "water_blizzard_storm",
     "water_cumulonimbus", "water_lightning", "fire_burning_place", "fire_ex_flame",
-    "fire_exodus_flame", "fire_flame_slice", "fire_fireball",
+    "fire_exodus_flame", "fire_flame_slice", "fire_fireball", "barrier_confinement_barrier",
     "earth_lance", "earth_pillar", "earth_fortress", "earth_hedgehog",
 )
 
@@ -789,17 +790,34 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"{path.relative_to(root)}: {exc}")
             return {}
 
+    barrier = "barrier_confinement_barrier"
+    if resource(spell_dir / f"{barrier}.json") != dict(
+            id=f"{MOD_ID}:{barrier}", name=f"spell.{MOD_ID}.{barrier}", school="barrier", rank="king",
+            mana=100, chant_ticks=600, recovery_ticks=100, activation="chant", effect=f"{MOD_ID}:{barrier}"):
+        errors.append("封锁结界的术阶、消耗、时长或效果与登记不一致")
+    if resource(data / "spell_threshold/barrier.json").get("king") != 0:
+        errors.append("结界系第一门王级术应能零练习读书学习")
+    for loc, name in (("zh_cn", "封锁结界"), ("en_us", "Confinement Barrier")):
+        translations = resource(lang_dir / f"{loc}.json")
+        if translations.get(f"spell.{MOD_ID}.{barrier}") != name:
+            errors.append(f"{loc} 缺少设定原名 {name}")
+        for key in ("sealed", "barrier_aim", "barrier_lost"):
+            if not translations.get(f"magic.{MOD_ID}.{key}"):
+                errors.append(f"{loc} 缺少封锁结界提示 {key}")
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3),
-                                  ("fire_fireball", 100, 7),
+                                  ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("earth_hedgehog", 240, 5),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
-            validate_chant(json.loads(chant.read_text(encoding="utf-8")), duration, count)
+            rows = json.loads(chant.read_text(encoding="utf-8"))
+            validate_chant(rows, duration, count)
+            if name == barrier and (rows[-1]["stress"], rows[-1]["zh"]) != ("Confinement Barrier!", "封锁结界！"):
+                errors.append("封锁结界的双语咏文应以设定原名收尾")
         except (OSError, ValueError) as exc:
             errors.append(f"chant/{name}.json: {exc}")
         else:
@@ -959,6 +977,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         "earth": "brown_dye",
         "healing": "pink_dye",
         "detoxification": "green_dye",
+        "barrier": "purple_dye",
     }
     expected_zh_book_names = {
         "water": "水魔术教科书",
@@ -967,6 +986,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         "earth": "土魔术教科书",
         "healing": "治愈魔术教科书",
         "detoxification": "解毒魔术教科书",
+        "barrier": "结界魔术教科书",
     }
 
     # 8c. K 面板研习册控件必须使用独立样式，不能把教科书按钮一并染色。
@@ -1164,7 +1184,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         definitions = {p.relative_to(shipped).as_posix() for p in (shipped / prefix).rglob("*.json")}
         if {n for n in names if n.startswith(prefix) and n.endswith(".json")} != definitions:
             errors.append("正式 JAR 的法术目录与正式数据源不一致")
-        textbook_ids = ("water", "fire", "wind", "earth", "healing", "detoxification")
+        textbook_ids = ("water", "fire", "wind", "earth", "healing", "detoxification", "barrier")
         textbook_resources = [name for school in textbook_ids for name in (
             f"data/{MOD_ID}/recipe/spell_book_{school}.json",
             f"data/{MOD_ID}/tags/item/{school}_book_dye.json",
@@ -1180,6 +1200,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/animations/fire_ex_flame.animation.json",
                      f"data/{MOD_ID}/tags/block/exodus_meltable.json",
                      f"assets/{MOD_ID}/chant/fire_exodus_flame.json",
+                     f"data/{MOD_ID}/spell_threshold/barrier.json",
+                     f"assets/{MOD_ID}/chant/barrier_confinement_barrier.json",
                      *textbook_resources,
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
@@ -1196,12 +1218,12 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/lang/en_us.json"]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
-        textbook_art = tuple(f"item/spell_book_{school}" for school in ("water", "fire", "wind", "earth", "healing", "detoxification"))
+        textbook_art = tuple(f"item/spell_book_{school}" for school in textbook_ids)
         for art in ("gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/fire_flame_slice",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
-                    "gui/magic/fire_exodus_flame", "entity/exodus_core",
+                    "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
                     "gui/magic/earth_hedgehog", "entity/earth_hedgehog",
@@ -1237,6 +1259,15 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 or STORM_MIXINS not in names or archive.read(STORM_MIXINS) != (shipped / STORM_MIXINS).read_bytes()
                 or f"{PKG}/mixin/StormMobMixin.class" not in names):
             errors.append("正式 JAR 缺少暴雨地面生物步速修正、配置或加载声明")
+        config = f"{MOD_ID}.confinement.mixins.json"
+        if (MOD_METADATA not in names or config.encode() not in archive.read(MOD_METADATA)
+                or config not in names or archive.read(config) != (shipped / config).read_bytes()):
+            errors.append("正式 JAR 缺少原版施法禁用配置或加载声明")
+        for cls in ("magic/core/Confinement", "magic/runtime/ConfinementData", "magic/runtime/ConfinementTravel",
+                    "magic/runtime/ConfinementShell", "magic/runtime/ConfinementView", "magic/runtime/ConfinementCast",
+                    "client/vfx/ClientConfinement", "mixin/ConfinementSpellMixin"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少封锁结界实现 {cls}")
         for cls in ("magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
                     "client/vfx/ClientDeepMist"):
             if f"{PKG}/{cls}.class" not in names:

@@ -84,7 +84,8 @@ final class PanelCheckBar extends GuiGraphics {
         var replacements = Map.of(Spell.FLAME_SLICE, 4,
                 Spell.FIREBALL, 10,
                 Spell.PILLAR, 10,
-                Spell.HEDGEHOG, 20);
+                Spell.HEDGEHOG, 20,
+                Spell.CONFINEMENT, 100);
         for (var replacement : replacements.entrySet()) {
             var id = replacement.getKey();
             int ticks = replacement.getValue();

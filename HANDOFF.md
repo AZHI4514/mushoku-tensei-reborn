@@ -13,6 +13,7 @@
 - fireball `git show dd165d5:HANDOFF.md`
 - earth-pillar `git show 2865397:HANDOFF.md`
 - earth-hedgehog `git show b842f3d:HANDOFF.md`
+- confinement-barrier `git show 34fc3b7:HANDOFF.md`
 
 ## 待办
 

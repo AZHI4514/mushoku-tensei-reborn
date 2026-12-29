@@ -25,6 +25,9 @@ vc_heat) and cooling streak from strike.wgsl (meteor_storm) at the same revision
 Earth Pillar adapts debris_angle and the seven-ray ballistic ejecta from
 meteor_storm in mod/shaders/strike.wgsl at the same revision for cold stone.
 
+Confinement Barrier adapts the godly sigil, alternating triangles, spinning rune
+bands and halo glow from mod/shaders/strike.wgsl at the same revision.
+
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
 

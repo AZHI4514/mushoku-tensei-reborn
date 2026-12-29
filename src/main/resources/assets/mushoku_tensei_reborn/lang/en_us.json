@@ -134,5 +134,11 @@
   "magic.mushoku_tensei_reborn.pillar_blocked": "Aim at a creature or ground within 48 blocks with room overhead.",
   "spell.mushoku_tensei_reborn.earth_hedgehog": "Earth Hedgehog",
   "entity.mushoku_tensei_reborn.earth_hedgehog": "Earth Hedgehog",
-  "ui.mushoku_tensei_reborn.hedgehog_hint": "Hold %s to fire a stone that raises piercing spikes on impact."
+  "ui.mushoku_tensei_reborn.hedgehog_hint": "Hold %s to fire a stone that raises piercing spikes on impact.",
+  "spell.mushoku_tensei_reborn.barrier_confinement_barrier": "Confinement Barrier",
+  "item.mushoku_tensei_reborn.spell_book_barrier": "Barrier Magic Textbook",
+  "ui.mushoku_tensei_reborn.confinement_hint": "Hold %s to trap and silence a foe, recast to unseal.",
+  "magic.mushoku_tensei_reborn.sealed": "Magic is sealed here. Cast Confinement Barrier to break the seal.",
+  "magic.mushoku_tensei_reborn.barrier_aim": "Aim at a creature or barrier within 24 blocks.",
+  "magic.mushoku_tensei_reborn.barrier_lost": "Target lost or obstructed. Confinement interrupted."
 }

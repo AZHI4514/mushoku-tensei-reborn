@@ -95,7 +95,10 @@ public final class SpellData extends SimplePreparableReloadListener<SpellCatalog
                     var number = entry.getValue().getAsJsonPrimitive();
                     if (!number.isNumber()) throw new IllegalArgumentException("expected a number for " + rank);
                     long count = number.getAsBigDecimal().longValueExact();
-                    if (rank == Spell.Rank.BEGINNER || count <= 0) throw new IllegalArgumentException("invalid threshold for " + rank);
+                    // Barrier has no lower-rank training spell. Its first textbook chapter is open.
+                    boolean introductory = school == Spell.School.BARRIER && rank == Spell.Rank.KING;
+                    if (rank == Spell.Rank.BEGINNER || count < 0 || (count == 0 && !introductory))
+                        throw new IllegalArgumentException("invalid threshold for " + rank);
                     entries.put(new Spell.Cell(school, rank), count);
                 });
                 thresholds.putAll(entries);

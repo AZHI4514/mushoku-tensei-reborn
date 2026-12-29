@@ -134,5 +134,11 @@
   "magic.mushoku_tensei_reborn.pillar_blocked": "请瞄准 48 格内的生物或地面，留出落石空间。",
   "spell.mushoku_tensei_reborn.earth_hedgehog": "土针鼠",
   "entity.mushoku_tensei_reborn.earth_hedgehog": "土针鼠",
-  "ui.mushoku_tensei_reborn.hedgehog_hint": "按住 %s 射出石弹，命中后地刺穿敌。"
+  "ui.mushoku_tensei_reborn.hedgehog_hint": "按住 %s 射出石弹，命中后地刺穿敌。",
+  "spell.mushoku_tensei_reborn.barrier_confinement_barrier": "封锁结界",
+  "item.mushoku_tensei_reborn.spell_book_barrier": "结界魔术教科书",
+  "ui.mushoku_tensei_reborn.confinement_hint": "按住 %s 困敌禁魔，对结界再施可解除。",
+  "magic.mushoku_tensei_reborn.sealed": "结界内无法施法，可用封锁结界解开此阵",
+  "magic.mushoku_tensei_reborn.barrier_aim": "请瞄准 24 格内的生物或结界",
+  "magic.mushoku_tensei_reborn.barrier_lost": "目标已离开或被遮挡，封锁中止"
 }

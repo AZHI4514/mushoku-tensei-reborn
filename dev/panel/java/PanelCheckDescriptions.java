@@ -33,6 +33,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.FLAME_SLICE, "flame_slice_hint"),
             Map.entry(Spell.FIREBALL, "fireball_hint"),
             Map.entry(Spell.PILLAR, "pillar_hint"),
+            Map.entry(Spell.CONFINEMENT, "confinement_hint"),
             Map.entry(Spell.WATER, "water_hint"),
             Map.entry(Spell.STORM, "storm_hint"),
             Map.entry(Spell.BLIZZARD, "blizzard_hint"),
@@ -73,6 +74,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "fireball" -> Spell.FIREBALL;
             case "pillar" -> Spell.PILLAR;
             case "hedgehog" -> Spell.HEDGEHOG;
+            case "barrier" -> Spell.CONFINEMENT;
             default -> throw new AssertionError("Unknown panel chapter");
         };
     }

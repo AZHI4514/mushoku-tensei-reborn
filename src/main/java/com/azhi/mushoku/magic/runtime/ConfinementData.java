@@ -1,0 +1,173 @@
+package com.azhi.mushoku.magic.runtime;
+
+import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.Confinement;
+import com.azhi.mushoku.magic.runtime.ConfinementView.Stage;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** One authoritative store per dimension. The client only mirrors paid seals for collision prediction. */
+@EventBusSubscriber(modid = Mushoku.MOD_ID)
+public final class ConfinementData extends SavedData {
+    private static final Map<Level, ConfinementData> LEVELS = new ConcurrentHashMap<>();
+    private final Map<UUID, ConfinementView> seals = new LinkedHashMap<>();
+    private final Long2ObjectOpenHashMap<List<ConfinementView>> chunks = new Long2ObjectOpenHashMap<>();
+    private final Map<UUID, ConfinementShell> shells = new ConcurrentHashMap<>();
+
+    private ConfinementData() {}
+
+    static ConfinementData get(ServerLevel level) {
+        return LEVELS.computeIfAbsent(level, key -> level.getDataStorage().computeIfAbsent(
+                new SavedData.Factory<>(ConfinementData::new,
+                        (tag, registries) -> load(tag, level.dimension().location())),
+                Mushoku.MOD_ID + "_confinement_barriers"));
+    }
+
+    static ConfinementData load(CompoundTag tag, ResourceLocation dimension) {
+        var data = new ConfinementData();
+        for (var value : tag.getList("Seals", Tag.TAG_COMPOUND)) {
+            var t = (CompoundTag) value;
+            var pos = new Vec3(t.getDouble("X"), t.getDouble("Y"), t.getDouble("Z"));
+            data.index(new ConfinementView(dimension, t.getUUID("Id"), t.getUUID("Owner"), pos,
+                    t.getLong("Born"), Stage.SEALED, -1, 0), true);
+        }
+        return data;
+    }
+
+    @Override public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        var list = new ListTag();
+        for (var seal : seals.values()) {
+            var t = new CompoundTag();
+            t.putUUID("Id", seal.id());
+            t.putUUID("Owner", seal.owner());
+            t.putDouble("X", seal.origin().x);
+            t.putDouble("Y", seal.origin().y);
+            t.putDouble("Z", seal.origin().z);
+            t.putLong("Born", seal.born());
+            list.add(t);
+        }
+        tag.put("Seals", list);
+        return tag;
+    }
+
+    private static int chunk(double n) { return Mth.floor(n) >> 4; }
+
+    // Index only the intersecting chunks. A world can retain distant seals indefinitely, without chunk tickets.
+    private void index(ConfinementView view, boolean add) {
+        if (add) {
+            if (seals.putIfAbsent(view.id(), view) != null) return;
+        } else {
+            view = seals.remove(view.id());
+            if (view == null) return;
+            shells.remove(view.id());
+        }
+        var pos = view.origin();
+        int r = Confinement.RADIUS + 1;
+        for (int x = chunk(pos.x - r); x <= chunk(pos.x + r); x++) {
+            for (int z = chunk(pos.z - r); z <= chunk(pos.z + r); z++) {
+                long key = ChunkPos.asLong(x, z);
+                if (add) chunks.computeIfAbsent(key, ignored -> new ArrayList<>()).add(view);
+                else {
+                    var local = chunks.get(key);
+                    local.remove(view);
+                    if (local.isEmpty()) chunks.remove(key);
+                }
+            }
+        }
+    }
+
+    Collection<ConfinementView> all() { return seals.values(); }
+    ConfinementView find(UUID id) { return seals.get(id); }
+
+    static void publish(ServerLevel level, ConfinementView view) {
+        var data = get(level);
+        data.index(view, view.stage() == Stage.SEALED);
+        data.setDirty();
+        PacketDistributor.sendToPlayersInDimension(level, view);
+    }
+
+    public static void mirror(Level level, ConfinementView view) {
+        if (!level.isClientSide || !level.dimension().location().equals(view.dimension())) return;
+        if (view.stage() == Stage.SEALED || view.stage() == Stage.REMOVE)
+            LEVELS.computeIfAbsent(level, ignored -> new ConfinementData()).index(view, view.stage() == Stage.SEALED);
+    }
+
+    /** If several prisons overlap, an owned one cannot override another caster's silence. */
+    static ConfinementView inside(Entity entity, boolean foreignOnly) {
+        var data = LEVELS.get(entity.level());
+        if (data == null) return null;
+        var pos = entity.getBoundingBox().getCenter();
+        var local = data.chunks.get(ChunkPos.asLong(chunk(pos.x), chunk(pos.z)));
+        if (local != null) for (var seal : local) {
+            if ((!foreignOnly || !seal.owner().equals(entity.getUUID())) && seal.contains(pos)) return seal;
+        }
+        return null;
+    }
+
+    public static boolean silenced(Entity entity) { return inside(entity, true) != null; }
+
+    static boolean free(Entity entity) {
+        return entity.isSpectator() || entity instanceof Player player && player.isCreative();
+    }
+
+    public static VoxelShape collision(Level level, BlockPos pos, CollisionContext context, VoxelShape original) {
+        var data = LEVELS.get(level);
+        if (data == null || data.chunks.isEmpty() || original == Shapes.block()) return original;
+        var local = data.chunks.get(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
+        if (local == null || !(context instanceof EntityCollisionContext actor)
+                || actor.getEntity() == null || free(actor.getEntity())) return original;
+        var result = original;
+        for (var seal : local) {
+            double y = pos.getY() - seal.origin().y;
+            if (y < -2 || y > Confinement.HEIGHT + 1) continue;
+            var part = data.shells.computeIfAbsent(seal.id(), id -> new ConfinementShell(seal.origin())).at(pos.asLong());
+            if (part != null) result = result.isEmpty() ? part : Shapes.or(result, part);
+        }
+        return result;
+    }
+
+    @SubscribeEvent public static void loadLevel(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level) get(level);
+    }
+
+    @SubscribeEvent public static void unload(LevelEvent.Unload event) { LEVELS.remove(event.getLevel()); }
+
+    private static void sync(PlayerEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player)
+            for (var view : get(player.serverLevel()).all()) PacketDistributor.sendToPlayer(player, view);
+    }
+
+    @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent event) { sync(event); }
+    @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event) { sync(event); }
+    @SubscribeEvent public static void changed(PlayerEvent.PlayerChangedDimensionEvent event) { sync(event); }
+}

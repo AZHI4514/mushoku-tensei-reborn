@@ -1,5 +1,6 @@
 package com.azhi.mushoku.mixin;
 
+import com.azhi.mushoku.magic.runtime.ConfinementData;
 import com.azhi.mushoku.magic.runtime.EarthCollision;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.minecraft.core.BlockPos;
@@ -18,6 +19,7 @@ abstract class EarthCollisionMixin {
             + "Lnet/minecraft/world/phys/shapes/CollisionContext;)Lnet/minecraft/world/phys/shapes/VoxelShape;",
             at = @At("RETURN"))
     private VoxelShape mushokuRisingEarth(VoxelShape original, BlockGetter world, BlockPos pos, CollisionContext context) {
-        return world instanceof Level level ? EarthCollision.at(level, pos, original) : original;
+        if (!(world instanceof Level level)) return original;
+        return ConfinementData.collision(level, pos, context, EarthCollision.at(level, pos, original));
     }
 }

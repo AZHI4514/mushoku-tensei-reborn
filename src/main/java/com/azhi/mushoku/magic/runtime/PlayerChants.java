@@ -32,6 +32,7 @@ public final class PlayerChants {
     private CumulonimbusEntity formingCloud;
     private EarthRise earth;
     private EarthCollision barrier;
+    private ConfinementCast confinement;
     private final Set<UUID> viewers = new HashSet<>();
     private boolean completedAwaitingRelease;
 
@@ -49,6 +50,10 @@ public final class PlayerChants {
         var progress = PlayerSpells.current(player);
         var spell = SpellData.catalog().find(progress.selected());
         if (!progress.knows(spell)) { PlayerSpells.promptForSelection(player); return; }
+        if (!Spell.CONFINEMENT.equals(spell.effect()) && !ConfinementCast.permitted(player, null)) {
+            PlayerSpells.message(player, "sealed");
+            return;
+        }
         var cooldowns = RECOVERY.get(player.getUUID());
         if (cooldowns != null && player.serverLevel().getGameTime() < cooldowns.getOrDefault(spell.id(), 0L)) {
             PlayerSpells.message(player, "recovering");
@@ -60,7 +65,13 @@ public final class PlayerChants {
         var result = session.chant.start(player.getData(PlayerMana.MANA), player.isSpectator(), player.isAlive());
         if (result == Chant.Result.INSUFFICIENT_MANA) insufficientMana(player);
         if (result != Chant.Result.STARTED) return;
-        if (Spell.STORM_EFFECT.equals(spell.effect())) {
+        if (Spell.CONFINEMENT.equals(spell.effect())) {
+            session.confinement = ConfinementCast.begin(player, duration);
+            if (session.confinement == null) {
+                PlayerSpells.message(player, "barrier_aim");
+                return;
+            }
+        } else if (Spell.STORM_EFFECT.equals(spell.effect())) {
             session.formingCloud = CumulonimbusEntity.begin(player, duration);
             if (session.formingCloud == null) return;
         } else if (Spell.LIGHTNING_EFFECT.equals(spell.effect())) {
@@ -121,6 +132,14 @@ public final class PlayerChants {
     }
 
     private boolean eligible() {
+        if (!ConfinementCast.permitted(owner, confinement)) {
+            PlayerSpells.message(owner, "sealed");
+            return false;
+        }
+        if (confinement != null && !confinement.valid(owner)) {
+            PlayerSpells.message(owner, "barrier_lost");
+            return false;
+        }
         // A completed Lightning cast can be held even after its storm has dissipated.
         return owner.isAlive() && !owner.isSpectator()
                 && (completedAwaitingRelease || formingCloud == null || !formingCloud.isRemoved());
@@ -165,7 +184,10 @@ public final class PlayerChants {
             nearby.add(viewer.getUUID());
             if (refresh || !viewers.contains(viewer.getUUID())) {
                 PacketDistributor.sendToPlayer(viewer, snapshot);
-                if (earth != null && !viewers.contains(viewer.getUUID())) PacketDistributor.sendToPlayer(viewer, earth);
+                if (!viewers.contains(viewer.getUUID())) {
+                    if (earth != null) PacketDistributor.sendToPlayer(viewer, earth);
+                    if (confinement != null) PacketDistributor.sendToPlayer(viewer, confinement.preview());
+                }
             }
         }
         viewers.removeAll(nearby);
@@ -180,6 +202,8 @@ public final class PlayerChants {
             if (viewer != null) {
                 PacketDistributor.sendToPlayer(viewer, snapshot);
                 if (earth != null) PacketDistributor.sendToPlayer(viewer, earth.stage(phase));
+                if (confinement != null) PacketDistributor.sendToPlayer(viewer,
+                        confinement.preview().stage(ConfinementView.Stage.CANCEL));
             }
         }
         viewers.clear();
@@ -202,6 +226,14 @@ public final class PlayerChants {
         if (barrier != null) barrier.close();
         ACTIVE.remove(owner.getUUID(), this);
         notifyViewers(phase);
+    }
+
+    static boolean activateConfinement(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        if (session == null || session.owner != player || session.confinement == null) return false;
+        if (session.confinement.finish(player)) return true;
+        PlayerSpells.message(player, "barrier_lost");
+        return false;
     }
 
     static boolean activateLance(ServerPlayer player) {

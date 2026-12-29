@@ -88,6 +88,7 @@ public class PlayerSpellGameTests {
     public static void allSchoolTextbooksHaveRecipesAndSchoolIdentity(GameTestHelper h) {
         var level = h.getLevel();
         var samples = List.of(
+                new TextbookSample("barrier", Spell.School.BARRIER, ModItems.BARRIER_BOOK, Items.PURPLE_DYE),
                 new TextbookSample("fire", Spell.School.FIRE, ModItems.FIRE_BOOK, Items.RED_DYE),
                 new TextbookSample("wind", Spell.School.WIND, ModItems.WIND_BOOK, Items.WHITE_DYE),
                 new TextbookSample("earth", Spell.School.EARTH, ModItems.EARTH_BOOK, Items.BROWN_DYE),

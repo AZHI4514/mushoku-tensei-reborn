@@ -1,0 +1,10 @@
+[
+  {"start": 0, "end": 75, "lead": "By the light of the", "stress": "violet star,", "tail": "", "zh": "紫星之光，照临此地。"},
+  {"start": 75, "end": 150, "lead": "trace a circle", "stress": "upon the earth.", "tail": "", "zh": "于大地之上，划下圆环。"},
+  {"start": 150, "end": 225, "lead": "Let every road return to", "stress": "its beginning.", "tail": "", "zh": "令一切去路，折返原点。"},
+  {"start": 225, "end": 300, "lead": "Let the sky close like", "stress": "a gate.", "tail": "", "zh": "令长空如门，缓缓合拢。"},
+  {"start": 300, "end": 375, "lead": "Still the current of", "stress": "mana.", "tail": "", "zh": "令魔力之流，归于沉寂。"},
+  {"start": 375, "end": 450, "lead": "Bind the one within", "stress": "this circle.", "tail": "", "zh": "缚住此环中的一人。"},
+  {"start": 450, "end": 525, "lead": "Only these words shall turn", "stress": "the key.", "tail": "", "zh": "唯此言可作开锁之钥。"},
+  {"start": 525, "end": 600, "lead": "", "stress": "Confinement Barrier!", "tail": "", "zh": "封锁结界！"}
+]
