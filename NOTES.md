@@ -2,6 +2,11 @@
 
 ## 当前
 
+- **已完成，未合并**｜本地 main@ea8a9ae → feature/waterball-thumbnail，功能与测试 88ca877。唯一产品改动是水弹插图，水书、K 面板、快捷栏均已取证，玩法不变。[交接](HANDOFF.md) · [前后对照](runs/capture/waterball-thumbnail/preview.png) · [15 术对照](runs/capture/waterball-thumbnail/series.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)
+- **已验**｜新增单测与隔离撤图 0/1/0、客户端三处像素、Wrapper 定向构建和源码及成品契约通过。未重跑无关全量单测或独立 GameTest 服。保留本工作树，后续操作等待用户安排。
+
+### 本轮经过
+
 - 04/90｜从干净的本地 main@ea8a9ae 新建 D:/Develop/mtr-waterball-thumbnail 和 feature/waterball-thumbnail。仅改水弹插图，独立交付不合并。下一步核对旧图、同系列像素图和实际显示尺寸。
 - 12/90｜已核对 15 张正式法术图，旧水弹含 821 个半透明像素、1242 种可见 RGBA，另 14 张均为二值透明、8–40 色。PaperScreen.spellArt 共用，K 最大 64，水书 100，快捷栏通常 20。已写同名规格和计划，下一步重画。
 - 21/90｜已按 48×48 网格画两版水弹并等比放大。第二版收窄水尾、加入青绿色反光和分流。稿件与对照在 runs/capture/waterball-thumbnail。继续修正下缘衔接，再装入正式资源。
@@ -12,6 +17,7 @@
 - 40/90｜[成品审计](runs/capture/waterball-thumbnail/audit.log) 正式包 274ea8d2… 与主线包 5772d1ac… 的 270 个类全部相同，18 条文本仅换行差异，只有水弹 PNG 内容变。首场临时主菜单探针错误假定 grant 十术即自动满栏，实际只自动装首术，取图前按断言退出。只在本机探针追加 setSlot 后取证。
 - 46/90｜[客户端](runs/capture/waterball-thumbnail/client.log) 在独立主菜单用正式目录装入十格，未进存档。[像素核对](runs/capture/waterball-thumbnail/frames.log) 加载资源与源图相同。水书 200²、K 128²、快捷栏首格 40² 实际帧均有 10 色，考虑最近邻等距采样后错位 0。待对照预览、提交和冲突预检。
 - 48/90｜已输出 [前后对照](runs/capture/waterball-thumbnail/preview.png)、[同系列联排](runs/capture/waterball-thumbnail/series.png) 和三张客户端截图。下一步提交与只读冲突检查。
+- 52/90｜功能提交 88ca877，已整理四栏交接。主线未动，与 main 的只读预检和六个同期工作树的重叠清单见 [preflight.log](runs/capture/waterball-thumbnail/preflight.log)。
 
 ## 既往交付记录
 
