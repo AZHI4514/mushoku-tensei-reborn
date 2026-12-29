@@ -786,6 +786,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
     # 6. 模型引用的贴图存在
     tex = assets / "textures"
+    mana_art = "textures/gui/magic/mana.png"
+    mana_file = assets / mana_art
+    hud = root / "src/main/java" / PKG / "client/ManaHud.java"
+    if not hud.is_file() or mana_art not in hud.read_text(encoding="utf-8"):
+        errors.append("魔力槽未接入星盘图集，检查是否回退到旧十字与单色条")
+    header = mana_file.read_bytes()[:24] if mana_file.is_file() else b""
+    if not header.startswith(b"\x89PNG\r\n\x1a\n") or tuple(int.from_bytes(header[i:i + 4], "big") for i in (16, 20)) != (96, 96):
+        errors.append("魔力槽星盘图集缺失或不是 96×96 PNG")
     models = list((assets / "models").rglob("*.json")) if (assets / "models").is_dir() else []
     for m in models:
         try:
@@ -1267,7 +1275,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{school}" for school in textbook_ids)
-        for art in ("gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
+        for art in ("gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/fire_flame_slice",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
