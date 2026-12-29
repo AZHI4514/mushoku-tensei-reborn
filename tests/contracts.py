@@ -669,6 +669,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_storm_formation(source))
     errors.extend(check_lance_geometry(source))
     errors.extend(check_merged_feature_wiring(root, source))
+    errors.extend(check_flame_explosions(source))
     chants = {f"{MOD_ID}:{p.stem}" for p in spell_dir.glob("*.json") if resource(p).get("activation") == "chant"}
     errors.extend(check_chant_reload(source, chants))
     errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))
@@ -686,7 +687,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         errors.append("教科书模型应使用本模组的水属性封面")
     required_keys = {f"magic.{MOD_ID}.empty_bar", expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
     errors.extend(check_exodus(source, data, assets, root))
-    errors.extend(check_flame_explosions(source))
     fire_id = f"{MOD_ID}:fire_burning_place"
     fire = resource(spell_dir / "fire_burning_place.json")
     for key, value in dict(id=fire_id, name=f"spell.{MOD_ID}.fire_burning_place", school="fire", rank="beginner",
@@ -1066,8 +1066,6 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for cls in ("magic/runtime/BlizzardStorm", "magic/runtime/BlizzardBurst", "client/vfx/ClientBlizzard"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少吹雪类 {cls}")
-        if f"{PKG}/magic/runtime/FlameExplosion.class" not in names:
-            errors.append("正式 JAR 缺少双火术爆炸实现")
         for cls in ("magic/runtime/ExodusFlameEntity", "magic/runtime/ExodusTerrain", "magic/core/fire/ExodusFlame",
                     "client/ExodusFlameModel", "client/ExodusFlameRenderer", "client/vfx/ClientExodus", "client/vfx/ExodusVolume"):
             if f"{PKG}/{cls}.class" not in names:
@@ -1081,6 +1079,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/ClientExFlame", "client/vfx/FlameProjection"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少大火球实现 {cls}")
+        if f"{PKG}/magic/runtime/FlameExplosion.class" not in names:
+            errors.append("正式 JAR 缺少双火术爆炸实现")
         license_path = "META-INF/licenses/orbital-laser.txt"
         if license_path not in names or archive.read(license_path) != (shipped / license_path).read_bytes():
             errors.append("正式 JAR 未包含土砦运动及沙尘的 Orbital Laser 许可")
