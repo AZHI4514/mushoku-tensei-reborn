@@ -1,3 +1,10 @@
+# 火断｜2026-12-29
+
+- 2026-12-29｜用户选择近身宽刃。火断耗魔 8、伤害 10、刃长 4 格、射程 10 格。掌边聚火后挥出橙白斜弧，贯穿敌人，遇实墙消散，无爆炸、无地火。取代均衡和远程两组候选。
+
+- 2026-12-29｜依用户本轮要求，火属性初级火断（Flame Slice）为刃状火焰斩击。咒文和时间遵循设定存档，沿用 K 面板与火书的共用格式。玩法、画面对照 Flame_Slice.webp 与 Flame_Slice_2.webp，使用 AZHI4514/orbital-laser 适用实现并保留许可。
+- 2026-12-29｜本次独立工作树和分支基于本地 main，90 轮内记账接续，避免重复已验内容。修错保留检查，隔离撤修命中原错再恢复。完成后只预检冲突和完整性，禁止合并。以前其他分支的合并授权不适用。
+
 # RULES · 四分支合入 main｜2026-12-28
 
 - 2026-12-28｜用户本次明确授权把 feature/ex-flame、feature/exodus-flame、feature/earth-lance-rectangular 和 feature/rain-slowdown 验证后合入本地 main。替代这四支各自只预检、暂不合并的交付限制，保留各自玩法决定。
@@ -167,7 +174,7 @@
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 物品 / 物品标签 / 创造页 | `spell_book_<系>` / `<系>_book_dye` / `main`。六系为 water、fire、wind、earth、healing、detoxification |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_deep_mist`、`water_blizzard_storm`。豪雷与雷光共用积雨云实体 |
-| 火系法术 → 同名效果 | `fire_burning_place`、`fire_ex_flame`、`fire_exodus_flame`。后两术各有同名实体，火书共用 `spell_threshold/fire.json`，仅狱炎火弹用方块标签 `exodus_meltable` |
+| 火系法术 → 同名效果 | `fire_burning_place`、`fire_flame_slice`、`fire_ex_flame`、`fire_exodus_flame`。后三术各有同名实体，火书共用 `spell_threshold/fire.json`，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升 |
 | 当前伤害类型 | `water`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`learn_from_book`、`vfx_sample` |
@@ -204,6 +211,7 @@
 | `water_waterball` 水弹 | 初级 / 0 | 1 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |
 | `water_cumulonimbus` 豪雷积雨云 | 圣级 / 水系 100 次 | 80 | 400 / 60 | 固定单末雷，水平半径 6 格，一次 80 点水属性伤害 |
 | `fire_burning_place` 燃烧领域 | 初级 / 0 | 10 | 100 / 0 | 随身火环 |
+| `fire_flame_slice` 火断 | 初级 / 0 | 8 | 100 / 0 | 刃长 4、射程 10 格，贯穿沿途目标，各 10 点火伤一次，遇障即停 |
 | `fire_ex_flame` 大火球 | 中级 / 火系 20 次 | 25 | 160 / 10 | 直径 2、射程 48 格，命中半径 6 格内 16 点火伤，点燃 6 秒 |
 | `fire_exodus_flame` 狱炎火弹 | 上级 / 火系 50 次 | 50 | 240 / 20 | 直径 5、射程 80 格，沿途每目标 36 点火伤一次，终点火海半径 10 格 |
 | `earth_lance` 土枪 | 土系中级 / 首版授术试玩 | 每次 10 | 160 / 松键起 10 | 脚下单段 3×3×4 长方体柱，向上顶起实体，永久土块 |
