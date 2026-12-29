@@ -4,9 +4,9 @@ import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
-import com.azhi.mushoku.magic.core.fire.ExodusFlame;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
+import com.azhi.mushoku.magic.core.fire.ExodusFlame;
 import com.azhi.mushoku.registry.ModItems;
 import com.mojang.authlib.GameProfile;
 import java.util.Optional;
@@ -25,6 +25,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -116,30 +117,44 @@ public class ExodusFlameGameTests {
         });
     }
 
+    // Exercise the opening sweep before a terminal explosion can change either block.
+    private static double firstSweep(ServerPlayer player, BlockPos front) {
+        var start = Vec3.atCenterOf(front.north());
+        var delta = new Vec3(0, 0, ExodusFlame.SPEED);
+        double radius = ExodusFlame.radius(ExodusFlame.SPEED);
+        var sweep = new ExodusFlame.Sweep(delta.x, delta.y, delta.z, ExodusFlame.radius(0), radius);
+        return ExodusTerrain.carve(player, start, new AABB(start, start.add(delta)).inflate(radius + 1e-7), sweep);
+    }
+
     @GameTest(template = "gametest_exodus")
     public static void exodusDoesNotMeltStoneFamily(GameTestHelper h) {
         var p = caster(h);
-        var target = h.absolutePos(HEAD.south(3));
+        var front = HEAD.south(3);
+        var target = h.absolutePos(front);
         var behind = target.south();
-        var start = Vec3.atCenterOf(h.absolutePos(HEAD.south(2)));
-        var delta = new Vec3(0, 0, ExodusFlame.SPEED);
-        var sweep = new ExodusFlame.Sweep(delta.x, delta.y, delta.z,
-                ExodusFlame.radius(0), ExodusFlame.radius(ExodusFlame.SPEED));
-        var samples = new net.minecraft.world.level.block.Block[]{
-                Blocks.STONE, Blocks.COBBLESTONE, Blocks.DEEPSLATE, Blocks.TUFF,
+        // Both cells must be reachable by this exact sweep in the absence of a stone barrier.
+        h.setBlock(front, Blocks.DIRT);
+        h.setBlock(front.south(), Blocks.DIRT);
+        h.assertTrue(firstSweep(p, target) == ExodusFlame.MISS
+                && h.getLevel().isEmptyBlock(target) && h.getLevel().isEmptyBlock(behind),
+                "Control sweep did not melt both dirt blocks");
+        var samples = new Block[]{
+                Blocks.STONE, Blocks.GRANITE, Blocks.DIORITE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.TUFF,
+                Blocks.COBBLESTONE, Blocks.COBBLED_DEEPSLATE, Blocks.MOSSY_COBBLESTONE,
                 Blocks.NETHERRACK, Blocks.BASALT, Blocks.BLACKSTONE,
-                Blocks.SANDSTONE, Blocks.END_STONE, Blocks.TERRACOTTA,
+                Blocks.SANDSTONE, Blocks.RED_SANDSTONE, Blocks.END_STONE,
+                Blocks.TERRACOTTA, Blocks.RED_TERRACOTTA, Blocks.BLUE_TERRACOTTA,
                 Blocks.CALCITE, Blocks.DRIPSTONE_BLOCK,
         };
         for (var block : samples) {
-            h.setBlock(HEAD.south(3), block);
-            h.setBlock(HEAD.south(4), Blocks.DIRT);
+            h.setBlock(front, block);
+            h.setBlock(front.south(), Blocks.DIRT);
             h.assertTrue(h.getLevel().getBlockState(target).is(block),
                     "Could not place " + block + ", got " + h.getLevel().getBlockState(target));
-            double stop = ExodusTerrain.carve(p, start,
-                    new AABB(start, start.add(delta)).inflate(ExodusFlame.RADIUS + 1e-7), sweep);
-            h.assertTrue(stop != ExodusFlame.MISS,
-                    "Exodus crossed " + block + " at " + stop);
+            double stop = firstSweep(p, target);
+            // Half a block to the face, with centre travel and radius growth both at 1.25.
+            h.assertTrue(Math.abs(stop - 0.2) < 1e-7,
+                    "Exodus missed the front face of " + block + " at " + stop);
             h.assertTrue(h.getLevel().getBlockState(target).is(block),
                     "Exodus melted " + block + ", got " + h.getLevel().getBlockState(target));
             h.assertTrue(h.getLevel().getBlockState(behind).is(Blocks.DIRT),
@@ -246,8 +261,15 @@ public class ExodusFlameGameTests {
         var protectedGlass = front.north(3).east(4);
         h.setBlock(protectedGlass, Blocks.GLASS);
         int[] checks = {0};
+        int[] meltChecks = {0};
         Consumer<BlockEvent.BreakEvent> veto = event -> {
-            if (event.getPos().equals(h.absolutePos(front)) && event.getState().is(Blocks.STONE)) event.setCanceled(true);
+            if (event.getPos().equals(h.absolutePos(front))) {
+                if (event.getState().is(Blocks.DIRT)) {
+                    meltChecks[0]++;
+                    event.setCanceled(true);
+                }
+                if (event.getState().is(Blocks.STONE)) event.setCanceled(true);
+            }
             if (event.getPos().equals(h.absolutePos(protectedGlass))) {
                 checks[0]++;
                 event.setCanceled(true);
@@ -255,7 +277,12 @@ public class ExodusFlameGameTests {
         };
         NeoForge.EVENT_BUS.addListener(veto);
         try {
-            for (var block : new net.minecraft.world.level.block.Block[]{Blocks.STONE, Blocks.CHEST, Blocks.BEDROCK}) {
+            h.setBlock(front, Blocks.DIRT);
+            double stop = firstSweep(p, h.absolutePos(front));
+            h.assertTrue(meltChecks[0] == 1 && Math.abs(stop - 0.2) < 1e-7
+                    && h.getBlockState(front).is(Blocks.DIRT) && h.getBlockState(front.south()).is(Blocks.DIRT),
+                    "Melt bypassed a veto on ordinary dirt, break checks: " + meltChecks[0]);
+            for (var block : new Block[]{Blocks.STONE, Blocks.CHEST, Blocks.BEDROCK}) {
                 h.setBlock(front, block);
                 var shot = launch(h, p);
                 for (int i = 0; i < 7; i++) shot.tick();

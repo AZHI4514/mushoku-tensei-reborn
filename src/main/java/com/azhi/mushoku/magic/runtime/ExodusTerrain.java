@@ -23,6 +23,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -88,20 +89,15 @@ final class ExodusTerrain {
         return state.isAir() || state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE);
     }
 
-    /** The data tag is an allowlist, and this guard keeps stone out if another
-     * data pack later broadens that tag. Stone-like building materials stop the
-     * head instead of being consumed by the continuous melt.
-     */
+    // A pack may extend the meltable tag. Stone families still stop the moving head.
     private static boolean meltable(BlockState state) {
-        if (!state.is(MELTABLE) || state.is(BlockTags.BASE_STONE_OVERWORLD)
-                || state.is(BlockTags.BASE_STONE_NETHER)) return false;
-        return !state.is(Blocks.SANDSTONE) && !state.is(Blocks.RED_SANDSTONE)
-                && !state.is(Blocks.TERRACOTTA) && !state.is(Blocks.WHITE_TERRACOTTA)
-                && !state.is(Blocks.ORANGE_TERRACOTTA) && !state.is(Blocks.YELLOW_TERRACOTTA)
-                && !state.is(Blocks.BROWN_TERRACOTTA) && !state.is(Blocks.RED_TERRACOTTA)
-                && !state.is(Blocks.LIGHT_GRAY_TERRACOTTA) && !state.is(Blocks.CALCITE)
-                && !state.is(Blocks.DRIPSTONE_BLOCK) && !state.is(Blocks.POINTED_DRIPSTONE)
-                && !state.is(Blocks.END_STONE);
+        return state.is(MELTABLE)
+                && !state.is(BlockTags.BASE_STONE_OVERWORLD) && !state.is(BlockTags.BASE_STONE_NETHER)
+                && !state.is(Tags.Blocks.STONES) && !state.is(Tags.Blocks.COBBLESTONES)
+                && !state.is(BlockTags.STONE_BRICKS) && !state.is(Tags.Blocks.SANDSTONE_BLOCKS)
+                && !state.is(BlockTags.TERRACOTTA) && !state.is(Tags.Blocks.END_STONES)
+                && !state.is(Blocks.CALCITE) && !state.is(Blocks.DRIPSTONE_BLOCK)
+                && !state.is(Blocks.POINTED_DRIPSTONE);
     }
 
     // Search down from the flight plane, never under a roof or through a fluid.

@@ -4,6 +4,7 @@ import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.ClientChant;
 import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.fire.ExodusFlame;
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Files;
@@ -37,6 +38,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 /** Script the real key binding and a crossing shot in a fresh, disposable flat world. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
@@ -46,11 +48,22 @@ public final class ExodusCheck {
     private static final ArrayList<String> SAMPLES = new ArrayList<>();
     private static boolean started, done;
     private static volatile boolean ready;
+    private static final int STONE_WALL = 30;
+    private static volatile double blastZ = Double.NaN;
     private static int ticks, world, maxFire, frames;
     private static BlockPos base;
     private static int recorded;
     private static final java.util.concurrent.ExecutorService WRITER = Executors.newFixedThreadPool(2);
     private static final AtomicReference<Throwable> ERROR = new AtomicReference<>();
+
+    // Record the authoritative stop. The blast itself may remove blocks from the stone wall.
+    @SubscribeEvent public static void detonate(ExplosionEvent.Detonate event) {
+        var explosion = event.getExplosion();
+        if (ready && explosion.getDirectSourceEntity() instanceof ExodusFlameEntity shot
+                && !(shot.getOwner() instanceof FakePlayer)) {
+            blastZ = explosion.center().z - base.getZ();
+        }
+    }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Pre event) throws Exception {
         var mc = Minecraft.getInstance();
@@ -84,9 +97,9 @@ public final class ExodusCheck {
                         .withMastery(Spell.School.FIRE, new ChantMastery(20, 20, 0)));
                 PlayerSpells.sync(player);
                 for (int x = -4; x <= 4; x++) for (int y = 0; y < 6; y++) {
-                    level.setBlockAndUpdate(base.offset(x, y, 30), Blocks.OBSIDIAN.defaultBlockState());
+                    level.setBlockAndUpdate(base.offset(x, y, STONE_WALL), Blocks.STONE.defaultBlockState());
                     if (Math.abs(x) <= 2 && y < 4) level.setBlockAndUpdate(base.offset(x, y, 14),
-                            Blocks.STONE.defaultBlockState());
+                            Blocks.DIRT.defaultBlockState());
                 }
                 ready = true;
             });
@@ -119,8 +132,8 @@ public final class ExodusCheck {
         if (world == 345) {
             boolean pass = maxFire > 30 && CAPTURES.containsAll(Set.of("first", "third", "flight", "sea", "side",
                     "cancelled", "after")) && mc.level.getBlockState(base.offset(0, 1, 14)).isAir()
-                    && mc.level.getBlockState(base.offset(0, 1, 30)).is(Blocks.OBSIDIAN);
-            finish(mc, (pass ? "PASS" : "FAIL") + " key, cancel, chant, flight, sea, side view, cleanup");
+                    && Math.abs(blastZ - (STONE_WALL - ExodusFlame.RADIUS)) < .001;
+            finish(mc, (pass ? "PASS" : "FAIL") + " key, cancel, chant, flight, sea, side view, cleanup, stone blastZ=" + blastZ);
         }
     }
 
