@@ -366,8 +366,26 @@ def check_ex_flame(root: Path) -> list[str]:
         for token in tokens:
             if token not in code:
                 errors.append(f"大火球接线缺失 {path} {token}")
-        if ".explode(" in code:
-            errors.append(f"大火球不得爆炸 {path}")
+    return errors
+
+
+def check_flame_explosions(source: Path) -> list[str]:
+    """Catch a missing terminal blast before starting the GameTest server."""
+    def java(name):
+        path = source / "magic" / f"{name}.java"
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", text))
+
+    errors = []
+    for spell, site, power in (("ExFlame", "ExFlameImpact", 2), ("ExodusFlame", "ExodusFlameEntity", 5)):
+        code = java(f"runtime/{site}")
+        if code.count("FlameExplosion.detonate(") != 1 or f"{spell}.EXPLOSION_POWER" not in code:
+            errors.append(f"{spell} 缺少唯一的落点爆炸调用")
+        if f"EXPLOSION_POWER={power};" not in java(f"core/fire/{spell}"):
+            errors.append(f"{spell} 爆炸威力应为 {power}")
+    blast = java("runtime/FlameExplosion")
+    if ".explode(" not in blast or "Level.ExplosionInteraction.BLOCK" not in blast:
+        errors.append("两门火弹缺少原版方块爆炸")
     return errors
 
 
@@ -651,6 +669,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_storm_formation(source))
     errors.extend(check_lance_geometry(source))
     errors.extend(check_merged_feature_wiring(root, source))
+    errors.extend(check_flame_explosions(source))
     chants = {f"{MOD_ID}:{p.stem}" for p in spell_dir.glob("*.json") if resource(p).get("activation") == "chant"}
     errors.extend(check_chant_reload(source, chants))
     errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))
@@ -1060,6 +1079,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/ClientExFlame", "client/vfx/FlameProjection"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少大火球实现 {cls}")
+        if f"{PKG}/magic/runtime/FlameExplosion.class" not in names:
+            errors.append("正式 JAR 缺少双火术爆炸实现")
         license_path = "META-INF/licenses/orbital-laser.txt"
         if license_path not in names or archive.read(license_path) != (shipped / license_path).read_bytes():
             errors.append("正式 JAR 未包含土砦运动及沙尘的 Orbital Laser 许可")

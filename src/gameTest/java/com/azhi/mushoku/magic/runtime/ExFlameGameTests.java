@@ -99,9 +99,13 @@ public class ExFlameGameTests {
         var resistant = h.spawn(EntityType.VILLAGER, CENTRE.south(3));
         resistant.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200));
         for (int y = 0; y < 3; y++) h.setBlock(CENTRE.west(2).above(y), Blocks.GLASS);
-        h.assertTrue(ExFlameEntity.launch(p), "No projectile");
-        var ball = balls(p).getFirst();
-        for (int i = 0; i < 5; i++) ball.tick();
+        ExFlameEntity ball;
+        try (var probe = new FlameExplosionProbe(h)) {
+            h.assertTrue(ExFlameEntity.launch(p), "No projectile");
+            ball = balls(p).getFirst();
+            for (int i = 0; i < 5; i++) ball.tick();
+            probe.expectOne(ball, ball.getBoundingBox().getCenter(), 2);
+        }
         h.assertTrue(ball.impactTime() >= 0 && ball.getDeltaMovement().lengthSqr() == 0, "No contact");
         for (var target : List.of(direct, splash)) {
             h.assertTrue(target.getHealth() == target.getMaxHealth() - 16 && target.getRemainingFireTicks() == 120,
@@ -114,7 +118,7 @@ public class ExFlameGameTests {
         h.assertTrue(!direct.isOnFire() && !splash.isOnFire() && direct.isAlive() && splash.isAlive(), "Plume dealt another hit");
         for (var target : List.of(p, far, shielded, resistant))
             h.assertTrue(!target.isOnFire() && target.getHealth() == target.getMaxHealth(), "Splash leaked to " + target);
-        h.assertTrue(h.getBlockState(CENTRE.west(2)).is(Blocks.GLASS), "Destroyed wall");
+        h.assertTrue(resistant.getDeltaMovement().equals(Vec3.ZERO), "Blast pushed an immune bystander");
         ball.discard();
         h.succeed();
     }
@@ -128,12 +132,15 @@ public class ExFlameGameTests {
         ExFlameEntity.launch(p);
         var ball = balls(p).getFirst();
         for (int i = 0; i < 4; i++) ball.tick();
-        h.assertTrue(ball.impactTime() >= 0 && h.getBlockState(pane).is(Blocks.GLASS_PANE), "Sphere missed pane");
+        h.assertTrue(ball.impactTime() >= 0 && h.getBlockState(pane).isAir(), "Impact failed to shatter the pane");
         ball.discard();
         h.setBlock(CENTRE.north(2).above(), Blocks.WATER);
         var pig = h.spawn(EntityType.PIG, CENTRE);
-        ExFlameEntity.launch(p);
-        for (var wet : balls(p)) wet.tick();
+        try (var probe = new FlameExplosionProbe(h)) {
+            ExFlameEntity.launch(p);
+            for (var wet : balls(p)) wet.tick();
+            probe.expectNone("water quench");
+        }
         h.assertTrue(balls(p).isEmpty() && pig.getHealth() == pig.getMaxHealth() && !pig.isOnFire()
                 && h.getBlockState(CENTRE.north(2).above()).is(Blocks.WATER), "Water failed to quench the projectile");
         h.succeed();
@@ -141,7 +148,7 @@ public class ExFlameGameTests {
 
     private static void floor(GameTestHelper h) {
         for (var pos : BlockPos.betweenClosed(CENTRE.offset(-6, -1, -6), CENTRE.offset(6, -1, 6)))
-            h.setBlock(pos.immutable(), Blocks.STONE);
+            h.setBlock(pos.immutable(), Blocks.OBSIDIAN);
     }
 
     private static int fires(GameTestHelper h) {
@@ -152,11 +159,11 @@ public class ExFlameGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void exFlameIgnitesWideAreaWithoutExplosion(GameTestHelper h) {
+    public static void exFlameIgnitesWideAreaAfterBlast(GameTestHelper h) {
         floor(h);
         var p = caster(h, CENTRE);
         p.setXRot(90);
-        h.setBlock(CENTRE.east(2), Blocks.GLASS);
+        h.setBlock(CENTRE.east(2), Blocks.OBSIDIAN);
         h.setBlock(CENTRE.north(3), Blocks.WATER);
         var fire = h.getLevel().getGameRules().getRule(GameRules.RULE_DOFIRETICK);
         boolean saved = fire.get();
@@ -166,12 +173,12 @@ public class ExFlameGameTests {
             int lit = fires(h);
             h.assertTrue(lit >= 65 && h.getBlockState(CENTRE.west(5)).is(Blocks.FIRE)
                     && h.getBlockState(CENTRE.south(5)).is(Blocks.FIRE), "Missing broad vanilla fire, lit=" + lit);
-            h.assertTrue(h.getBlockState(CENTRE.east(2)).is(Blocks.GLASS) && h.getBlockState(CENTRE.east(3)).isAir()
+            h.assertTrue(h.getBlockState(CENTRE.east(2)).is(Blocks.OBSIDIAN) && h.getBlockState(CENTRE.east(3)).isAir()
                     && h.getBlockState(CENTRE.north(3)).is(Blocks.WATER) && h.getBlockState(CENTRE.south(6).west(2)).isAir(),
                     "Fire went through cover, overwrote water or exceeded radius");
             h.assertTrue(h.getBlockState(CENTRE).isAir() && !p.isOnFire(), "Caster ignited");
             for (var pos : BlockPos.betweenClosed(CENTRE.offset(-6, -1, -6), CENTRE.offset(6, -1, 6)))
-                h.assertTrue(h.getBlockState(pos).is(Blocks.STONE), "Ground excavated at " + pos);
+                h.assertTrue(h.getBlockState(pos).is(Blocks.OBSIDIAN), "Blasted through obsidian at " + pos);
         } finally {
             fire.set(saved, null);
             balls(p).forEach(ExFlameEntity::discard);
@@ -195,8 +202,11 @@ public class ExFlameGameTests {
         };
         try {
             fire.set(false, null);
+            h.setBlock(CENTRE.below(), Blocks.DIRT);
             ExFlameEntity.launch(p);
+            h.assertTrue(h.getBlockState(CENTRE.below()).isAir(), "doFireTick off suppressed the blast");
             h.assertTrue(fires(h) == 0, "Placed permanent fire with doFireTick off");
+            h.setBlock(CENTRE.below(), Blocks.OBSIDIAN);
             fire.set(true, null);
             NeoForge.EVENT_BUS.addListener(veto);
             try { ExFlameEntity.launch(p); } finally { NeoForge.EVENT_BUS.unregister(veto); }
@@ -221,9 +231,12 @@ public class ExFlameGameTests {
         h.assertTrue(balls(p).isEmpty() && PlayerChants.active(p), "Early silent release");
         PlayerChants.tick(new PlayerTickEvent.Post(p));
         var ball = balls(p).getFirst();
-        for (int i = 1; i < 31; i++) ball.tick();
-        h.assertTrue(!ball.isRemoved() && ball.impactTime() < 0, "Expired short of 48");
-        ball.tick();
+        try (var probe = new FlameExplosionProbe(h)) {
+            for (int i = 1; i < 31; i++) ball.tick();
+            h.assertTrue(!ball.isRemoved() && ball.impactTime() < 0, "Expired short of 48");
+            ball.tick();
+            probe.expectNone("Ex-Flame range expiry");
+        }
         h.assertTrue(ball.isRemoved() && Math.abs(ball.getBoundingBox().getCenter().distanceTo(p.getEyePosition()) - 48) < .001,
                 "Did not stop at 48 blocks");
         h.succeed();

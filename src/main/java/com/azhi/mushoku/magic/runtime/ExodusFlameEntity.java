@@ -104,8 +104,9 @@ public final class ExodusFlameEntity extends Projectile implements GeoEntity {
         travelled += step * Math.min(1, stop);
         if (stop != ExodusFlame.MISS || travelled >= ExodusFlame.RANGE) {
             setDeltaMovement(Vec3.ZERO);
-            entityData.set(BASE, ExodusTerrain.base(level, position()));
             entityData.set(STOPPED, level.getGameTime());
+            FlameExplosion.detonate(owner, this, position(), ExodusFlame.EXPLOSION_POWER);
+            entityData.set(BASE, ExodusTerrain.base(level, position()));
             ExodusTerrain.spread(owner, position(), 0);
             level.playSound(null, blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 2.4f, .6f);
         }

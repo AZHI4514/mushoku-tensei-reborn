@@ -1,0 +1,51 @@
+package com.azhi.mushoku.magic.runtime;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.SimpleExplosionDamageCalculator;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
+
+/** Vanilla terrain blast. The spell itself owns all entity hits and ground fire. */
+final class FlameExplosion extends SimpleExplosionDamageCalculator {
+    private final ServerPlayer caster;
+    private final Map<BlockPos, Boolean> permissions = new HashMap<>();
+
+    private FlameExplosion(ServerPlayer caster) {
+        super(true, false, Optional.of(0f), Optional.empty());
+        this.caster = caster;
+    }
+
+    static void detonate(ServerPlayer caster, Projectile shot, Vec3 point, float power) {
+        caster.serverLevel().explode(shot, null, new FlameExplosion(caster), point, power, false,
+                Level.ExplosionInteraction.BLOCK);
+    }
+
+    @Override public Optional<Float> getBlockExplosionResistance(Explosion explosion, BlockGetter world,
+                                                                BlockPos pos, BlockState state, FluidState fluid) {
+        // A container that stopped Exodus must still shield the cell behind it.
+        if (state.hasBlockEntity()) return Optional.of(Float.MAX_VALUE);
+        return super.getBlockExplosionResistance(explosion, world, pos, state, fluid);
+    }
+
+    @Override public boolean shouldBlockExplode(Explosion explosion, BlockGetter world, BlockPos pos,
+                                                BlockState state, float strength) {
+        // Many rays can reach the same cell. Ask protection handlers once per candidate.
+        if (state.isAir()) return false;
+        var level = caster.serverLevel();
+        return permissions.computeIfAbsent(pos, p -> caster.mayBuild() && caster.mayInteract(level, p)
+                && !level.captureBlockSnapshots && !level.restoringBlockSnapshots
+                && !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, p, state, caster)).isCanceled()
+                && level.getBlockState(p) == state);
+    }
+}
