@@ -96,8 +96,6 @@ public final class ClientConfinement extends RenderType {
                 if (caster == null) continue;
                 progress = Math.clamp(ClientChant.progress(caster, partial), 0, 1);
                 if (progress <= 0) continue;
-                var target = level.getEntity(view.target());
-                if (target != null) center = target.getPosition(partial);
                 var hand = caster == mc.player && FirstPersonCastEffects.localView()
                         ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
                         : CastAnchor.hand(caster, partial, ClientChant.pose(caster, partial));

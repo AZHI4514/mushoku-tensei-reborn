@@ -9,7 +9,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -30,28 +29,30 @@ public class ConfinementBoundaryGameTests {
     public static void rangeIncludesExactlyTwentyFourButNotBeyond(GameTestHelper h) {
         var level = h.getLevel();
         var pos = site(h, 175);
-        var target = EntityType.PIG.create(level);
-        target.setPos(pos);
-        target.setNoAi(true);
-        h.assertTrue(level.addFreshEntity(target), "Missing target");
         var p = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Boundary"));
         var catalog = SpellData.catalog();
         p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(catalog.find(Spell.CONFINEMENT), catalog)
                 .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD)));
         p.setXRot(0);
         p.setYRot(0);
-        double z = target.getBoundingBox().minZ - 24;
-        p.setPos(pos.x, pos.y - 1, z - .001);
-        PlayerChants.start(p);
-        h.assertTrue(!PlayerChants.active(p), "Acquired creature beyond 24 blocks");
-        p.setPos(pos.x, pos.y - 1, z);
-        PlayerChants.start(p);
-        h.assertTrue(PlayerChants.active(p), "Creature touching the 24-block endpoint was rejected");
-        for (int i = 0; i < 14; i++) PlayerChants.tick(new PlayerTickEvent.Post(p));
-        var view = ConfinementData.inside(target, false);
-        h.assertTrue(view != null && p.getData(PlayerMana.MANA) == 0, "Endpoint failed at settlement");
-        ConfinementData.publish(level, view.stage(Stage.REMOVE));
-        target.discard();
+        var view = new ConfinementView(level.dimension().location(), UUID.randomUUID(), UUID.randomUUID(),
+                pos, level.getGameTime(), Stage.SEALED, -1, 0);
+        ConfinementData.publish(level, view);
+        try {
+            p.setPos(pos.add(0, 0, -28.001));
+            var beyond = ConfinementCast.begin(p, 14);
+            h.assertTrue(beyond != null && beyond.sealId() == null
+                    && Math.abs(beyond.preview().origin().distanceTo(p.getEyePosition()) - 24) < 1e-8,
+                    "Barrier beyond 24 blocks was selected or free-space aim was not clamped");
+            p.setPos(pos.add(0, 0, -28));
+            PlayerChants.start(p);
+            h.assertTrue(PlayerChants.active(p), "Seal touching the 24-block endpoint was rejected");
+            for (int i = 0; i < 14; i++) PlayerChants.tick(new PlayerTickEvent.Post(p));
+            h.assertTrue(ConfinementData.get(level).find(view.id()) == null && p.getData(PlayerMana.MANA) == 0,
+                    "Endpoint opening failed at settlement");
+        } finally {
+            ConfinementData.publish(level, view.stage(Stage.REMOVE));
+        }
         h.succeed();
     }
 }

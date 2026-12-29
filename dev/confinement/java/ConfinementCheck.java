@@ -20,6 +20,7 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
@@ -34,9 +35,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 /** Actual R binding, client/server collision and two JVM lifetimes in a disposable world. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
@@ -48,11 +49,13 @@ public final class ConfinementCheck {
     private static final ArrayList<String> SAMPLES = new ArrayList<>();
     private static final java.util.concurrent.ExecutorService WRITER = Executors.newFixedThreadPool(2);
     private static final AtomicReference<Throwable> ERROR = new AtomicReference<>();
-    private static boolean started, done, pending;
+    private static boolean started, done, pending, crossed, denied;
     private static volatile boolean ready, verified;
     private static int ticks, world, recorded;
     private static Vec3 center;
-    private static float pitch = 6;
+    private static final float AIM = (float) Math.toDegrees(Math.atan2(1.62, 10));
+    private static float pitch = AIM;
+    private static java.util.UUID sheepId;
 
     private static void setup(ServerPlayer p) throws Exception {
         var level = p.serverLevel();
@@ -64,7 +67,9 @@ public final class ConfinementCheck {
                 throw new AssertionError("Seal changed during restart");
             center = seal.origin();
             PlayerMana.fill(p);
-            p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
+            var catalog = SpellData.catalog();
+            p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).grant(catalog.find(Spell.WATER), catalog)
+                    .setSlot(Spell.WATER, true, catalog).select(Spell.WATER, catalog)
                     .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD)));
         } else {
             level.setDayTime(13100);
@@ -74,7 +79,8 @@ public final class ConfinementCheck {
             sheep.setPos(center);
             sheep.setNoAi(true);
             sheep.setPersistenceRequired();
-            level.addFreshEntity(sheep);
+            if (!level.addFreshEntity(sheep)) throw new AssertionError("Missing moving subject");
+            sheepId = sheep.getUUID();
             SpellCommands.grant(p, SpellData.catalog().find(Spell.CONFINEMENT));
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
                     .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, 0)));
@@ -82,6 +88,11 @@ public final class ConfinementCheck {
         PlayerSpells.sync(p);
         p.connection.teleport(center.x, center.y, center.z - 10, 0, pitch);
         ready = true;
+    }
+
+    @SubscribeEvent public static void message(ClientChatReceivedEvent.System event) {
+        if (REOPEN && event.isOverlay() && event.getMessage().getContents() instanceof TranslatableContents text
+                && text.getKey().equals("magic.mushoku_tensei_reborn.sealed")) denied = true;
     }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Pre event) throws Exception {
@@ -121,6 +132,11 @@ public final class ConfinementCheck {
         if (!REOPEN) {
             if (world == 25 || world == 94) press(true);
             if (world == 62 || world == 350) press(false);
+            if (world == 125) server.execute(() -> {
+                var sheep = server.getPlayerList().getPlayer(id).serverLevel().getEntity(sheepId);
+                if (sheep == null) ERROR.set(new AssertionError("Lost subject before movement"));
+                else sheep.teleportTo(center.x + 2, center.y, center.z);
+            });
             if (world == 170) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             if (world == 245) mc.options.setCameraType(CameraType.FIRST_PERSON);
             if (world == 351) {
@@ -157,10 +173,10 @@ public final class ConfinementCheck {
             if (world == 499) {
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
-                    p.connection.teleport(center.x, center.y, center.z - 10, 0, 6);
+                    p.connection.teleport(center.x, center.y, center.z - 10, 0, AIM);
                     p.setGameMode(GameType.SURVIVAL);
                 });
-                pitch = 6;
+                pitch = AIM;
             }
             if (world >= 515) {
                 boolean ok = verified && CAPTURES.containsAll(Set.of("before", "cancel", "first", "third", "closing",
@@ -169,28 +185,54 @@ public final class ConfinementCheck {
             }
         } else {
             if (world == 31) mc.options.keyUp.setDown(true);
-            if (world == 86) {
+            if (!crossed && world > 31 && mc.player.getZ() >= center.z - 4) {
+                crossed = true;
                 mc.options.keyUp.setDown(false);
-                double z = center.z - mc.player.getZ();
-                if (z < 4 || z > 4.8) ERROR.set(new AssertionError("Client walked through reloaded wall " + z));
+                mc.options.keyDown.setDown(true);
             }
-            if (world == 92) server.execute(() -> {
-                var p = server.getPlayerList().getPlayer(id);
-                double z = center.z - p.getZ();
-                if (z < 4 || z > 4.8) ERROR.set(new AssertionError("Server walk " + z));
-                p.connection.teleport(center.x + 1.5, center.y, center.z - 1, 0, 0);
-            });
-            if (world == 108) mc.options.keyUp.setDown(true);
-            if (world == 151) {
+            if (world == 82) {
+                mc.options.keyDown.setDown(false);
+                double z = center.z - mc.player.getZ();
+                if (!crossed || z > 4 || z < 3) ERROR.set(new AssertionError("Client entry or reversal " + z));
+                server.execute(() -> {
+                    var p = server.getPlayerList().getPlayer(id);
+                    if (!ConfinementData.silenced(p)) ERROR.set(new AssertionError("Server escaped on reversal"));
+                });
+            }
+            if (world == 90) mc.options.keyUp.setDown(true);
+            if (world == 110) mc.options.keyUp.setDown(false);
+            if (world == 115) press(true);
+            if (world >= 115 && world <= 132 && ClientChant.duration(mc.player) != 0)
+                ERROR.set(new AssertionError("Client began a forbidden chant"));
+            if (world == 132) {
+                press(false);
+                if (!denied) ERROR.set(new AssertionError("Client missed the failure message"));
+                server.execute(() -> {
+                    var p = server.getPlayerList().getPlayer(id);
+                    var progress = PlayerSpells.current(p);
+                    if (!Spell.WATER.equals(progress.selected()) || !ConfinementData.silenced(p)
+                            || PlayerChants.active(p) || p.getData(PlayerMana.MANA) != 100)
+                        ERROR.set(new AssertionError("Wrong spell, chant or payment during denial"));
+                    p.setData(PlayerSpells.KNOWN, progress.select(Spell.CONFINEMENT, SpellData.catalog()));
+                    PlayerSpells.sync(p);
+                });
+            }
+            if (world == 152) mc.options.keyUp.setDown(true);
+            if (world == 195) {
                 mc.options.keyUp.setDown(false);
                 double z = mc.player.getZ() - center.z;
                 if (z < 2.5 || z > 4) ERROR.set(new AssertionError("Client escaped from inside " + z));
-                mc.player.setYRot(180);
+                server.execute(() -> {
+                    var p = server.getPlayerList().getPlayer(id);
+                    double distance = p.getZ() - center.z;
+                    if (distance < 2.5 || distance > 4 || !ConfinementData.silenced(p))
+                        ERROR.set(new AssertionError("Server escaped from inside " + distance));
+                });
             }
-            if (world == 166) press(true);
-            if (world == 191) press(false);
-            if (world == 207) mc.options.keyUp.setDown(true);
-            if (world == 231) {
+            if (world == 210) press(true);
+            if (world == 235) press(false);
+            if (world == 251) mc.options.keyUp.setDown(true);
+            if (world == 275) {
                 mc.options.keyUp.setDown(false);
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
@@ -198,8 +240,8 @@ public final class ConfinementCheck {
                             && p.getData(PlayerMana.MANA) == 0 && p.getZ() > center.z + 5;
                 });
             }
-            if (world >= 239) finish(mc, verified && CAPTURES.containsAll(Set.of("reload", "inside", "free"))
-                    ? "PASS disk reload, blocked both ways, opened inside and walked out" : "FAIL open or walk");
+            if (world >= 283) finish(mc, verified && CAPTURES.containsAll(Set.of("reload", "inside", "denied", "free"))
+                    ? "PASS disk reload, walked in, blocked reversal and exit, ordinary magic denied before chant, opened inside and walked out" : "FAIL open or walk");
         }
     }
 
@@ -217,8 +259,9 @@ public final class ConfinementCheck {
         String label = null;
         if (REOPEN) {
             if (world >= 20 && world < 30) label = "reload";
-            if (world >= 100 && world < 108) label = "inside";
-            if (world >= 198 && world < 207) label = "free";
+            if (world >= 110 && world < 115) label = "inside";
+            if (denied && world >= 122 && world < 132) label = "denied";
+            if (world >= 242 && world < 251) label = "free";
         } else {
             if (world >= 14 && world < 22) label = "before";
             if (world >= 74 && world < 92 && progress < 0) label = "cancel";

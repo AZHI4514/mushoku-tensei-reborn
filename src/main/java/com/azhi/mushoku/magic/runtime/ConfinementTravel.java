@@ -22,13 +22,13 @@ public final class ConfinementTravel {
     private ConfinementTravel() {}
 
     private static boolean bound(Entity e) {
-        return !ConfinementData.free(e) && ConfinementData.inside(e, false) != null;
+        return !ConfinementData.free(e) && ConfinementData.inside(e) != null;
     }
 
     @SubscribeEvent public static void teleport(EntityTeleportEvent event) {
         var e = event.getEntity();
         if (ConfinementData.free(e)) return;
-        var prison = ConfinementData.inside(e, false);
+        var prison = ConfinementData.inside(e);
         if (prison != null && !prison.contains(event.getTarget().add(0, e.getBbHeight() / 2, 0)))
             event.setCanceled(true);
     }
@@ -44,7 +44,7 @@ public final class ConfinementTravel {
     @SubscribeEvent public static void before(EntityTickEvent.Pre event) {
         var e = event.getEntity();
         if (e.level().isClientSide || !(e instanceof LivingEntity) || ConfinementData.free(e)) return;
-        var seal = ConfinementData.inside(e, false);
+        var seal = ConfinementData.inside(e);
         if (seal != null) STARTS.put(e, new Start(seal, e.position()));
     }
 

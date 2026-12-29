@@ -83,7 +83,7 @@ public class MergedSpellBookGameTests {
                 blasts.expectOne(ball, ball.getBoundingBox().getCenter(), 2);
                 ball.discard();
             }
-            h.assertTrue(seal.equals(ConfinementData.inside(prisoner, true)), "Ex-Flame broke the seal");
+            h.assertTrue(seal.equals(ConfinementData.inside(prisoner)), "Ex-Flame broke the seal");
             var pig = h.spawn(EntityType.PIG, new BlockPos(13, 5, 15));
             pig.setNoAi(true);
             pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
@@ -102,7 +102,7 @@ public class MergedSpellBookGameTests {
                 shot.discard();
             }
             PlayerChants.start(prisoner);
-            h.assertTrue(seal.equals(ConfinementData.inside(prisoner, true)) && !PlayerChants.active(prisoner)
+            h.assertTrue(seal.equals(ConfinementData.inside(prisoner)) && !PlayerChants.active(prisoner)
                     && prisoner.getData(PlayerMana.MANA) == 100, "Blast removed confinement or silence");
         } finally {
             ConfinementData.publish(level, seal.stage(ConfinementView.Stage.REMOVE));

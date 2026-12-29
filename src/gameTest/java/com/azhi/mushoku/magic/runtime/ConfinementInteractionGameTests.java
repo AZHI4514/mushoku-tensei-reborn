@@ -12,6 +12,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -26,10 +27,13 @@ import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 @PrefixGameTestTemplate(false)
 public class ConfinementInteractionGameTests {
     @GameTest(template = "gametest_empty", batch = "confinement_interactions")
-    public static void nearestPlayerAndCreativeOutsiderOpenOneOfTwoSeals(GameTestHelper h) {
+    public static void underwaterPlacementAndVerticalOpeningRemoveOnlyOneSeal(GameTestHelper h) {
         var level = h.getLevel();
         var chunk = new ChunkPos(h.absolutePos(new BlockPos(1, 1, 1)));
         var origin = Vec3.atBottomCenterOf(chunk.getBlockAt(8, 211, 10));
+        var water = BlockPos.containing(origin);
+        level.setBlockAndUpdate(water.below(), Blocks.STONE.defaultBlockState());
+        for (int i = 0; i < 4; i++) level.setBlockAndUpdate(water.above(i), Blocks.WATER.defaultBlockState());
         var target = h.makeMockPlayer(GameType.SURVIVAL);
         target.setPos(origin);
         var further = EntityType.VILLAGER.create(level);
@@ -40,18 +44,21 @@ public class ConfinementInteractionGameTests {
         var known = SpellProgress.EMPTY.grant(catalog.find(Spell.CONFINEMENT), catalog)
                 .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD));
         caster.setData(PlayerSpells.KNOWN, known);
-        caster.setPos(origin.add(0, 0, -8));
+        caster.setPos(origin.add(0, 7, 0));
         caster.setYRot(0);
-        caster.setXRot(0);
+        caster.setXRot(90);
         PlayerMana.set(caster, 99);
         PlayerChants.start(caster);
         h.assertTrue(!PlayerChants.active(caster) && caster.getData(PlayerMana.MANA) == 99, "Underpaid seal");
         PlayerMana.fill(caster);
         PlayerChants.start(caster);
         for (int i = 0; i < 14; i++) PlayerChants.tick(new PlayerTickEvent.Post(caster));
-        var view = ConfinementData.inside(target, true);
-        h.assertTrue(view != null && view.origin().equals(origin) && !ConfinementData.silenced(further),
-                "Did not lock the nearest player");
+        var view = ConfinementData.inside(target);
+        h.assertTrue(view != null && view.origin().distanceTo(origin) < .001
+                && !ConfinementData.silenced(further) && caster.getData(PlayerMana.MANA) == 0,
+                "Water or a player displaced the anchor from the submerged floor");
+        for (int i = 0; i < 4; i++) h.assertTrue(level.getBlockState(water.above(i)).is(Blocks.WATER),
+                "Barrier replaced water");
         var other = new ConfinementView(view.dimension(), UUID.randomUUID(), view.owner(), origin.add(7, 0, 0),
                 view.born(), Stage.SEALED, -1, 0);
         ConfinementData.publish(level, other);
@@ -70,6 +77,7 @@ public class ConfinementInteractionGameTests {
             ConfinementData.publish(level, other.stage(Stage.REMOVE));
             target.discard();
             further.discard();
+            for (int i = -1; i < 4; i++) level.removeBlock(water.above(i), false);
         }
         h.succeed();
     }
