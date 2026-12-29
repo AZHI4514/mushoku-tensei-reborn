@@ -79,7 +79,11 @@ public final class ClientConfinement extends RenderType {
     }
 
     @SubscribeEvent public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || shader == null || VIEWS.isEmpty()) return;
+        if (shader == null || VIEWS.isEmpty()) return;
+        // Draw the seal against opaque depth before water writes its surface depth.
+        // Keep the palm in the foreground pass so water behind the hand cannot tint it.
+        boolean palmPass = event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER;
+        if (!palmPass && event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
         var mc = Minecraft.getInstance();
         var level = mc.level;
         if (level == null) return;
@@ -87,19 +91,24 @@ public final class ClientConfinement extends RenderType {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (var entry : VIEWS.values()) {
             var view = entry.state;
+            boolean casting = view.stage() == Stage.DRAW || view.stage() == Stage.OPEN;
+            if (palmPass && !casting) continue;
             Vec3 center = view.origin();
             double age = Math.max(0, level.getGameTime() - entry.since + (double) partial);
             double seconds = age / 20;
             double progress = 1, flash = 0, opacity = 1;
-            if (view.stage() == Stage.DRAW || view.stage() == Stage.OPEN) {
+            if (casting) {
                 var caster = level.getPlayerByUUID(view.owner());
                 if (caster == null) continue;
                 progress = Math.clamp(ClientChant.progress(caster, partial), 0, 1);
                 if (progress <= 0) continue;
-                var hand = caster == mc.player && FirstPersonCastEffects.localView()
-                        ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
-                        : CastAnchor.hand(caster, partial, ClientChant.pose(caster, partial));
-                palm(event, hand.subtract(camera.getPosition()), seconds, progress);
+                if (palmPass) {
+                    var hand = caster == mc.player && FirstPersonCastEffects.localView()
+                            ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
+                            : CastAnchor.hand(caster, partial, ClientChant.pose(caster, partial));
+                    palm(event, hand.subtract(camera.getPosition()), seconds, progress);
+                    continue;
+                }
                 if (view.stage() == Stage.OPEN) {
                     opacity = progress * .65;
                     flash = progress;

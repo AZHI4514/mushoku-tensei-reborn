@@ -120,7 +120,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             trace.flush();
                             trace.assertRows(expected);
                             if (lang.equals("zh_cn") && List.of(Spell.EXODUS, Spell.FLAME_SLICE,
-                                    Spell.FIREBALL, Spell.HEDGEHOG).contains(spell.id())) {
+                                    Spell.FIREBALL, Spell.HEDGEHOG, Spell.CONFINEMENT).contains(spell.id())) {
                                 var introRows = trace.lines.subList(0, trace.lines.size() - 3);
                                 if (introRows.stream().anyMatch(row -> row.matches("^[，、。].*|^.$|^.。$")))
                                     throw new AssertionError(id + " orphaned punctuation or final character: " + introRows);

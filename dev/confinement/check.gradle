@@ -1,4 +1,5 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/confinementCheck -I dev/confinement/check.gradle runClient
+// -PunderwaterBarrier checks a fully submerged cast from above, including pixels (Python + Pillow).
 // -PbarrierSample=name [-PrecordBarrier] creates a disposable flat world.
 // Repeat with the same name and -PreopenBarrier to test disk reload and opening. The probe is never compiled into a release.
 allprojects { project ->
@@ -7,6 +8,8 @@ allprojects { project ->
     if (!(sample ==~ /[a-zA-Z0-9_-]+/)) throw new GradleException('Invalid sample name')
     def run = file("runs/confinementCheck/$sample")
     def reopen = project.hasProperty('reopenBarrier')
+    def underwater = project.hasProperty('underwaterBarrier')
+    if (underwater && reopen) throw new GradleException('The pool check needs a fresh world')
     def report = new File(run, reopen ? 'reopened.txt' : 'result.txt')
     afterEvaluate {
         sourceSets.main.java.srcDir(file('dev/confinement/java'))
@@ -14,6 +17,7 @@ allprojects { project ->
         neoForge.runs.client {
             gameDirectory = run
             systemProperty 'mushoku.confinement.report', report.absolutePath
+            systemProperty 'mushoku.confinement.underwater', underwater.toString()
             systemProperty 'mushoku.confinement.reopen', reopen.toString()
             systemProperty 'mushoku.confinement.record', project.hasProperty('recordBarrier').toString()
             programArguments.addAll '--username', 'ConfinementCheck', '--width', '960', '--height', '540'
@@ -42,6 +46,15 @@ fullscreen:false
                 def result = report.getText('UTF-8').trim()
                 println result
                 if (!result.startsWith('PASS ')) throw new GradleException("Confinement failed. See $report")
+                if (underwater) {
+                    def pixels = project.providers.exec {
+                        commandLine 'python', file('dev/confinement/check_pixels.py').absolutePath, run.absolutePath, '--underwater'
+                        ignoreExitValue = true
+                    }
+                    println pixels.standardOutput.asText.get()
+                    println pixels.standardError.asText.get()
+                    if (pixels.result.get().exitValue != 0) throw new GradleException("Underwater visibility failed in $run")
+                }
             }
         }
     }
