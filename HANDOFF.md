@@ -2,6 +2,26 @@
 
 ## 当前状态
 
+### 接续任务｜狱炎火弹不熔化石头类方块
+
+- 独立 worktree：`D:/Develop/mtr-exodus-flame-optimization`
+- 分支：`feature/exodus-flame-optimization`
+- 基点：`main@ea8a9ae`
+- 功能提交：`e376dff`
+- 状态：已完成，未合并、未推送
+
+本轮将狱炎火弹的连续熔穿限制为白名单中的土壤、树木、植被等材料。移除 `exodus_meltable` 中的基岩标签、砂岩、陶瓦、方解石、滴水石和末地石。`ExodusTerrain.meltable` 再拒绝两组基岩标签及同类代表方块，避免数据包重新扩展标签后熔穿石头。遇到石头类方块仍在该位置停止，停止点威力 5 原版爆炸没有改动。README、双语提示、规则账本和同名规格已同步。
+
+新增回归入口如下。
+
+- `tests/contracts.py` 检查石质标签不会回到白名单，并保留土木材料。
+- `ExodusFlameGameTests.exodusDoesNotMeltStoneFamily` 覆盖 12 种石质材料，确认方块保留且后方泥土没有被越过。
+- 撤修证明见 `runs/capture/exodus-flame-optimization/`。旧白名单退出 1，恢复后退出 0。
+
+已验证 `ExodusFlameTest`、10/10 狱炎定向 GameTest、`build` 和源码/JAR 契约。主树既有全量测试和客户端实机结果沿用交接记录，本轮未重复执行。没有 UI 或施法表现变化。
+
+最终检查只报告，不合并 `main`。继续工作时先查看本段和 `NOTES.md` 当前条目。
+
 本地 `main` 已从 `dffa5e8` 快进到 `0eaaaac`，后续交接只改文档。七个指定提交全部是主线祖先。已处理 18 个不同文件的冲突，其中产品目录 7 个。七支共改动的 152 个路径均已保留，整合时另加两份 GameTest。[合并前记录](runs/capture/merge-seven-20261229/advance-check.log) · [主树核对](runs/capture/merge-seven-20261229/main-audit.log)
 
 | 来源分支 | 用户指定提交 | 合并提交 | 合入结果 |

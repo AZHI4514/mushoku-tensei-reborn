@@ -2,6 +2,13 @@
 
 ## 当前
 
+- **本轮已完成，未合并**｜从 `main@ea8a9ae` 建立 `D:/Develop/mtr-exodus-flame-optimization` 与 `feature/exodus-flame-optimization`。提交 `e376dff` 收紧狱炎火弹熔穿边界，仍未合并或推送。
+- **已实现**｜`exodus_meltable` 移除基岩标签、砂岩、陶瓦、方解石、滴水石和末地石等石头类材料。`ExodusTerrain.meltable` 额外拒绝两组基岩标签和代表性石质方块，防止数据包重新扩展白名单后恢复熔石。停止点威力 5 原版爆炸保持不变。
+- **已加检查**｜`tests/contracts.py` 拒绝石头类标签或方块重新进入白名单，并要求土木材料仍在。新增 `ExodusFlameGameTests.exodusDoesNotMeltStoneFamily` 走真实服务端熔穿入口，覆盖石头、圆石、深板岩、凝灰岩、下界岩、玄武岩、黑石、砂岩、末地石、陶瓦、方解石和滴水石，确认后方泥土未被越过。
+- **已证明**｜隔离撤修仅恢复旧 `exodus_meltable` 白名单，契约退出 1 并报重新包含石头类方块。恢复 `e376dff` 后契约退出 0。证据目录为 `runs/capture/exodus-flame-optimization/`。
+- **已验证**｜狱炎定向 GameTest 10/10，含新增石质挡停检查；`ExodusFlameTest` 定向单测通过；Wrapper `build` 通过；源码与正式 JAR 契约通过。未重复主树已完成的无关全量套件和客户端画面检查，本轮没有 UI 或施法表现改动。
+- **待报告**｜已检查与当前 `main` 的关系，分支只是 `main` 后续提交，无代码冲突。保留 worktree 和分支，等待用户决定是否合并。
+
 - 已完成｜七个指定提交已进入本地 main，合入点 0eaaaac。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [七支对账](HANDOFF.md) · [主树验收](runs/capture/merge-seven-20261229/main-audit.log)。未推送，保留来源分支和隔离树。本次无剩余合并任务。
 - 已验证｜主树 169/169 单测、177/177 GameTest、构建、三套启动配置、源码与成品契约、正式包独立专服。沿用同产品的五尺寸面板、540 组双语介绍、咏文和施法实机。新增的土书窄屏学习已单独实测。未进入个人存档，未测公网多人、第三方光影或领地模组。
 
