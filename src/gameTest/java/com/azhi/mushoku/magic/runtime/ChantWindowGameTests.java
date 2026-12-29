@@ -187,43 +187,67 @@ public class ChantWindowGameTests {
                 shot -> shot.getOwner() == p).forEach(Entity::discard);
     }
 
-    @GameTest(template = "gametest_fortress", batch = "chant_training", timeoutTicks = 4 * GOAL + 45)
+    private static void releaseAfter(GameTestHelper h, ServerPlayer p, int ticks) {
+        start(p);
+        advance(p, ticks);
+        h.assertTrue(active(p), "Expected an active chant before release at " + ticks);
+        interrupt(p, true);
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void fullCastAfterFirstShorteningOnlyTrainsFull(GameTestHelper h) {
+        var before = new ChantMastery(GOAL, 1, 0);
+        var p = caster(h, Spell.WATER, before);
+        releaseAfter(h, p, 45);
+        settled(h, p, 100, before);
+        autoBall(h, p, 100);
+        settled(h, p, 99, new ChantMastery(GOAL + 1, 1, 0));
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void shortenedCastAfterFirstSilentCastOnlyTrainsShortening(GameTestHelper h) {
+        var before = new ChantMastery(GOAL, GOAL, 1);
+        var p = caster(h, Spell.WATER, before);
+        releaseAfter(h, p, 10);
+        settled(h, p, 100, before);
+        autoBall(h, p, 40);
+        settled(h, p, 99, new ChantMastery(GOAL, GOAL + 1, 1));
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress", batch = "chant_training", timeoutTicks = 14 * GOAL + 45)
     public static void trainBothStagesWithoutEditingMasteryBetweenCasts(GameTestHelper h) {
         var p = caster(h, Spell.WATER, ChantMastery.EMPTY);
         // One mist (20 mana) trains silent casting. Every other cast costs one mana.
         PlayerMana.setCap(p, 3 * GOAL + 20);
         PlayerMana.fill(p);
         for (int i = 0; i < GOAL - 1; i++) autoBall(h, p, 100);
-        start(p);
-        advance(p, 40);
-        interrupt(p, true);
+        releaseAfter(h, p, 40);
         settled(h, p, 2 * GOAL + 21, new ChantMastery(GOAL - 1, 0, 0));
         autoBall(h, p, 100);
         settled(h, p, 2 * GOAL + 20, OPEN);
-        start(p);
-        advance(p, 40);
-        interrupt(p, true);
+
+        // Release every water ball in the shortened window, allowing 4 ticks for recovery.
+        releaseAfter(h, p, 40);
         settled(h, p, 2 * GOAL + 19, new ChantMastery(GOAL, 1, 0));
-        h.runAfterDelay(4, () -> {
-            for (int i = 1; i < GOAL - 1; i++) autoBall(h, p, 100);
-            start(p);
-            advance(p, 5);
-            interrupt(p, true);
+        for (int i = 1; i < GOAL - 1; i++) h.runAfterDelay(i * 4, () -> releaseAfter(h, p, 40));
+        h.runAfterDelay((GOAL - 1) * 4, () -> {
+            releaseAfter(h, p, 5);
             settled(h, p, GOAL + 21, new ChantMastery(GOAL, GOAL - 1, 0));
-            autoBall(h, p, 100);
+            releaseAfter(h, p, 40);
             settled(h, p, GOAL + 20, SHORT);
             SpellCommands.grant(p, SpellData.catalog().find(Spell.DEEP_MIST));
             PlayerSpells.editBar(p, ResourceLocation.parse(Spell.DEEP_MIST), true);
             PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.DEEP_MIST)));
-            start(p);
-            advance(p, 6);
-            interrupt(p, true);
+            releaseAfter(h, p, 6);
             settled(h, p, GOAL, new ChantMastery(GOAL, GOAL, 1));
             PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.WATER)));
         });
-        // Mist's 20-tick recovery does not delay water balls. Each ball needs its own 4 ticks.
-        for (int i = 0; i < GOAL - 1; i++) h.runAfterDelay(5 + i * 4, () -> autoBall(h, p, 40));
-        h.runAfterDelay(5 + (GOAL - 1) * 4, () -> {
+        // After the last shortened recovery, silent balls need 10 ticks each, independent of mist.
+        int nextBall = GOAL * 4;
+        for (int i = 0; i < GOAL - 1; i++) h.runAfterDelay(nextBall + i * 10, () -> releaseAfter(h, p, 5));
+        h.runAfterDelay(nextBall + (GOAL - 1) * 10, () -> {
             settled(h, p, 1, SILENT);
             autoBall(h, p, 5);
             settled(h, p, 0, new ChantMastery(GOAL, GOAL, GOAL + 1));

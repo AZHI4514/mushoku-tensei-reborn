@@ -50,11 +50,9 @@ public record ChantMastery(long full, long shortened, long silent) {
         return !unlocked(SILENT) || silent == 0 ? SHORTENED : SILENT;
     }
 
-    /** The actual release determines cooldown. It need not be the stage gaining practice. */
+    /** A successful cast credits only the mode used, even while training a faster one. */
     public ChantMastery recordCast(ChantMode actual) {
         if (!unlocked(actual)) return this;
-        // The first success opens this stage. Later automatic casts can train it too.
-        ChantMode target = count(actual) == 0 ? actual : training();
-        return withCount(target, add(count(target), 1));
+        return withCount(actual, add(count(actual), 1));
     }
 }
