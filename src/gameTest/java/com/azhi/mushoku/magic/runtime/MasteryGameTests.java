@@ -26,6 +26,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.magic.core.Spell.School.*;
 import static com.azhi.mushoku.magic.runtime.ManaCapGameTests.player;
 import static com.azhi.mushoku.magic.runtime.ManaCapGameTests.run;
@@ -73,7 +74,7 @@ public class MasteryGameTests {
                     && progress.practice(WIND) == 7 && progress.practice(EARTH) == 9 && progress.practice(FIRE) == 0
                     && !progress.knows(SpellData.catalog().find(Spell.BURNING_PLACE)), "Regrouped under live school: " + progress);
             var plan = ChantPlan.forCaster(Spell.Rank.INTERMEDIATE, progress.mastery(WATER));
-            h.assertTrue(plan.canShorten() && !plan.canSilence(), "Legacy casts bypassed shortening");
+            h.assertTrue(!plan.canShorten() && !plan.canSilence(), "Legacy 20 casts unlocked a shorter mode");
             saved = p.saveWithoutId(new CompoundTag());
             var data = saved.getCompound(AttachmentHolder.ATTACHMENTS_NBT_KEY).getCompound(ATTACHMENT);
             h.assertTrue(!data.contains("known") && data.getCompound("learned").getString(Spell.WATER).equals("water")
@@ -85,7 +86,7 @@ public class MasteryGameTests {
     @GameTest(template = "gametest_empty")
     public static void allThreeCountersSurviveRespawnDimensionAndLoginAndReachThePersonalView(GameTestHelper h) {
         var original = player(h, "Learner");
-        var expected = SpellProgress.LEGACY.withMastery(WATER, new ChantMastery(22, 23, 24))
+        var expected = SpellProgress.LEGACY.withMastery(WATER, new ChantMastery(THRESHOLD + 2, THRESHOLD + 3, THRESHOLD + 4))
                 .withMastery(WIND, new ChantMastery(17, 0, 0))
                 .withMastery(SUMMONING, new ChantMastery(Long.MAX_VALUE, 1, 0));
         original.setData(PlayerSpells.KNOWN, expected);
@@ -176,7 +177,8 @@ public class MasteryGameTests {
         var lines = run(p, "mushoku mastery get @s water");
         var progress = PlayerSpells.current(p);
         h.assertTrue(lines.size() == 1 && lines.getFirst().contains("Trainer") && lines.getFirst().contains("69")
-                && lines.getFirst().contains("41") && lines.getFirst().contains("25"), "Missing command feedback: " + lines);
+                && lines.getFirst().contains("41") && lines.getFirst().contains("25")
+                && lines.getFirst().contains(Long.toString(THRESHOLD)), "Missing command feedback: " + lines);
         h.assertTrue(progress.known().isEmpty() && progress.mastery(WATER).equals(new ChantMastery(41, 25, 3))
                 && progress.mastery(WIND).equals(ChantMastery.EMPTY) && progress.practice(FIRE) == 60, "Invalid edit " + progress);
         h.assertTrue(PlayerSpells.current(player(h, "Other")).equals(SpellProgress.EMPTY), "Shared mastery between players");
@@ -187,12 +189,12 @@ public class MasteryGameTests {
     public static void loweringShorteningRelocksSilentCastsWithoutErasingProgress(GameTestHelper h) {
         var p = player(h, "Relearn");
         p.setData(PlayerSpells.KNOWN, SpellProgress.LEGACY);
-        run(p, "mushoku mastery set @s water all 20");
-        run(p, "mushoku mastery set @s water shortened 19");
+        run(p, "mushoku mastery set @s water all " + THRESHOLD);
+        run(p, "mushoku mastery set @s water shortened " + (THRESHOLD - 1));
         var lowered = PlayerSpells.current(p);
         var view = SpellView.of(SpellData.catalog(), lowered);
         var mastery = view.practice(WATER).mastery();
-        h.assertTrue(mastery.equals(new ChantMastery(20, 19, 20)) && mastery.training() == ChantMode.SHORTENED
+        h.assertTrue(mastery.equals(new ChantMastery(THRESHOLD, THRESHOLD - 1, THRESHOLD)) && mastery.training() == ChantMode.SHORTENED
                 && view.find(Spell.WATER).orElseThrow().chantTicks() == 100, "Invalid suspended stage");
         PlayerChants.start(p);
         for (int i = 0; i < 5; i++) PlayerChants.tick(new PlayerTickEvent.Post(p));
@@ -200,7 +202,7 @@ public class MasteryGameTests {
         PlayerChants.interrupt(p, true);
         h.assertTrue(!PlayerChants.busy(p) && p.getData(PlayerMana.MANA) == 100 && lowered.equals(PlayerSpells.current(p)),
                 "Silent window still open");
-        run(p, "mushoku mastery set @s water shortened 20");
+        run(p, "mushoku mastery set @s water shortened " + THRESHOLD);
         h.assertTrue(PlayerSpells.current(p).mastery(WATER).automatic() == ChantMode.SILENT, "Silent progress lost");
         h.succeed();
     }
@@ -235,15 +237,15 @@ public class MasteryGameTests {
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
             h.setBlock(foot.offset(x, -1, z), Blocks.STONE);
         run(p, "mushoku spell learn @s earth_lance");
-        run(p, "mushoku mastery set @s earth full 20");
+        run(p, "mushoku mastery set @s earth full " + THRESHOLD);
         PlayerChants.start(p);
         for (int i = 0; i < 60; i++) PlayerChants.tick(new PlayerTickEvent.Post(p));
         PlayerChants.interrupt(p, true);
         run(p, "mushoku mastery reset @s earth");
-        h.assertTrue(!PlayerChants.active(p) && PlayerChants.busy(p) && PlayerSpells.current(p).practice(EARTH) == 20,
+        h.assertTrue(!PlayerChants.active(p) && PlayerChants.busy(p) && PlayerSpells.current(p).practice(EARTH) == THRESHOLD,
                 "Changed training before landing");
         for (int i = 0; i < 20; i++) PlayerChants.tick(new PlayerTickEvent.Post(p));
-        h.assertTrue(!PlayerChants.busy(p) && PlayerSpells.current(p).mastery(EARTH).equals(new ChantMastery(20, 1, 0)),
+        h.assertTrue(!PlayerChants.busy(p) && PlayerSpells.current(p).mastery(EARTH).equals(new ChantMastery(THRESHOLD, 1, 0)),
                 "Shortened landing did not train exactly once");
         run(p, "mushoku mastery reset @s earth");
         h.assertTrue(PlayerSpells.current(p).practice(EARTH) == 0, "Cannot reset after landing");

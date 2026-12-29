@@ -6,14 +6,18 @@ import com.azhi.mushoku.magic.core.ChantPlan;
 import com.azhi.mushoku.magic.core.Spell;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.magic.core.ChantMode.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ExodusWindowsTest {
     @Test void firePracticeAtTheBookGateDoesNotGrantInstantCasting() {
         var rank = Spell.Rank.ADVANCED;
-        var full = ChantPlan.forCaster(rank, new ChantMastery(50, 0, 0));
-        var shorter = ChantPlan.forCaster(rank, new ChantMastery(30, 20, 0));
+        var reader = ChantPlan.forCaster(rank, new ChantMastery(50, 0, 0));
+        assertEquals(FULL, reader.automatic());
+        assertFalse(reader.canShorten() || reader.canSilence());
+        var full = ChantPlan.forCaster(rank, new ChantMastery(THRESHOLD, 0, 0));
+        var shorter = ChantPlan.forCaster(rank, new ChantMastery(THRESHOLD, THRESHOLD, 0));
         assertEquals(FULL, full.automatic());
         assertEquals(SHORTENED, shorter.automatic());
         assertEquals(new ChantMode.Timing(240, 20), FULL.timing(rank));

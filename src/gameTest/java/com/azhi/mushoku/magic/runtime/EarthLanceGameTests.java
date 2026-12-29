@@ -35,6 +35,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.connection.ConnectionType;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.magic.runtime.PlayerChants.*;
 
 @GameTestHolder("mushoku_tensei_reborn")
@@ -239,7 +240,7 @@ public class EarthLanceGameTests {
 
     @GameTest(template = "gametest_fortress")
     public static void holdingMasteredLanceNeverRepeatsAfterLanding(GameTestHelper h) {
-        for (var mastery : List.of(new ChantMastery(20, 20, 0), new ChantMastery(20, 20, 20))) {
+        for (var mastery : List.of(new ChantMastery(THRESHOLD, THRESHOLD, 0), new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD))) {
             var p = prepare(h);
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, mastery));
             var foot = mastery.silent() == 0 ? FOOT : FOOT.east(4);
@@ -258,9 +259,9 @@ public class EarthLanceGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void lanceUnlocksSilentReleaseAfterTwentiethShortenedLanding(GameTestHelper h) {
+    public static void lanceUnlocksSilentReleaseWhenLandingCompletesShortenedTraining(GameTestHelper h) {
         var p = prepare(h);
-        var before = new ChantMastery(20, 19, 0);
+        var before = new ChantMastery(THRESHOLD, THRESHOLD - 1, 0);
         p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.EARTH, before));
         start(p);
         advance(p, 6);
@@ -274,7 +275,7 @@ public class EarthLanceGameTests {
         advance(p, LancePlan.TICKS);
         checkColumn(h, true);
         h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 90
-                && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(20, 20, 0)),
+                && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(THRESHOLD, THRESHOLD, 0)),
                 "Shortened release did not train on landing");
         h.runAfterDelay(10, () -> {
             var next = FOOT.east(4);
@@ -285,7 +286,7 @@ public class EarthLanceGameTests {
             advance(p, LancePlan.TICKS);
             checkColumn(h, true);
             h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 80
-                    && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(20, 20, 1))
+                    && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(THRESHOLD, THRESHOLD, 1))
                     && h.getBlockState(next.above(3)).is(Blocks.PACKED_MUD) && h.getBlockState(next.above(4)).isAir(),
                     "New press after recovery did not train one silent cast");
             h.succeed();

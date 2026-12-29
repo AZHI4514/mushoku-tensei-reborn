@@ -4,14 +4,15 @@ import com.azhi.mushoku.magic.core.ChantMode.Timing;
 import com.azhi.mushoku.magic.core.Spell.Rank;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.magic.core.Chant.Result.*;
 import static com.azhi.mushoku.magic.core.ChantMode.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChantPlanTest {
-    private static final ChantMastery UNLOCKED = new ChantMastery(20, 0, 0);
-    private static final ChantMastery SHORT = new ChantMastery(20, 20, 0);
-    private static final ChantMastery MASTERED = new ChantMastery(20, 20, 20);
+    private static final ChantMastery UNLOCKED = new ChantMastery(THRESHOLD, 0, 0);
+    private static final ChantMastery SHORT = new ChantMastery(THRESHOLD, THRESHOLD, 0);
+    private static final ChantMastery MASTERED = new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD);
 
     @Test void rankTableUsesTwentiethsOfASecondForBothDurationAndCooldown() {
         tickRow(Rank.BEGINNER,     100,   0,  40,   4,  5,  10);
@@ -39,13 +40,13 @@ class ChantPlanTest {
         for (Rank rank : Rank.values()) {
             if (rank == Rank.GOD) continue;
             int silent = SILENT.timing(rank).chantTicks(), shortened = SHORTENED.timing(rank).chantTicks();
-            var novice = ChantPlan.forCaster(rank, new ChantMastery(19, 0, 0));
+            var novice = ChantPlan.forCaster(rank, new ChantMastery(THRESHOLD - 1, 0, 0));
             var open = ChantPlan.forCaster(rank, UNLOCKED);
-            var lowered = ChantPlan.forCaster(rank, new ChantMastery(100, 19, 20));
+            var lowered = ChantPlan.forCaster(rank, new ChantMastery(THRESHOLD + 1, THRESHOLD - 1, THRESHOLD));
             var fast = ChantPlan.forCaster(rank, SHORT);
             var expert = ChantPlan.forCaster(rank, MASTERED);
             assertEquals(open, lowered);
-            assertEquals(novice, ChantPlan.forCaster(rank, new ChantMastery(19, 20, 20)));
+            assertEquals(novice, ChantPlan.forCaster(rank, new ChantMastery(THRESHOLD - 1, THRESHOLD, THRESHOLD)));
             assertEquals(open, new ChantPlan(rank, FULL, true, true));
             for (int i = -1; i <= FULL.timing(rank).chantTicks(); i++) {
                 var inSilent = i >= silent && i < silent + 5;

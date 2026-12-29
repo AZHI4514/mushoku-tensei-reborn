@@ -7,23 +7,24 @@ import com.azhi.mushoku.magic.core.Spell;
 import java.util.HashSet;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.magic.core.ChantMode.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ChantGaugeTest {
     private static final List<ChantMastery> STAGES = List.of(
-            ChantMastery.EMPTY, new ChantMastery(20, 0, 0),
-            new ChantMastery(20, 20, 0), new ChantMastery(20, 20, 20));
+            ChantMastery.EMPTY, new ChantMastery(THRESHOLD, 0, 0),
+            new ChantMastery(THRESHOLD, THRESHOLD, 0), new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD));
 
     @Test void onlyShowTheSilentWindowAfterMasteringShortening() {
-        for (var mastery : List.of(new ChantMastery(20, 0, 0), new ChantMastery(20, 19, 0),
-                new ChantMastery(20, 19, 20), new ChantMastery(20, 20, 0))) {
+        for (var mastery : List.of(new ChantMastery(THRESHOLD, 0, 0), new ChantMastery(THRESHOLD, THRESHOLD - 1, 0),
+                new ChantMastery(THRESHOLD, THRESHOLD - 1, THRESHOLD), new ChantMastery(THRESHOLD, THRESHOLD, 0))) {
             var plan = ChantPlan.forCaster(Spell.Rank.BEGINNER, mastery);
             var gauge = new ChantGauge(plan, plan.start(plan.automatic()));
             assertEquals(1, gauge.windows.size());
             var window = gauge.windows.getFirst();
-            assertEquals(mastery.shortened() == 20 ? SILENT : SHORTENED, window.mode());
-            assertEquals(mastery.shortened() == 20 ? 5 : 40, window.start());
+            assertEquals(mastery.shortened() == THRESHOLD ? SILENT : SHORTENED, window.mode());
+            assertEquals(mastery.shortened() == THRESHOLD ? 5 : 40, window.start());
         }
     }
 

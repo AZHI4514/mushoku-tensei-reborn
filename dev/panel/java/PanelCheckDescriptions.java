@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.InteractionHand;
 
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.client.ui.MagicUi.text;
 
 /** Exercise the real client font, wrapping and chapter navigation without opening a world. */
@@ -92,7 +93,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
         for (var lang : languages) {
             mc.getLanguageManager().setSelected(lang);
             mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
-            for (var mastery : List.of(ChantMastery.EMPTY, new ChantMastery(20, 20, 0), new ChantMastery(20, 20, 20))) {
+            for (var mastery : List.of(ChantMastery.EMPTY, new ChantMastery(THRESHOLD, THRESHOLD, 0), new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD))) {
                 // Keep both endpoints on the defaults and check rebinding during shortened casting.
                 boolean rebound = mastery.shortened() > 0 && mastery.silent() == 0;
                 chant.setKey(rebound ? InputConstants.getKey("key.keyboard.f8") : chant.getDefaultKey());

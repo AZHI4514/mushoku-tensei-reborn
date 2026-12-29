@@ -36,6 +36,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 /** Actual R binding, client/server collision and two JVM lifetimes in a disposable world. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
@@ -64,7 +65,7 @@ public final class ConfinementCheck {
             center = seal.origin();
             PlayerMana.fill(p);
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
-                    .withMastery(Spell.School.BARRIER, new ChantMastery(20, 20, 20)));
+                    .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD)));
         } else {
             level.setDayTime(13100);
             level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
@@ -76,7 +77,7 @@ public final class ConfinementCheck {
             level.addFreshEntity(sheep);
             SpellCommands.grant(p, SpellData.catalog().find(Spell.CONFINEMENT));
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
-                    .withMastery(Spell.School.BARRIER, new ChantMastery(20, 20, 0)));
+                    .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, 0)));
         }
         PlayerSpells.sync(p);
         p.connection.teleport(center.x, center.y, center.z - 10, 0, pitch);

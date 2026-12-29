@@ -17,6 +17,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.magic.runtime.PlayerChants.*;
 
 @GameTestHolder("mushoku_tensei_reborn")
@@ -27,7 +28,7 @@ public class SpellCooldownGameTests {
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(7, 3, 7))));
         var catalog = SpellData.catalog();
         p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(catalog.find(Spell.DEEP_MIST), catalog)
-                .grant(catalog.find(Spell.WATER), catalog).withMastery(Spell.School.WATER, new ChantMastery(20, 20, 20)));
+                .grant(catalog.find(Spell.WATER), catalog).withMastery(Spell.School.WATER, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD)));
         PlayerSpells.editBar(p, ResourceLocation.parse(Spell.WATER), true);
         return p;
     }

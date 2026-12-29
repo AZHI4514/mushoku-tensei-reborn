@@ -4,7 +4,7 @@ import static com.azhi.mushoku.magic.core.ChantMode.*;
 
 /** A player's three counters for one school. A nonzero count marks training as started. */
 public record ChantMastery(long full, long shortened, long silent) {
-    public static final long THRESHOLD = 20;
+    public static final long THRESHOLD = 365;
     public static final ChantMastery EMPTY = new ChantMastery(0, 0, 0);
 
     public ChantMastery {

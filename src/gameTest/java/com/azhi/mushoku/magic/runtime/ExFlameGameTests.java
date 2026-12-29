@@ -27,6 +27,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
@@ -74,6 +75,8 @@ public class ExFlameGameTests {
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 21, "Full release did not settle once");
         var ball = balls(p).getFirst();
         h.assertTrue(ball.getBbWidth() == 2 && ball.getBbHeight() == 2 && ball.impactTime() < 0, "Not a flying 2m globe");
+        p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
+                .withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, 0, 0)));
         h.runAfterDelay(9, () -> {
             PlayerChants.start(p);
             h.assertTrue(!PlayerChants.active(p), "Shortened 10-tick cooldown");
@@ -223,7 +226,7 @@ public class ExFlameGameTests {
         var p = caster(h, CENTRE);
         var catalog = SpellData.catalog();
         p.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(catalog.find(Spell.EX_FLAME), catalog)
-                .withMastery(Spell.School.FIRE, new ChantMastery(20, 20, 20)));
+                .withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD)));
         p.setXRot(-90);
         for (int y = 2; y <= 51; ++y)
             h.assertTrue(!h.getBlockState(CENTRE.above(y)).is(Blocks.BARRIER), "GameTest roof blocks range sample");

@@ -38,7 +38,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.level.ExplosionEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;`r`nimport static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 /** Script the real key binding and a crossing shot in a fresh, disposable flat world. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
@@ -94,7 +94,7 @@ public final class ExodusCheck {
                 player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 0);
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.EXODUS));
                 player.setData(PlayerSpells.KNOWN, PlayerSpells.current(player)
-                        .withMastery(Spell.School.FIRE, new ChantMastery(20, 20, 0)));
+                        .withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, 0)));
                 PlayerSpells.sync(player);
                 for (int x = -4; x <= 4; x++) for (int y = 0; y < 6; y++) {
                     level.setBlockAndUpdate(base.offset(x, y, STONE_WALL), Blocks.STONE.defaultBlockState());

@@ -27,6 +27,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
@@ -109,7 +110,7 @@ public class FireballGameTests {
             learn(h, p);
             int cd = duration == 40 ? 4 : 10;
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).withMastery(Spell.School.FIRE,
-                    new ChantMastery(20, 20, duration == 40 ? 0 : 20)));
+                    new ChantMastery(THRESHOLD, THRESHOLD, duration == 40 ? 0 : THRESHOLD)));
             PlayerChants.start(p);
             advance(p, duration - 1);
             h.assertTrue(PlayerChants.active(p) && shots(p).isEmpty(), "Early release at " + duration);
