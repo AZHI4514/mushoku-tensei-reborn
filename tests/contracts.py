@@ -366,8 +366,26 @@ def check_ex_flame(root: Path) -> list[str]:
         for token in tokens:
             if token not in code:
                 errors.append(f"大火球接线缺失 {path} {token}")
-        if ".explode(" in code:
-            errors.append(f"大火球不得爆炸 {path}")
+    return errors
+
+
+def check_flame_explosions(source: Path) -> list[str]:
+    """Catch a missing terminal blast before starting the GameTest server."""
+    def java(name):
+        path = source / "magic" / f"{name}.java"
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", text))
+
+    errors = []
+    for spell, site, power in (("ExFlame", "ExFlameImpact", 2), ("ExodusFlame", "ExodusFlameEntity", 5)):
+        code = java(f"runtime/{site}")
+        if code.count("FlameExplosion.detonate(") != 1 or f"{spell}.EXPLOSION_POWER" not in code:
+            errors.append(f"{spell} 缺少唯一的落点爆炸调用")
+        if f"EXPLOSION_POWER={power};" not in java(f"core/fire/{spell}"):
+            errors.append(f"{spell} 爆炸威力应为 {power}")
+    blast = java("runtime/FlameExplosion")
+    if ".explode(" not in blast or "Level.ExplosionInteraction.BLOCK" not in blast:
+        errors.append("两门火弹缺少原版方块爆炸")
     return errors
 
 
@@ -668,6 +686,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         errors.append("教科书模型应使用本模组的水属性封面")
     required_keys = {f"magic.{MOD_ID}.empty_bar", expected['name'], f"key.{MOD_ID}.next_spell", f"item.{MOD_ID}.spell_book_water", f"itemGroup.{MOD_ID}.main"}
     errors.extend(check_exodus(source, data, assets, root))
+    errors.extend(check_flame_explosions(source))
     fire_id = f"{MOD_ID}:fire_burning_place"
     fire = resource(spell_dir / "fire_burning_place.json")
     for key, value in dict(id=fire_id, name=f"spell.{MOD_ID}.fire_burning_place", school="fire", rank="beginner",
@@ -1047,6 +1066,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for cls in ("magic/runtime/BlizzardStorm", "magic/runtime/BlizzardBurst", "client/vfx/ClientBlizzard"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少吹雪类 {cls}")
+        if f"{PKG}/magic/runtime/FlameExplosion.class" not in names:
+            errors.append("正式 JAR 缺少双火术爆炸实现")
         for cls in ("magic/runtime/ExodusFlameEntity", "magic/runtime/ExodusTerrain", "magic/core/fire/ExodusFlame",
                     "client/ExodusFlameModel", "client/ExodusFlameRenderer", "client/vfx/ClientExodus", "client/vfx/ExodusVolume"):
             if f"{PKG}/{cls}.class" not in names:

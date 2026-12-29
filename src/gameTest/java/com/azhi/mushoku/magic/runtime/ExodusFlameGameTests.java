@@ -29,7 +29,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -129,15 +128,20 @@ public class ExodusFlameGameTests {
         h.setBlock(HEAD.south(10), Blocks.STONE);
         h.setBlock(HEAD.south(16), Blocks.OBSIDIAN);
         h.setBlock(HEAD.south(17), Blocks.DIRT);
+        // Outside the 2.5-block sweep, in the path of the terminal blast.
+        var glass = HEAD.south(13).east(4);
+        h.setBlock(glass, Blocks.GLASS);
         var shot = launch(h, p);
-        Consumer<ExplosionEvent.Start> explosions = event -> { throw new AssertionError("Exodus exploded"); };
-        NeoForge.EVENT_BUS.addListener(explosions);
-        try {
+        try (var probe = new FlameExplosionProbe(h)) {
             for (int i = 0; i < 12; i++) {
+                if (i == 10) probe.expectNone("Exodus flight");
                 // Never let vanilla hurt immunity hide a repeated contact.
                 first.invulnerableTime = second.invulnerableTime = 0;
                 shot.tick();
             }
+            probe.expectOne(shot, shot.position(), 5);
+            h.assertTrue(h.getBlockState(glass).isAir(), "Exodus explosion missed glass outside the melt path");
+            h.assertTrue(resistant.getDeltaMovement().equals(Vec3.ZERO), "Exodus blast pushed a bystander");
             h.assertTrue(h.getBlockState(HEAD.south(3)).isAir() && h.getBlockState(HEAD.south(6).east(2)).isAir()
                     && h.getBlockState(HEAD.south(10)).isAir(), "Natural material survived the swept head");
             h.assertTrue(first.getHealth() == 64 && second.getHealth() == 64,
@@ -148,7 +152,6 @@ public class ExodusFlameGameTests {
                     && h.getBlockState(HEAD.south(16)).is(Blocks.OBSIDIAN)
                     && h.getBlockState(HEAD.south(17)).is(Blocks.DIRT), "Burned past obsidian");
         } finally {
-            NeoForge.EVENT_BUS.unregister(explosions);
             shot.discard();
         }
         h.succeed();
@@ -160,7 +163,7 @@ public class ExodusFlameGameTests {
         var impact = HEAD.south(13);
         var ground = impact.below(4);
         for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++)
-            h.setBlock(ground.offset(x, -1, z), Blocks.STONE);
+            h.setBlock(ground.offset(x, -1, z), Blocks.OBSIDIAN);
         for (int y = -4; y <= 1; y++) h.setBlock(impact.south(3).above(y), Blocks.OBSIDIAN);
         h.setBlock(ground.east(4).below(), Blocks.AIR);
         var protectedCell = h.absolutePos(ground.west(4));
@@ -177,7 +180,11 @@ public class ExodusFlameGameTests {
             ExodusTerrain.spread(p, Vec3.atCenterOf(h.absolutePos(impact)), 0);
             h.assertTrue(h.getBlockState(ground).isAir(), "Ignored doFireTick=false");
             rule.set(true, level.getServer());
+            // Just below the flight sweep. The blast must remove this ledge before choosing the fire base.
+            h.setBlock(ground.above(), Blocks.DIRT);
             for (int i = 0; i < 11; ++i) shot.tick();
+            h.assertTrue(h.getBlockState(ground.above()).isAir() && shot.base().equals(h.absolutePos(ground)),
+                    "Exodus fire base did not follow the crater: " + shot.base() + ", expected " + h.absolutePos(ground));
             h.assertTrue(shot.stopped() >= 0 && h.getBlockState(ground).is(Blocks.FIRE)
                     && h.getBlockState(ground.east(10)).isAir(), "Fire centre " + h.getBlockState(ground) + ", base " + shot.base() + ", expected " + h.absolutePos(ground));
             for (int i = 0; i < 12; ++i) shot.tick();
@@ -201,10 +208,16 @@ public class ExodusFlameGameTests {
     public static void exodusDeniedBreakAndContainersBlockWithoutDeletingContents(GameTestHelper h) {
         var p = caster(h);
         var front = HEAD.south(8);
-        h.setBlock(front, Blocks.STONE);
         h.setBlock(front.south(), Blocks.DIRT);
+        var protectedGlass = front.north(3).east(4);
+        h.setBlock(protectedGlass, Blocks.GLASS);
+        int[] checks = {0};
         Consumer<BlockEvent.BreakEvent> veto = event -> {
-            if (event.getPos().equals(h.absolutePos(front))) event.setCanceled(true);
+            if (event.getPos().equals(h.absolutePos(front)) && event.getState().is(Blocks.STONE)) event.setCanceled(true);
+            if (event.getPos().equals(h.absolutePos(protectedGlass))) {
+                checks[0]++;
+                event.setCanceled(true);
+            }
         };
         NeoForge.EVENT_BUS.addListener(veto);
         try {
@@ -216,6 +229,8 @@ public class ExodusFlameGameTests {
                         && h.getBlockState(front.south()).is(Blocks.DIRT), "Bypassed " + block);
                 shot.discard();
             }
+            h.assertTrue(checks[0] == 3 && h.getBlockState(protectedGlass).is(Blocks.GLASS),
+                    "Blast bypassed break protection or queried the same block repeatedly: " + checks[0]);
         } finally {
             NeoForge.EVENT_BUS.unregister(veto);
         }
@@ -377,9 +392,13 @@ public class ExodusFlameGameTests {
         var p = caster(h);
         p.setXRot(-90);
         var shot = launch(h, p);
-        for (int i = 0; i < 63; i++) shot.tick();
-        h.assertTrue(shot.stopped() < 0, "Shortened range at " + shot.position() + ", origin " + p.getEyePosition());
-        shot.tick();
+        try (var probe = new FlameExplosionProbe(h)) {
+            for (int i = 0; i < 63; i++) shot.tick();
+            h.assertTrue(shot.stopped() < 0, "Shortened range at " + shot.position() + ", origin " + p.getEyePosition());
+            probe.expectNone("unobstructed Exodus flight");
+            shot.tick();
+            probe.expectOne(shot, shot.position(), 5);
+        }
         h.assertTrue(shot.stopped() >= 0 && Math.abs(shot.getY() - p.getEyeY() - 80) < .001,
                 "Wrong range " + (shot.getY() - p.getEyeY()));
         shot.discard();

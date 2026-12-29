@@ -48,6 +48,8 @@ final class ExFlameImpact {
             if (point.distanceToSqr(nearest) > R * R || !visible(level, point, nearest)) continue;
             if (target.hurt(fire, ExFlame.DAMAGE)) target.igniteForSeconds(ExFlame.BURN_SECONDS);
         }
+        // Resolve cover before the blast, then place fire on the surviving terrain.
+        FlameExplosion.detonate(caster, ball, point, ExFlame.EXPLOSION_POWER);
         if (caster.mayBuild() && level.getGameRules().getBoolean(GameRules.RULE_DOFIRETICK))
             igniteGround(level, caster, point, occupied);
     }
