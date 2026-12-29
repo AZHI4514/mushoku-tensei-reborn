@@ -6,7 +6,7 @@
 - **冲突核对**｜三个分支都从 `main@b0fe557` 分出。代码、资源和测试自动合并无冲突。文档改动若先合入练习计数与 Alt HUD，再合入水下结界会在 `HANDOFF.md` 冲突，先合入水下分支后全部顺利合并，未丢产品改动。
 - **已加检查**｜`tests/contracts.py` 新增三支合并接线契约，锁定实际咏唱档位计数、Alt 模式协议与服务端会话锁定、水下结界两个渲染阶段，以及两组回归测试入口。
 - **已证明**｜隔离候选树临时恢复 `b0fe557` 的 `ChantMastery.java` 后，契约退出 1，准确报实际档位计数缺口。恢复固定文件后 SHA-256 保持 `da2dddddd4a6c8c3dc347343a753e7d3ac68196a946a18274e675b66ad483379`，相同契约退出 0。红绿日志在 `D:/Develop/mtr-three-merge-20261229/runs/merge-three-20261229-seam-{red,green}.log`。
-- **主线已验证**｜最终 `main` 重新执行 `test build`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 和独立 `runGameTestServer`，分别成功、成功、192/192。日志为 `runs/merge-three-main-20261229-{test-build,contracts,gametest}.log`。
+- **主线已验证**｜最终 `main` 重新执行 `test build`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 和独立 `runGameTestServer`，分别成功、成功、192/192。日志为 `runs/merge-three-main-20261229-{test-build,contracts,gametest}.log`。 正式 JAR SHA-256 为 `fe40bf3f55760a85bf07be76f842c57468cb326544f8b2c6d4ec0ff67e69a220`。
 - **技能已更新**｜`D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 及其 checklist 已加入三支合并接线门禁、文档冲突顺序和红绿撤修证据要求。
 - **下一步**｜本轮无剩余合并开发项。未测公网多人、第三方光影、领地模组和个人存档。Gradle 仍有弃用提示，GameTest 日志另有一次 Yggdrasil 公钥请求超时，但本地测试 192/192 完成。
 

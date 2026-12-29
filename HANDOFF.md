@@ -15,7 +15,7 @@
 
 - 隔离候选树 `D:/Develop/mtr-three-merge-20261229` 按同一顺序合入，契约、目标单测、全量 `test build`、正式 JAR 契约和独立 GameTest 全部通过，GameTest 为 192/192。
 - 仅把候选树 `ChantMastery.java` 临时换回 `b0fe557` 后，新契约退出 1 并命中实际档位计数断言。恢复原字节后 SHA-256 前后均为 `da2dddddd4a6c8c3dc347343a753e7d3ac68196a946a18274e675b66ad483379`，相同命令退出 0。证据在候选树 `runs/merge-three-20261229-seam-{red,green}.log`。
-- 最终 `main` 从自身工作树重新执行 `test build`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 和独立 `runGameTestServer`，结果分别成功、成功、192/192。日志在 `runs/merge-three-main-20261229-*.log`。
+- 最终 `main` 从自身工作树重新执行 `test build`、`python tests/contracts.py --jar build/libs/mushoku_tensei_reborn-0.1.0.jar` 和独立 `runGameTestServer`，结果分别成功、成功、192/192。日志在 `runs/merge-three-main-20261229-*.log`。 正式 JAR SHA-256 为 `fe40bf3f55760a85bf07be76f842c57468cb326544f8b2c6d4ec0ff67e69a220`。
 
 ## 已知限制
 
