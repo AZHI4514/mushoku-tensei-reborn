@@ -1,3 +1,8 @@
+# RULES · 咏唱学习｜2026-12-29
+
+- 用户本轮指定九系各自的完整咏唱、洛琪希式截短、鲁迪式无咏唱每阶段均须达到 365 次。仅替代 12 月 28 日「练习顺序」和「试玩成长」中的每段 20 次。沿用原计数、逐档开放与松键规则，教科书学习门槛等其他玩法不变。
+- 本次在独立分支完成，核对冲突和功能后只报告，不合入 main。上次七分支合并授权不适用于本分支。
+
 # RULES · 七分支整合｜2026-12-29
 
 - 2026-12-29｜本轮用户指定 feature/flame-explosions@07e60cc、feature/flame-slice@80d9cf0、feature/fireball@dd165d5、feature/earth-pillar@2865397、feature/earth-hedgehog@b842f3d、feature/confinement-barrier@34fc3b7 和 feature/chant-world-text@9164adc，验证完成后合入本地 main。取代七支独立交付时暂不合并的限制，玩法冲突交由用户裁决。
