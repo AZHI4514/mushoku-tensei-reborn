@@ -38,7 +38,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.level.ExplosionEvent;`r`nimport static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 /** Script the real key binding and a crossing shot in a fresh, disposable flat world. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
