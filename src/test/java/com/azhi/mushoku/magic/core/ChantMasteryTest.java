@@ -25,7 +25,20 @@ class ChantMasteryTest {
                 () -> assertEquals(SILENT, silent.recordCast(SILENT).automatic(), "Silent 365 must default to silent"));
     }
 
-    @Test void eachTrainingStageRequiresItsFirstWindowThenAcceptsAutomaticCasts() {
+    @Test void fullCastDoesNotAdvanceShortenedPractice() {
+        var mastery = new ChantMastery(THRESHOLD, THRESHOLD - 1, 0).recordCast(FULL);
+        assertEquals(new ChantMastery(THRESHOLD + 1, THRESHOLD - 1, 0), mastery);
+        assertFalse(mastery.unlocked(SILENT));
+        assertEquals(FULL, mastery.automatic());
+    }
+
+    @Test void shortenedCastDoesNotAdvanceSilentPractice() {
+        var mastery = new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD - 1).recordCast(SHORTENED);
+        assertEquals(new ChantMastery(THRESHOLD, THRESHOLD + 1, THRESHOLD - 1), mastery);
+        assertEquals(SHORTENED, mastery.automatic());
+    }
+
+    @Test void eachTrainingStageRequiresItsOwnSuccessfulCasts() {
         var mastery = new ChantMastery(THRESHOLD - 1, 0, 0);
         assertFalse(mastery.unlocked(SHORTENED));
         mastery = mastery.recordCast(FULL);
@@ -40,7 +53,7 @@ class ChantMasteryTest {
         mastery = mastery.recordCast(SHORTENED);
         assertEquals(new ChantMastery(THRESHOLD + 1, 1, 0), mastery);
         assertEquals(SHORTENED, mastery.training());
-        for (int i = 1; i < THRESHOLD - 1; i++) mastery = mastery.recordCast(FULL);
+        for (int i = 1; i < THRESHOLD - 1; i++) mastery = mastery.recordCast(SHORTENED);
         assertEquals(FULL, mastery.automatic());
         assertSame(mastery, mastery.recordCast(SILENT));
         mastery = mastery.recordCast(SHORTENED);
@@ -52,9 +65,9 @@ class ChantMasteryTest {
         assertEquals(new ChantMastery(THRESHOLD + 1, THRESHOLD + 1, 0), mastery);
         mastery = mastery.recordCast(SILENT);
         assertEquals(SILENT, mastery.training());
-        for (int i = 1; i < THRESHOLD - 1; i++) mastery = mastery.recordCast(SHORTENED);
+        for (int i = 1; i < THRESHOLD - 1; i++) mastery = mastery.recordCast(SILENT);
         assertEquals(SHORTENED, mastery.automatic());
-        mastery = mastery.recordCast(SHORTENED);
+        mastery = mastery.recordCast(SILENT);
         assertEquals(SILENT, mastery.automatic());
         assertEquals(new ChantMastery(THRESHOLD + 1, THRESHOLD + 1, THRESHOLD + 1), mastery.recordCast(SILENT));
     }
@@ -71,7 +84,8 @@ class ChantMasteryTest {
         assertEquals(FULL, lowered.automatic());
         assertEquals(SHORTENED, lowered.training());
         assertSame(lowered, lowered.recordCast(SILENT));
-        assertEquals(maxed, lowered.recordCast(FULL));
+        assertEquals(new ChantMastery(THRESHOLD + 1, THRESHOLD - 1, THRESHOLD), lowered.recordCast(FULL));
+        assertEquals(maxed, lowered.recordCast(SHORTENED));
         assertEquals(FULL, maxed.withCount(SHORTENED, 0).training());
     }
 
@@ -99,7 +113,7 @@ class ChantMasteryTest {
         assertEquals(ball.id(), progress.selected());
 
         progress = progress.withMastery(WATER, new ChantMastery(THRESHOLD, THRESHOLD - 1, 0))
-                .recordCast(mist, FULL);
+                .recordCast(mist, SHORTENED);
         var view = SpellView.of(catalog, progress);
         assertEquals(40, view.find(ball.id()).orElseThrow().chantTicks());
         assertEquals(4, view.find(ball.id()).orElseThrow().recoveryTicks());
