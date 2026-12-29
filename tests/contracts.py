@@ -628,6 +628,48 @@ def check_chant_reload(source: Path, expected: set[str]) -> list[str]:
     return [f"客户端咏文载入清单缺少 {name}" for name in sorted(expected - loaded)]
 
 
+def check_combined_spells(root: Path, source: Path, data: Path, definitions: dict[str, dict]) -> list[str]:
+    """Check dispatch and study routes shared by the new chapters before starting Minecraft."""
+    errors = []
+
+    def code(path):
+        try:
+            java = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            errors.append(f"无法核对组合施法入口 {exc}")
+            return ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", java))
+
+    registry = code(source / "magic/runtime/SpellEffects.java")
+    # An existing key can execute another spell if a conflict swapped only the method reference.
+    for name, key, action in (
+            ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
+            ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
+            ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
+            ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
+            ("barrier_confinement_barrier", "CONFINEMENT", "PlayerChants::activateConfinement")):
+        if registry.count(f"register(Spell.{key},") != 1 or f"register(Spell.{key},{action});" not in registry:
+            errors.append(f"组合施法注册错误 {name} 应唯一指向 {action}")
+
+    # Direct study is per spell. Unlocking a whole rank also opens command-only siblings.
+    catalog = code(source / "magic/core/SpellCatalog.java")
+    if "spell.directStudy()" not in catalog:
+        errors.append("SpellCatalog 未读取土针鼠的 direct_study 单术学习设置")
+    for name, definition in definitions.items():
+        if name != "earth_hedgehog" and definition.get("direct_study"):
+            errors.append(f"{name} 不应继承土针鼠的直学设置")
+    if (data / "spell_threshold/earth.json").is_file():
+        errors.append("土书不能设置整阶门槛，earth_fortress、earth_lance 和 earth_pillar 仍须授术")
+
+    # The book gained an intermediate chapter. Fixed click counts silently point to a different spell.
+    probe = code(root / "dev/hedgehog/java/HedgehogCheck.java")
+    if not all(token in probe for token in (
+            "view.inSchool(Spell.School.EARTH)", "chapters.indexOf(view.find(Spell.HEDGEHOG)",
+            "intturns=chapter*", "page<turns", "study!=SpellUiPackets.Outcome.LEARNED")):
+        errors.append("土针鼠实机检查必须按同步法术 ID 翻页并核对学习回包")
+    return errors
+
+
 def check_entity_names(source: Path, languages: dict[str, dict]) -> list[str]:
     """Two language files can agree with each other and still omit the same entity."""
     registry = source / "registry/ModEntities.java"
@@ -835,7 +877,9 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_pillar(source, assets, data))
     errors.extend(check_merged_feature_wiring(root, source))
     errors.extend(check_flame_explosions(source))
-    chants = {f"{MOD_ID}:{p.stem}" for p in spell_dir.glob("*.json") if resource(p).get("activation") == "chant"}
+    definitions = {p.stem: resource(p) for p in spell_dir.glob("*.json")}
+    errors.extend(check_combined_spells(root, source, data, definitions))
+    chants = {f"{MOD_ID}:{name}" for name, spell_data in definitions.items() if spell_data.get("activation") == "chant"}
     errors.extend(check_chant_reload(source, chants))
     errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))
     for path, references in [
@@ -911,9 +955,6 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for key, value in expected_hedgehog.items():
         if type(hedgehog.get(key)) is not type(value) or hedgehog.get(key) != value:
             errors.append(f"earth_hedgehog.json 的 {key} 应为 {value}")
-    for other in ("earth_fortress", "earth_lance"):
-        if resource(spell_dir / f"{other}.json").get("direct_study", False):
-            errors.append(f"{other} 不应继承土针鼠的直学设置")
     for name in ("gui/magic/earth_hedgehog", "entity/earth_hedgehog"):
         if not (assets / "textures" / f"{name}.png").is_file():
             errors.append(f"土针鼠缺少贴图 {name}")
