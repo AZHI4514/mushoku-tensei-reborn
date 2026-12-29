@@ -1,5 +1,35 @@
 # HANDOFF · 三支合入 main｜2026-12-29
 
+# HANDOFF · 全书魔术分级数值｜2026-12-29
+
+## 当前状态｜design/spell-balance
+
+已完成用户要求的数值设计与校验。独立工作树 `D:/Develop/mtr-spell-balance`，基线 `main@19e974c`，主要提交 `1a5f123`。**不合并，不推送。** 主线游戏逻辑和资源保持原样。其他分支的旧合并授权不适用。
+
+直接查[七阶基准和全表](docs/setting-bible/魔术设定.md#七阶基准)、[多段与时序](docs/setting-bible/魔术设定.md#多段与时序)和[现有法术对照](docs/setting-bible/魔术设定.md#现有法术对照)。116 个独立数值条目含 28 个原作未标级项，† 只表示项目折算。冰枪暴风雪是两次施法。原作树、咒文、三种模式的咏唱/CD 均保留。
+
+## 已改文件
+
+- [魔术设定.md](docs/setting-bible/魔术设定.md) 开头新增项目数值区。已按用户决定采用均衡曲线、标准折算、长效场地和雷光耗魔特例。未标级的等效阶位、具体段数与间隔、普通和湿身冻结的区分是本次设计分配，按表查。
+- [规则](RULES.md) 记录本次例外和各次用户裁决，校正浓雾正式基线。[进度](NOTES.md) 记录样本、失败和复验。游戏当前版本、未来目标和原作资料分别保留。
+- [契约](tests/contracts.py) 检查原目录和分级数据、三档咏唱与冷却、迁移目标和浓雾现行值。`python tests/contracts.py` [通过](runs/capture/spell-balance/contracts.log)。[数据对账](runs/capture/spell-balance/audit.log) 已按 15 个正式 ID 核对当前数据与运行常量。未改游戏、数据包或构建配置，未重新打包或做实机平衡测试。
+
+## 待办
+
+设计已交付。保留当前工作树，等待用户明确要求制作或合并。[预检日志](runs/capture/spell-balance/preflight.log) 以记录的提交和工作树快照为准。同期一术一书分支正在调整新玩家上限，设计表同时给出 10 和 100 点施法次数，未修改任何玩家属性。
+
+若后续要求制作，15 门现行术里 14 门耗魔、10 门伤害或命中上限、5 门持续时间与目标不同，范围有重叠。封锁结界已相符。耗魔查 `data/mushoku_tensei_reborn/spell/`，效果查 `magic/core` 和 `magic/runtime`，面板、教科书、旧数值断言和测试样本须随实际制作同步。其余设计行不代表已开放法术。
+
+## 踩过的坑
+
+- 浓雾代码是 600 tick（30 秒），初版试玩记录是 20 秒，未来目标是 480 tick（24 秒）。[隔离恢复 20 秒](runs/capture/spell-balance/mist.log) 命中基线断言，再恢复通过。
+- [目录分类名回退](runs/capture/spell-balance/heading.log) 会把带中文括注的神击标题误收为术。另九种定向错误已各自报错，[恢复检查](runs/capture/spell-balance/restored.log) 通过。分级表每行可列多术，统计要拆分「、」并跳过表头，不能按固定行号读取。
+- 豪雷和雷光各只有一次末雷。保留成功后 560 / 80 tick 落雷、562 / 82 tick 伤害，云雨目标 960 / 1200 tick。`StormPlan.rain` 当前按落雷后渐停，`StormParams` 限制散场与焦痕顺序，未来制作须一起核对。燃烧领域当前按已着火过滤，未来还要保证每环每目标最多三次。以上均是后续制作提示。
+
+---
+
+## 以下为原主线交接
+
 ## 当前状态
 
 本地 `main` 已从 `b0fe557` 合入 `fix/confinement-underwater@b766463`、`fix/chant-practice-count@7a9aecd` 和 `feature/alt-hud@d19004e`。合并提交依次为 `018f6fc`、`d86a838`、`bef57f5`，新接缝契约提交为 `88c82a1`。工作区干净，`main` 领先 `origin/main` 75 个提交，未推送。

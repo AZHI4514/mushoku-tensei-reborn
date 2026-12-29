@@ -382,6 +382,22 @@ def check_description_sources(panel: str, primer: str, paper: str, ui: str) -> l
     return errors
 
 
+def check_mist_lifetime(root: Path) -> list[str]:
+    """Compare the current baseline with the server, independently of future balance targets."""
+    try:
+        rules = (root / "RULES.md").read_text(encoding="utf-8")
+        core = (root / "src/main/java" / PKG / "magic/core/DeepMist.java").read_text(encoding="utf-8")
+    except OSError as exc:
+        return [f"无法核对浓雾现行时长 {exc}"]
+    durations = re.findall(r"^\|\s*`water_deep_mist`[^\n]*?持续\s*(\d+(?:\.\d+)?)\s*秒", rules, re.M)
+    ticks = re.search(r"\bLIFETIME\s*=\s*(\d+)\s*;", JAVA_NON_CODE.sub("", core))
+    if len(durations) != 1 or not ticks:
+        return ["无法唯一定位 RULES.md 正式法术基线中的浓雾时长或 DeepMist.LIFETIME"]
+    if float(durations[0]) * 20 != int(ticks[1]):
+        return [f"浓雾现行时长不符，RULES.md 写 {durations[0]} 秒，DeepMist.LIFETIME 为 {ticks[1]} tick"]
+    return []
+
+
 def check_deep_mist_hostile_detection(root: Path, source: Path) -> list[str]:
     """Guard the server-side Deep Mist stealth path before a runtime handoff.
 
@@ -577,14 +593,114 @@ def check_flame_explosions(source: Path) -> list[str]:
     return errors
 
 
-def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
-    """Keep the displayed full timings tied to the setting table and rank rules.
+def archived_spell_ranks(archive: str) -> dict[str, str | None]:
+    """Read named spells, including unranked entries, from the reference tree."""
+    # The elements inherit a heading, later schools give the rank on each line.
+    # Only named entries count. A combo is two casts and an alias has no price of its own.
+    catalog = archive.partition("├─ 攻击魔术")[2].partition("公开原文咏唱")[0]
+    names = {}
+    rank = None
+    for line in catalog.splitlines():
+        if "未标级的土系辅助术" in line:
+            rank = None
+        if "另有幻影结界" in line:
+            names["幻影结界"] = None
+        item = re.search(r"[├└]─ (.+)", line.replace("**", ""))
+        if not item:
+            continue
+        entry = item[1]
+        if entry in FULL_RANK_NAMES:
+            rank = entry
+            continue
+        # Named entries have either a description after a dash or an English name in parentheses.
+        # Section captions such as 神击魔术（对幽灵系/不死系） have neither.
+        if "——" not in entry and not re.search(r"（[A-Za-z]", entry):
+            continue
+        label, value = entry.split("：", 1) if entry[:2] in FULL_RANK_NAMES and "：" in entry else (rank, entry)
+        name = re.split("（|——|/", value)[0].strip().lstrip("☆")
+        if name not in {"冰枪暴风雪", "溶岩"}:
+            names[name] = label
+    return names
 
-    The UI must not be able to pass by changing the spell JSON and the rank enum
-    together.  Parse the seven full rows from the setting bible, compare them to
-    ChantMode.FULL, then compare every shipped spell's rank and JSON timings to
-    that same table.
-    """
+
+def check_spell_balance(text: str) -> list[str]:
+    """Use the archived names for coverage and the project rules for numeric checks."""
+    design, _, archive = text.partition("## 设定资料原文")
+    intro, _, tables = design.partition("## 分级数值表")
+    tables, _, details = tables.partition("## 多段与时序")
+    if not tables or not archive:
+        return ["魔术设定缺少分级数值表或原始资料分区"]
+
+    names = archived_spell_ranks(archive)
+    errors = []
+    if "神击魔术" in names or names.get("Exorcist Ray") != "初级":
+        errors.append("神击目录应排除带括注的系名，保留初级 Exorcist Ray")
+    if len(names) != 116 or list(names.values()).count(None) != 28 or "### 冰枪暴风雪" not in details:
+        errors.append("请重新核对原目录的 116 项、28 个等效等级和冰枪暴风雪连续用法")
+    rows = {}
+    special_times = {"火球弹": "点燃 3 秒", "大火球": "点燃 6 秒", "燃烧领域": "环 9 秒，点燃 3 秒",
+                     "冰结领域": "区域 24 秒，冻结 1 或 2 秒", "城塞结界": "供能期间无限",
+                     "吹雪": "1 秒", "冰霜击": "1 秒", "火焰放射": "2 秒"}
+    levels = zip(FULL_RANK_NAMES, (4, 12, 25, 50, 80, 150, 300), (6, 14, 26, 50, 80, 140, 240),
+                 (12, 24, 36, 48, 60, 90, 120), (1, 2, 3, 4, 5, 6, 8))
+    for tier, base, hit, field, control in levels:
+        extra, area = (5 * base + 3) // 4, (3 * hit + 3) // 4
+        if (f"| {tier} | {base} | {extra} | {hit} | {area} | {field} 秒 | {control} 秒 | "
+                f"{10 // base} | {100 // base} |") not in intro:
+            errors.append(f"{tier} 耗魔、伤害、时长或可放次数不符合分级基准")
+        section = tables.partition(f"### {tier}\n")[2].split("\n### ", 1)[0]
+        for line in section.splitlines():
+            if not line.startswith("| ") or line.startswith(("| 系别 ", "| ---")):
+                continue
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if len(cells) != 6 or not all(cells):
+                errors.append(f"{tier} 魔术数值缺列 {line}")
+                continue
+            school, spells, cost, damage, duration, _ = cells
+            if spells in special_times:
+                if duration != special_times[spells]:
+                    errors.append(f"{spells} 时长应为 {special_times[spells]}")
+            elif duration not in {"—", "无限", f"{field} 秒", f"{control} 秒"}:
+                errors.append(f"{spells} 时长不符合{tier}场地或强控档")
+            if cost not in (str(base), str(extra)) or ("无限" in duration and cost != str(extra)):
+                errors.append(f"{tier} {spells} 耗魔不符合分级规则")
+            multi = re.fullmatch(r"(\d+(?:\.\d+)?) × ([2-9]|[1-9]\d+)", damage)
+            if multi:
+                if float(multi[1]) * int(multi[2]) != hit or duration == "—":
+                    errors.append(f"{spells} 多段合计应为 {hit} 点，且须有时限")
+            elif damage not in ("—", str(hit), str(area)) and spells != "电击":
+                errors.append(f"{tier} {spells} 伤害不符合分级规则")
+            if school in {"治愈", "解毒", "结界", "召唤", "特殊"} and damage != "—":
+                errors.append(f"{spells} 不应增加伤害")
+            for alias in spells.split("、"):
+                key = alias.rstrip("†").split("/")[0].strip()
+                if key in rows or key not in names:
+                    errors.append(f"重复或未知魔术 {key}")
+                elif (names[key] is None) != alias.endswith("†") or names[key] not in (None, tier):
+                    errors.append(f"{key} 原术阶或等效等级标识不符")
+                rows[key] = (cost, damage, duration)
+    for name in sorted(names.keys() - rows.keys()):
+        errors.append(f"数值表漏列 {name}")
+    for name, expected in {"雷光": ("80", "60", "60 秒"), "电击": ("100", "40", "5 秒"),
+                           "豪雷积雨云": ("63", "38", "48 秒"), "浓雾": ("15", "—", "24 秒"),
+                           "土枪": ("15", "—", "无限"), "土砦": ("32", "—", "无限"),
+                           "封锁结界": ("100", "—", "无限")}.items():
+        if rows.get(name) != expected:
+            errors.append(f"{name} 目标耗魔、伤害、持续应为 {expected}")
+    # Cross-check the migration table's right-hand targets without imposing future values on live JSON.
+    migration = details.partition("## 现有法术对照")[2]
+    shipped = re.findall(r"^\| ([^|]+) \| `(\w+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$", migration, re.M)
+    if sorted(row[1] for row in shipped) != sorted(FORMAL_DESCRIPTION_SPELLS):
+        errors.append("魔术数值对照应逐一列出正式法术 ID")
+    for name, spell_id, cost, damage, duration in shipped:
+        final = (cost.split(" → ")[-1], damage.split(" → ")[-1], re.sub(r"\d+ → ", "", duration))
+        if name not in rows or final != tuple(v.replace(" 秒", "") for v in rows[name]):
+            errors.append(f"{name} 对照表目标与分级数值不同 {spell_id}")
+    return errors
+
+
+def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
+    """Check all three modes against the archive, then the full-mode fields of shipped spells."""
     errors: list[str] = []
     bible = root / "docs/setting-bible/魔术设定.md"
     mode_path = root / "src/main/java" / PKG / "magic/core/ChantMode.java"
@@ -594,6 +710,7 @@ def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
         return ["ChantMode.java 缺失，无法核对完整咏唱表"]
 
     bible_text = bible.read_text(encoding="utf-8")
+    errors.extend(check_spell_balance(bible_text))
     marker = "三种模式的施法参数"
     start = bible_text.find(marker)
     lines = bible_text[start:].splitlines() if start >= 0 else []
@@ -601,41 +718,35 @@ def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
     if len(table_rows) != 7:
         return ["设定存档缺少可解析的七阶完整咏唱/CD表"]
     bible_rows: dict[str, tuple[int, int]] = {}
-    row_pattern = re.compile(
-        r"^(初级|中级|上级|圣级|王级|帝级|神级)\s+"
-        r"(\d+(?:\.\d+)?)s(?:\s*\+\s*魔法阵)?\s*/\s*CD\s*"
-        r"(\d+(?:\.\d+)?)s\s+"
-    )
+    mode = JAVA_NON_CODE.sub("", mode_path.read_text(encoding="utf-8"))
+    row_pattern = re.compile(r"(\d+(?:\.\d+)?)s\s*/\s*CD\s*(\d+(?:\.\d+)?)s")
     for line in table_rows:
-        match = row_pattern.match(line.strip())
-        if not match:
+        columns = line.strip().split("\t")
+        rank = FULL_RANK_NAMES.get(columns[0])
+        if len(columns) != 4 or not rank or rank in bible_rows:
+            errors.append(f"施法表术阶重复或行格式错误 {line}")
             continue
-        rank, chant, recovery = match.groups()
-        bible_rows[FULL_RANK_NAMES[rank]] = (round(float(chant) * 20), round(float(recovery) * 20))
+        fields = columns[1:]
+        if rank == "GOD":
+            if fields[1:] != ["不可用", "不可用"] or " + 魔法阵" not in fields[0]:
+                errors.append("神级须保留完整咏唱加魔法阵，截短与无咏唱不可用")
+            fields = [fields[0].replace(" + 魔法阵", "")]
+            source = re.search(r"case\s+GOD\b.*?new\s+Timing\(([^)]+)\)", mode, re.S)
+        else:
+            source = re.search(rf"case\s+{rank}\s*->\s*row\(([^)]+)\)", mode)
+        pairs = [row_pattern.fullmatch(field) for field in fields]
+        if not all(pairs) or not source or not re.fullmatch(r"[\d,\s]+", source[1]):
+            errors.append(f"{rank} 咏唱/CD 或 ChantMode 定义无法解析")
+            continue
+        ticks = [float(v) * 20 for pair in pairs for v in pair.groups()]
+        actual = [int(v) for v in re.findall(r"\d+", source[1])]
+        if actual != ticks:
+            errors.append(f"{rank} 咏唱/CD 不符，ChantMode 为 {actual}，设定存档为 {ticks} tick")
+        bible_rows[rank] = (int(ticks[0]), int(ticks[1]))
     expected_ranks = set(FULL_RANK_NAMES.values())
     if set(bible_rows) != expected_ranks:
-        errors.append(f"设定存档完整咏唱表缺少阶位 {sorted(expected_ranks - set(bible_rows))}")
+        errors.append(f"设定存档施法表缺少阶位 {sorted(expected_ranks - set(bible_rows))}")
         return errors
-
-    mode = mode_path.read_text(encoding="utf-8")
-    source_rows: dict[str, tuple[int, int]] = {}
-    for rank in expected_ranks - {"GOD"}:
-        match = re.search(
-            rf"case\s+{rank}\s*->\s*row\(\s*(\d+)\s*,\s*(\d+)\s*,", mode
-        )
-        if match:
-            source_rows[rank] = tuple(map(int, match.groups()))
-        else:
-            errors.append(f"ChantMode 缺少 {rank} 的完整咏唱映射")
-    god = re.search(r"case\s+GOD\b.*?new\s+Timing\(\s*(\d+)\s*,\s*(\d+)\s*\)", mode, re.S)
-    if god:
-        source_rows["GOD"] = tuple(map(int, god.groups()))
-    else:
-        errors.append("ChantMode 缺少 GOD 的完整咏唱映射")
-    for rank, expected in bible_rows.items():
-        actual = source_rows.get(rank)
-        if actual and actual != expected:
-            errors.append(f"ChantMode.FULL {rank} 为 {actual}，设定存档应为 {expected}")
 
     for spell_name in FORMAL_DESCRIPTION_SPELLS:
         path = spell_dir / f"{spell_name}.json"
@@ -1076,6 +1187,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(spell.get(key)) is not type(value) or spell.get(key) != value:
             errors.append(f"water_waterball.json 的 {key} 应为 {value}")
     source = root / "src/main/java" / PKG
+    errors.extend(check_mist_lifetime(root))
     errors.extend(check_deep_mist_hostile_detection(root, source))
     errors.extend(check_recast_views(source))
     errors.extend(check_storm_formation(source))
