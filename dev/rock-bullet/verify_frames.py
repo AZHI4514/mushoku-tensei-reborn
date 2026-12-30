@@ -45,6 +45,14 @@ def observer(folder):
 
 
 def casting(folder):
+    # CAPTURES.add writes only the first frame for a label, even when later frames use a different camera.
+    cameras = {}
+    for line in (folder / "samples.txt").read_text(encoding="utf-8").splitlines():
+        fields = line.split()
+        cameras.setdefault(fields[-1], fields[3])
+    for label, expected in (("third", "THIRD_PERSON_BACK"), ("shortened", "FIRST_PERSON")):
+        if cameras.get(label) != expected:
+            raise SystemExit(f"Wrong camera for {label}: expected {expected}, captured {cameras.get(label)}")
     lens = (110, 220, 1060, 518)
     shots = {name: facets(frame(folder, name).crop(lens)) for name in (
         "gather", "cancelled", "first", "third", "flight", "shortened", "silent", "side", "after")}

@@ -1352,6 +1352,12 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
     # Snapshot positions and rendered positions can differ by a full simulation step.
     if "shot.xOld + partial * (shot.getX() - shot.xOld)" not in rock or "Math.abs(renderedX -" not in rock:
         errors.append("石弹侧视取样须按画面插值位置判断，不能使用下一刻的坐标")
+    # The first matching frame owns the PNG. A tick-based camera switch can be later than release.
+    camera = re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], rock))
+    if ('CAPTURES.contains("third"))mc.options.setCameraType(CameraType.FIRST_PERSON);' not in camera
+            or 'getCameraType()==CameraType.THIRD_PERSON_BACK)picture="third";' not in camera
+            or 'getCameraType()==CameraType.FIRST_PERSON)picture="shortened";' not in camera):
+        errors.append("石弹截短取帧须在第三人称蓄力留帧后切回第一人称，并按实际视角选帧")
     if 'if (front) frame.writeToFile(REPORT.resolveSibling("front-" + index' not in wind:
         errors.append("真空波正面弧刃需保留同一刻内的连续帧，不能只拍每刻第一帧")
 

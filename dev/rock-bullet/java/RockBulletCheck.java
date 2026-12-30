@@ -125,7 +125,9 @@ public final class RockBulletCheck {
             });
         }
         if (world == 270) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        if (world == 320) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        // The release packet can arrive before tick 320. Switch once the third-person windup is on disk or queued.
+        if (mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && CAPTURES.contains("third"))
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (world == 380) mc.options.hideGui = true;
         if (world == 386) server.execute(() -> {
             var level = server.overworld();
@@ -242,7 +244,8 @@ public final class RockBulletCheck {
         if (world > 76 && world < 85 && progress < 0 && shot == null && mana == 20) picture = "cancelled";
         if (world > 145 && world < 184 && progress > .78) picture = "first";
         if (world > 246 && world < 260 && shot == null && mana == 16) picture = "after";
-        if (world > 302 && world < 320 && progress > .72) picture = "third";
+        if (world > 302 && world < 320 && progress > .72
+                && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK) picture = "third";
         if (world > 380 && world < 386 && shot == null) picture = "side-empty";
         if (OBSERVER) picture = observerFrame(mc, shot);
         else if (shot != null) {
@@ -252,7 +255,8 @@ public final class RockBulletCheck {
             if (shot.impact() == null) {
                 if (z > 3 && z < 10 && world < 215) picture = "flight";
                 if (z > 12 && world < 215) picture = "far";
-                if (z > 4 && world > 310 && world < 345 && mana == 12) picture = "shortened";
+                if (z > 4 && world > 310 && world < 345 && mana == 12
+                        && mc.options.getCameraType() == CameraType.FIRST_PERSON) picture = "shortened";
                 if (world >= 386 && world < 405 && Math.abs(renderedX - (base.getX() + .5)) <= 1.75) picture = "side";
                 if (world > 430 && z > 3 && mana == 8) picture = "silent";
             } else if (world < 215) {
