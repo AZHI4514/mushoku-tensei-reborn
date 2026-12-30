@@ -147,25 +147,25 @@ public class StormRainGameTests {
         });
     }
 
-    @GameTest(template = "gametest_empty", batch = "lightning_late_rain", timeoutTicks = 1240)
-    public static void lightningKeepsSlowingAfterItsSingleStrike(GameTestHelper h) {
+    @GameTest(template = "gametest_empty", batch = "lightning_late_rain", timeoutTicks = 160)
+    public static void lightningSlowsThroughTheFadeAndReleasesAtTick140(GameTestHelper h) {
         var level = h.getLevel();
         var at = Vec3.atBottomCenterOf(rainSite(h));
         var caster = player(level, at, "LateRain");
         double normal = caster.getAttributeValue(Attributes.MOVEMENT_SPEED);
         var cloud = CumulonimbusEntity.summonLightning(caster, at, 4514);
         h.assertTrue(cloud != null, "Missing Lightning cloud");
-        h.runAfterDelay(85, () -> {
-            h.assertTrue(cloud.strikes().size() == 1, "Expected one strike at tick 80");
-            speed(h, caster, normal / 2, "Lightning after impact");
-        });
-        h.runAfterDelay(1198, () -> {
-            h.assertTrue(!cloud.isRemoved() && cloud.strikes().size() == 1, "Lost cloud or struck twice");
-            speed(h, caster, normal / 2, "Lightning rain cut off before tick 1200");
-        });
-        h.runAfterDelay(1202, () -> {
-            speed(h, caster, normal, "Lightning slowdown outlived the rain");
-            h.assertTrue(cloud.isRemoved(), "Lightning cloud survived tick 1200");
+        h.onEachTick(() -> {
+            int age = cloud.ageTicks();
+            if (age < 80) return;
+            h.assertTrue(cloud.strikes().size() == 1, "Expected one Lightning strike at S+" + age);
+            if (age < 140) {
+                h.assertTrue(!cloud.isRemoved(), "Lightning vanished during fade at S+" + age);
+                speed(h, caster, normal / 2, "Lightning during fade at S+" + age);
+                return;
+            }
+            speed(h, caster, normal, "Lightning slowdown outlived the rain at S+" + age);
+            h.assertTrue(age == 140 && cloud.isRemoved(), "Lightning must clear at S+140, checked S+" + age);
             level.removePlayerImmediately(caster, Entity.RemovalReason.DISCARDED);
             h.succeed();
         });
@@ -184,19 +184,18 @@ public class StormRainGameTests {
         h.runAfterDelay(55, () -> speed(h, caster, normal, "Condensation and pre-rain wind"));
         h.runAfterDelay(60, () -> h.assertTrue(lightning.activate(caster), "Lightning did not activate"));
         h.runAfterDelay(83, () -> speed(h, caster, normal / 2, "Cumulonimbus rain at inner edge"));
-        h.runAfterDelay(88, () -> {
-            speed(h, caster, normal / 2, "Two rains must not stack");
-            lightning.discard();
-        });
-        h.runAfterDelay(91, () -> {
-            speed(h, caster, normal / 2, "One rain remains");
+        h.runAfterDelay(88, () -> speed(h, caster, normal / 2, "Two rains must not stack"));
+        h.runAfterDelay(170, () -> speed(h, caster, normal / 2, "Lightning fading under Cumulonimbus"));
+        h.runAfterDelay(201, () -> {
+            h.assertTrue(lightning.isRemoved(), "Lightning still present after its own fade");
+            speed(h, caster, normal / 2, "Cumulonimbus rain remains after Lightning clears");
             caster.setPos(at.add(-2, 0, 0));
         });
-        h.runAfterDelay(94, () -> {
+        h.runAfterDelay(204, () -> {
             speed(h, caster, normal, "Outside despite visible rain");
             caster.setPos(at);
         });
-        h.runAfterDelay(97, () -> speed(h, caster, normal / 2, "Re-entered rain"));
+        h.runAfterDelay(207, () -> speed(h, caster, normal / 2, "Re-entered rain"));
         h.runAfterDelay(958, () -> speed(h, caster, normal / 2, "Rain after the final bolt"));
         h.runAfterDelay(962, () -> {
             speed(h, caster, normal, "Rain and slowdown must end with cloud clearance");

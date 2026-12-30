@@ -68,6 +68,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
     static String chapter() {
         return switch (System.getProperty("mushoku.panel.chapter", "")) {
             case "" -> null;
+            case "lightning" -> Spell.LIGHTNING;
             case "exodus" -> Spell.EXODUS;
             case "exFlame" -> Spell.EX_FLAME;
             case "flameSlice" -> Spell.FLAME_SLICE;

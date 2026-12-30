@@ -80,7 +80,7 @@
   "ui.mushoku_tensei_reborn.ex_flame_hint": "Hold %s to hurl a fireball that explodes and sets the area ablaze.",
   "ui.mushoku_tensei_reborn.burning_hint": "Hold %s to burn nearby foes with a ring of fire.",
   "ui.mushoku_tensei_reborn.lance_hint": "Hold %s to raise one pillar beneath you.",
-  "ui.mushoku_tensei_reborn.lightning_hint": "Hold %s to charge, release to start cooldown — rain halves speed.",
+  "ui.mushoku_tensei_reborn.lightning_hint": "Hold %s, release for cooldown — rain halves speed and clears 3s after impact.",
   "key.mushoku_tensei_reborn.fortress_mode": "Switch spell mode",
   "magic.mushoku_tensei_reborn.fire_attack": "Attack",
   "magic.mushoku_tensei_reborn.fire_fireworks": "Fireworks",

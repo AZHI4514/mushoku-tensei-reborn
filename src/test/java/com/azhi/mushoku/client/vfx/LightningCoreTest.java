@@ -22,30 +22,27 @@ class LightningCoreTest {
         assertEquals(0, LightningCore.of(plan.forming(300, 600, 100), 0, 120, 12).radius());
     }
 
-    @Test void coreFitsInsideDeckHorizontallyAndReachesStrikeOrigin() {
+    @Test void coreAndDeckShrinkThroughImpactWithoutReopening() {
         var p = plan.params();
-        double previous = Double.POSITIVE_INFINITY;
-        for (int tick = p.convergeEnd(); tick <= p.clearEnd(); tick++) {
+        double previousCore = Double.POSITIVE_INFINITY;
+        double previousDeck = Double.POSITIVE_INFINITY;
+        for (double tick = p.convergeEnd(); tick <= p.clearEnd(); tick += 0.25) {
             var cloud = plan.active(tick, -1);
             double convergence = plan.convergence(tick);
             var core = LightningCore.of(cloud, convergence, 120, p.wallDrop());
             var deck = LightningCore.deck(cloud, convergence);
             assertTrue(core.radius() <= deck.radius(p));
-            if (tick <= p.finale() || tick > p.clearEnd() - p.fadeTicks()) {
-                assertTrue(core.radius() < previous);
-            } else if (tick <= p.finale() + 20) {
-                assertTrue(core.radius() > previous);
-            } else {
-                assertEquals(previous, core.radius());
-                assertEquals(p.radius(), deck.radius(p));
-            }
+            assertTrue(core.radius() < previousCore, "Lightning core reopened at S+" + tick);
+            assertTrue(deck.radius(p) < previousDeck, "Lightning deck reopened at S+" + tick);
             if (tick == p.finale()) {
                 assertEquals(-p.wallDrop(), core.y());
                 assertTrue(core.radius() > 0.8 * deck.radius(p));
             }
-            previous = core.radius();
+            previousCore = core.radius();
+            previousDeck = deck.radius(p);
         }
-        assertEquals(0, previous);
+        assertEquals(0, previousCore);
+        assertEquals(0, previousDeck);
     }
 
     @Test void coreRespectsLowTerrainClearance() {

@@ -145,7 +145,7 @@ public final class StormPlan {
         return Math.min(1, base + hush);
     }
 
-    /** Keep the rain and cloud at full strength until the final fade, well after the bolt. */
+    /** Cloud cover and rain intensity share the same fade to the end of this storm. */
     public double dissolve(double age) {
         return smooth((age - (params.clearEnd() - params.fadeTicks())) / params.fadeTicks());
     }
@@ -155,7 +155,8 @@ public final class StormPlan {
     }
 
     public double convergence(double age) {
-        // Release the compact core after the impact so the remaining rain has a full deck.
+        // Lightning dissolves from the impact shape. Only Cumulonimbus opens back out.
+        if (params == StormParams.LIGHTNING && age >= params.finale()) return 1;
         int window = params.finale() - params.convergeEnd();
         return 1 - smooth(Math.abs(age - params.finale()) / window);
     }
@@ -184,7 +185,7 @@ public final class StormPlan {
         return 1 - smooth((age - retiredAt) / retireTicks());
     }
 
-    /** Keep the original impact decal timeline independent of extended rainfall. */
+    /** The impact decal may outlive the rain. */
     public double scorch(double ageSinceStrike, double stormAge) {
         if (ageSinceStrike < 0 || stormAge >= params.scorchEnd()) return 0;
         int start = params.finale() + params.fadeTicks();
