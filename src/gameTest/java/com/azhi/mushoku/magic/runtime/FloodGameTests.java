@@ -191,6 +191,27 @@ public class FloodGameTests {
         });
     }
 
+    @GameTest(template = "gametest_exodus")
+    public static void floodRestoresOriginWithoutClaimingRunoff(GameTestHelper h) {
+        var player = caster(h);
+        var level = h.getLevel();
+        var feet = player.blockPosition();
+        var donor = feet.south().east();
+        var side = feet.east();
+        var local = new FloodWater();
+        local.hold(donor, level.getGameTime(), new FloodOrigin(player));
+        h.assertTrue(!local.blockReturn(donor, side), "Sideways runoff was blocked");
+        var tag = local.save(new CompoundTag(), level.registryAccess());
+        var restored = FloodWater.load(tag);
+        h.assertTrue(restored.owns(donor) && !restored.owns(side) && restored.blockReturn(side, feet),
+                "Reload lost the original footprint or leased a flowing block");
+        h.assertTrue(!restored.blockReturn(feet.north(), feet), "Independent water inherited the guard");
+        tag.remove("Origins");
+        var legacy = FloodWater.load(tag);
+        h.assertTrue(legacy.owns(donor) && !legacy.blockReturn(side, feet), "Old source-only saves changed");
+        h.succeed();
+    }
+
     @GameTest(template = "gametest_empty")
     public static void floodLeaseAndFrontRoundTrip(GameTestHelper h) {
         var level = h.getLevel();

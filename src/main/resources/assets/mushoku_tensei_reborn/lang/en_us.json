@@ -30,7 +30,7 @@
   "tooltip.mushoku_tensei_reborn.hold": "Hold",
   "item.mushoku_tensei_reborn.spell_book_water_flood_flush": "Water Magic Textbook · Flood Flush",
   "spell.mushoku_tensei_reborn.water_flood_flush": "Flood Flush",
-  "ui.mushoku_tensei_reborn.flood_hint": "Hold %s to sweep foes away with a 5-second flood.",
+  "ui.mushoku_tensei_reborn.flood_hint": "Hold %s to sweep foes from one block ahead without backflow.",
   "magic.mushoku_tensei_reborn.flood_blocked": "Find open ground ahead for the flood.",
   "magic.mushoku_tensei_reborn.flood_evaporates": "Water evaporates here.",
   "tooltip.mushoku_tensei_reborn.ice_fade": "Ice fades",

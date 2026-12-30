@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -32,6 +33,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** One interrupted hold and one full R cast in an isolated flat world. Move the camera only after payment. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
@@ -39,17 +41,38 @@ public final class FloodCheck {
     private static final Path REPORT = Path.of(System.getProperty("mushoku.flood.report"));
     private static final Set<String> SHOTS = new HashSet<>();
     private static final ArrayList<String> LOG = new ArrayList<>();
-    private static boolean started, done, moved;
+    private static boolean started, done, entered, firstRow;
+    private static ArmorStand camera;
+    private static volatile boolean walking, serverEntered;
+    private static volatile int serverDry;
+    private static volatile String problem;
+    private static int clientDry;
     private static volatile boolean ready;
     private static int ticks, world, cancelMana, rows, maxSources, finalWidth;
-    private static long first = -1;
+    private static volatile long first = -1;
     private static BlockPos base;
 
     @SubscribeEvent public static void wave(FloodFront.Received event) {
         if (!ready) return;
-        if (rows++ == 0) first = event.front.born();
+        if (rows++ == 0) {
+            first = event.front.born();
+            firstRow = event.front.tops().contains(base.south().above(4))
+                    && event.front.tops().stream().allMatch(pos -> pos.getZ() == base.getZ() + 1);
+        }
         finalWidth = event.front.tops().size();
         LOG.add("row " + rows + " at " + (event.front.born() - first) + " width " + event.front.tops().size());
+    }
+
+    @SubscribeEvent public static void serverTick(PlayerTickEvent.Post event) {
+        var player = event.getEntity();
+        if (player.level().isClientSide() || first < 0 || !ready) return;
+        if (!player.level().getFluidState(base).isEmpty() || !player.level().getFluidState(base.above()).isEmpty())
+            problem = "Water returned to the launch spot on the server";
+        if (!walking) {
+            if (player.isInWater() || player.position().distanceToSqr(Vec3.atBottomCenterOf(base)) > .0001)
+                problem = "Caster wet or displaced before moving on the server";
+            serverDry++;
+        } else if (player.isInWater() && player.getZ() >= base.getZ() + 1) serverEntered = true;
     }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Pre event) throws Exception {
@@ -93,7 +116,6 @@ public final class FloodCheck {
                     for (int i = 0; i < 2; i++) level.setBlockAndUpdate(mark.above(i), Blocks.MOSSY_STONE_BRICKS.defaultBlockState());
                     level.setBlockAndUpdate(mark.above(2), Blocks.LANTERN.defaultBlockState());
                 }
-                level.setBlockAndUpdate(base.offset(18, 10, -4), Blocks.STONE.defaultBlockState());
                 for (int x = -5; x <= 5; x++) level.setBlockAndUpdate(base.offset(x, 0, 15), Blocks.FIRE.defaultBlockState());
                 // Recess the source. Surface lava spreads during the chant and forms a stone obstruction.
                 level.setBlockAndUpdate(base.offset(-3, -1, 11), Blocks.LAVA.defaultBlockState());
@@ -126,30 +148,54 @@ public final class FloodCheck {
                     base.getX() + .5, base.getY(), base.getZ() + .5, 0, 0));
         }
         if (first < 0) return;
-        if (!moved) {
-            moved = true;
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
-            server.execute(() -> server.getPlayerList().getPlayer(id).connection.teleport(
-                    base.getX() + 18.5, base.getY() + 11, base.getZ() - 3.5, 50, 23));
-        }
         long age = mc.level.getGameTime() - first;
+        if (camera == null) {
+            // Move a local camera only. The former observation teleport hid backwash on the caster.
+            camera = new ArmorStand(EntityType.ARMOR_STAND, mc.level);
+            camera.moveTo(base.getX() + 18.5, base.getY() + 11, base.getZ() - 3.5, 50, 23);
+            camera.setYHeadRot(50); // Camera reads the living entity's head yaw, independent of its body.
+        }
+        boolean observe = age < 50 || age >= 100;
+        if (mc.getCameraEntity() != (observe ? camera : mc.player)) {
+            mc.setCameraEntity(observe ? camera : mc.player);
+            mc.options.setCameraType(observe ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+        }
+        if (!mc.level.getFluidState(base).isEmpty() || !mc.level.getFluidState(base.above()).isEmpty())
+            problem = "Water returned to the launch spot on the client";
+        if (age < 68) {
+            if (mc.player.isInWater() || mc.player.position().distanceToSqr(Vec3.atBottomCenterOf(base)) > .0001)
+                problem = "Caster wet or displaced before moving on the client";
+            clientDry++;
+        } else {
+            walking = true;
+            mc.options.keyUp.setDown(age < 87);
+            if (mc.player.isInWater() && mc.player.getZ() >= base.getZ() + 1) entered = true;
+        }
         if (age < 0 || age % 5 != 0) return;
         int sources = 0;
+        int runoff = 0;
         int fire = 0;
-        for (int x = -9; x <= 9; x++) for (int z = 1; z <= 21; z++) for (int y = 0; y < 5; y++) {
+        for (int x = -9; x <= 9; x++) for (int z = -2; z <= 21; z++) for (int y = 0; y < 5; y++) {
             var state = mc.level.getBlockState(base.offset(x, y, z));
-            if (state.is(Blocks.WATER) && state.getFluidState().isSource()) sources++;
+            if (state.is(Blocks.WATER)) {
+                if (state.getFluidState().isSource()) sources++;
+                else runoff++;
+            }
             if (state.is(Blocks.FIRE)) fire++;
         }
         maxSources = Math.max(sources, maxSources);
         boolean obsidian = mc.level.getBlockState(base.offset(-3, -1, 11)).is(Blocks.OBSIDIAN);
         int mana = mc.player.getData(PlayerMana.MANA);
-        LOG.add("age " + age + " mana " + mana + " sources " + sources + " fire " + fire + " obsidian " + obsidian);
-        if (age >= 185) {
-            boolean pass = rows == 20 && finalWidth == 17 && maxSources >= 1000 && sources == 0 && fire == 0 && obsidian && cancelMana == 100
-                    && mana == 88 && SHOTS.containsAll(Set.of("first", "third", "cancelled", "wave", "full", "drained"));
+        LOG.add("age " + age + " mana " + mana + " sources " + sources + " fire " + fire + " obsidian " + obsidian + " flowing " + runoff);
+        if (age >= 400) {
+            LOG.add("front +1=" + firstRow + " dry ticks client/server=" + clientDry + "/" + serverDry
+                    + " walked into water=" + entered + "/" + serverEntered + " problem=" + problem);
+            boolean pass = runoff == 0 && firstRow && problem == null && clientDry >= 40 && serverDry >= 40 && entered && serverEntered
+                    && rows == 20 && finalWidth == 17 && maxSources >= 1000 && sources == 0 && fire == 0 && obsidian && cancelMana == 100
+                    && mana == 88 && SHOTS.containsAll(Set.of("first", "third", "cancelled", "wave", "full", "dry", "entered", "drained"));
             finish(mc, (pass ? "PASS" : "FAIL") + " rows=" + rows + " endWidth=" + finalWidth + " peak=" + maxSources + " residual=" + sources
-                    + " fire=" + fire + " obsidian=" + obsidian + " mana=" + cancelMana + "/" + mana);
+                    + " fire=" + fire + " obsidian=" + obsidian + " mana=" + cancelMana + "/" + mana
+                    + " " + LOG.getLast() + " runoff=" + runoff);
         }
     }
 
@@ -163,14 +209,18 @@ public final class FloodCheck {
         if (world > 110 && world < 180 && progress > .34) label = "first";
         if (world > 185 && world < 204 && progress > .4) label = "moving";
         if (world > 225 && progress > .8) label = "third";
-        if (first >= 0 && mc.player.getX() > base.getX() + 16) {
+        if (first >= 0 && mc.getCameraEntity() == camera) {
             long age = mc.level.getGameTime() - first;
             if (age >= 5 && age < 10) label = "rise";
             if (age >= 11 && age < 17) label = "wave";
             if (age >= 18 && age < 22) label = "crest";
             if (age >= 34 && age < 60) label = "full";
             if (age >= 110 && age < 120) label = "recede";
-            if (age >= 174) label = "drained";
+            if (age >= 375) label = "drained";
+        }
+        if (first >= 0 && mc.getCameraEntity() == mc.player && mc.level.getGameTime() - first >= 54) {
+            if (!walking) label = "dry";
+            if (entered && mc.player.isInWater()) label = "entered";
         }
         if (label != null && SHOTS.add(label)) {
             try (var frame = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
