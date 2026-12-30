@@ -23,11 +23,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.util.INBTSerializable;
-import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** Chunk-local provenance. Coordinates come only from TreeFeature or a committed repair.
  * Worldgen workers write only to the chunks owned by their generation region. */
@@ -36,11 +34,8 @@ public final class GrownTrees implements INBTSerializable<CompoundTag> {
             "grown_trees", () -> AttachmentType.serializable(GrownTrees::new).build());
     private record Part(long[] chunks, LongOpenHashSet positions) {}
     private final Map<BlockPos, Part> trees = new HashMap<>();
-    private BlockPos breaking;
-    private long tick;
 
     public static void register(IEventBus bus) {
-        bus.addListener(EventPriority.LOWEST, GrownTrees::beforeBreak);
         TreeHistory.register(bus);
     }
 
@@ -76,15 +71,6 @@ public final class GrownTrees implements INBTSerializable<CompoundTag> {
         if (level instanceof ServerLevel server) TreeHistory.forget(server, root);
     }
 
-    private static void beforeBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || !wood(event.getState())) return;
-        var memory = level.getChunkAt(event.getPos()).getExistingDataOrNull(TREES);
-        if (memory != null) {
-            memory.breaking = event.getPos().immutable();
-            memory.tick = level.getGameTime();
-        }
-    }
-
     private BlockPos owner(BlockPos pos) {
         for (var entry : trees.entrySet())
             if (entry.getValue().positions.contains(pos.asLong())) return entry.getKey();
@@ -98,11 +84,10 @@ public final class GrownTrees implements INBTSerializable<CompoundTag> {
         var root = memory.owner(pos);
         if (root == null) return;
         var part = memory.trees.get(root);
-        if (pos.equals(memory.breaking) && memory.tick == level.getGameTime() && wood(previous)) {
-            memory.breaking = null;
-            if (TreeHistory.get(level, root) == null)
-                snapshot(level, root, part.chunks, pos, previous);
-        }
+        // The chunk has committed the replacement. Include the lost block in the
+        // first snapshot regardless of who (or what) removed it. Never renew a live cut.
+        if (TreeHistory.get(level, root) == null)
+            snapshot(level, root, part.chunks, pos, previous);
         part.positions.remove(pos.asLong());
         if (part.positions.isEmpty()) memory.trees.remove(root);
     }
@@ -132,7 +117,9 @@ public final class GrownTrees implements INBTSerializable<CompoundTag> {
         if (root == null && hit.getDirection() == Direction.UP) root = TreeHistory.stump(level, pos.above());
         var states = root == null ? null : TreeHistory.get(level, root);
         if (states == null) {
-            PlayerSpells.message(caster, "tree_aim");
+            if (root != null) PlayerSpells.message(caster, "tree_no_damage");
+            else if (part(level.getBlockState(pos))) PlayerSpells.message(caster, "tree_untracked");
+            else PlayerSpells.message(caster, "tree_aim");
             return false;
         }
         if (!rebuild(caster, root, states)) {
@@ -157,7 +144,7 @@ public final class GrownTrees implements INBTSerializable<CompoundTag> {
             var memory = level.getChunkAt(pos).getExistingDataOrNull(TREES);
             if (memory == null || !root.equals(memory.owner(pos))) {
                 // Matching hand-placed logs are obstacles too. Never adopt them as tree parts.
-                if (!current.isAir() && (expected.getFluidState().isEmpty()
+                if (!current.isAir() && !current.is(BlockTags.FIRE) && (expected.getFluidState().isEmpty()
                         || current != expected.getFluidState().createLegacyBlock())) return false;
                 if (!caster.mayInteract(level, pos) || level.getBlockEntity(pos) != null
                         || !level.isUnobstructed(expected, pos, net.minecraft.world.phys.shapes.CollisionContext.empty()))

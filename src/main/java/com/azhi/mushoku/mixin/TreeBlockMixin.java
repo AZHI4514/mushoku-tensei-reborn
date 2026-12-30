@@ -9,8 +9,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** BreakEvent only reports intent. Track actual replacements, including leaf decay,
- * piston moves and commands, so manually replaced wood cannot inherit provenance. */
+/** Record actual losses from any cause. Same-block changes (e.g. leaf distance)
+ * keep their provenance and do not start a repair window. */
 @Mixin(LevelChunk.class)
 abstract class TreeBlockMixin {
     @Inject(method = "setBlockState", at = @At("RETURN"))
