@@ -1,3 +1,37 @@
+# HANDOFF · 爆音冲击波｜2026-12-30
+
+## 当前状态
+
+本地 `feature/sonic-blast` 位于 `D:/Develop/mtr-sonic-blast`，从 `main@b938374` 建树。功能提交 `ba97b57`，其后补齐规格、计划和三份账本。**未合并、未推送，保留分支。** 最终提交和各并行树的冲突路径见[预检](runs/sonic/preflight.json)。[玩法](README.md) · [裁决](RULES.md) · [进度](NOTES.md) · [规格](docs/specs/2026-12-30-sonic-blast.md) · [计划](docs/plans/2026-12-30-sonic-blast.md)
+
+新角色先用 `/mushoku mana max @s 100`、`/mushoku mana fill @s` 和 `/mushoku spell learn @s wind_sonic_blast`。首次授术自动入栏，已有其他术可在 K 加入，V 换术。按住 R，发动时锁准星，松键开始冷却。风上级，32 魔，三档 12/5/0.4 秒，冷却 1/1/2 秒。上级不能破封锁，阵外发动可穿过两侧界壁。
+
+[实机四图](docs/player-media/sonic-blast.jpg) · [本地正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [成品对账](runs/sonic/audit.log)。包 SHA-256 为 `e947a4c16e2adfc9f714a316565840f2ef76661394cca0f32b4733593dfa42d2`。最终世界和第二次撤修恢复副本的产品输出均与正式包 345 类、186 资源一致。较早面板及悬停只差波面、实体、破墙相关类和片元程序，UI 和文案相同。联机双方应使用同一版。
+
+## 已改文件
+
+- [波面](src/main/java/com/azhi/mushoku/magic/core/SonicBlast.java)、[实体](src/main/java/com/azhi/mushoku/magic/runtime/SonicBlastEntity.java)、[破墙](src/main/java/com/azhi/mushoku/magic/runtime/SonicBreach.java)和[可破标签](src/main/resources/data/mushoku_tensei_reborn/tags/block/sonic_breakable.json)。16 刻推进 32 格，圆形断面扩至 15 格，每条路径至多三层。第一层破开后不忘记已消耗层数。平射保地、容器和不可破格保留。两种模式都用空手掉落。每个目标一次 20 点，顺施法方向 1.6 格/刻，加 0.35 格/刻上抬，计入击退抗性。
+- [客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientSonicBlast.java)和[气浪着色器](src/main/resources/assets/mushoku_tensei_reborn/shaders/core/sonic_blast.fsh)按 Sonic_Blast.webp 取聚气、迅速扩张、卷浪和散尘。移植 orbital-laser 的波区判定、切线衰减和折射思路，[许可](src/main/resources/META-INF/licenses/orbital-laser.txt)随包。服务端同步位置、角度、施法起点、年龄与最近破口。命中刻限制重复扬尘。
+- 登记第 22 术、实体、效果和独立只读书。设定无风系公开咒文，按用户裁决补写[原创中英五段](src/main/resources/assets/mushoku_tensei_reborn/chant/wind_sonic_blast.json)。K 和书共用四项介绍、96 像素图和完整时长，书封 64 像素。快捷栏与 HUD 沿用十格。
+- 保留[契约](tests/contracts.py)、[纯逻辑](src/test/java/com/azhi/mushoku/magic/core/SonicBlastTest.java)、[独立服场景](src/gameTest/java/com/azhi/mushoku/magic/runtime/SonicBlastGameTests.java)、[临时世界](dev/sonic/check.gradle)和[像素检查](dev/sonic/verify_frames.py)。面板驱动使用 `-PsonicPages`，悬停使用 `-Ptooltips`。实机取证用 `.\gradlew.bat --offline --project-cache-dir .gradle/sonicCheck -I dev/sonic/check.gradle runClient`，随后 `python dev/sonic/verify_frames.py runs/sonicCheck/<运行号>`。
+
+## 待办
+
+本支无剩余开发或玩法决策。**仅报告，不合并。** [功能预检](runs/sonic/preview.json)对 main 无冲突。[完整预检](runs/sonic/preflight.json)包含文档。对未提交的并行工作树，读取当时的文件副本做三方比较，状态会随其他分支更新。
+
+- 并行六支 icicle-edge、icicle-field、rock-bullet、sandstorm、sonic-boom、stone-cannon 各自与本支有代码冲突。注意共用物品顺序、咏文分组与时长、K 插画与介绍、效果和实体、悬停、GameTest 和契约。另有 heat-hand-snow-stop，功能提交与其无产品冲突。
+- 若日后另行授权同时集成七个新术，按本次快照应有 28 术、28 书和 28 套咒文。水 10、火 7、风 2、土 7、治愈 1、结界 1。真空波是风中级，排在本术前。新角色 10 魔可负担数将因土初级石弹从 7 到 8。多支都单独写成 22 时 Git 可能不报冲突。此为预估，需随最终数据确认。
+- 未进用户个人世界。未验证公网联机、第三方领地插件、第三方光影或多新术同时运行。未重复未变整套测试。构建与取证文件仅在本机。
+
+## 踩过的坑
+
+- [斜射初次失败](runs/sonic/edge-initial.log)在 X=-3、Z=14 遇到一排两砖多扣一层。按射线主轴去重，排除候选格本排。隔离副本只撤 `spent`，[快检](runs/sonic/edge-red-clean.log)及[独立服](runs/sonic/edge-red-server.log)都命中原错。[恢复契约](runs/sonic/edge-green-contract.log)与[恢复服务端](runs/sonic/edge-green-server.log)均通过。首版 Git 路径转义漏复制七份中文文件，已补回，采用仅报一错的快检日志。[完整文件摘要](runs/sonic/restored.log)
+- [第二次实机](runs/sonic/world-impact.log)出现跳帧时错过碎屑。改为保留最近实际命中，客户端按命中刻去重。取证先存帧，结束再编码。撤回材质保留时[快检](runs/sonic/impact-red-contract.log)和[独立服第 14 刻读取](runs/sonic/impact-red-server.log)均报错，[恢复后同一检查通过](runs/sonic/impact-proof.log)。服务器专测场景第 9 刻先碰玻璃，实机场景同一刻先碰砖后碰玻璃，只同步首个破口。
+- 验证记录有[源码](runs/sonic/contracts.log)、[布局 5 项](runs/sonic/layout.log)、[新单测 3 项与构建](runs/sonic/product.log)、[包契约](runs/sonic/jar.log)。独立服分次覆盖[首批 14 项](runs/sonic/server.log)、斜射 1、延迟 1 和[额外 3 项](runs/sonic/extra-server.log)，共 19 项。筛选仅在忽略目录按方法保留 GameTest 注解，正式 GameTest 源集也已完整编译。
+- [双语介绍 36 组](runs/sonic/panel.log)、[悬停 45 组](runs/sonic/hover-pixels.log)、[最终实机](runs/sonic/world-final.log)、[22 帧及同步数据](runs/sonicCheck/bd6ba94c-f520-4b99-95af-fda0b63868ef/frames.txt)、[HUD 与气浪像素](runs/sonic/pixels.log)通过。旁观为临时世界另一位施法者。
+
+## 原主线交接
+
 # HANDOFF · 五支修复与优化集成｜2026-12-30
 
 ## 当前状态
