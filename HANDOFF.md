@@ -1,3 +1,38 @@
+# HANDOFF · 初级治愈（Healing）｜2026-12-30
+
+## 当前状态
+
+**已完成，未合并、未推送。** 独立工作树 `D:/Develop/mtr-healing`，分支 `feature/healing`，从本地 `main@55d8dd9` 新建。功能与检查提交 `55d639c`。用户本轮明确只查冲突和完整性，不合入 main。交接前再做一次含本文件的只读[冲突预检](runs/healing/preflight.log)。
+
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 `484fddc4233861a5819a2aba5194cd94ef34c29a684b04fb4cf95d16a7480b95`。Minecraft 1.21.1、NeoForge 21.1.267、GeckoLib 4.7.7、Temurin 21.0.13.1。联机双方一同更新。
+- [玩家指南](README.md) · [三模式 HUD](docs/player-media/guide/healing-modes.png) · [聚光与接树](docs/player-media/guide/healing.png) · [接树三帧](runs/healing/graft.png) · [K 面板](runs/panelCheck/cab78112-62ff-4987-9009-eca8c765f0ac/MagicPanel.png) · [教科书](runs/panelCheck/cab78112-62ff-4987-9009-eca8c765f0ac/PrimerScreen.png)
+- 管理员使用 `/mushoku spell learn @s healing_healing`，K 加入栏，V 选术。按左 Alt 选自疗、治疗他人或接树，按住 R。成功耗魔 4，回复上限 6 生命。5 格射线不穿墙。完整、截短、无咏唱分别为 100/0、40/4、5/10 tick。原文保留「治癒。」。
+- 用户选定严格来源。只认启用本版后游戏生成或树苗长成的树，包含新树长在旧区块的情形。玩家首次砍掉天然原木后，6000 游戏刻内瞄准残树或原根下的地面。树的原木、根和叶按砍前方块状态回填，不消耗木材，可以再砍。占位或保护否决则整次失败。无效施法不扣魔、不计练习、不进冷却。
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-30-healing.md) · [计划](docs/plans/2026-12-30-healing.md) · [进度与验证记录](NOTES.md) · [裁决](RULES.md)。`git diff --stat 55d8dd9..HEAD` 可看本支清单。
+- Spell、SpellEffects、ModItems、ChantResources、SpellMode 与 PlayerChants 接入新术；start_chant v5 记录模式。HealingCast 复核视线与真实回复，HealingBloom 仅成功时同步。ClientHealing 使用两份 WebP 的黄绿聚光、白芯与散光，移植 orbital-laser@bd5351c 的 strike.wgsl 光晕衰减，保留许可。未引入对方 java/。
+- TreeFeatureMixin 只取原版生成集合，TreeBlockMixin 追踪实际替换。GrownTrees 存区块来源，TreeHistory 存维度砍伐快照，回填复用 BlockPlacement 事务。手搭的同材原木不能继承来源。已占格、未加载整树、保护拒绝和实体阻挡均不强行回填。不复原蜂巢等方块实体或附挂物。
+- 现有 K 与书页共用四项说明和像素图，Alt 金框适配三项及窄屏，单术书右键只读。已更新中英文、封面、悬停、授术和玩家首页。驱动放在 dev/healing、dev/panel、dev/textbooks，服务端及单测在 src/gameTest、src/test，检查留在 tests/contracts.py。
+
+## 待办
+
+本次无待开发或未解决的验收失败。只在用户明确授权后才能合并。当前 main 与功能提交无冲突。同期分支为独立快照，任何一个先合入后均须按最新 main 再查。产品预检的[路径明细](runs/healing/product-preflight.log)显示，喷火、热手和两条冰术有共改 ChantResources，热手还涉及 ClientChant 和 PaperScreen。洪水分支的重叠位于文档和检查。注意汇总实际书目、教科书顺序、术名、咒文行数、练习注册和 10 格限制，保留既有迁移表的 15 项历史范围。
+
+未重复无关测试。未进入个人存档，未测公网多客户端、第三方自定义树、领地与光影。原版以外绕开 TreeFeature 的结构不登记。5 分钟按服务器运行的游戏刻计算，停服时不流逝。证据和 JAR 在本机忽略目录，换树后不能直接引用其他树的 runs。
+
+## 踩过的坑
+
+- [Wrapper 构建](runs/healing/build.log) 复用已通过的[单测 7/7](runs/healing/unit.log)，使用 build -x test compileGameTestJava。[源码与 JAR 契约](runs/healing/final-contracts.log)和[产物对账](runs/healing/audit.log)通过。301 类、151 资源与恢复后的四区块检查服一致。三套客户端与成品只差后加粗树根判定的两个服务端类，相关实服另验。
+- 独立服 [7 项治疗与接树](runs/healing/trees.log)、[玩家与否决](runs/healing/outcome-0.log)、[四区块树](runs/healing/trunk-0.log)、[书目和同步 18 项](runs/healing/books-server.log)共 27 项。若重复配置定向服，书目组需包含 FlameExplosionProbe 与 SpellTestContent。初启 server.properties 自动生成，Gradle 报弃用提示。
+- [36 组中英介绍](runs/panelCheck/cab78112-62ff-4987-9009-eca8c765f0ac/descriptions.tsv)、[33 组悬停](runs/healing/hover-pixels.log)和[16 本封面](runs/healing/covers.log)通过。初版只会数 31 张，已按清单计数。[真实按键](runs/healingCheck/19d3b567-58de-469d-b180-9fc66843a2a5/result.txt)自疗 9→15、猪 2→8、橡树 61 格，魔力 20→16→12→8。[像素](runs/healing/pixels.log)含选框、光强衰减与第三人称中断。[普通世界白桦](runs/healingCheck/fd8092a9-8184-4ed7-892c-0b11558e9271/result.txt)重启后[接回 60 格并再砍](runs/healingCheck/fd8092a9-8184-4ed7-892c-0b11558e9271/reopened.txt)。
+- [六组单撤](runs/healing/proof.log)逐项命中悬停旧计数、注册可见性、治疗否决、缩略图、原咒和模式协议。另在隔离树把着色器放回 JSON 清单，[目标报错](runs/healing/jar-proof-1.log)后[复原通过](runs/healing/jar-proof-0.log)。真实服单撤治疗否决判断，命中[误扣魔或计次](runs/healing/outcome-1.log)后[恢复](runs/healing/outcome.log)。只认单格树根时，命中[对角根瞄空](runs/healing/trunk-1.log)，[恢复](runs/healing/trunk.log)后跨四区块逐格一致。没有用编译错误代替目标失败。
+
+---
+
+以下历史条目属于原主树与各自分支。
+
 # HANDOFF · 五支已合入本地 main｜2026-12-30
 
 ## 当前状态
