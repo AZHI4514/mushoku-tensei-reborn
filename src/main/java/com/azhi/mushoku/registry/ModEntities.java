@@ -4,6 +4,7 @@ import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
 import com.azhi.mushoku.magic.runtime.EarthPillarEntity;
 import com.azhi.mushoku.magic.runtime.EarthHedgehogEntity;
+import com.azhi.mushoku.magic.runtime.StoneCannonEntity;
 import com.azhi.mushoku.magic.runtime.ExFlameEntity;
 import com.azhi.mushoku.magic.runtime.ExodusFlameEntity;
 import com.azhi.mushoku.magic.runtime.FlameSliceEntity;
@@ -79,6 +80,12 @@ public final class ModEntities {
                     .<EarthPillarEntity>of(EarthPillarEntity::new, MobCategory.MISC)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(4, 4).build(Mushoku.MOD_ID + ":earth_pillar"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<StoneCannonEntity>> STONE_CANNON =
+            TYPES.register("earth_stone_cannon", () -> EntityType.Builder
+                    .<StoneCannonEntity>of(StoneCannonEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.5F, .5F).build(Mushoku.MOD_ID + ":earth_stone_cannon"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EarthHedgehogEntity>> HEDGEHOG =
             TYPES.register("earth_hedgehog", () -> EntityType.Builder

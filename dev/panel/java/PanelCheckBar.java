@@ -83,6 +83,7 @@ final class PanelCheckBar extends GuiGraphics {
         var seen = new java.util.HashSet<>(icons);
         var replacements = Map.ofEntries(
                 Map.entry(Spell.FLAME_SLICE, 4), Map.entry(Spell.FIREBALL, 10),
+                Map.entry(Spell.STONE_CANNON, 10),
                 Map.entry(Spell.PILLAR, 10), Map.entry(Spell.HEDGEHOG, 20),
                 Map.entry(Spell.FLAMETHROWER, 10),
                 Map.entry(Spell.HEAT_HAND, 10),

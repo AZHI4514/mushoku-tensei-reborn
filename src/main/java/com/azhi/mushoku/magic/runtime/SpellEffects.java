@@ -26,6 +26,7 @@ public final class SpellEffects {
         register(Spell.HEAT_HAND, HeatHandCast::activate);
         register(Spell.FLAME_SLICE, FlameSliceEntity::launch);
         register(Spell.FLAMETHROWER, FlamethrowerEntity::launch);
+        register(Spell.STONE_CANNON, StoneCannonEntity::launch);
         register(Spell.PILLAR, EarthPillarEntity::launch);
         register(Spell.BURNING_PLACE_EFFECT, BurningPlace::ignite);
         register(Spell.FIREBALL_EFFECT, FireballEntity::launch);

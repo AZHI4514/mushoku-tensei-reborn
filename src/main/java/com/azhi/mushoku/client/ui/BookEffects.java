@@ -14,6 +14,7 @@ import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.magic.core.earth.PillarPlan;
+import com.azhi.mushoku.magic.core.earth.StoneCannon;
 import com.azhi.mushoku.magic.core.fire.ExFlame;
 import com.azhi.mushoku.magic.core.fire.ExodusFlame;
 import com.azhi.mushoku.magic.core.fire.FireRing;
@@ -107,6 +108,9 @@ record BookEffects(Component left, Component right) {
                         row(time("rise", LancePlan.TICKS), permanent()),
                         row(value("refund", spell.mana(), MANA), Component.empty()));
             }
+            case Spell.STONE_CANNON -> List.of(
+                    pierce(StoneCannon.DAMAGE, StoneCannon.RANGE),
+                    projectile(StoneCannon.RADIUS, StoneCannon.SPEED));
             case Spell.PILLAR -> List.of(
                     area(PillarPlan.DAMAGE, PillarPlan.RANGE),
                     row(blocks("diameter", 2 * PillarPlan.RADIUS), blocks("drop", PillarPlan.HEIGHT)),

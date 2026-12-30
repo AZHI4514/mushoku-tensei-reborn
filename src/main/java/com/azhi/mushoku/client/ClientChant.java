@@ -44,6 +44,7 @@ public final class ClientChant {
     private static final ResourceLocation HEALING_EFFECT = ResourceLocation.parse(Spell.HEALING);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
     private static final ResourceLocation SPRAY_EFFECT = ResourceLocation.parse(Spell.FLAMETHROWER);
+    private static final ResourceLocation CANNON_EFFECT = ResourceLocation.parse(Spell.STONE_CANNON);
     private static final ResourceLocation HEDGEHOG_EFFECT = ResourceLocation.parse(Spell.HEDGEHOG);
     private static final ResourceLocation EXODUS_EFFECT = ResourceLocation.parse(Spell.EXODUS);
     private static final ResourceLocation ICICLE = ResourceLocation.parse(Spell.ICICLE_BREAK);
@@ -90,7 +91,8 @@ public final class ClientChant {
             return CastingPose.chant(age, clock.duration(),
                     WATER_EFFECT.equals(effect) || ICE_SMASH.equals(effect) || ICICLE.equals(effect)
                             || FIREBALL_EFFECT.equals(effect) || EX_FLAME_EFFECT.equals(effect)
-                            || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect) || HEDGEHOG_EFFECT.equals(effect));
+                            || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect) || HEDGEHOG_EFFECT.equals(effect)
+                            || CANNON_EFFECT.equals(effect));
         }
         Pose pose(double now) {
             if (phase == ChantPackets.Phase.INTERRUPTED) return transition.residual(now - since);
@@ -183,7 +185,13 @@ public final class ClientChant {
 
     static boolean isEarth(Player player) {
         var motion = CASTERS.get(player.getId());
-        return motion != null && (EARTH_EFFECTS.contains(motion.effect()) || HEDGEHOG_EFFECT.equals(motion.effect()));
+        return motion != null && (EARTH_EFFECTS.contains(motion.effect()) || HEDGEHOG_EFFECT.equals(motion.effect())
+                || CANNON_EFFECT.equals(motion.effect()));
+    }
+
+    public static boolean stoneCannon(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && !motion.releasing() && CANNON_EFFECT.equals(motion.effect());
     }
 
     public static boolean hedgehog(Player player) {

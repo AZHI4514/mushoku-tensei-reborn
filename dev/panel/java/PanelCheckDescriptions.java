@@ -33,6 +33,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.HEAT_HAND, "heat_hand_hint"),
             Map.entry(Spell.FLAME_SLICE, "flame_slice_hint"),
             Map.entry(Spell.FIREBALL, "fireball_hint"),
+            Map.entry(Spell.STONE_CANNON, "stone_cannon_hint"),
             Map.entry(Spell.PILLAR, "pillar_hint"),
             Map.entry(Spell.HEALING, "healing_hint"),
             Map.entry(Spell.CONFINEMENT, "confinement_hint"),
@@ -84,6 +85,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "heatHand" -> Spell.HEAT_HAND;
             case "flameSlice" -> Spell.FLAME_SLICE;
             case "fireball" -> Spell.FIREBALL;
+            case "stoneCannon" -> Spell.STONE_CANNON;
             case "pillar" -> Spell.PILLAR;
             case "hedgehog" -> Spell.HEDGEHOG;
             case "healing" -> Spell.HEALING;

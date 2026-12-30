@@ -59,6 +59,7 @@ public final class MagicUi {
             case Spell.LIGHTNING -> text("lightning_hint", chant);
             case Spell.FLOOD -> text("flood_hint", chant);
             case Spell.DEEP_MIST -> text("mist_hint", chant);
+            case Spell.STONE_CANNON -> text("stone_cannon_hint", chant);
             case Spell.PILLAR -> text("pillar_hint", chant);
             case Spell.LANCE -> text("lance_hint", chant);
             case Spell.FORTRESS -> text("earth_hint", Component.keybind("key.mushoku_tensei_reborn.fortress_mode"), chant);
