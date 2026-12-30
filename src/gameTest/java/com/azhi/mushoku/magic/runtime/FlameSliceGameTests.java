@@ -206,11 +206,42 @@ public class FlameSliceGameTests {
         blade.discard();
 
         h.setBlock(gap.east(), Blocks.GLASS);
-        var protectedTarget = target(h, 0, 0, 7);
+        var twoWide = target(h, 0, 0, 7);
+        blade = launch(h, p);
+        travel(h, blade, 7);
+        h.assertTrue(blade.stopped() < 0 && twoWide.getHealth() == 15,
+                "A glass jamb blocked a clear two-wide opening");
+        blade.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void slicePassesOffCentreOneBlockHoleButNotItsSides(GameTestHelper h) {
+        var p = caster(h);
+        var gap = FEET.south(5).above();
+        for (int x = -3; x <= 3; x++) for (int y = -1; y <= 1; y++) {
+            if (x != 0 || y != 0) h.setBlock(gap.offset(x, y, 0), Blocks.STONE);
+        }
+        p.setPos(p.position().add(.4, 0, 0));
+        var through = target(h, .4, 0, 8);
+        // Both side targets are inside the old three-wide unobstructed strip.
+        var left = target(h, -1, 0, 8);
+        var right = target(h, 1, 0, 8);
+        var blade = launch(h, p);
+        travel(h, blade, 7);
+        h.assertTrue(blade.stopped() < 0 && blade.distance() == 10 && through.getHealth() == 15,
+                "Off-centre 1x1 shot blocked at " + blade.distance() + ", health " + through.getHealth());
+        h.assertTrue(left.getHealth() == 20 && right.getHealth() == 20,
+                "Hit through 1x1 side wall: " + left.getHealth() + "/" + right.getHealth());
+        blade.discard();
+
+        h.setBlock(gap, Blocks.GLASS);
+        var protectedTarget = target(h, .4, 0, 7);
         blade = launch(h, p);
         travel(h, blade, 7);
         h.assertTrue(blade.stopped() >= 0 && blade.distance() > 4 && blade.distance() < 5
-                && protectedTarget.getHealth() == 20, "Two-wide opening or full glass failed to block");
+                && protectedTarget.getHealth() == 20 && h.getBlockState(gap).is(Blocks.GLASS),
+                "Full glass in the 1x1 opening failed to stop the blade");
         blade.discard();
         h.succeed();
     }

@@ -247,7 +247,7 @@
   "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s | total %3$s | full %4$s | shortened %5$s | silent %6$s | goal %7$s | default %8$s | training %9$s",
   "spell.mushoku_tensei_reborn.fire_flame_slice": "Flame Slice",
   "entity.mushoku_tensei_reborn.fire_flame_slice": "Flame Slice",
-  "ui.mushoku_tensei_reborn.flame_slice_hint": "Hold %s to fire a level blade 24 blocks through partial blocks and gaps 3 wide by 1 high.",
+  "ui.mushoku_tensei_reborn.flame_slice_hint": "Hold %s to fire a level blade 24 blocks through partial blocks and 1×1 openings.",
   "spell.mushoku_tensei_reborn.fire_fireball": "Fireball",
   "entity.mushoku_tensei_reborn.fire_fireball": "Fireball",
   "ui.mushoku_tensei_reborn.fireball_hint": "Press %s for attack or fireworks, then hold %s to cast.",
