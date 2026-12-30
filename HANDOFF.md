@@ -1,3 +1,31 @@
+# HANDOFF · 封锁结界允许阵外攻击穿过｜2026-12-30
+
+## 当前状态
+
+独立树 D:/Develop/mtr-confinement-inbound，分支 `fix/confinement-inbound-attacks`，本地基线 `main@765d1e6`，功能及测试 `d0f2dd2`。已完成，未合并、未推送。依用户补充，打空的攻击也能穿过远壁。普通箭、烟花、实体出入、禁魔、再施解界和王级破界条件不变。
+
+[可试玩 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `169e2303caec686f39aa32ef5be29e90d2a4c5cf25db26125075c0eb187ad568`。联机双端使用同一版。日志、截图、隔离副本和临时世界均只保留在本机。
+
+## 已改文件
+
+- [SpellProjectile](src/main/java/com/azhi/mushoku/magic/runtime/SpellProjectile.java) 固定发动时的身体中心，供服务器和客户端逐阵判断。水弹在第一次瞄准前记录，存盘后能读回。旧存档中已飞出的水弹若没有发动位置，沿用旧碰撞。没有新增法术、输入或玩家存档字段。
+- [ConfinementData](src/main/java/com/azhi/mushoku/magic/runtime/ConfinementData.java) 只跳过对应的隐形界壁。水弹、冰击、冰霜击、火球弹攻击档、火断、火焰放射、大火球、土针鼠和土落弹共用。狱炎火弹原本可穿过，未改动。修改 [README](README.md) 和两种语言的 confinement_hint，沿用共用 K、教科书和 HUD。
+- [契约](tests/contracts.py) 和 [ConfinementProjectileGameTests](src/gameTest/java/com/azhi/mushoku/magic/runtime/ConfinementProjectileGameTests.java) 等六份 GameTest 保留了检查。隔离副本只撤放行代码至 765d1e6，见[证据](runs/inbound/proof.log)、[契约单项失败](runs/inbound/red-only-contract.log)、[独立服 11 项命中原错](runs/inbound/proof/runs/inbound/red.log)。还原 739 份输入后[同组 12/12](runs/inbound/proof/runs/inbound/green.log)及[另 108 项](runs/inbound/related.log)通过，[分组](runs/inbound/selection.log)不重叠。
+- [构建](runs/inbound/build.log)含 211 项单测，另有[源码与 JAR 契约](runs/inbound/jar.log)及[成品对账](runs/inbound/audit.log)。337 类、176 资源和实机输出逐字节一致。临时筛选结束后已恢复[完整测试源编译](runs/inbound/restore-suite.log)。未重跑无关独立服场景。
+- [临时世界实机](runs/inboundLive/0d33aac0-ffbe-4489-a9b3-23de31b0357a/check.log)用 R、V 依次发动土针鼠、土落弹、火焰放射。阵内生命 100→80→69→58，阵后 100→89，魔力 100→75→63→51。阵一直保留。[四帧对照](runs/inbound/实机对照.png) · [双语 36 组](runs/panelCheck/e584da3c-48ea-4128-9ea1-2ea72407d3d1/descriptions.tsv) · [K](runs/panelCheck/e584da3c-48ea-4128-9ea1-2ea72407d3d1/MagicPanel.png) · [书](runs/panelCheck/e584da3c-48ea-4128-9ea1-2ea72407d3d1/PrimerScreen.png)
+
+## 待办
+
+只留分支供用户决定。对 [main 的预检](runs/inbound/preflight.log)无冲突。四支同基线预览以[各自 tip](runs/inbound/preflight.json)为准。火断 1×1、治愈修树和水流起点与本支产品无冲突。若以后集成冰术 `feature/ice-burst-thaw`，需对齐 [IcicleBreakGameTests](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcicleBreakGameTests.java) 的封锁结界样例。该支采用单次七枚飞行与 finished()，本支沿用 main 双轮 last()。按相应版本判断飞行结束，保留阵内命中、总伤害 14、结界不消失的断言，勿沿用另一支的近壁挡停预期。各支日志按最新决定归档。没有在此分支集成其他玩法。未验公网多人、第三方模组或个人世界。
+
+## 踩过的坑
+
+- 土针鼠的地刺和大火球的范围伤害能从近壁波及阵内，只看扣血无法确定穿过。检查石弹位置、刺群原点和爆心。土落弹旧版在地面上方 4.125 格停下，需同时比较真屋顶、地面和受伤量。真实弹体步进用 tickNonPassenger。
+- 初版英文在 320 宽 K 挤掉冷却行，次版中文数字独占一行。最终单句通过原字体及改键检查。[面板日志](runs/inbound/panel-sentence.log)
+- [额外场景](runs/inbound/area.log)中燃烧领域、吹雪和水流通过。两雷初次打到高模板边界，已在宽模板上空核实高度并[单独补验](runs/inbound/weather.log)。豪雷命中 38 且两阵在，雷光命中 60 且仅近阵解除。临时驱动见 runs/inbound，未打进成品。首次测试服生成 server.properties 时有缺文件提示。
+
+---
+
 # HANDOFF · 八支集成｜2026-12-30
 
 ## 当前状态

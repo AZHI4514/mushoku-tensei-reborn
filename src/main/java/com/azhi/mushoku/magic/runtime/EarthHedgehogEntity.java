@@ -18,7 +18,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +26,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import static com.azhi.mushoku.magic.core.earth.HedgehogPlan.STONE_RADIUS;
 
 /** A single tracked stone becomes the eruption. The whole field travels in one metadata update. */
-public final class EarthHedgehogEntity extends Projectile {
+public final class EarthHedgehogEntity extends SpellProjectile {
     private static final EntityDataAccessor<CompoundTag> FIELD =
             SynchedEntityData.defineId(EarthHedgehogEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private final Set<UUID> struck = new HashSet<>();
@@ -58,7 +57,7 @@ public final class EarthHedgehogEntity extends Projectile {
     static boolean launch(ServerPlayer caster) {
         var level = caster.serverLevel();
         var stone = new EarthHedgehogEntity(ModEntities.HEDGEHOG.get(), level);
-        stone.setOwner(caster);
+        stone.attackFrom(caster);
         stone.setPos(caster.getEyePosition().add(0, -STONE_RADIUS, 0));
         stone.setDeltaMovement(caster.getLookAngle().scale(HedgehogPlan.SPEED));
         if (!level.addFreshEntity(stone)) return false;

@@ -1,91 +1,176 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Spell;
-import com.mojang.authlib.GameProfile;
+import com.azhi.mushoku.magic.core.SpellMode;
+import com.azhi.mushoku.registry.ModEntities;
+import io.netty.buffer.Unpooled;
 import java.util.UUID;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.connection.ConnectionType;
+
+import static com.azhi.mushoku.magic.runtime.ConfinementGameTests.*;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
 public class ConfinementProjectileGameTests {
+    private static final BlockPos CENTRE = new BlockPos(13, 5, 15);
+
     @GameTest(template = "gametest_exodus")
-    public static void iceSmashHitsOnlyTheActiveShell(GameTestHelper h) {
-        checkShell(h, Spell.ICE_SMASH, IceSmashEntity.class, ice -> ice.impactTime() >= 0);
+    public static void iceSmashHitsInsideAndBeyond(GameTestHelper h) {
+        checkHits(h, Spell.ICE_SMASH, 6);
     }
 
     @GameTest(template = "gametest_exodus")
-    public static void fireballHitsOnlyTheActiveShell(GameTestHelper h) {
-        checkShell(h, Spell.FIREBALL, FireballEntity.class, ball -> ball.impactTime() >= 0);
+    public static void waterBallAimsAndHitsInsideAndBeyond(GameTestHelper h) {
+        checkHits(h, Spell.WATER, 6);
     }
 
     @GameTest(template = "gametest_exodus")
-    public static void flameSliceHitsOnlyTheActiveShell(GameTestHelper h) {
-        checkShell(h, Spell.FLAME_SLICE, FlameSliceEntity.class, blade -> blade.stopped() >= 0);
+    public static void fireballHitsInsideAndBeyond(GameTestHelper h) {
+        checkHits(h, Spell.FIREBALL, 5);
     }
 
     @GameTest(template = "gametest_exodus")
-    public static void hedgehogStoneHitsOnlyTheActiveShell(GameTestHelper h) {
-        checkShell(h, Spell.HEDGEHOG, EarthHedgehogEntity.class, stone -> stone.field() != null);
+    public static void flameSliceHitsInsideAndBeyond(GameTestHelper h) {
+        checkHits(h, Spell.FLAME_SLICE, 5);
     }
 
-    private static <T extends Projectile> void checkShell(GameTestHelper h, String id, Class<T> type,
-                                                           Predicate<T> impacted) {
-        var level = h.getLevel();
-        var origin = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(13, 5, 15)));
-        var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Outside"));
-        caster.setPos(origin.add(0, 0, -10));
-        caster.setYRot(0);
-        caster.setXRot(0);
-        var seal = new ConfinementView(level.dimension().location(), UUID.randomUUID(), UUID.randomUUID(),
-                origin, level.getGameTime(), ConfinementView.Stage.SEALED, -1, 0);
-        ConfinementData.publish(level, seal);
+    private static Projectile shot(GameTestHelper h, ServerPlayer caster) {
+        var shots = h.getLevel().getEntitiesOfClass(Projectile.class, caster.getBoundingBox().inflate(3),
+                projectile -> projectile.getOwner() == caster);
+        h.assertTrue(shots.size() == 1, "Expected one projectile, got " + shots.size());
+        return shots.getFirst();
+    }
+
+    // The near and far walls are 6 and 14 blocks from release. Each shot has only one target.
+    private static void checkHits(GameTestHelper h, String id, int damage) {
+        var centre = Vec3.atBottomCenterOf(h.absolutePos(CENTRE));
+        var seal = seal(h, centre, UUID.randomUUID());
         try {
-            shoot(h, caster, id, type, impacted, true);
-            h.assertTrue(seal.equals(ConfinementData.get(level).find(seal.id())), id + " removed the seal");
+            for (int offset : new int[]{0, 6}) {
+                var caster = player(h, centre.add(0, 0, -10), id, SILENT);
+                var target = h.spawn(EntityType.VILLAGER, CENTRE.south(offset));
+                target.setNoAi(true);
+                target.setNoGravity(true);
+                h.assertTrue(SpellEffects.cast(SpellData.catalog().find(id), caster), "Could not cast " + id);
+                var shot = shot(h, caster);
+                try {
+                    // The caster entering after release must not turn the far wall back on.
+                    caster.setPos(centre.add(2, 0, 0));
+                    h.assertTrue(seal.equals(ConfinementData.inside(caster)), "Caster never entered the seal");
+                    for (int i = 0; i < 22 && !shot.isRemoved(); ++i) {
+                        target.invulnerableTime = 0;
+                        h.getLevel().tickNonPassenger(shot);
+                    }
+                    h.assertTrue(target.getHealth() == 20 - damage, id + " failed to hit "
+                            + (offset == 0 ? "inside" : "beyond") + " once, health " + target.getHealth()
+                            + " at shot offset " + (shot.getZ() - centre.z));
+                    h.assertTrue(seal.equals(ConfinementData.inside(caster)), id + " removed the seal");
+                } finally {
+                    shot.discard();
+                    target.discard();
+                }
+            }
         } finally {
-            ConfinementData.publish(level, seal.stage(ConfinementView.Stage.REMOVE));
+            remove(h, seal);
         }
-        shoot(h, caster, id, type, impacted, false);
         h.succeed();
     }
 
-    // From ten blocks away the near wall is six blocks ahead. All these projectiles
-    // can pass it in seven steps without reaching their range limit. Only test the
-    // stone's contact here, independently of where secondary spikes can grow.
-    private static <T extends Projectile> void shoot(GameTestHelper h, ServerPlayer caster, String id,
-                                                      Class<T> type, Predicate<T> impacted, boolean sealed) {
-        h.assertTrue(SpellEffects.cast(SpellData.catalog().find(id), caster), "Could not cast " + id);
-        var shots = h.getLevel().getEntitiesOfClass(type, caster.getBoundingBox().inflate(3),
-                projectile -> projectile.getOwner() == caster);
-        h.assertTrue(shots.size() == 1, id + " expected one " + type.getSimpleName());
-        T shot = shots.getFirst();
+    @GameTest(template = "gametest_exodus")
+    public static void hedgehogPassesBothWallsButStillHitsStone(GameTestHelper h) {
+        var centre = Vec3.atBottomCenterOf(h.absolutePos(CENTRE));
+        var caster = player(h, centre.add(0, 0, -10), Spell.HEDGEHOG, SILENT);
+        h.setBlock(CENTRE.south(7).above(), Blocks.STONE);
+        var seal = seal(h, centre, UUID.randomUUID());
         try {
-            // Fireball derives its range from tickCount, which the level advances before Entity.tick().
-            for (int i = 0; i < 6 && !impacted.test(shot) && !shot.isRemoved(); i++) {
-                double before = shot.getZ();
-                h.getLevel().tickNonPassenger(shot);
-                h.assertTrue(shot.getZ() > before || impacted.test(shot), id + " stalled before reaching the seal");
-            }
-            double distance = shot.getZ() - caster.getZ();
-            h.assertTrue(!shot.isRemoved(), id + " disappeared before contact");
-            if (sealed) {
-                h.assertTrue(impacted.test(shot) && distance > 5.5 && distance < 6,
-                        id + " missed the near wall of the seal at distance " + distance);
-            } else {
-                h.assertTrue(!impacted.test(shot) && distance > 6.5,
-                        id + " blocked after unsealing at distance " + distance);
-            }
+            h.assertTrue(EarthHedgehogEntity.launch(caster), "No stone");
+            var stone = (EarthHedgehogEntity) shot(h, caster);
+            for (int i = 0; i < 13 && stone.field() == null && !stone.isRemoved(); ++i)
+                h.getLevel().tickNonPassenger(stone);
+            double z = stone.getZ() - centre.z;
+            h.assertTrue(stone.field() != null && z > 6.4 && z < 6.5,
+                    "Hedgehog failed to reach stone behind seal, offset " + z);
+            stone.discard();
         } finally {
-            shot.discard();
+            remove(h, seal);
         }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void lateTrackingAndWaterReloadKeepTheOriginalSideOfEachSeal(GameTestHelper h) {
+        var level = h.getLevel();
+        var centre = Vec3.atBottomCenterOf(h.absolutePos(CENTRE));
+        var caster = player(h, centre.add(0, 0, -10), Spell.WATER, SILENT);
+        var source = caster.position();
+        var distant = seal(h, centre, UUID.randomUUID());
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess(), ConnectionType.NEOFORGE);
+        try {
+            h.assertTrue(WaterBallEntity.launch(caster), "No water ball");
+            var original = (WaterBallEntity) shot(h, caster);
+            caster.setPos(centre);
+            var tag = new CompoundTag();
+            original.addAdditionalSaveData(tag);
+            var loaded = new WaterBallEntity(ModEntities.WATER_BALL.get(), level);
+            loaded.readAdditionalSaveData(tag);
+            loaded.writeSpawnData(buffer);
+            var tracked = new WaterBallEntity(ModEntities.WATER_BALL.get(), level);
+            tracked.readSpawnData(buffer);
+            h.assertTrue(!buffer.isReadable(), "Trailing attack spawn data");
+            var ray = new ClipContext(source.add(0, 1, 0), centre.add(0, 1, 6),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, tracked);
+            h.assertTrue(level.clip(ray).getType() == HitResult.Type.MISS, "Lost external origin on reload or tracking");
+            var surrounding = seal(h, source, UUID.randomUUID());
+            try {
+                h.assertTrue(level.clip(ray).getType() == HitResult.Type.BLOCK,
+                        "Skipped the wall of a seal surrounding the release point");
+            } finally {
+                remove(h, surrounding);
+            }
+            original.discard();
+        } finally {
+            buffer.release();
+            remove(h, distant);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void ordinaryProjectilesAndDisplayShotsStillStopAtTheNearWall(GameTestHelper h) {
+        var level = h.getLevel();
+        var centre = Vec3.atBottomCenterOf(h.absolutePos(CENTRE));
+        var caster = player(h, centre.add(0, 0, -10), Spell.FIREBALL, SILENT);
+        var seal = seal(h, centre, UUID.randomUUID());
+        var ray = new ClipContext(caster.getEyePosition(), centre.add(0, 1, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, EntityType.ARROW.create(level));
+        try {
+            var hit = level.clip(ray);
+            h.assertTrue(hit.getType() == HitResult.Type.BLOCK && Math.abs(hit.getLocation().z - centre.z + 4) < .2,
+                    "Arrow passed the seal");
+            PlayerChants.start(caster, SpellMode.FIREWORKS);
+            advance(caster, 5);
+            var display = shot(h, caster);
+            for (int i = 0; i < 9 && !display.isRemoved(); ++i) level.tickNonPassenger(display);
+            h.assertTrue(display.isRemoved() && Math.abs(display.getZ() - centre.z + 4.375) < .1,
+                    "Display shot bypassed the seal");
+        } finally {
+            remove(h, seal);
+        }
+        h.assertTrue(level.clip(ray).getType() == HitResult.Type.MISS, "Arrow still blocked after unsealing");
+        h.succeed();
     }
 }

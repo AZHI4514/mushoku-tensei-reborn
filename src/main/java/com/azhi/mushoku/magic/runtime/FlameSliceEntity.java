@@ -21,7 +21,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -29,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 
-public final class FlameSliceEntity extends Projectile {
+public final class FlameSliceEntity extends SpellProjectile {
     private static final EntityDataAccessor<Float> YAW =
             SynchedEntityData.defineId(FlameSliceEntity.class, EntityDataSerializers.FLOAT);
     // Keep pitch at its default so distance, stop time and sparks retain their tracking IDs.
@@ -61,7 +60,7 @@ public final class FlameSliceEntity extends Projectile {
     static boolean launch(ServerPlayer caster) {
         var level = caster.serverLevel();
         var blade = new FlameSliceEntity(ModEntities.FLAME_SLICE.get(), level);
-        blade.setOwner(caster);
+        blade.attackFrom(caster);
         blade.setPos(caster.getEyePosition());
         blade.entityData.set(YAW, caster.getYRot());
         if (!level.addFreshEntity(blade)) return false;

@@ -15,7 +15,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -28,7 +27,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** The tracked projectile becomes the short-lived plume. Only the transition deals damage. */
-public final class ExFlameEntity extends Projectile implements GeoEntity {
+public final class ExFlameEntity extends SpellProjectile implements GeoEntity {
     private static final RawAnimation FLIGHT = RawAnimation.begin().thenLoop("animation.fire_ex_flame.flight");
     private static final EntityDataAccessor<Long> IMPACT =
             SynchedEntityData.defineId(ExFlameEntity.class, EntityDataSerializers.LONG);
@@ -58,7 +57,7 @@ public final class ExFlameEntity extends Projectile implements GeoEntity {
     static boolean launch(ServerPlayer caster) {
         var level = caster.serverLevel();
         var ball = new ExFlameEntity(ModEntities.EX_FLAME.get(), level);
-        ball.setOwner(caster);
+        ball.attackFrom(caster);
         ball.setPos(caster.getEyePosition().add(0, -ExFlame.RADIUS, 0));
         ball.setDeltaMovement(caster.getLookAngle().scale(ExFlame.SPEED));
         if (!level.addFreshEntity(ball)) return false;

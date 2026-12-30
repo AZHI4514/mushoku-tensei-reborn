@@ -99,16 +99,19 @@ public class MergedSpellBookGameTests {
                 origin, level.getGameTime(), ConfinementView.Stage.SEALED, -1, 0);
         ConfinementData.publish(level, seal);
         try {
+            var inside = h.spawn(EntityType.VILLAGER, new BlockPos(13, 5, 15));
+            inside.setNoAi(true);
             try (var blasts = new FlameExplosionProbe(h)) {
                 h.assertTrue(ExFlameEntity.launch(caster), "Missing Ex-Flame");
                 var ball = level.getEntitiesOfClass(ExFlameEntity.class, caster.getBoundingBox().inflate(4),
                         shot -> shot.getOwner() == caster).getFirst();
                 for (int i = 0; i < 8 && ball.impactTime() < 0; ++i) ball.tick();
-                h.assertTrue(ball.impactTime() >= 0 && Math.abs(ball.getZ() - origin.z + 4) < .3,
-                        "Ex-Flame missed the near wall of the seal");
+                h.assertTrue(ball.impactTime() >= 0 && Math.abs(ball.getZ() - origin.z) < .5
+                        && inside.getHealth() == 9, "Ex-Flame did not burst at the prisoner");
                 blasts.expectOne(ball, ball.getBoundingBox().getCenter(), 2);
                 ball.discard();
             }
+            inside.discard();
             h.assertTrue(seal.equals(ConfinementData.inside(prisoner)), "Ex-Flame broke the seal");
             var pig = h.spawn(EntityType.PIG, new BlockPos(13, 5, 15));
             pig.setNoAi(true);

@@ -23,7 +23,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -36,7 +35,7 @@ import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /** A single direct hit. The stationary flash is still tracked, but cannot deal damage. */
-public final class FireballEntity extends Projectile implements GeoEntity {
+public final class FireballEntity extends SpellProjectile implements GeoEntity {
     private static final RawAnimation FLIGHT = RawAnimation.begin().thenLoop("animation.fire_fireball.flight");
     private static final EntityDataAccessor<Long> IMPACT =
             SynchedEntityData.defineId(FireballEntity.class, EntityDataSerializers.LONG);
@@ -68,8 +67,9 @@ public final class FireballEntity extends Projectile implements GeoEntity {
     static boolean launch(ServerPlayer caster) {
         var level = caster.serverLevel();
         var ball = new FireballEntity(ModEntities.FIREBALL.get(), level);
-        ball.setOwner(caster);
         ball.fireworks = PlayerChants.fireworks(caster);
+        if (ball.fireworks) ball.setOwner(caster);
+        else ball.attackFrom(caster);
         ball.origin = caster.getEyePosition();
         ball.direction = caster.getLookAngle().normalize();
         ball.setPos(ball.origin.add(0, -Fireball.RADIUS, 0));

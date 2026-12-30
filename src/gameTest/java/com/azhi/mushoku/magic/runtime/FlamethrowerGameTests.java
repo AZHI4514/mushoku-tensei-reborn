@@ -159,23 +159,26 @@ public class FlamethrowerGameTests {
     }
 
     @GameTest(template = "gametest_exodus")
-    public static void onlyActiveSealsBlockTheWave(GameTestHelper h) {
+    public static void fireHitsInsideAndBeyondWithoutBreakingTheSeal(GameTestHelper h) {
         var level = h.getLevel();
         var p = caster(h);
         var inside = target(h, 0, 0, 10);
+        var beyond = target(h, 0, 0, 15);
         var origin = Vec3.atBottomCenterOf(h.absolutePos(FEET.south(10)));
         var seal = new ConfinementView(level.dimension().location(), UUID.randomUUID(), UUID.randomUUID(),
                 origin, level.getGameTime(), ConfinementView.Stage.SEALED, -1, 0);
         ConfinementData.publish(level, seal);
         try {
-            advance(launch(h, p));
-            h.assertTrue(inside.getHealth() == 20, "Fire crossed a sealed wall");
+            var wave = launch(h, p);
+            h.assertTrue(Double.isInfinite(wave.obstruction(beyond.getBoundingBox().getCenter())),
+                    "Flamethrower visibility clipped at seal");
+            advance(wave);
+            h.assertTrue(inside.getHealth() == 9 && beyond.getHealth() == 9,
+                    "Fire did not hit inside and beyond the seal once");
             h.assertTrue(seal.equals(ConfinementData.get(level).find(seal.id())), "Fire removed seal");
         } finally {
             ConfinementData.publish(level, seal.stage(ConfinementView.Stage.REMOVE));
         }
-        advance(launch(h, p));
-        h.assertTrue(inside.getHealth() == 9, "Removed barrier still blocks");
         h.succeed();
     }
 

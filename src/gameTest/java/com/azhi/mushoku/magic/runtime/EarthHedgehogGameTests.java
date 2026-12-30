@@ -128,6 +128,31 @@ public class EarthHedgehogGameTests {
     }
 
     @GameTest(template = "gametest_exodus")
+    public static void hedgehogEruptsUnderThePrisonerInsteadOfAtTheWall(GameTestHelper h) {
+        floor(h);
+        var p = caster(h);
+        p.setXRot(6);
+        var target = pig(h, CENTRE);
+        var seal = ConfinementGameTests.seal(h, target.position(), UUID.randomUUID());
+        h.assertTrue(EarthHedgehogEntity.launch(p), "No stone");
+        var shot = single(h, p);
+        h.onEachTick(() -> target.invulnerableTime = 0);
+        h.runAfterDelay(22, () -> {
+            try {
+                var field = shot.field();
+                h.assertTrue(field != null && !field.spikes().isEmpty()
+                        && field.origin().closerThan(target.position(), 1),
+                        "Hedgehog did not erupt under prisoner, stone offset " + (shot.getZ() - target.getZ()));
+                h.assertTrue(target.getHealth() == 80 && seal.equals(ConfinementData.inside(target)),
+                        "Expected one 20-point hit in intact seal, health " + target.getHealth());
+            } finally {
+                ConfinementGameTests.remove(h, seal);
+            }
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_exodus")
     public static void hedgehogPiercesGroupOnceAndLeavesGroundIntact(GameTestHelper h) {
         floor(h);
         var p = caster(h);

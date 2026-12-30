@@ -1698,6 +1698,10 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     art = tex / f"gui/magic/{ice}.png"
     if not art.is_file() or art.read_bytes()[16:24] != (96).to_bytes(4, "big") * 2:
         errors.append("缺少冰霜击 96×96 插图")
+    runtime = root / "src/main/java" / PKG / "magic/runtime"
+    collision = re.sub(r"\s+", "", (runtime / "ConfinementData.java").read_text(encoding="utf-8"))
+    if not re.search(r"instanceofSpellProjectile(\w+)&&\1\.crosses\(seal\)\)continue;", collision):
+        errors.append("封锁结界须按每座阵放行阵外攻击，保留方块与升起的土术碰撞")
     barrier = "barrier_confinement_barrier"
     if resource(spell_dir / f"{barrier}.json") != dict(
             id=f"{MOD_ID}:{barrier}", name=f"spell.{MOD_ID}.{barrier}", school="barrier", rank="king",
@@ -1717,6 +1721,9 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         attack = ("阵外", "瞄准", "王级及以上攻击魔术", "破界") if loc == "zh_cn" else ("aim", "king+attack", "fromoutside", "break")
         if not all(part in hint for part in attack):
             errors.append(f"{loc} 封锁结界共用介绍缺少阵外瞄准并以王级及以上攻击魔术破界")
+        crossing = "阵外攻击魔术可穿过全阵" if loc == "zh_cn" else "outsideattackspellspass"
+        if crossing not in hint:
+            errors.append(f"{loc} 封锁结界介绍应区分穿过两侧与破界")
         aim = str(translations.get(f"magic.{MOD_ID}.barrier_aim", ""))
         if "24" not in aim or re.search(r"水|water", aim, re.I):
             errors.append(f"{loc} 封锁结界落点提示应保留 24 格射程，去掉水的提示")
@@ -2232,6 +2239,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             errors.append("正式 JAR 缺少原版施法禁用配置或加载声明")
         for cls in ("magic/core/Confinement", "magic/runtime/ConfinementData", "magic/runtime/ConfinementTravel",
                     "magic/runtime/ConfinementShell", "magic/runtime/ConfinementView", "magic/runtime/ConfinementCast",
+                    "magic/runtime/SpellProjectile",
                     "client/vfx/ClientConfinement", "mixin/ConfinementSpellMixin", "mixin/ConfinementMovementMixin"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少封锁结界实现 {cls}")
