@@ -1,5 +1,13 @@
 package com.azhi.mushoku.magic.core;
 
+import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
+import com.azhi.mushoku.magic.core.earth.PillarPlan;
+import com.azhi.mushoku.magic.core.fire.ExFlame;
+import com.azhi.mushoku.magic.core.fire.ExodusFlame;
+import com.azhi.mushoku.magic.core.fire.Fireball;
+import com.azhi.mushoku.magic.core.fire.FlameSlice;
+import com.azhi.mushoku.magic.core.storm.StormParams;
+
 /** Closed circular prison. Input coordinates are relative to the centre of its floor. */
 public final class Confinement {
     public static final int RADIUS = 4;
@@ -17,6 +25,24 @@ public final class Confinement {
         return switch (spell.school()) {
             case WATER, FIRE, WIND, EARTH -> true;
             default -> false;
+        };
+    }
+
+    /** Rank comes from the spell definition, reach from its effect. Self-centred effects have no aim ray. */
+    public static double attackRange(Spell spell) {
+        if (!breakingAttack(spell)) return 0;
+        return switch (spell.effect()) {
+            case Spell.LIGHTNING_EFFECT -> StormParams.LIGHTNING.range();
+            case Spell.STORM_EFFECT -> StormParams.DEFAULT.range();
+            case Spell.WATER_EFFECT -> WaterBallFlight.RANGE;
+            case Spell.BLIZZARD_EFFECT -> Blizzard.RANGE;
+            case Spell.FIREBALL_EFFECT -> Fireball.RANGE;
+            case Spell.FLAME_SLICE -> FlameSlice.RANGE;
+            case Spell.EX_FLAME_EFFECT -> ExFlame.RANGE;
+            case Spell.EXODUS -> ExodusFlame.RANGE;
+            case Spell.PILLAR -> PillarPlan.RANGE;
+            case Spell.HEDGEHOG -> HedgehogPlan.RANGE;
+            default -> 0;
         };
     }
 
@@ -39,7 +65,7 @@ public final class Confinement {
         return inside(x + middle * dx, y + middle * dy, z + middle * dz) ? middle : 1;
     }
 
-    private static double contact(double x, double y, double z, double dx, double dy, double dz, double limit) {
+    public static double contact(double x, double y, double z, double dx, double dy, double dz, double limit) {
         double near = 0, far = limit;
         double a = dx * dx + dz * dz;
         double c = x * x + z * z - RADIUS * RADIUS;

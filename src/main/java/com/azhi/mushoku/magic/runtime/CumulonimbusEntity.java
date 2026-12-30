@@ -92,7 +92,8 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     }
 
     static CumulonimbusEntity beginLightning(ServerPlayer caster, int chantTicks) {
-        return createCloud(caster, aim(caster), caster.serverLevel().random.nextLong(), chantTicks, true);
+        return createCloud(caster, aim(caster, StormParams.LIGHTNING), caster.serverLevel().random.nextLong(),
+                chantTicks, true);
     }
 
     /** Spawns a cloud centred over {@code target}'s column. Visible to tests and the capture command. */
@@ -156,10 +157,14 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
 
     /** First block along the look within range, else the range end; the storm stands over that column. */
     static Vec3 aim(ServerPlayer caster) {
+        return aim(caster, StormParams.DEFAULT);
+    }
+
+    private static Vec3 aim(ServerPlayer caster, StormParams params) {
         Vec3 eye = caster.getEyePosition();
         Vec3 look = caster.getLookAngle();
         double[] end = StormGeometry.rangeEnd(new double[] {eye.x, eye.y, eye.z}, new double[] {look.x, look.y, look.z},
-                StormParams.DEFAULT.range());
+                params.range());
         var hit = caster.level().clip(new ClipContext(eye, new Vec3(end[0], end[1], end[2]),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
         return hit.getType() == HitResult.Type.MISS ? new Vec3(end[0], end[1], end[2]) : Vec3.atBottomCenterOf(hit.getBlockPos());

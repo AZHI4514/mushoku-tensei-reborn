@@ -19,26 +19,45 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
     private static final double EPSILON = 1e-7;
 
-    static ConfinementCast begin(ServerPlayer player, int duration) {
+    private record Aim(ConfinementView seal, Vec3 contact) {}
+
+    /** Share the same walls, caps and block occlusion for recasting and ranged attacks. */
+    private static Aim aim(ServerPlayer player, double range) {
         var level = player.serverLevel();
         var eye = player.getEyePosition();
+        var dir = player.getLookAngle().normalize();
+        var end = eye.add(dir.scale(range));
+        // Include a surface exactly at the range limit, but never extend an empty ray.
+        var hit = trace(level, eye, end.add(dir.scale(EPSILON)));
+        var contact = hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
+        double best = hit.getType() == HitResult.Type.MISS ? range : Math.min(range, eye.distanceTo(contact));
+        ConfinementView seal = null;
+        for (var other : ConfinementData.get(level).all()) {
+            var delta = eye.subtract(other.origin());
+            double distance = Confinement.contact(delta.x, delta.y, delta.z, dir.x, dir.y, dir.z, best);
+            if (distance == Confinement.MISS) continue;
+            best = distance;
+            seal = other;
+        }
+        return new Aim(seal, seal == null ? contact : eye.add(dir.scale(best)));
+    }
+
+    static UUID attackTarget(ServerPlayer player, Spell spell) {
+        double range = Confinement.attackRange(spell);
+        if (range <= 0 || ConfinementData.inside(player) != null
+                || ConfinementData.get(player.serverLevel()).all().isEmpty()) return null;
+        var target = aim(player, range).seal();
+        return target == null ? null : target.id();
+    }
+
+    static ConfinementCast begin(ServerPlayer player, int duration) {
+        var level = player.serverLevel();
         var seal = ConfinementData.inside(player);
-        Vec3 contact = eye;
+        var contact = player.getEyePosition();
         if (seal == null) {
-            var dir = player.getLookAngle().normalize();
-            var end = eye.add(dir.scale(Confinement.RANGE));
-            // Include a surface exactly at the range limit, but never extend an empty ray.
-            var hit = trace(level, eye, end.add(dir.scale(EPSILON)));
-            contact = hit.getType() == HitResult.Type.MISS ? end : hit.getLocation();
-            double best = eye.distanceTo(contact);
-            for (var other : ConfinementData.get(level).all()) {
-                var delta = eye.subtract(other.origin());
-                double distance = Confinement.contact(delta.x, delta.y, delta.z, dir.x, dir.y, dir.z);
-                if (distance > best) continue;
-                best = distance;
-                contact = eye.add(dir.scale(distance));
-                seal = other;
-            }
+            var target = aim(player, Confinement.RANGE);
+            seal = target.seal();
+            contact = target.contact();
             if (seal == null && !spaceAvailable(level, contact)) return null;
         }
         var preview = new ConfinementView(level.dimension().location(), UUID.randomUUID(), player.getUUID(),
@@ -81,8 +100,10 @@ record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
         return Confinement.breakingAttack(spell);
     }
 
-    static void breakInside(ServerPlayer player) {
+    static void breakSeal(ServerPlayer player, UUID target) {
+        // Entering a seal mid-chant still breaks only the prison around the caster.
         var seal = ConfinementData.inside(player);
+        if (seal == null && target != null) seal = ConfinementData.get(player.serverLevel()).find(target);
         if (seal != null) ConfinementData.publish(player.serverLevel(), seal.stage(Stage.REMOVE));
     }
 

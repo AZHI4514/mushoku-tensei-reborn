@@ -1373,9 +1373,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"{loc} 缺少设定原名 {name}")
         hint = re.sub(r"\s+", "", str(translations.get(f"ui.{MOD_ID}.confinement_hint", ""))).lower()
         details = (("地面圆阵", "半径4格", "1格净空", "封锁上方4格", "再施可解界") if loc == "zh_cn"
-                   else ("seal4blocksaboveagroundcircle", "4-blockradius", "1blockofclearance", "againtounseal"))
+                   else ("seal4blocksaboveagroundcircle", "4-blockradius", "1blockofclearance", "recast"))
         if not all(part in hint for part in details) or re.search(r"圆柱|cylinder|201", hint):
             errors.append(f"{loc} 封锁结界介绍应说明半径 4 格的地面圆阵、一格净空、向上封锁 4 格和再施解界")
+        attack = ("阵外", "瞄准", "王级及以上攻击魔术", "破界") if loc == "zh_cn" else ("aim", "king+attack", "fromoutside", "break")
+        if not all(part in hint for part in attack):
+            errors.append(f"{loc} 封锁结界共用介绍缺少阵外瞄准并以王级及以上攻击魔术破界")
         aim = str(translations.get(f"magic.{MOD_ID}.barrier_aim", ""))
         if "24" not in aim or re.search(r"水|water", aim, re.I):
             errors.append(f"{loc} 封锁结界落点提示应保留 24 格射程，去掉水的提示")

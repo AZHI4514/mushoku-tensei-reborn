@@ -9,7 +9,9 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -23,6 +25,37 @@ public class ConfinementBoundaryGameTests {
     private static Vec3 site(GameTestHelper h, int y) {
         var chunk = new ChunkPos(h.absolutePos(new BlockPos(1, 1, 1)));
         return Vec3.atBottomCenterOf(chunk.getBlockAt(8, y, 10));
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement_boundary")
+    public static void outsideLightningMeasures128ToTheFirstWallThroughWater(GameTestHelper h) {
+        var level = h.getLevel();
+        var start = site(h, 192);
+        var caster = ConfinementGameTests.player(h, start, Spell.LIGHTNING, ConfinementGameTests.SILENT);
+        var seal = ConfinementGameTests.seal(h, start.add(0, 0, 132), UUID.randomUUID());
+        var water = BlockPos.containing(caster.getEyePosition().add(0, 0, 2));
+        var previous = level.getBlockState(water);
+        try {
+            level.setBlockAndUpdate(water, Blocks.WATER.defaultBlockState());
+            caster.setPos(start.add(0, 0, -.001));
+            var lightning = SpellData.catalog().find(Spell.LIGHTNING);
+            h.assertTrue(ConfinementCast.attackTarget(caster, lightning) == null,
+                    "Lightning locked a seal beyond its 128-block reach");
+            caster.setPos(start);
+            PlayerChants.start(caster);
+            ConfinementGameTests.advance(caster, 14);
+            h.assertTrue(caster.getData(PlayerMana.MANA) == 20, "Endpoint Lightning did not activate");
+            h.assertTrue(ConfinementData.get(level).find(seal.id()) == null,
+                    "Water or the distant centre hid the seal wall at exactly 128 blocks");
+        } finally {
+            PlayerChants.interrupt(caster, false);
+            level.setBlockAndUpdate(water, previous);
+            ConfinementGameTests.remove(h, seal);
+            level.getEntitiesOfClass(CumulonimbusEntity.class, caster.getBoundingBox().inflate(384),
+                    cloud -> caster.getUUID().equals(cloud.owner())).forEach(Entity::discard);
+        }
+        h.assertTrue(level.getBlockState(water) == previous, "Lightning range fixture left water behind");
+        h.succeed();
     }
 
     @GameTest(template = "gametest_empty", batch = "confinement_boundary")
