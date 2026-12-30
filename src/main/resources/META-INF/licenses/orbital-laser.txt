@@ -40,6 +40,10 @@ mod/shaders/crystalbloom.wgsl at the same revision.
 Heat Hand adapts the vc_steam jet modulation and vc_fire_c temperature ramp from
 mod/shaders/volcano.wgsl at the same revision, sharing the fire volume renderer.
 
+Icicle Edge reuses the Crystal Bloom growth and shard facets, adapting
+cb_chunk_at and cb_chunk_scale in mod/shaders/crystalbloom.wgsl at the same
+revision for spinning fragments on impact.
+
 Icicle Break reuses the Crystal Bloom growth and facet frame and adapts
 cb_piece_at and cb_piece_scale from mod/shaders/crystalbloom.wgsl with
 debris_angle from mod/shaders/strike.wgsl at the same revision.

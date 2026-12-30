@@ -31,7 +31,7 @@ public final class ChantResources {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
             for (String id : List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
-                    Spell.ICICLE_BREAK, Spell.BLIZZARD,
+                    Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING,
                     Spell.ROCK_BULLET, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
                     Spell.FORTRESS, Spell.HEDGEHOG, Spell.SANDSTORM,
@@ -49,7 +49,7 @@ public final class ChantResources {
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM, Spell.SANDSTORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
-                        case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK -> 160;
+                        case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK, Spell.ICICLE_EDGE -> 160;
                         default -> 100;
                     };
                     int expectedLines = switch (id) {
@@ -61,8 +61,9 @@ public final class ChantResources {
                     };
                     if (text.lines().size() != expectedLines || text.lines().getLast().end() != duration)
                         throw new IllegalArgumentException("Incomplete chant");
-                    // The only attested Flood Flush verse is already shortened. Scale it to either clock.
-                    loaded.put(spell, id.equals(Spell.FLOOD) ? new ChantWords(text, text) : ChantWords.of(text));
+                    // These two spells have only a short verse in the source. Keep it on both clocks.
+                    loaded.put(spell, (id.equals(Spell.FLOOD) || id.equals(Spell.ICICLE_EDGE))
+                            ? new ChantWords(text, text) : ChantWords.of(text));
                 } catch (Exception error) {
                     LogUtils.getLogger().error("Cannot display chant {}", path, error);
                 }

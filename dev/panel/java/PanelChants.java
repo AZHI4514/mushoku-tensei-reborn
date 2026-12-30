@@ -16,6 +16,7 @@ public final class PanelChants {
         check(Spell.FLOOD, null, 3, 160);
         check(Spell.SONIC_BLAST, ModEntities.SONIC_BLAST.get().getDescriptionId(), 5, 240);
         check(Spell.ICICLE_BREAK, ModEntities.ICICLE_BREAK.get().getDescriptionId(), 4, 160);
+        check(Spell.ICICLE_EDGE, ModEntities.ICICLE_EDGE.get().getDescriptionId(), 3, 160);
         check(Spell.BLIZZARD, null, 8, 240);
         check(Spell.STORM, null, 8, 400);
         check(Spell.LIGHTNING, null, 8, 600);
@@ -49,7 +50,7 @@ public final class PanelChants {
         if (entityKey != null && !entityKey.equals(spell.toLanguageKey("entity")))
             throw new AssertionError("Wrong entity for " + id + ": " + entityKey);
         if (full == null || full.lines().size() != lines || full.lines().getLast().end() != duration
-                || shortened == null || (id.equals(Spell.FLOOD)
+                || shortened == null || (id.equals(Spell.FLOOD) || id.equals(Spell.ICICLE_EDGE)
                 ? !shortened.equals(full) : shortened.lines().size() >= lines)
                 || !full.lines().getLast().zh().equals(shortened.lines().getLast().zh())
                 || ChantResources.lookup(spell, ChantMode.SILENT) != null)

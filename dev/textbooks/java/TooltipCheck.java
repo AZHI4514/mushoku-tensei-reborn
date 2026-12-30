@@ -36,6 +36,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
             Map.entry(Spell.SONIC_BLAST, "20 32 15 40 3"),
             Map.entry(Spell.ICICLE_BREAK, "14 32 7 40 3"),
+            Map.entry(Spell.ICICLE_EDGE, "11 32 5 32"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
             Map.entry(Spell.STORM, "38 1 128 6 256 28 28.1 4 48 50"),
             // Independent of the production profile. The strike is at 4 s and clearing ends at 7 s.
