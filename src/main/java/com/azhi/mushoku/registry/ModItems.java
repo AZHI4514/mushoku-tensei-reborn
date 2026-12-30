@@ -34,6 +34,7 @@ public final class ModItems {
             book(Spell.School.EARTH, Spell.PILLAR),
             book(Spell.School.EARTH, Spell.FORTRESS),
             book(Spell.School.EARTH, Spell.HEDGEHOG),
+            book(Spell.School.EARTH, Spell.SANDSTORM),
 
             book(Spell.School.HEALING, Spell.HEALING),
             book(Spell.School.BARRIER, Spell.CONFINEMENT)

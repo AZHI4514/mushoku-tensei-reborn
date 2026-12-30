@@ -1,0 +1,10 @@
+[
+  {"start": 0, "end": 50, "lead": "O", "stress": "spirit of earth,", "tail": "", "zh": "大地的精灵啊，"},
+  {"start": 50, "end": 100, "lead": "wake the", "stress": "sleeping sands", "tail": "", "zh": "请让烈日下的沙砾，"},
+  {"start": 100, "end": 150, "lead": "beneath the", "stress": "scorching sun.", "tail": "", "zh": "从长眠中苏醒。"},
+  {"start": 150, "end": 200, "lead": "Give each grain", "stress": "wings of wind.", "tail": "", "zh": "赐每一粒沙以风之翼。"},
+  {"start": 200, "end": 250, "lead": "Rise in", "stress": "golden waves!", "tail": "", "zh": "卷起金色的狂涛！"},
+  {"start": 250, "end": 300, "lead": "Blot out the", "stress": "horizon,", "tail": "", "zh": "遮断天际，"},
+  {"start": 300, "end": 350, "lead": "steal the", "stress": "breath", "tail": "of all within!", "zh": "夺去风中万物的呼吸！"},
+  {"start": 350, "end": 400, "lead": "", "stress": "Sandstorm!", "tail": "", "zh": "沙暴！"}
+]

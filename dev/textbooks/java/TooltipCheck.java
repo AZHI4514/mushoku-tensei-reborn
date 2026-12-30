@@ -49,6 +49,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.LANCE, "3 3 4 36 1 15"),
             Map.entry(Spell.PILLAR, "11 48 4 10 1.1 1"),
             Map.entry(Spell.FORTRESS, "11 5 5 7 4 4"),
+            Map.entry(Spell.SANDSTORM, "2 23 46 3 2 48 24 12 3 2 48"),
             Map.entry(Spell.HEDGEHOG, "20 48 0.5 30 5 0.3 0.55 1.8"),
             Map.entry(Spell.HEALING, "6 5 5"),
             Map.entry(Spell.CONFINEMENT, "24 4 8 1 4"));

@@ -8,6 +8,10 @@ cb_ease and cb_grow from mod/shaders/crystalbloom.wgsl at the same revision.
 Healing adapts the disk bloom and meteor head falloff from mod/shaders/strike.wgsl
 at the same revision for the palm and the healing light.
 
+Sandstorm adapts the rotating ground dust and suspended haze (hu_dust) and
+bounded volume integration (hu_volume) from mod/shaders/hurricane.wgsl at
+the same revision. Sandstorm uses original artwork and vanilla audio.
+
 Deep Mist adapts the bounded ray march and transmittance integration from
 mod/shaders/hurricane.wgsl (hu_volume) at the same revision.
 

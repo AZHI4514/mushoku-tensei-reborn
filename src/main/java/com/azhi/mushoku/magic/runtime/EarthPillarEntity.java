@@ -19,10 +19,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
@@ -55,7 +53,7 @@ public final class EarthPillarEntity extends SpellProjectile {
 
     static boolean launch(ServerPlayer caster) {
         var level = caster.serverLevel();
-        var aim = target(caster);
+        var aim = EarthTarget.acquire(caster, PillarPlan.RANGE);
         if (aim != null) {
             var rock = new EarthPillarEntity(ModEntities.EARTH_PILLAR.get(), level);
             rock.attackFrom(caster);
@@ -70,26 +68,6 @@ public final class EarthPillarEntity extends SpellProjectile {
         }
         PlayerSpells.message(caster, "pillar_blocked");
         return false;
-    }
-
-    private static Vec3 target(ServerPlayer caster) {
-        var level = caster.serverLevel();
-        Vec3 eye = caster.getEyePosition();
-        // Both block and AABB clips exclude the far endpoint. Include first contact at exactly 48 blocks.
-        Vec3 end = eye.add(caster.getLookAngle().normalize().scale(PillarPlan.RANGE + 1e-7));
-        var block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
-        Vec3 limit = block.getLocation();
-        Vec3 aim = block.getType() == HitResult.Type.MISS ? null : limit;
-        double nearest = eye.distanceToSqr(limit);
-        for (var mob : level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, limit).inflate(.5),
-                e -> e != caster && e.isAlive() && e.isPickable() && !e.isSpectator() && !(e instanceof ArmorStand))) {
-            var hit = mob.getBoundingBox().clip(eye, limit);
-            if (hit.isPresent() && eye.distanceToSqr(hit.get()) < nearest) {
-                nearest = eye.distanceToSqr(hit.get());
-                aim = mob.position();
-            }
-        }
-        return aim;
     }
 
     @Override public void tick() {

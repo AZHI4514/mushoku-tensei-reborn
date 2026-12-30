@@ -32,7 +32,7 @@ public final class ChantResources {
             var gson = new Gson();
             for (String id : List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
                     Spell.ICICLE_BREAK, Spell.BLIZZARD,
-                    Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.PILLAR, Spell.HEDGEHOG,
+                    Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.PILLAR, Spell.HEDGEHOG, Spell.SANDSTORM,
                     Spell.BURNING_PLACE, Spell.HEAT_HAND, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
                     Spell.EXODUS,
                     Spell.HEALING, Spell.CONFINEMENT)) {
@@ -44,13 +44,13 @@ public final class ChantResources {
                         case Spell.FORTRESS, Spell.HEDGEHOG, Spell.EXODUS -> 240;
                         case Spell.LANCE, Spell.PILLAR, Spell.EX_FLAME, Spell.FLAMETHROWER -> 160;
                         case Spell.BLIZZARD -> 240;
-                        case Spell.STORM -> 400;
+                        case Spell.STORM, Spell.SANDSTORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
                         case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK -> 160;
                         default -> 100;
                     };
                     int expectedLines = switch (id) {
-                        case Spell.CONFINEMENT, Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING -> 8;
+                        case Spell.CONFINEMENT, Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING, Spell.SANDSTORM -> 8;
                         case Spell.DEEP_MIST, Spell.HEALING, Spell.ICE_SMASH, Spell.ICICLE_BREAK -> 4;
                         case Spell.FIREBALL -> 7;
                         case Spell.EX_FLAME, Spell.HEDGEHOG -> 5;

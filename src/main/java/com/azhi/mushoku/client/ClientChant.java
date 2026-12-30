@@ -52,9 +52,10 @@ public final class ClientChant {
     private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
     private static final ResourceLocation FLOOD_EFFECT = ResourceLocation.parse(Spell.FLOOD);
     private static final ResourceLocation MIST_EFFECT = ResourceLocation.parse(Spell.DEEP_MIST_EFFECT);
+    private static final ResourceLocation SANDSTORM_EFFECT = ResourceLocation.parse(Spell.SANDSTORM);
     private static final Set<ResourceLocation> EARTH_EFFECTS = Set.of(
             ResourceLocation.parse(Spell.FORTRESS_EFFECT), ResourceLocation.parse(Spell.LANCE_EFFECT),
-            ResourceLocation.parse(Spell.PILLAR));
+            ResourceLocation.parse(Spell.PILLAR), SANDSTORM_EFFECT);
     private static final ResourceLocation BURNING_PLACE_EFFECT = ResourceLocation.parse(Spell.BURNING_PLACE_EFFECT);
     private static final ResourceLocation FIREBALL_EFFECT = ResourceLocation.parse(Spell.FIREBALL_EFFECT);
     private static final ResourceLocation EX_FLAME_EFFECT = ResourceLocation.parse(Spell.EX_FLAME_EFFECT);
@@ -184,6 +185,11 @@ public final class ClientChant {
     static boolean isEarth(Player player) {
         var motion = CASTERS.get(player.getId());
         return motion != null && (EARTH_EFFECTS.contains(motion.effect()) || HEDGEHOG_EFFECT.equals(motion.effect()));
+    }
+
+    public static double sandstormProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && SANDSTORM_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static boolean hedgehog(Player player) {

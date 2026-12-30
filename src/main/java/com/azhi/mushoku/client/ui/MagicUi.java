@@ -50,6 +50,7 @@ public final class MagicUi {
         var hint = switch (entry.id()) {
             case Spell.ICE_SMASH -> text("ice_smash_hint", chant);
             case Spell.WATER -> text("water_hint", chant);
+            case Spell.SANDSTORM -> text("sandstorm_hint", chant);
             case Spell.HEDGEHOG -> text("hedgehog_hint", chant);
             case Spell.CONFINEMENT -> text("confinement_hint", chant);
             case Spell.EXODUS -> text("exodus_hint", chant);

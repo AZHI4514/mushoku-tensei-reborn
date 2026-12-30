@@ -14,6 +14,7 @@ import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.magic.core.earth.PillarPlan;
+import com.azhi.mushoku.magic.core.earth.Sandstorm;
 import com.azhi.mushoku.magic.core.fire.ExFlame;
 import com.azhi.mushoku.magic.core.fire.ExodusFlame;
 import com.azhi.mushoku.magic.core.fire.FireRing;
@@ -116,6 +117,13 @@ record BookEffects(Component left, Component right) {
                     row(blocks("dome_radius", FortressPlan.RADIUS), blocks("dome_height", DOME_HEIGHT)),
                     row(blocks("offset", FortressPlan.WALL_DISTANCE), time("rise_cap", EarthRise.MOTION_TICKS)),
                     row(permanent(), Component.empty()));
+            case Spell.SANDSTORM -> List.of(
+                    row(field("suffocation", text("hits", number(Sandstorm.DAMAGE), Sandstorm.MAX_HITS), DAMAGE),
+                            value("cap", Sandstorm.DAMAGE * Sandstorm.MAX_HITS, DAMAGE)),
+                    row(time("first_hit", Sandstorm.DELAY), time("hit_interval", Sandstorm.INTERVAL)),
+                    row(blocks("range", Sandstorm.RANGE), blocks("radius", Sandstorm.RADIUS)),
+                    row(blocks("sand_height", Sandstorm.HEIGHT), blocks("detection", Sandstorm.DETECTION)),
+                    row(time("spread", Sandstorm.SPREAD), time("duration", Sandstorm.LIFETIME)));
             case Spell.HEDGEHOG -> List.of(
                     area(HedgehogPlan.DAMAGE, HedgehogPlan.RANGE),
                     projectile(HedgehogPlan.STONE_RADIUS, HedgehogPlan.SPEED),
