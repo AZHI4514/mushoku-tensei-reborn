@@ -2,6 +2,20 @@
 
 ## 当前
 
+- **五支已合入本地 main，未推送。** 从 765d1e6 [快进到 b8c0e0f](runs/five-fixes-1230/fast-forward.log)，构建检查为 a4ec363。五个 tip 均已包含，四处冲突已解决，玩法没有待裁决项。见[四栏交接](HANDOFF.md)及[成品](build/libs/mushoku_tensei_reborn-0.1.0.jar)。
+- 主树已验｜[三套运行参数](runs/five-fixes-1230/main-prepare.log)、[构建](runs/five-fixes-1230/main-build.log)、[源码](runs/five-fixes-1230/main-contracts.log)和[包契约](runs/five-fixes-1230/main-jar.log)、[JUnit 212/212](runs/five-fixes-1230/main-product.log)、[独立服 282/282](runs/five-fixes-1230/main-games.log)。构建修复前后游戏代码、测试场景、资源和包哈希相同，沿用对应结果。未进个人存档，未验公网多人、第三方模组及外置光影。
+- 交付核对｜[最终对账](runs/five-fixes-1230/main-restored-audit.log)确认 338 类、177 资源与正式包逐字节一致，面板仅另有 6 个开发类。模板展开版本号并转 LF。候选与主树另有 [13 份未改动的文本资源](runs/five-fixes-1230/line-endings.log)只差换行。JAR SHA-256 为 `fa6e559f915eaa134b22874a1f5d0232461fc5b942a1075cb92fdb02e75070e9`。
+
+### 主树增量修复与撤修记录
+
+- 问题与恢复｜旧面板检查虽过，build/panelCheck 仍多出旧结界书模型、贴图、配方及染料标签。[主树命中](runs/five-fixes-1230/main-residue-red.log)后核对[四个摘要](runs/five-fixes-1230/main-quarantine.json)，仅移出这四份文件并保留备份。[恢复后真实客户端](runs/five-fixes-1230/main-panel-restored.log)中英各五尺寸、两页签、十格与 HUD 通过。
+- 检查生效｜[隔离树只放回四份旧文件](runs/five-fixes-1230/residue-proof.log)，processResources 仍显示最新，verifyRuntimeResources 在启动前退出 1，恢复后同命令退出 0。[单撤水流配置](runs/five-fixes-1230/missing.log)时禁用自动复制，准确报缺失，恢复 177 份文件后通过。
+- 配置缓存｜初版[保存任务对象失败](runs/five-fixes-1230/guard-config-cache.log)，空目录还暴露[执行期读取 project 失败](runs/five-fixes-1230/guard-cache-behavior.log)。改为配置时取版本号和文件树，每次执行遍历磁盘。保留[隔离测试](tests/runtime_resources.py)，不启动游戏。
+- a4ec363 撤修｜[同一脚本](runs/five-fixes-1230/cache-proof.log)分别撤回[任务引用修复](runs/five-fixes-1230/cache-task-red.log)、[版本号修复](runs/five-fixes-1230/cache-version-red.log)及 [classes 依赖](runs/five-fixes-1230/cache-edge-red.log)，均退出 1。依赖丢失时 Gradle 本身仍返回 0。逐次恢复文件摘要，[最终退出 0](runs/five-fixes-1230/cache-restored.log)，空目录、缓存混入旧文件、恢复依次为 0、1、0。
+- 入口与技能｜[七个 Gradle 入口](runs/five-fixes-1230/main-task-graph.log)依赖检查，[主树增量构建](runs/five-fixes-1230/main-guard-build.log)仅执行新检查。已验证[定向重建](runs/five-fixes-1230/clean-output.log)。本机 merge-branch-runtime-repair 和 AGENTS 已记录同参数修复与缓存复用检查，[技能校验和 20 个链接](runs/five-fixes-1230/skill-resources.log)通过，保留技能库既有改动。
+
+### 集成过程
+
 - 已预检并试合｜本地 main@765d1e6 和五支干净，同一基线，单支均可无冲突合并。隔离候选 D:/Develop/mtr-five-fixes-1230@71e8495 合入穿界 5a14499、火断 803193a、三术 4e1aae1、水流 ba2c839、治愈 71e8495。79 路径，10 条共改，三份账本和冰霜击 GameTest 共 4 条出现冲突。合并试验要求施术者移入阵内后仍在第 5 刻七锥穿界命中一次 14，封锁保留。[版本](runs/five-fixes-1230/pin.json)和[合并记录](runs/five-fixes-1230/merges.json)已保留。首轮源码契约通过，待测组合和实机，main 未动。
 
 - 首验通过｜71e8495 [布局 5 项和完整测试服编译](runs/five-fixes-1230/initial-layout.log)、[独立服 279/279](runs/five-fixes-1230/first-games.log)、[双语各五尺寸面板](runs/five-fixes-1230/panel.log)。初次生成 server.properties 的提示未影响测试。待补交叉场景。

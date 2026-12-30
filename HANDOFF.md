@@ -2,7 +2,9 @@
 
 ## 当前状态
 
-隔离候选 `953a1a3` 完成验证，基线 `765d1e6`。单支各自均可干净合入。组合涉及 79 条路径、10 条共改，冲突集中在三份账本和冰霜击 GameTest。[版本和来源](runs/five-fixes-1230/pin.json) · [逐次冲突](runs/five-fixes-1230/merges.json) · [合并重放](runs/five-fixes-1230/candidate-branches.log)
+**已合入本地 main，未推送。** 基线 `765d1e6`，隔离候选 `953a1a3`，主树[快进至 b8c0e0f](runs/five-fixes-1230/fast-forward.log)，补充构建检查 `a4ec363`。五支单独预检均无冲突。组合涉及 79 条路径、10 条共改，三份账本和冰霜击 GameTest 共四处冲突已解决。[版本和来源](runs/five-fixes-1230/pin.json) · [逐次冲突](runs/five-fixes-1230/merges.json) · [合并重放](runs/five-fixes-1230/candidate-branches.log)
+
+主树已刷新三套 ModDev 参数，[构建](runs/five-fixes-1230/main-build.log)、[源码](runs/five-fixes-1230/main-contracts.log)与[正式包契约](runs/five-fixes-1230/main-jar.log)、[JUnit 212/212](runs/five-fixes-1230/main-product.log)、[独立服 282/282](runs/five-fixes-1230/main-games.log)通过。[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 含 338 类、177 资源，[对账](runs/five-fixes-1230/main-restored-audit.log)确认与主树及修复后的面板所用产品一致。后续改动只涉及构建、检查和文档，成品摘要未变。
 
 | 分支 | tip | 双亲合并 | 核验结果 |
 | --- | --- | --- | --- |
@@ -14,6 +16,7 @@
 
 ## 已改文件
 
+- [构建脚本](build.gradle)在 classes 前校验运行目录。改动该逻辑时运行 `python tests/runtime_resources.py`，在独立临时目录覆盖首次构建、复用配置缓存、混入旧文件和恢复。已验证[七个入口](runs/five-fixes-1230/main-task-graph.log)及[增量构建](runs/five-fixes-1230/main-guard-build.log)。
 - 合并保留各支产品、测试、实机工具、指南和裁决。见 [RULES](RULES.md)、[玩法](README.md) 及 [NOTES](NOTES.md)。21 门魔术和 21 本书，起手协议 v5，因实体生成与冰锥快照变化，联机双方须使用同一版。
 - [快速契约](tests/contracts.py)校验九种攻击的发动位置、烟花分流、起点同步及存档字段。有当前树 Wrapper 编译输出时，`--jar` 比较正式类字节。加固冰霜击原冲突测试，增设远壁后新墙、火断穿阵与洞口、融水和回流共存三项 GameTest。[森林实机](dev/healing/java/ForestCheck.java)重开后同时验证原站位和独立流水。
 - 候选 [212 项单测和 9 套客户端输出对账](runs/five-fixes-1230/candidate-product.log)、[282 项独立服](runs/five-fixes-1230/joint-games.log)、[K 双语各五尺寸](runs/five-fixes-1230/panel.log)、[介绍 756 组](runs/five-fixes-1230/c-descriptions.log)和[悬停像素 43 组](runs/five-fixes-1230/c-hover-pixels.log)通过。
@@ -21,13 +24,14 @@
 
 ## 待办
 
-待将验过的候选合入本地 main，并从主树刷新三套参数及交付验收。未请求推送。未进个人存档，未验公网多人、第三方模组与外置光影。玩法均有现成裁决。
+本批已完成，无待裁决玩法。保留五支和隔离证据。未进入个人存档，未验公网多人、第三方模组与外置光影。下文分支历史中的“未合并”仅指各支单独交接时的状态。
 
 ## 踩过的坑
 
 - 冰霜击的一支仍断言近壁挡停，另一支仍用两轮计时。整合后改验七锥一次穿界，9 格样例第 5 刻命中，施术者发射后入阵不改结果。只撤回发动位置仍能编译、旧契约放行，新契约和两条实服断言均失败，恢复 755 份文件后通过。[15 组撤修与故障注入](runs/five-fixes-1230/proof.log) · [旧类定位](runs/five-fixes-1230/archive-red.log)
 - 临时源能按时清除仍可能回灌。使用 `-PforestLeaf` 生成未重开的存档，按 [34 个文件的摘要](runs/five-fixes-1230/restart-input.json)复制两份。单独改错 Origins 的读取后实机报回水，复原后初刻 178 有归属，到期 275 后仅对照水保留，树恢复 60 格并再次记录损伤。[重开红绿记录](runs/five-fixes-1230/restart.log)
-- 本机 merge-branch-runtime-repair 的旧大火球近壁示例已更正，补充穿界、时序、同盘对照和过期类验证。[技能检查](runs/five-fixes-1230/skill-final.log)通过。以下单支历史的交付边界与旧日志路径只适用于原工作树。
+- 主树面板旧缓存多出结界旧书四件，processResources 仍报告最新。[隔离撤修](runs/five-fixes-1230/residue-proof.log)准确列出四个路径，移出后[主树面板](runs/five-fixes-1230/main-panel-restored.log)通过。后续遇到同类问题保留摘要，沿用原缓存和初始化脚本运行 `cleanProcessResources verifyRuntimeResources`。另见[缺件对照](runs/five-fixes-1230/missing.log)和[配置缓存撤修](runs/five-fixes-1230/cache-proof.log)。
+- 本机 merge-branch-runtime-repair 已补穿界、时序、同盘对照、过期类、运行目录与缓存复用验证。[技能检查](runs/five-fixes-1230/skill-resources.log)通过。以下旧日志路径只适用于原工作树。
 
 ---
 
