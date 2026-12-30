@@ -38,7 +38,7 @@ public class MergedSpellBookGameTests {
             var progress = PlayerSpells.current(reader);
             learned++;
             h.assertTrue(progress.knows(spell) && progress.known().size() == learned
-                    && progress.bar().equals(List.of(Spell.WATER)) && progress.masteries().isEmpty(),
+                    && progress.bar().equals(List.of(ModItems.TEXTBOOKS.getFirst().get().spellId())) && progress.masteries().isEmpty(),
                     "Command printed in the book must grant exactly " + path);
         }
         h.succeed();
@@ -75,7 +75,7 @@ public class MergedSpellBookGameTests {
                             "Book price does not match the chant threshold: " + spell.id());
                     if (page.mana() <= cap) affordable++;
                 }
-            h.assertTrue(ModItems.TEXTBOOKS.size() == 19 && affordable == 6 && !buffer.isReadable(),
+            h.assertTrue(ModItems.TEXTBOOKS.size() == 20 && affordable == 7 && !buffer.isReadable(),
                     "Wrong creative shelf or affordable spells at 10 mana");
             } finally {
                 buffer.release();

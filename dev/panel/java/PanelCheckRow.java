@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Use the centers of the rendered squares, independently of the panel's layout and hit boxes. */
 final class PanelCheckRow extends GuiGraphics {
     private static final List<String> ORDER = List.of(Spell.WATER, Spell.LIGHTNING, Spell.LANCE,
-            Spell.FIREBALL, Spell.FLAME_SLICE, Spell.STORM, Spell.PILLAR, Spell.DEEP_MIST,
+            Spell.ICE_SMASH, Spell.FLAME_SLICE, Spell.STORM, Spell.PILLAR, Spell.DEEP_MIST,
             Spell.FLOOD, Spell.CONFINEMENT);
     private final MagicPanel panel;
     private final TreeMap<Integer, Integer> centers = new TreeMap<>();
@@ -46,7 +46,19 @@ final class PanelCheckRow extends GuiGraphics {
                 var panel = new MagicPanel(edits::add);
                 panel.init(mc, size[0], size[1]);
                 var row = new PanelCheckRow(mc, panel);
-                // Start on the practice tab. Visit both storms and both kinds of ground spell
+                // Same school and rank. Browse both ways without changing the cast selection.
+                row.click(ORDER.indexOf(Spell.WATER), true);
+                row = new PanelCheckRow(mc, panel);
+                row.expectDetail(Spell.WATER);
+                PanelCheck.click(panel, net.minecraft.network.chat.Component.literal("‹"));
+                new PanelCheckRow(mc, panel).expectDetail(Spell.ICE_SMASH);
+                PanelCheck.click(panel, net.minecraft.network.chat.Component.literal("›"));
+                row = new PanelCheckRow(mc, panel);
+                row.expectDetail(Spell.WATER);
+                row.click(ORDER.indexOf(Spell.ICE_SMASH), true);
+                row = new PanelCheckRow(mc, panel);
+                row.expectDetail(Spell.ICE_SMASH);
+                // Visit both storms and both kinds of ground spell
                 // before reopening the third fire beginner page. None of these clicks edits a slot.
                 for (var id : List.of(Spell.CONFINEMENT, Spell.LANCE, Spell.STORM, Spell.LIGHTNING, Spell.DEEP_MIST, Spell.FLOOD, Spell.FLAME_SLICE)) {
                     row.click(ORDER.indexOf(id), true);

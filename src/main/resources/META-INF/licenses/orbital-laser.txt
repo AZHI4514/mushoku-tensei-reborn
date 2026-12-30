@@ -11,6 +11,9 @@ at the same revision for the palm and the healing light.
 Deep Mist adapts the bounded ray march and transmittance integration from
 mod/shaders/hurricane.wgsl (hu_volume) at the same revision.
 
+Ice Smash adapts the spire frame, offset apex and three-stage growth (cb_frame,
+cb_apex and cb_grow) from mod/shaders/crystalbloom.wgsl at the same revision.
+
 Blizzard Storm adapts the crystal growth curve and facet frame from
 mod/shaders/crystalbloom.wgsl at the same revision.
 

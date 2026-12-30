@@ -30,6 +30,7 @@ import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 public final class TooltipCheck extends CreativeModeInventoryScreen {
     // Check the visible values independently of the production stat selector. Use display units.
     private static final Map<String, String> EFFECTS = Map.ofEntries(
+            Map.entry(Spell.ICE_SMASH, "6 24 1 20 2"),
             Map.entry(Spell.WATER, "6 24 18 2"),
             Map.entry(Spell.FLOOD, "20 17 5 5"),
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),

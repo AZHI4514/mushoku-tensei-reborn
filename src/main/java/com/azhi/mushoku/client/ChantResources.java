@@ -30,7 +30,7 @@ public final class ChantResources {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
-            for (String id : List.of(Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
+            for (String id : List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
                     Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.PILLAR, Spell.HEDGEHOG,
                     Spell.BURNING_PLACE, Spell.HEAT_HAND, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
@@ -51,7 +51,7 @@ public final class ChantResources {
                     };
                     int expectedLines = switch (id) {
                         case Spell.CONFINEMENT, Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING -> 8;
-                        case Spell.DEEP_MIST, Spell.HEALING -> 4;
+                        case Spell.DEEP_MIST, Spell.HEALING, Spell.ICE_SMASH -> 4;
                         case Spell.FIREBALL -> 7;
                         case Spell.EX_FLAME, Spell.HEDGEHOG -> 5;
                         default -> 3;

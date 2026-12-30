@@ -1,3 +1,35 @@
+# HANDOFF · 水系初级冰击｜2026-12-30
+
+## 当前状态
+
+已完成，未合并、未推送。D:/Develop/mtr-ice-smash，分支 `feature/ice-smash`，基线 `main@55d8dd9`，功能提交 `38acf68`。本轮只做冲突预检。新会话从 [NOTES 当前](NOTES.md)、[RULES 顶部](RULES.md) 和本节接续。
+
+[试玩包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `e247a55907a79c8ee7393be4fe34a907e6d966cd08d63e9d465cb8e84650ad27`。使用 `/mushoku spell learn @s water_ice_smash`，必要时 K 加入栏、V 选中，按住 R。只读书不授术。新档授全部时按同级 ID 顺序首个为冰击，已有玩家的栏位不重排，创造页仍用水弹书图标。
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-30-ice-smash.md) · [计划](docs/plans/2026-12-30-ice-smash.md) · [实机四帧](docs/player-media/ice-smash.png)。[首页](README.md) 分开 16 门实装和 100 项待开发。设定存档原样保留，双语咒文按水系原文四段，截短保留后两段。
+- `IceSmash`、`IceSmashEntity` 及注册。每秒 20 格，直径 1 格，最远 24 格。扫掠实际碰撞体和界壁，前缘到程，首碰直击一次 6 点，无控、无改地形。首发耗魔 4，按初级三档时长与冷却结算。撞击法线和起始刻随实体同步，无新存档和自定义包。
+- `ClientChant`、`ClientIceSmash`、`IceMesh` 负责跟手、聚水、倒角冰块、冰屑与冰晶退场。适配 orbital-laser@bd5351c 的切面、生长与偏尖，许可位于 META-INF/licenses。双语、独立教科书、书封、悬停、K 目录与十格栏、HUD 和浮字按 main 接入。
+- [构建](runs/ice/build.log) 单测 192/192 含布局 5 与冰击 4。[独立服](runs/ice/games.log) 首轮 208/208。背墙修复后[定向服](runs/ice/rear-fixed-game.log) 新增 1/1，另有[图标和全书时长](runs/ice/tab-fixed-game.log) 2/2。按用户要求不重复无关验项。增量[重打包](runs/ice/package.log)、[成品契约](runs/ice/final-contracts.log)、[对账](runs/ice/audit.log)通过。295 类和 142 份资源与修后观察端、后墙测试服一致。
+- [面板与书页](runs/panelCheck/ecf8a3fd-eeb4-431b-95c9-036e3816d647/descriptions.tsv) 中英三档、三尺寸各两页共 36 组，含 HUD 图标选中与冷却检查。[十格](runs/ice/row.log) 中文五尺寸同阶前后翻页和点选。16 本[右键](runs/ice/books.log)和[封面](runs/ice/covers.log)通过。[双语与生存悬停](runs/ice/hover-pixels.log) 33 张通过。
+- [临时世界](runs/ice/real.log) 实际 R 键绑定，移动中断、三档、第一和第三人称、横飞、命中、退场共 13 帧，20→8 魔力。[图片出处](runs/ice/media.log) 为修正背墙前的正面和侧面场景，后续仅变服务端起步接触。修后 [观察端](runs/ice/observer-fixed.log) 6 窗通过，真实客户端接收两次模拟玩家发射和原版移除、重新追踪消息。测试驱动见 [dev/ice-smash](dev/ice-smash/check.gradle)，另场加 `-PiceObserver`。
+
+## 待办
+
+没有待裁决玩法。保留本支，除非用户明确授权，否则不合并。最终对当前 main 和各并行 tip 的预览树、路径与冲突数见 [日志](runs/ice/preflight.log) 和 [清单](runs/ice/conflicts.json)，仅比较各自已提交版本，不代表多支一起验收。水流、冰霜击、治愈、火焰放射有正式代码冲突，合并时需保留各术注册、咏文载入、共用图标与提示。各支单独写的 16 本与初始可用数不可直接相加，须按合并后术式重新对照。
+
+未进入个人存档，未测公网实人多人、第三方着色器或领地模组。首次测试服缺省的 server.properties 后续自动创建，Gradle 与旧 API 仍有弃用提示。
+
+## 踩过的坑
+
+- 站在石墙后一格格心时，直径 1 格冰块后缘恰贴墙。旧版将背向飞离算成命中，旁观 d482df39 未取得重入样本。只略过零时刻且正远离的接触，面对墙仍须停下。[单撤实服](runs/ice/rear-proof.log) 将固定用例下的实体换回旧版，命中后墙错误退出 1，恢复后退出 0，411 份输入恢复。观察端 1db115f5 重入前后首发同为 7573 个冰色像素，遮挡和结束均为零。该场旧输出 clean=false 为本人场次专用字段，已限制输出并联编。
+- 创造页图标、背包雷光样本若按序号取书会错位。水弹图标在[独立服单撤](runs/ice/server-proof.log)命中目标错误，恢复后通过。[另外七项](runs/ice/proof-full.log)逐项撤修、恢复并核对 610 份输入。最初 proof 副本未带 specs 和 plans，已作废。
+- 旧术数值迁移清单只覆盖 15 门。新增术独立对照分级表，保留历史存档；全书实服时长检查按正式书清单遍历，排除测试术。runs 和 build 均由 Git 忽略。
+
+---
+
+
 # HANDOFF · 水流 Flood Flush｜2026-12-30
 
 ## 当前状态

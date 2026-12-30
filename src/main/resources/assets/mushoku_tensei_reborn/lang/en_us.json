@@ -33,6 +33,11 @@
   "ui.mushoku_tensei_reborn.flood_hint": "Hold %s to sweep foes away with a 5-second flood.",
   "magic.mushoku_tensei_reborn.flood_blocked": "Find open ground ahead for the flood.",
   "magic.mushoku_tensei_reborn.flood_evaporates": "Water evaporates here.",
+  "tooltip.mushoku_tensei_reborn.ice_fade": "Ice fades",
+  "item.mushoku_tensei_reborn.spell_book_water_ice_smash": "Water Magic Textbook · Ice Smash",
+  "spell.mushoku_tensei_reborn.water_ice_smash": "Ice Smash",
+  "entity.mushoku_tensei_reborn.water_ice_smash": "Ice Smash",
+  "ui.mushoku_tensei_reborn.ice_smash_hint": "Hold %s to form and hurl a block of ice.",
 
   "tooltip.mushoku_tensei_reborn.rise_cap": "Rise cap",
   "tooltip.mushoku_tensei_reborn.pierce": "Pierce",

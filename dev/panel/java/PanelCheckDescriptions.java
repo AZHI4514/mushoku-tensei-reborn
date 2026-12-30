@@ -36,6 +36,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.PILLAR, "pillar_hint"),
             Map.entry(Spell.HEALING, "healing_hint"),
             Map.entry(Spell.CONFINEMENT, "confinement_hint"),
+            Map.entry(Spell.ICE_SMASH, "ice_smash_hint"),
             Map.entry(Spell.WATER, "water_hint"),
             Map.entry(Spell.STORM, "storm_hint"),
             Map.entry(Spell.BLIZZARD, "blizzard_hint"),
@@ -73,6 +74,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
         return switch (System.getProperty("mushoku.panel.chapter", "")) {
             case "" -> null;
             case "flood" -> Spell.FLOOD;
+            case "iceSmash" -> Spell.ICE_SMASH;
             case "lightning" -> Spell.LIGHTNING;
             case "exodus" -> Spell.EXODUS;
             case "flamethrower" -> Spell.FLAMETHROWER;

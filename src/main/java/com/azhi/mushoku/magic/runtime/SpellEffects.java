@@ -11,6 +11,7 @@ public final class SpellEffects {
     static {
         register(Spell.HEALING, PlayerChants::activateHealing);
         register(Spell.CONFINEMENT, PlayerChants::activateConfinement);
+        register(Spell.ICE_SMASH, IceSmashEntity::launch);
         register(Spell.WATER_EFFECT, WaterBallEntity::launch);
         register(Spell.HEDGEHOG, EarthHedgehogEntity::launch);
         register(Spell.EXODUS, ExodusFlameEntity::launch);

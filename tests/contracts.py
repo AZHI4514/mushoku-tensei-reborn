@@ -346,7 +346,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 
 DESCRIPTION_HINTS = {
-    "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
+    "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
@@ -508,6 +508,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "fire_heat_hand",
     "healing_healing",
     "water_flood_flush",
+    "water_ice_smash",
 )
 
 
@@ -549,6 +550,50 @@ def check_flood(root: Path) -> list[str]:
             errors.append("第 5 本现为豪雷，生存悬停样本必须按雷光的术式 ID 定位")
     except (OSError, KeyError, ValueError, TypeError) as exc:
         errors.append(f"水流资源不完整 {exc}")
+    return errors
+
+
+# The original migration table is a historical snapshot. Later spells use the rank table above it.
+
+
+def check_ice_smash(root: Path) -> list[str]:
+    errors = []
+    assets = root / f"src/main/resources/assets/{MOD_ID}"
+    source = root / "src/main/java" / PKG
+    spell_id = f"{MOD_ID}:water_ice_smash"
+    try:
+        data = root / f"src/main/resources/data/{MOD_ID}/spell/water_ice_smash.json"
+        if json.loads(data.read_text(encoding="utf-8")) != dict(
+                id=spell_id, name=f"spell.{MOD_ID}.water_ice_smash", school="water", rank="beginner",
+                mana=4, chant_ticks=100, recovery_ticks=0, activation="chant", effect=spell_id):
+            errors.append("冰击须为水系初级，耗魔 4，完整咏唱 100 tick，无硬直，绑定冰击效果")
+        lines = json.loads((assets / "chant/water_ice_smash.json").read_text(encoding="utf-8"))
+        english = " ".join(row[key] for row in lines for key in ("lead", "stress", "tail") if row[key])
+        chinese = "".join(row["zh"] for row in lines)
+        bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8")
+        if f'冰击 Ice Smash："{english}" →「{chinese}」' not in bible.replace(chr(160), " "):
+            errors.append("冰击双语咒文与设定存档不符")
+        if (lines[-2]["lead"], lines[-2]["zh"], lines[-1]["stress"], lines[-1]["zh"]) != (
+                "now relinquish thy", "如今释放你的冰河之流。", "Ice Smash!", "冰击！"):
+            errors.append("冰击截短须保留末句与术名")
+        for locale, title in (("zh_cn", "冰击"), ("en_us", "Ice Smash")):
+            lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
+            if any(lang.get(f"{kind}.{MOD_ID}.water_ice_smash") != title for kind in ("entity", "spell")):
+                errors.append(f"{locale} 冰击术名与实体须为 {title}")
+        image = (assets / "textures/gui/magic/water_ice_smash.png").read_bytes()
+        paper = (source / "client/ui/PaperScreen.java").read_text(encoding="utf-8")
+        if (image[16:24] != (96).to_bytes(4, "big") * 2 or 'ICE_SMASH_ART = art("water_ice_smash")' not in paper
+                or "case Spell.ICE_SMASH -> ICE_SMASH_ART;" not in paper):
+            errors.append("冰击 K 面板、书页和 HUD 必须接入独立的 96×96 图标")
+        tabs = (source / "registry/ModCreativeTabs.java").read_text(encoding="utf-8")
+        if "spellId().equals(Spell.WATER)" not in tabs:
+            errors.append("加入冰击后创造栏图标仍须按水弹 ID 取书")
+        renderer = (source / "client/vfx/ClientIceSmash.java").read_text(encoding="utf-8")
+        if ("registerEntityRenderer(ModEntities.ICE_SMASH.get()" not in renderer
+                or "ClientChant.iceSmashProgress(" not in renderer or "IceMesh.spike(" not in renderer):
+            errors.append("冰击须接入掌前聚水、弹体和首碰冰刺")
+    except (ValueError, KeyError, TypeError, OSError, IndexError) as exc:
+        errors.append(f"冰击资源或接线缺失 {exc}")
     return errors
 
 
@@ -799,6 +844,8 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped = re.findall(r"^\| ([^|]+) \| `(\w+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$", migration, re.M)
     if sorted(row[1] for row in shipped) != sorted(MIGRATION_SPELLS):
         errors.append("魔术数值对照应保留原迁移清单")
+    if rows.get("冰击") != ("4", "6", "—") or published.get("water_ice_smash") != "4":
+        errors.append("冰击须遵循初级表和登记数值")
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
@@ -934,6 +981,10 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     if ("int expectedSamples = 2 * EFFECTS.size() + 1;" not in hover
             or "require(samples == expectedSamples," not in hover):
         errors.append("悬停样本数须随书目变化，双语各一次加生存背包一次")
+    shelf = (dev / "textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
+    if ("ModItems.TEXTBOOKS.get(4)" in shelf or "shelf.get(4)" in shelf
+            or "item.get().spellId().equals(Spell.LIGHTNING)" not in shelf):
+        errors.append("悬停验收须按雷光 ID 查找样本，新增冰击已改变水书顺序")
     # ModDevGradle's RunModel.systemProperty needs a String value, even for boolean switches.
     launch = dev / "textbooks/check.gradle"
     if not launch.is_file() or not re.search(
@@ -997,6 +1048,11 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
         errors.append("灼热手体积形态必须在 Java 和着色器同时使用 5，避让火焰放射的 4")
     # Placement clearance and the invisible barrier height are independent. A valid translation
     # and a complete catalog alone let the old volume-only tooltip survive a clean merge.
+    ice = effects.partition("caseSpell.ICE_SMASH->")[2]
+    ice = re.split(r"caseSpell\.|default->", ice, maxsplit=1)[0]
+    if not all(field in ice for field in ("hit(IceSmash.DAMAGE,IceSmash.RANGE)",
+            "projectile(IceSmash.RADIUS,IceSmash.SPEED)", 'time("ice_fade",IceSmash.BLOOM_TICKS)')):
+        errors.append("冰击悬停应分别绑定直击伤害、射程、直径、速度及冰晶消散时间")
     seal = effects.partition("caseSpell.CONFINEMENT->")[2]
     seal = re.split(r"caseSpell\.|default->", seal, maxsplit=1)[0]
     geometry = code("magic/core/Confinement.java")
@@ -1126,6 +1182,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     registry = code(source / "magic/runtime/SpellEffects.java")
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
+            ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
             ("fire_heat_hand", "HEAT_HAND", "HeatHandCast::activate"),
             ("healing_healing", "HEALING", "PlayerChants::activateHealing"),
@@ -1509,6 +1566,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     spell_dir = data / "spell"
     errors.extend(check_full_timing_sources(root, spell_dir))
     errors.extend(check_ex_flame(root))
+    errors.extend(check_ice_smash(root))
     errors.extend(check_fireball(root))
 
     def resource(path: Path) -> dict:
@@ -1557,7 +1615,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             if not translations.get(f"magic.{MOD_ID}.{key}"):
                 errors.append(f"{loc} 缺少封锁结界提示 {key}")
     spell = resource(spell_dir / "water_waterball.json")
-    for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
+    for name, duration, count in (("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("healing_healing", 100, 4),
@@ -1975,6 +2033,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/earth_pillar.json",
                      f"assets/{MOD_ID}/chant/earth_hedgehog.json",
+                     f"assets/{MOD_ID}/chant/water_ice_smash.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_blizzard_storm.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
@@ -1996,7 +2055,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             errors.append(f"正式 JAR 缺少或未更新 {shader}")
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
         for art in ("gui/magic/healing_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
-                    "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand",
+                    "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",

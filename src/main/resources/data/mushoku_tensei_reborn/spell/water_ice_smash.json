@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:water_ice_smash",
+  "name": "spell.mushoku_tensei_reborn.water_ice_smash",
+  "school": "water",
+  "rank": "beginner",
+  "mana": 4,
+  "chant_ticks": 100,
+  "recovery_ticks": 0,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:water_ice_smash"
+}
