@@ -24,6 +24,8 @@ public final class EarthPlacement {
             for (var c : rise.columns()) {
                 for (int y = c.bottom(); y < c.top(); y++) {
                     var pos = rise.position(c, y);
+                    // Only walls and domes can leave gaps. An empty transaction never charges the caster.
+                    if (!rise.lance() && (!open(level.getBlockState(pos)) || level.getBlockEntity(pos) != null)) continue;
                     if (!level.setBlock(pos, material(rise, c, y), Block.UPDATE_ALL)) return false;
                 }
             }

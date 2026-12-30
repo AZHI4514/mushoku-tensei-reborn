@@ -55,10 +55,13 @@ final class EarthLance {
     private boolean clear() {
         var level = owner.serverLevel();
         if (!owner.mayBuild() || !level.dimension().location().equals(rise.dimension())) return false;
+        boolean hasSupport = false;
         for (var column : rise.columns()) {
             var base = rise.position(column, 0);
-            if (!level.hasChunkAt(base) || !level.getBlockState(base.below()).isFaceSturdy(level, base.below(), Direction.UP))
-                return false;
+            if (!level.hasChunkAt(base)) return false;
+            var below = base.below();
+            // One sturdy top supports the whole lift. Every column still needs clearance.
+            hasSupport |= level.getBlockState(below).isFaceSturdy(level, below, Direction.UP);
             for (int y = column.bottom(); y < column.top(); y++) {
                 var pos = base.above(y);
                 if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)
@@ -66,7 +69,7 @@ final class EarthLance {
                         || level.getBlockEntity(pos) != null) return false;
             }
         }
-        return true;
+        return hasSupport;
     }
 
     void tick() {

@@ -1,3 +1,38 @@
+# NOTES · 土枪支撑与土砦落块｜2026-12-30
+
+## 当前｜fix/earth-cast-placement
+
+- **已完成，未合并、未推送**｜[交接](HANDOFF.md) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [最终只读预检](runs/earth-check/preflight.log)。工作树 D:/Develop/mtr-earth-placement，基线 main@0d1575f，功能和测试 3c85cb8。土枪仅需一格坚固顶面，土砦只补开放格，全占不结算。两项改动已按用户补充裁决实测。
+- **结果**｜相关单测 8/8，独立服按不同场景 21/21，构建、源码与 JAR 契约通过。三组快速检查和三组独立服各单独撤修、报原错、原样恢复后通过。悬空样本边界另有一组。未跑无关全套，未进个人世界或测公网多人、第三方领地模组。
+- **下一步**｜等用户另行安排，不合入 main。新提交或并行工作树有变动时只复核变化部分。以下逐项记录过程中遇到的问题和后续处理。
+
+### 本支进度
+
+- 07/90｜从干净 main@0d1575f 新建 D:/Develop/mtr-earth-placement。仅改土枪支撑和两种土砦的最终方块占用，完成后查冲突，不合并、不推送。已确认 EarthLance.clear 逐列要求坚固顶面，EarthFortress.clear 拒绝占位，EarthPlacement.place 逐格无条件写入。两项旧 GameTest 也写死了失败结算。
+- 09/90｜三项边界已由用户裁决并记 RULES。沿用坚固顶面及空气、矮草、蕨白名单。土砦零写入不结算。BlockPlacement.commit 已在无快照时返回失败，PlayerChants 仅成功时扣魔、练习、冷却。下一步修改判定和针对性检查，隔离撤修复验，再核对成品和工作树。
+
+- 12/90｜已实现土枪按整个底面汇总坚固顶面。起升前及每刻复查，仍逐列检查区块和全部 36 格净空、建造范围与权限。尚未验证。
+
+- 13/90｜已实现土墙和堡垒在最终写入时逐格跳过非开放方块及方块实体，沿用同一保护事务和零写入失败路径。同步 README 和中英土砦受阻提示。另查到 ChantWindowGameTests 无咏唱样本依赖整墙失败，待一并改断言。
+
+- 15/90｜土枪 GameTest 已把缺一角就退款改为最后支撑消失才退款，补单角上半砖起升、松键后换另一角石块、完整 36 格和下半砖拒绝。待运行。
+
+- 16/90｜土砦 GameTest 已分开取消与生物、临时插箱、全满再空一格。检查原石、箱子及物品、矮草和蕨、其余墙格、单个穹顶落块与冷却；无咏唱和保护否决同样有占格。待运行。
+
+- 20/90｜Temurin 21.0.13.1、Wrapper 9.2.1 离线 [build 与 gameTestClasses](runs/earth-check/build.log) 通过，定向 EarthMotionTest 5 项、FortressPlanTest 3 项零跳过。一次 [源码和正式包契约](runs/earth-check/contracts.log) 通过。尚未将编译结果当作独立服通过。
+
+- 30/90｜隔离副本单撤土枪支撑命中单角上半砖起升断言，退出 1，原字节恢复后 1/1。另 [独立服首轮](runs/earth-check/branch-server.log) 16 项中 15 通过，checksManaAndPositionAtCompletion 的失败结算不符。原悬空堡垒中心在南偏 4 格，半径 5 跨过 15×13×15 模板边界。改为正中上移 3 格，新增逐列检查下方空气，单独验证该样本。
+
+- 33/90｜新增 tests/contracts.py 快速检查，覆盖逐列支撑、单格拒绝整砦、写入漏跳占用格。准备在单独源码副本执行三个撤修变体。独立服撤回土砦总检已命中穹顶、保护、无咏唱三处断言。
+
+- 37/90｜[快速检查](runs/earth-check/fast.log) 分别只撤三个 Java 文件之一，三次各命中对应报错并退出 1，恢复哈希一致并退出 0。[接入后源码契约](runs/earth-check/final-contracts.log) 通过。独立服总检恢复 3/3，单撤跳格时检查抓到覆盖箱子或占格。仅在样本副本改回旧中心，新增支撑前提报出 minecraft:barrier，证实为模板边界误支撑。
+
+- 41/90｜[独立服撤修](runs/earth-check/proof.log) 土枪、整砦拒绝、跳格写入三组分别 1、3、1 项命中原断言，退出 1，恢复后原命令各退出 0。391 份输入与隔离前一致。[模板检查](runs/earth-check/fixture.log) 保留空气前提，旧位置报屏障，修正位置后仅重跑该项 1/1。按通过项合计 15 + 1 + 5 = 21 项不同 GameTest。
+- 41/90｜[成品对账](runs/earth-check/audit.log) 两边 282 个类和 141 份资源均逐字节对应正式 JAR。与已验 main 相比仅三份运行类及两种语言各一条 earth_blocked 有实质变化，另 13 份资源仅换行。对账首版把首轮失败样本也拿来比较，已排除失败项，21 个通过方法均与最终对应方法相同。待提交与冲突预检。
+
+- 45/90｜功能与检查提交 3c85cb8 对 main@0d1575f 的 merge-tree 退出 0，预测树 2b0fc51 与功能提交相同。最终含三份账本的提交哈希、预检和同期工作树快照以 [preflight.log](runs/earth-check/preflight.log) 为准。
+
+## 以下为主线继承记录
 # NOTES · 封锁结界地面圆阵｜2026-12-30
 
 ## 当前｜feature/confinement-ground-sigil

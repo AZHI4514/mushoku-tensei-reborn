@@ -312,6 +312,29 @@ def check_lance_geometry(source: Path) -> list[str]:
     return errors
 
 
+def check_earth_placement(source: Path) -> list[str]:
+    """在启动独立服前拦截逐列支撑、整砦拒绝和漏跳占用格三种回退。"""
+    def runtime(name: str) -> str:
+        path = source / "magic/runtime" / f"{name}.java"
+        text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", text))
+
+    errors = []
+    lance = runtime("EarthLance")
+    if ("hasSupport|=level.getBlockState(below).isFaceSturdy(level,below,Direction.UP)" not in lance
+            or "returnhasSupport;" not in lance):
+        errors.append("土枪应由底面任一格的坚固顶面支撑")
+    fortress = runtime("EarthFortress")
+    if ("clear(caster,rise)&&EarthPlacement.place(caster,rise)" not in fortress
+            or "!EarthPlacement.open(level.getBlockState(pos))" in fortress):
+        errors.append("土砦不能因单个方块占用而拒绝整座落块")
+    placement = runtime("EarthPlacement")
+    skip = "if(!rise.lance()&&(!open(level.getBlockState(pos))||level.getBlockEntity(pos)!=null))continue;"
+    if skip not in placement.partition("level.setBlock(")[0] or "level.setBlock(" not in placement:
+        errors.append("土砦必须在写入前跳过已占用格和方块实体，土枪仍需完整落块")
+    return errors
+
+
 def check_lance_text(locale: str, translations: dict) -> list[str]:
     # 只拦截旧连段提示，允许修改单次施法的具体措辞。
     hint = translations.get(f"ui.{MOD_ID}.lance_hint", "")
@@ -1332,6 +1355,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             or not header.startswith(b"\x89PNG\r\n\x1a\n") or header[16:24] != (512).to_bytes(4, "big") * 2):
         errors.append("封锁结界缺少已绑定的 512×512 地面阵纹")
     errors.extend(check_lance_geometry(source))
+    errors.extend(check_earth_placement(source))
     errors.extend(check_pillar(source, assets, data))
     errors.extend(check_merged_feature_wiring(root, source))
     errors.extend(check_optimization_merge(root, source, data, assets))

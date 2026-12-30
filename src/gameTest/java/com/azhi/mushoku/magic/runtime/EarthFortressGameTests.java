@@ -19,9 +19,12 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -286,7 +289,7 @@ public class EarthFortressGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void cancellationLateObstructionAndOccupants(GameTestHelper h) {
+    public static void cancellationAndOccupants(GameTestHelper h) {
         var p = prepare(h);
         var foot = p.blockPosition().south(4);
         start(p, Mode.FORTRESS);
@@ -296,19 +299,69 @@ public class EarthFortressGameTests {
         h.assertTrue(h.getLevel().noCollision(new AABB(foot)), "Cancelled wall kept virtual collision");
         h.assertTrue(h.getLevel().isEmptyBlock(p.blockPosition().above(5)), "Cancelled roof");
         start(p);
-        advance(p, 239);
-        h.getLevel().setBlockAndUpdate(foot.above(3), Blocks.CHEST.defaultBlockState());
-        advance(p, 1);
-        settlement(h, p, false);
-        h.assertTrue(h.getLevel().isEmptyBlock(foot) && h.getLevel().noCollision(new AABB(foot))
-                && h.getLevel().getBlockState(foot.above(3)).is(Blocks.CHEST),
-                "Late obstruction overwritten or partial wall");
-        h.getLevel().removeBlock(foot.above(3), false);
-        start(p);
         var pig = h.spawn(EntityType.PIG, CENTER.south(4));
         advance(p, 240);
         settlement(h, p, false);
         h.assertTrue(pig.isAlive() && h.getLevel().isEmptyBlock(foot), "Crushed a creature");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void wallBuildsAroundLateChestWithoutTouchingContents(GameTestHelper h) {
+        var p = prepare(h);
+        var level = h.getLevel();
+        var foot = p.blockPosition().south(4);
+        var chest = foot.above(3);
+        var stone = foot.east().above();
+        level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(foot, Blocks.FERN.defaultBlockState());
+        level.setBlockAndUpdate(foot.west(), Blocks.SHORT_GRASS.defaultBlockState());
+        start(p, Mode.WALL);
+        advance(p, 239);
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        var inventory = (ChestBlockEntity) level.getBlockEntity(chest);
+        inventory.setItem(0, new ItemStack(Items.DIAMOND));
+        advance(p, 1);
+        h.assertTrue(level.getBlockEntity(chest) == inventory && inventory.getItem(0).is(Items.DIAMOND)
+                && level.getBlockState(stone).is(Blocks.STONE), "Wall overwrote an occupied cell or chest contents");
+        h.assertTrue(!level.isEmptyBlock(chest.below()) && !level.isEmptyBlock(chest.above()),
+                "An occupied cell cancelled the wall or skipped its entire column");
+        settlement(h, p, true);
+        for (var c : FortressPlan.columns(Mode.WALL)) {
+            for (int y = c.bottom(); y < c.top(); y++) {
+                var pos = foot.south(c.z()).west(c.x()).above(y);
+                if (!pos.equals(chest) && !pos.equals(stone))
+                    h.assertTrue(level.getBlockState(pos).equals(EarthFortress.material(c, y)),
+                            "Missing wall cell at " + pos);
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void fullDomeIsFreeAndOneOpenRoofCellSettlesOnce(GameTestHelper h) {
+        var p = prepare(h);
+        var level = h.getLevel();
+        var center = p.blockPosition();
+        var roof = center.above(6);
+        for (var c : FortressPlan.columns(Mode.FORTRESS)) {
+            for (int y = c.bottom(); y < c.top(); y++)
+                level.setBlockAndUpdate(center.south(c.z()).west(c.x()).above(y), Blocks.STONE.defaultBlockState());
+        }
+        start(p, Mode.FORTRESS);
+        h.assertTrue(active(p), "Occupied dome rejected before completion");
+        advance(p, 240);
+        settlement(h, p, false);
+        start(p, Mode.FORTRESS);
+        h.assertTrue(active(p), "An empty placement started a cooldown");
+        advance(p, 239);
+        level.removeBlock(roof, false);
+        advance(p, 1);
+        h.assertTrue(level.getBlockState(roof).is(Blocks.PACKED_MUD)
+                && level.getBlockState(roof.below()).is(Blocks.STONE), "Dome did not fill just the last free roof cell");
+        settlement(h, p, true);
+        start(p, Mode.WALL);
+        h.assertTrue(!active(p), "Single-cell placement bypassed recovery");
         h.succeed();
     }
 
@@ -351,7 +404,14 @@ public class EarthFortressGameTests {
         p.setPos(Vec3.atBottomCenterOf(foot));
         advance(p, 240);
         settlement(h, p, false);
-        p.setPos(Vec3.atBottomCenterOf(foot.above(4)));
+        // Centre the floating dome inside the template so the enclosing barriers cannot support it.
+        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(CENTER.above(3))));
+        var floating = EarthFortress.begin(p, Mode.FORTRESS, 240);
+        for (var column : floating.columns()) {
+            var below = floating.position(column, column.bottom()).below();
+            h.assertTrue(h.getLevel().isEmptyBlock(below), "Floating dome has support at " + below
+                    + " from " + h.getLevel().getBlockState(below));
+        }
         start(p, Mode.FORTRESS);
         h.assertTrue(active(p), "A floating dome was rejected at chant start");
         advance(p, 240);
@@ -391,6 +451,7 @@ public class EarthFortressGameTests {
     public static void protectedAreaRollsBack(GameTestHelper h) {
         var p = prepare(h);
         var foot = p.blockPosition().south(4);
+        h.getLevel().setBlockAndUpdate(foot.above(2), Blocks.GLASS.defaultBlockState());
         boolean[] seen = {false};
         Consumer<BlockEvent.EntityMultiPlaceEvent> deny = event -> {
             if (event.getEntity() == p) {
@@ -407,7 +468,7 @@ public class EarthFortressGameTests {
         }
         settlement(h, p, false);
         h.assertTrue(seen[0] && h.getLevel().isEmptyBlock(foot) && h.getLevel().isEmptyBlock(foot.west(4))
-                && h.getLevel().noCollision(new AABB(foot)),
+                && h.getLevel().getBlockState(foot.above(2)).is(Blocks.GLASS) && h.getLevel().noCollision(new AABB(foot)),
                 "Protection did not roll back the whole wall");
         h.succeed();
     }

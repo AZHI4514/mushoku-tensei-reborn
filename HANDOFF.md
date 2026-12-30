@@ -1,3 +1,30 @@
+# HANDOFF · 土枪支撑与土砦落块｜2026-12-30
+
+## 当前状态
+
+**本轮完成，未合并、未推送。** 从干净的本地 main@0d1575f 建立 D:/Develop/mtr-earth-placement，分支 `fix/earth-cast-placement`，功能和检查提交 `3c85cb8`。见 [当前进度](NOTES.md)、[用户裁决](RULES.md)、[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) 和 [含交接提交的只读预检](runs/earth-check/preflight.log)。下面的证据在本工作树，历史合并授权与本轮无关。
+
+## 已改文件
+
+- [EarthLance.java](src/main/java/com/azhi/mushoku/magic/runtime/EarthLance.java) 在起升前和抬升中检查 3×3 柱底任一坚固顶面。上半砖可单独支撑，下半砖不行。柱内 36 格都要能落块，原有抬升、净空、权限、最后支撑消失时的退款不变。
+- [EarthFortress.java](src/main/java/com/azhi/mushoku/magic/runtime/EarthFortress.java) 保留整座结构的支撑、实体与权限检查。[EarthPlacement.java](src/main/java/com/azhi/mushoku/magic/runtime/EarthPlacement.java) 只在土墙和堡垒最终写入时逐格跳过占用，空气、矮草、蕨仍可落块。沿用原保护事务，成功写一块也正常结算，零写入不扣魔、不计练习、无冷却。仅同步中英失败提示与 [玩家说明](README.md)。
+- [快速契约](tests/contracts.py) 接入三种回退。EarthLanceGameTests、EarthFortressGameTests 和 ChantWindowGameTests 覆盖真实服务端的按住、松键、无咏唱、箱子存物、全满重施和保护否决。定向 [构建和 8 项单测](runs/earth-check/build.log)、[源码与成品契约](runs/earth-check/contracts.log)、[新增契约接入](runs/earth-check/final-contracts.log) 通过。
+- [成品核对](runs/earth-check/audit.log) 记录 21 个不同的通过场景。正式包 SHA-256 为 `60eb10a3146e98ba9791a099a4b87e787314d7843708520a775c7489e42e72b0`，分支及恢复后的独立服产物各有 282 个类、141 份资源逐字节与包内相同。对主线成品仅三份运行类、两份语言提示有实质差异。
+
+## 待办
+
+没有剩余开发项。只向用户报告，保留工作树，未经另行指示不得合并。复核新改动时看 [进度](NOTES.md) 与 [预检](runs/earth-check/preflight.log)，预检中的同期工作树仅代表取样时的内容。按用户要求未重复无关测试，未启动图形客户端、进入个人世界、测试公网多人或第三方领地模组。
+
+## 踩过的坑
+
+- [独立服首轮](runs/earth-check/branch-server.log) 16 项中 15 项通过。旧悬空穹顶越出测试模板，原本因空间被拒绝，实际下方碰到屏障。新增逐列空气前提，[撤回位置修正](runs/earth-check/fixture.log) 确认 `minecraft:barrier`，恢复到模板正中后单项通过。没有更改游戏支撑规则来迁就测试。
+- [独立服撤修](runs/earth-check/proof.log) 保留测试，分别只换回 main 的 EarthLance、EarthFortress、EarthPlacement，依次命中单角无法起升、穹顶与无咏唱整座失败及保护事件未触发、占用格被覆盖。恢复后原命令分别通过 1、3、1 项，合计 5 项。红测各退出 1，恢复后退出 0，391 份输入复原。之后只改了上述悬空测试的样本及前提，未改任何已通过的方法。[快速检查撤修](runs/earth-check/fast.log) 同样三次报错后恢复通过。
+- 首次启动临时测试服提示缺少 server.properties，随后自动生成。Gradle 有弃用提示。定向选择脚本和证据在本树 runs/earth-check，未打入成品。
+
+---
+
+## 以下为主线继承记录
+
 # HANDOFF · 封锁结界地面圆阵｜2026-12-30
 
 ## 当前状态
