@@ -4,6 +4,8 @@
 
 **石弹已完成，未合并、未推送。** 仅在 D:/Develop/mtr-rock-bullet 工作。用户裁决见 [RULES](RULES.md)，试玩和验收入口见 [交接](HANDOFF.md)。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实机图](runs/rock/stone-gallery.jpg) · [规格](docs/specs/2026-12-30-rock-bullet.md) · [计划](docs/plans/2026-12-30-rock-bullet.md)
 
+- 当前结论｜功能 `99a0b25`，主线 `b938374` 无冲突。已验 215/215 单测、289/289 独立服、源码与包契约、实机、隔离撤修。没有待裁决事项。未验公网多人、第三方光影和兼容模组。只读预检、同期冲突及未提交共改见 [HANDOFF](HANDOFF.md) 和 [快照](runs/rock/conflicts.log)，禁止合并。
+
 ### 过程记录
 
 - 11/90｜从干净本地 main@b938374 创建 D:/Develop/mtr-rock-bullet。已查设定、土系先例、参考 WebP（512×288，139 帧）和 orbital-laser@bd5351c。已询问弹道和缺失咒文，待接线、实测、撤修、冲突预检。禁止合并。
@@ -49,6 +51,8 @@
 - 66/90｜已导出 runs/rock/stone-gallery.jpg，第一、第三人称与掌前、侧射取自首轮，命中与重入取自修正后实机。正式 JAR SHA-256 为 02b4e9320446ab5c86b9f699e80a1e5a096033d18fe24ca57aff50ec591779fd。
 
 - 67/90｜完整 K 客户端中英各五尺寸，两页签、十格、最后一格石弹与土落弹选中/冷却、增删及翻页均通过，见 runs/rock/full-panel.log。功能检查完毕，待只读预检与最终交接。
+
+- 71/90｜43 个路径，设定存档未改，最终源码与 JAR 契约通过。功能与交接完成。同期 3 支已提交版本有共改冲突，另 4 支同基线工作中有潜在冲突，不影响石弹单支对当前 main 的无冲突结果。
 
 ## 主线归档
 
