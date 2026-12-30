@@ -41,6 +41,7 @@
 
 ## 合并和交接前的回归检查
 
+- 合并后若发现开发客户端仍有旧资源，沿用出错时的项目缓存、初始化脚本和参数运行 `verifyRuntimeResources`。确认是生成目录后用同样参数运行 `cleanProcessResources verifyRuntimeResources`。改动资源复制或检查接线时，用 `python tests/runtime_resources.py` 在临时目录验证首次复制、复用缓存拦截残留和恢复。
 - 修复问题后，先用针对原症状的检查验证。需要证明能拦回退时，保留检查，在隔离副本仅撤回相应修复，确认原断言失败，恢复原文件再验证通过。编译失败、缺依赖、无有效样本不能代替目标断言。将版本和结果写入 NOTES。
 - K 面板布局、页签或共用控件有改动时，先跑 `python tests/contracts.py` 和 Wrapper 的 `test --tests "*PanelLayoutTest"`。有图形环境再用 `.\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient` 检查真实面板，不进入个人世界。仅凭源码入口、旧截图或服务端结果不能认定新版界面通过。
 

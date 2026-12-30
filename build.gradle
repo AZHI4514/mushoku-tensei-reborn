@@ -95,8 +95,40 @@ neoForge {
 sourceSets.main.resources.srcDir 'src/generated/resources'
 tasks.named('processResources') {
     exclude '**/.gitkeep', '.cache/**'
-    inputs.property 'modVersion', project.version
+    def releaseVersion = project.version.toString()
+    inputs.property 'modVersion', releaseVersion
     filesMatching('META-INF/neoforge.mods.toml') {
-        expand modVersion: project.version
+        expand modVersion: releaseVersion
     }
 }
+
+// A different project cache can leave deleted assets in an otherwise up-to-date
+// output (e.g. the old barrier book in build/panelCheck). Check the directory
+// actually loaded by this run, including when processResources did not execute.
+def verifyRuntimeResources = tasks.register('verifyRuntimeResources') {
+    group = 'verification'
+    description = 'Check for missing or leftover files in the active runtime resources directory.'
+    def resources = tasks.named('processResources').get()
+    dependsOn resources
+    // Resolve task properties during configuration. Visit both live trees on every run.
+    def sources = resources.source
+    def destination = resources.destinationDir
+    def output = fileTree(destination)
+    doLast {
+        def paths = { tree ->
+            def names = new TreeSet<String>()
+            tree.visit { file ->
+                if (!file.directory) names.add(file.relativePath.pathString)
+            }
+            names
+        }
+        def expected = paths(sources)
+        def actual = paths(output)
+        if (actual != expected) {
+            throw new GradleException("Runtime resource mismatch in ${destination}. " +
+                    "Unexpected: ${actual - expected}. Missing: ${expected - actual}. " +
+                    "Run cleanProcessResources with the same project cache and init script, then retry.")
+        }
+    }
+}
+tasks.named('classes') { dependsOn verifyRuntimeResources }
