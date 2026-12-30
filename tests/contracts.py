@@ -1401,6 +1401,8 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     stats = re.findall(r"Map\.entry\(\s*Spell\.(\w+)", JAVA_NON_CODE.sub(" ", hover))
     if sorted(ids.get(key, key) for key in stats) != sorted(definitions):
         errors.append("中英文悬停样本必须一一覆盖正式术式")
+    if 'Map.entry(Spell.SONIC_BLAST, "15 32 15 40 3 7")' not in hover:
+        errors.append("爆音冲击波悬停样本应核对 15 伤害、32 射程、15 宽度、每秒 40 格、3 层和约 7 格高度")
     if 'Map.entry(Spell.ICICLE_EDGE, "11 32 5 32")' not in hover:
         errors.append("冰霜刃悬停样本应按显示顺序核对 11 伤害、32 射程、5 刃宽和每秒 32 格")
     # ModDevGradle's RunModel.systemProperty needs a String value, even for boolean switches.
