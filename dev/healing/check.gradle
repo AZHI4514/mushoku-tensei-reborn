@@ -1,4 +1,5 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/healingCheck -I dev/healing/check.gradle runClient
+// Add -Pforest to save a cut tree and a pair of water sources. Then use -PreopenForest=<sample UUID>.
 allprojects { project ->
     layout.buildDirectory.set(file('build/healingCheck'))
     def reopen = providers.gradleProperty('reopenForest').orNull
@@ -18,8 +19,10 @@ allprojects { project ->
         tasks.named('runClient') {
             doFirst {
                 run.mkdirs()
-                if (reopen && !new File(run, 'saves/HealingForest/level.dat').exists())
-                    throw new GradleException('No forest sample')
+                if (reopen && (report.exists() || !['saves/HealingForest/level.dat', 'tree.txt', 'water.txt'].every {
+                    new File(run, it).isFile()
+                })) throw new GradleException('Use a fresh, complete -Pforest sample and reopen it only once')
+                if (forest) println "Forest sample: ${run.name}"
                 new File(run, 'options.txt').setText('''version:3955
 onboardAccessibility:false
 pauseOnLostFocus:false

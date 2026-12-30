@@ -1245,6 +1245,19 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
         if registry.count(f"register(Spell.{key},") != 1 or f"register(Spell.{key},{action});" not in registry:
             errors.append(f"组合施法注册错误 {name} 应唯一指向 {action}")
 
+    # A fresh write/read with a renamed key passes round-trip tests but loses existing worlds.
+    for owner, storage, column, read, write in (
+            ("GrownTrees", 'ATTACHMENTS.register("grown_trees",', "trees", "getList", "put"),
+            ("TreeHistory", 'ATTACHMENTS.register("tree_cuts",', "cuts", "getList", "put"),
+            ("FloodWater", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_flood_water")',
+             "Sources", "getLongArray", "putLongArray")):
+        path = source / f"magic/runtime/{owner}.java"
+        java = path.read_text(encoding="utf-8") if path.is_file() else ""
+        # Keep string literals in this check since these are the on-disk identifiers.
+        java = re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], java))
+        if (storage not in java or f'.{read}("{column}"' not in java or f'.{write}("{column}",' not in java):
+            errors.append(f"跨重启存档标识或读写不匹配 {owner} / {column}")
+
     # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"),
