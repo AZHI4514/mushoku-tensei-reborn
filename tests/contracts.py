@@ -378,6 +378,10 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
         suffix = translations.get(f"ui.{MOD_ID}.heat_hand_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", suffix) and len(suffix) % 16 == 1:
             errors.append("灼热手中文书页 390 宽可能遗留孤字或标点，请检查改键后的换行")
+        # On the 320-wide K panel 17 CJK glyphs fit after the key moves to its own line.
+        icicles = translations.get(f"ui.{MOD_ID}.icicle_hint", "").partition("%s")[2].strip()
+        if re.fullmatch(r"[一-鿿，、。]+", icicles) and len(icicles) % 17 in (1, 2):
+            errors.append("冰霜击中文 K 面板 320 宽可能留下孤字或标点")
     # These descriptions are shared by the catalog and the book. Older versions
     # have valid key slots but omit what happens on partial support or obstruction.
     if locale == "zh_cn":
@@ -586,7 +590,15 @@ def check_ice_smash(root: Path) -> list[str]:
         renderer = (source / "client/vfx/ClientIceSmash.java").read_text(encoding="utf-8")
         if ("registerEntityRenderer(ModEntities.ICE_SMASH.get()" not in renderer
                 or "ClientChant.iceSmashProgress(" not in renderer or "IceMesh.spike(" not in renderer):
-            errors.append("冰击须接入掌前聚水、弹体和首碰冰刺")
+            errors.append("冰击须接入掌前凝冰、弹体和首碰冰刺")
+        palm = JAVA_NON_CODE.sub(" ", renderer).partition("void gather(")[2].partition("void flight(")[0]
+        if "IceMesh.chip(" not in palm or ".line(" in palm or ".drop(" in palm:
+            errors.append("冰击掌前必须由立体碎冰凝聚，禁止退回水线或平面水滴")
+        burst = (source / "client/vfx/IcicleBreakRenderer.java").read_text(encoding="utf-8")
+        burst = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", burst))
+        if (".line(" in burst or "IcicleBreak.length(i)" not in burst
+                or "IceCrystal.draw(canvas,tip,axis,length," not in burst):
+            errors.append("冰霜击必须绘制大冰锥，蓄力、飞行及爆裂均不得画线")
     except (ValueError, KeyError, TypeError, OSError, IndexError) as exc:
         errors.append(f"冰击资源或接线缺失 {exc}")
     return errors
@@ -733,10 +745,10 @@ def check_flame_explosions(source: Path) -> list[str]:
     ice = java("runtime/IcicleBreakEntity")
     if ("point,power,false,Level.ExplosionInteraction.BLOCK" not in blast
             or "super(true,false,Optional.of(0f),Optional.empty())" not in blast
-            or "if(last)FlameExplosion.detonate(caster,this,point,IcicleBreak.POWER);" not in ice
+            or "FlameExplosion.detonate(caster,this,point,IcicleBreak.POWER);" not in ice
             or ice.count("FlameExplosion.detonate(") != 1 or ".explode(" in ice
             or any(token in ice for token in ("igniteFor", "setRemainingFireTicks", "Blocks.FIRE", "BaseFireBlock"))):
-        errors.append("冰霜击必须仅末轮命中触发无火方块爆炸，禁用额外伤害与击退")
+        errors.append("冰霜击必须仅齐射命中触发无火方块爆炸，禁用额外伤害与击退")
     return errors
 
 
@@ -850,7 +862,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     if rows.get("冰击") != ("4", "6", "—") or published.get("water_ice_smash") != "4":
         errors.append("冰击须遵循初级表和登记数值")
     if rows.get("冰霜击") != ("12", "7 × 2", "1 秒"):
-        errors.append("冰霜击应为耗魔 12、每轮 7 点、两轮共 1 秒")
+        errors.append("冰霜击历史设定应为 12 魔、两轮各 7 点；现行齐射按 RULES 另验")
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
@@ -1083,11 +1095,16 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
             "area(Flamethrower.DAMAGE,Flamethrower.RANGE)", 'field("angle",text("degrees",Flamethrower.ANGLE)',
             'time("flight",Flamethrower.FLIGHT)', 'blocks("end_height",Flamethrower.HEIGHT)'))):
         errors.append("火焰放射悬停分支须完整结束并绑定范围伤害、射程、扇角、飞行时间和末端高度")
+    burst = effects.partition("caseSpell.ICICLE_BREAK->")[2].partition(";")[0]
+    if not all(field in burst for field in (
+            "hit(IcicleBreak.DAMAGE,IcicleBreak.RANGE)", 'value("icicles",IcicleBreak.SHARDS,DETAIL)',
+            "speed(IcicleBreak.SPEED)", "power(IcicleBreak.POWER)")):
+        errors.append("冰霜击悬停须显示一次伤害、射程、冰锥数、速度、爆炸威力")
     warmth = effects.partition("caseSpell.HEAT_HAND->")[2].partition(";")[0]
     if not all(field in warmth for field in (
-            'blocks("melt_range",HeatHand.RANGE)', 'time("melt_interval",HeatHand.INTERVAL)',
+            'blocks("melt_range",HeatHand.RANGE)', 'blocks("melt_radius",HeatHand.MELT_RADIUS)',
             'blocks("warm_radius",HeatHand.RADIUS)', 'time("duration",HeatHand.DURATION)')):
-        errors.append("灼热手悬停须区分融雪射程、间隔、取暖半径和时长")
+        errors.append("灼热手悬停须区分瞄准距离、融化半径、取暖半径和时长")
     # Shape 4 is the separate Flamethrower fan. A clean Java merge can still
     # route a warm hand through its spray shader if both branches claim that ID.
     volume = code("client/vfx/FireVolume.java").partition("staticvoidwarmth(")[2].partition("}")[0]
@@ -1688,13 +1705,13 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             id=f"{MOD_ID}:{ice}", name=f"spell.{MOD_ID}.{ice}", school="water", rank="intermediate",
             mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{ice}"):
         errors.append("冰霜击应为水中级，耗魔 12、咏唱 160、冷却 10 tick")
-    for loc, title, detail in (("zh_cn", "冰霜击", ("两轮", "破块", "不生火")),
-                               ("en_us", "Icicle Break", ("two", "blocks", "without fire"))):
+    for loc, title, detail in (("zh_cn", "冰霜击", ("齐射七枚大冰锥", "爆炸破块", "不生火")),
+                               ("en_us", "Icicle Break", ("seven large icicles at once", "blast blocks", "without fire"))):
         lang = resource(lang_dir / f"{loc}.json")
         if any(lang.get(f"{kind}.{MOD_ID}.{ice}") != title for kind in ("spell", "entity")):
             errors.append(f"{loc} 冰霜击名称须与设定一致")
         if not all(word in lang.get(f"ui.{MOD_ID}.icicle_hint", "") for word in detail):
-            errors.append(f"{loc} 冰霜击介绍缺少两轮、破块或无火说明")
+            errors.append(f"{loc} 冰霜击介绍缺少七枚齐射、破块或无火说明")
     art = tex / f"gui/magic/{ice}.png"
     if not art.is_file() or art.read_bytes()[16:24] != (96).to_bytes(4, "big") * 2:
         errors.append("缺少冰霜击 96×96 插图")
@@ -1824,6 +1841,10 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         labels = resource(lang_dir / f"{lang}.json")
         if labels.get(f"spell.{MOD_ID}.fire_heat_hand") != name:
             errors.append(f"{lang} 灼热手术名应为 {name}")
+        heat_hint = labels.get(f"ui.{MOD_ID}.heat_hand_hint", "")
+        terms = ("驱寒", "一次融化", "冰雪") if lang == "zh_cn" else ("warm", "snow and ice", "at once")
+        if not all(word in heat_hint for word in terms):
+            errors.append(f"{lang} 灼热手介绍应说明驱寒和一次融化大片冰雪")
     chants = {f"{MOD_ID}:{name}" for name, spell_data in definitions.items() if spell_data.get("activation") == "chant"}
     errors.extend(check_chant_reload(source, chants, timings))
     errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))

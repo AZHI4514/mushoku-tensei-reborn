@@ -60,10 +60,9 @@ record BookEffects(Component left, Component right) {
                     row(time("spread", DeepMist.SPREAD), time("fade", DeepMist.DISSIPATE)),
                     row(blocks("detection", DeepMistField.DETECTION_DISTANCE), Component.empty()));
             case Spell.ICICLE_BREAK -> List.of(
-                    row(field("damage", text("hits", number(IcicleBreak.DAMAGE), IcicleBreak.ROUNDS), DAMAGE),
-                            blocks("range", IcicleBreak.RANGE)),
-                    row(value("per_volley", IcicleBreak.SHARDS, DETAIL), time("interval", IcicleBreak.INTERVAL)),
-                    row(time("duration", IcicleBreak.END), power(IcicleBreak.POWER)));
+                    hit(IcicleBreak.DAMAGE, IcicleBreak.RANGE),
+                    row(value("icicles", IcicleBreak.SHARDS, DETAIL), speed(IcicleBreak.SPEED)),
+                    row(power(IcicleBreak.POWER), Component.empty()));
             case Spell.BLIZZARD -> List.of(
                     area(Blizzard.DAMAGE, Blizzard.RANGE),
                     row(time("flight", Blizzard.FLIGHT), time("duration", Blizzard.END)),
@@ -81,7 +80,7 @@ record BookEffects(Component left, Component right) {
                     row(burn(Fireball.BURN_SECONDS), value("fireworks", 0, DAMAGE)),
                     row(time("bloom", FireballBloom.TICKS), value("sparks", FireballBloom.SPARKS, DETAIL)));
             case Spell.HEAT_HAND -> List.of(
-                    row(blocks("melt_range", HeatHand.RANGE), time("melt_interval", HeatHand.INTERVAL)),
+                    row(blocks("melt_range", HeatHand.RANGE), blocks("melt_radius", HeatHand.MELT_RADIUS)),
                     row(blocks("warm_radius", HeatHand.RADIUS), time("duration", HeatHand.DURATION)));
             case Spell.FLAME_SLICE -> List.of(
                     pierce(FlameSlice.DAMAGE, FlameSlice.RANGE),

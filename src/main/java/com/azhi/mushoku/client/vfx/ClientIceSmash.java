@@ -106,26 +106,20 @@ public final class ClientIceSmash {
                 .add(new Vec3(event.getCamera().getUpVector()).scale(.15));
     }
 
-    /** Three streams curl in from different heights and tighten around the solidifying block. */
+    /** Independent tumbling pieces spiral into the block. No connected ribbons or flat drops. */
     private static void gather(WaterCanvas c, Vec3 palm, double progress, double r) {
         double freeze = smooth((progress - .27) / .64);
-        double flow = smooth(progress * 8) * (1 - smooth((progress - .72) / .28));
         IceMesh.block(c, palm, r * freeze, .52 + (1 - freeze) * 2.8, freeze);
-        if (flow < .01) return;
-        for (int i = 0; i < 3; i++) {
-            Vec3 prev = null;
-            for (int j = 0; j <= 22; j++) {
-                double t = j / 22.0, a = progress * 15 + i * 2.094 - 3.4 * t;
-                double radial = r * (.58 + t * 1.24 - .42 * freeze);
-                Vec3 p = palm.add(Math.cos(a) * radial, r * ((i - 1) * t + .48 * Math.sin(a * 1.7)), Math.sin(a) * radial);
-                double width = r * (.11 - .092 * t);
-                if (prev != null) {
-                    c.line(prev, p, width * 1.6, 0x409cda, .58 * flow);
-                    c.line(prev, p, width * .66, 0xacf7ff, .94 * flow);
-                }
-                if (j % 5 == 0) c.drop(p, width * 1.36, 0xe8ffff, flow);
-                prev = p;
-            }
+        double gather = smooth(progress * 8) * (1 - smooth((progress - .77) / .2));
+        if (gather <= 0) return;
+        for (int i = 0; i < 20; i++) {
+            double phase = (i * .618034 + progress * 2.1) % 1;
+            double turn = i * 2.4 + progress * (5 + i % 3);
+            double height = (i % 7 - 3) * .235;
+            double distance = r * (.38 + freeze * .68 + 1.64 * (1 - phase));
+            var p = palm.add(distance * Math.cos(turn), distance * height, distance * Math.sin(turn));
+            double size = (.13 + .042 * (i % 4)) * Math.sin(phase * Math.PI);
+            IceMesh.chip(c, p, r * size * gather, i * 1.4 + progress * (12 + i % 7), gather);
         }
     }
 

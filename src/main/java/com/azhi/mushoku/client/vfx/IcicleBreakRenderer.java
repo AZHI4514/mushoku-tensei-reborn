@@ -41,10 +41,7 @@ public final class IcicleBreakRenderer extends EntityRenderer<IcicleBreakEntity>
 
     @Override public boolean shouldRender(IcicleBreakEntity burst, Frustum frustum, double x, double y, double z) {
         var wave = burst.volley();
-        if (wave == null) return false;
-        for (var path : wave.paths())
-            if (frustum.isVisible(new AABB(burst.position(), path.end()).inflate(4))) return true;
-        return false;
+        return wave != null && frustum.isVisible(new AABB(burst.position(), wave.focus()).inflate(5));
     }
 
     @SubscribeEvent public static void gather(RenderLevelStageEvent event) {
@@ -64,20 +61,18 @@ public final class IcicleBreakRenderer extends EntityRenderer<IcicleBreakEntity>
             var aim = player.getViewVector(partial);
             var side = aim.cross(Math.abs(aim.y) > .98 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
             var up = side.cross(aim);
-            double size = local ? .16 : .42 * player.getScale();
+            double size = local ? .18 : .52 * player.getScale();
             double growth = CrystalGrowth.growth(progress);
             double open = smooth((progress - .68) / .32);
             for (int i = 0; i < IcicleBreak.SHARDS; i++) {
                 double angle = (i - 1) * Math.PI / 3 + 4 * progress;
                 var radial = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
-                double r = i == 0 ? 0 : size * growth * (.48 + open * 1.2);
+                double r = i == 0 ? 0 : size * growth * (.65 + open * .72);
                 var base = palm.add(radial.scale(r));
                 var axis = i == 0 ? aim : aim.add(radial.scale(.7 - .9 * open)).normalize();
-                double length = size * growth * (i == 0 ? 1.6 : 1);
+                double length = size * growth * IcicleBreak.length(i) * .42;
                 var tip = base.add(axis.scale(length));
                 IceCrystal.draw(canvas, tip, axis, length, angle, .96);
-                canvas.drop(tip, length * .073, 0xe7ffff, .85);
-                if (i != 0) canvas.line(palm, base, size * .012, 0x98f6ff, .6 * growth);
             }
         }
         buffers.endBatch(type);
@@ -87,56 +82,45 @@ public final class IcicleBreakRenderer extends EntityRenderer<IcicleBreakEntity>
                                  MultiBufferSource buffers, int light) {
         var wave = burst.volley();
         if (wave == null) return;
-        double age = Math.max(0, burst.level().getGameTime() - wave.fired() + partial);
-        if (age >= IcicleBreak.INTERVAL) return;
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         var canvas = new WaterCanvas(camera, buffers.getBuffer(RenderType.debugQuads()));
-        int index = 0;
-        for (var path : wave.paths()) {
-            streak(canvas, burst.position(), path, age, index++, wave.last());
+        long now = burst.level().getGameTime();
+        if (wave.finished() >= 0) {
+            var impact = wave.impact();
+            if (impact != null) shatter(canvas, impact, Math.max(0, now - wave.finished() + partial));
+            return;
         }
-        var impact = wave.impact();
-        if (impact != null) shatter(canvas, impact, age, wave.last());
+        double age = Math.max(0, now - wave.fired() + partial);
+        for (int i = 0; i < wave.paths().size(); i++) {
+            var path = wave.paths().get(i);
+            if (path.end() != null) continue;
+            var tip = path.point(burst.position(), wave.focus(), age);
+            var back = path.point(burst.position(), wave.focus(), Math.max(0, age - 1));
+            var axis = tip.subtract(back).normalize();
+            if (axis.lengthSqr() < .5) continue;
+            // Keep the base clear of the eye without thinning distant shots.
+            double length = Math.min(IcicleBreak.length(i), tip.distanceTo(burst.position()) * .84);
+            length = Math.min(length, (tip.distanceTo(canvas.camera) - .55) * .8);
+            IceCrystal.draw(canvas, tip, axis, length, i * 1.17 + age * .22, 1);
+        }
     }
 
-    /** The leading flash reaches the confirmed contact immediately. Each shaft follows its own clipped trail. */
-    private static void streak(WaterCanvas c, Vec3 origin, IcicleBreakEntity.Path path, double age, int i, boolean last) {
-        double fade = 1 - smooth((age - 3) / 5);
+    private static void shatter(WaterCanvas c, Vec3 point, double age) {
+        double fade = 1 - smooth(age / IcicleBreak.SHATTER_TICKS);
         if (fade <= 0) return;
-        Vec3 mid = path.bend(), end = path.end();
-        double first = origin.distanceTo(mid), total = first + mid.distanceTo(end);
-        if (total < .05) return;
-        double width = (last ? .043 : .029) * Math.min(1, total / 4);
-        var start = origin.lerp(mid, Math.min(1, .75 / Math.max(.01, first)));
-        c.line(start, mid, width, 0x69cef9, .32 * fade);
-        c.line(mid, end, width * 1.75, 0x458dea, .25 * fade);
-        c.line(mid, end, width * .38, 0xd6ffff, .86 * fade);
-        double d = total * Math.clamp((age + .8 - (i * 3 % 7) * .19) / 4.3, 0, 1);
-        if (d < .02) return;
-        boolean outgoing = d <= first;
-        Vec3 axis = outgoing ? mid.subtract(origin).normalize() : end.subtract(mid).normalize();
-        Vec3 tip = outgoing ? origin.add(axis.scale(d)) : mid.add(axis.scale(d - first));
-        double length = Math.min(d, Math.min(total * .27, (i == 0 ? 1.8 : 1.18) * (last ? 1.18 : 1)));
-        // Do not draw a shaft through the first-person camera as it leaves the palm.
-        length = Math.min(length, Math.max(0, tip.distanceTo(c.camera) - .48));
-        IceCrystal.draw(c, tip, axis, length, i * 1.17 + age * .26, fade);
-        c.drop(tip, length * .068, 0xe6ffff, fade);
-        if (path.hit()) c.drop(end, .21 * fade, 0xbbf5ff, .63 * fade);
-    }
-
-    private static void shatter(WaterCanvas c, Vec3 point, double age, boolean last) {
-        double fade = 1 - smooth(age / IcicleBreak.INTERVAL);
         double flash = 1 - smooth(age / 4);
-        double size = last ? 1.2 : .43;
-        c.drop(point, size * flash, 0x80ddff, .49 * flash);
-        c.drop(point, size * .53 * flash, 0xf5ffff, .95 * flash);
-        for (int i = 0; i < (last ? 48 : 16); i++) {
-            var f = IcicleBreak.fragment(i, age, last);
+        IceMesh.chip(c, point, 1.46 * flash, age * .42, flash);
+        for (int i = 0; i < 48; i++) {
+            var f = IcicleBreak.fragment(i, age);
             var tip = point.add(f.x(), f.y(), f.z());
-            var axis = new Vec3(Math.cos(i * 2.4), Math.sin(age * .71 + i), Math.sin(i * 2.4)).normalize();
-            double length = size * (.14 + .22 * (i % 5) / 4) * f.scale();
-            IceCrystal.draw(c, tip, axis, length, i + age * .55, fade);
-            c.line(point.lerp(tip, .38), tip, length * .07, 0xaffaff, fade * fade * .72);
+            double length = (.24 + .45 * (i % 5) / 4) * f.scale();
+            double spin = i + age * .55;
+            if (i % 3 == 0) {
+                IceMesh.chip(c, tip, length * .52, spin, fade);
+            } else {
+                var axis = new Vec3(Math.cos(i * 2.4), Math.sin(age * .71 + i), Math.sin(i * 2.4)).normalize();
+                IceCrystal.draw(c, tip, axis, length, spin, fade);
+            }
         }
     }
 }

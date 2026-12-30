@@ -12,7 +12,8 @@ def gold(frame: Path, region):
         if image.size != (1280, 720):
             raise SystemExit(f"Unexpected client resolution {image.size}")
         pixels = image.convert("RGB").crop(region)
-    return sum(1 for r, g, b in pixels.getdata() if r >= 155 and r - b >= 78 and g - b >= 24 and r - g >= 16)
+    return sum(n for n, (r, g, b) in pixels.getcolors(pixels.width * pixels.height)
+               if r >= 155 and r - b >= 78 and g - b >= 24 and r - g >= 16)
 
 
 def verify(directory: Path):
@@ -21,7 +22,7 @@ def verify(directory: Path):
     lines = (directory / "samples.txt").read_text(encoding="utf8")
     sample = re.search(r" turn age=([0-9.]+) .*camera=FIRST_PERSON", lines)
     if not sample or not 32 <= float(sample[1]) < 39:
-        raise SystemExit("No downward first-person sample between heat pulses")
+        raise SystemExit("No downward first-person sample after turning")
     # The 27-degree downward shot faces plain snow. Avoid the skin, HUD and floating text.
     region = (675, 320, 830, 435)
     count = gold(directory / "turn.png", region)

@@ -34,14 +34,14 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.WATER, "6 24 18 2"),
             Map.entry(Spell.FLOOD, "20 17 5 5"),
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
-            Map.entry(Spell.ICICLE_BREAK, "7 2 32 7 0.5 1 3"),
+            Map.entry(Spell.ICICLE_BREAK, "14 32 7 40 3"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
             Map.entry(Spell.STORM, "38 1 128 6 256 28 28.1 4 48 50"),
             // Independent of the production profile. The strike is at 4 s and clearing ends at 7 s.
             Map.entry(Spell.LIGHTNING, "60 1 128 12 96 4 4.1 1.2 7 50 24"),
             Map.entry(Spell.BURNING_PLACE, "2 3 6 3 9 3 0.2"),
             Map.entry(Spell.FIREBALL, "5 24 0.5 20 3 0 2.4 144"),
-            Map.entry(Spell.HEAT_HAND, "4 1 2 12"),
+            Map.entry(Spell.HEAT_HAND, "4 5 2 12"),
             Map.entry(Spell.FLAME_SLICE, "5 24 4 25"),
             Map.entry(Spell.FLAMETHROWER, "11 16 60 1.2 10"),
             Map.entry(Spell.EX_FLAME, "11 48 2 30 6 6 2"),
@@ -143,7 +143,8 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         if (entry.id().equals(Spell.HEAT_HAND)) {
             String stats = String.join(" ", rows.subList(3, header - 1));
             boolean zh = pending.startsWith("zh_cn-");
-            require(stats.contains(zh ? "融雪距离 4格" : "Melt 4m")
+            require(stats.contains(zh ? "瞄准距离 4格" : "Reach 4m")
+                    && stats.contains(zh ? "融化半径 5格" : "Melt radius 5m")
                     && stats.contains(zh ? "取暖半径 2格" : "Warmth 2m")
                     && !colors.contains(0xFF817B), "wrong warmth or melt range " + stats);
         }

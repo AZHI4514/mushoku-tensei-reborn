@@ -122,8 +122,8 @@ public final class IcicleCheck {
         }
         if (t == 320) {
             boolean pass = broken && selected && cooldown && ClientMana.current().orElse(0) == 88
-                    && VIEWS.containsAll(List.of("cancel", "hand", "third", "first", "last", "after",
-                            "side-first", "side-last", "clear"));
+                    && VIEWS.containsAll(List.of("cancel", "hand", "third", "flight", "shatter", "after",
+                            "side-flight", "side-shatter", "clear"));
             finish(mc, (pass ? "PASS" : "FAIL") + " broken=" + broken + " selection=" + selected
                     + " cooldown=" + cooldown + " mana=" + ClientMana.current());
         }
@@ -145,14 +145,18 @@ public final class IcicleCheck {
         if (shots.size() == 1) {
             var wave = shots.getFirst().volley();
             if (wave != null) {
-                if (wave.paths().size() != 7 || wave.impact() == null) {
+                boolean shatter = wave.finished() >= 0;
+                if (wave.paths().size() != 7 || shatter && (wave.impact() == null
+                        || wave.finished() - wave.fired() != 8 || wave.paths().stream().anyMatch(path ->
+                        !path.hit() || !path.end().closerThan(wave.focus(), .001)))) {
                     finish(mc, "FAIL invalid synchronized volley " + wave);
                     return;
                 }
-                double age = mc.level.getGameTime() - wave.fired() + partial;
-                var label = (t < 272 ? "" : "side-") + (wave.last() ? "last" : "first");
-                if (age >= 1 && age < 6) view = label;
-                if (age >= 3.5 && age < 7) view = label + "-late";
+                double age = mc.level.getGameTime() - (shatter ? wave.finished() : wave.fired()) + partial;
+                var label = (t < 272 ? "" : "side-") + (shatter ? "shatter" : "flight");
+                if (age >= 1 && age < 3) view = label + "-early";
+                if (age >= 3 && age < 5.6) view = label;
+                if (age >= 5.6 && age < 7.6) view = label + "-late";
                 LOG.add(t + " " + label + " " + age + " " + wave.impact());
             }
         }

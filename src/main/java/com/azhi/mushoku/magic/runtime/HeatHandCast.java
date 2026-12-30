@@ -2,9 +2,7 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.fire.HeatHand;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -27,34 +26,33 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** One warm hand per caster. Paid casts keep their own clocks, coincident pulses share one ray. */
+/** Each cast melts once. Only the latest warmth needs to survive until the next player tick. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
 public final class HeatHandCast {
     private static final Map<UUID, HeatHandCast> ACTIVE = new HashMap<>();
     private final ServerPlayer caster;
     private final ServerLevel level;
-    private final List<Long> starts = new ArrayList<>();
-    private long lastPulse = Long.MIN_VALUE;
+    private final long started;
 
     private HeatHandCast(ServerPlayer caster) {
         this.caster = caster;
         this.level = caster.serverLevel();
+        this.started = level.getGameTime();
     }
 
     static boolean activate(ServerPlayer caster) {
         if (!caster.isAlive() || caster.isSpectator()) return false;
-        var hand = ACTIVE.computeIfAbsent(caster.getUUID(), id -> new HeatHandCast(caster));
-        long now = caster.level().getGameTime();
-        hand.starts.add(now);
+        var hand = new HeatHandCast(caster);
+        ACTIVE.put(caster.getUUID(), hand);
         caster.setTicksFrozen(0);
         for (var other : hand.level.players()) hand.warm(other);
-        hand.pulse(now, true);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(caster, hand.view(false, melt(caster)));
         return true;
     }
 
     private boolean current() {
         return caster.level() == level && caster.isAlive() && !caster.isSpectator()
-                && HeatHand.active(level.getGameTime() - starts.getLast());
+                && HeatHand.active(level.getGameTime() - started);
     }
 
     private void warm(ServerPlayer target) {
@@ -80,55 +78,57 @@ public final class HeatHandCast {
         thaw(player);
         var hand = ACTIVE.get(player.getUUID());
         if (hand == null || !player.serverLevel().tickRateManager().runsNormally()) return;
-        if (!hand.current()) {
-            end(player);
-            return;
-        }
-        long now = player.level().getGameTime();
-        hand.starts.removeIf(start -> !HeatHand.active(now - start));
-        for (long start : hand.starts) {
-            if (HeatHand.pulse(now - start)) {
-                hand.pulse(now, false);
-                break;
-            }
-        }
+        if (!hand.current()) end(player);
     }
 
     private HeatHandView view(boolean stopped, Optional<BlockPos> melted) {
-        return new HeatHandView(level.dimension().location(), caster.getUUID(), starts.getLast(), stopped, melted);
-    }
-
-    private void pulse(long now, boolean starting) {
-        Optional<BlockPos> melted = Optional.empty();
-        if (lastPulse != now) {
-            lastPulse = now;
-            melted = melt(caster);
-        }
-        if (starting || melted.isPresent())
-            PacketDistributor.sendToPlayersTrackingEntityAndSelf(caster, view(false, melted));
+        return new HeatHandView(level.dimension().location(), caster.getUUID(), started, stopped, melted);
     }
 
     static Optional<BlockPos> melt(ServerPlayer player) {
         var level = player.serverLevel();
         if (!player.mayBuild() || level.captureBlockSnapshots || level.restoringBlockSnapshots)
             return Optional.empty();
-        // LivingEntity.pick uses head yaw, which can lag behind a turn. Read the current
-        // look direction every pulse. Include a face exactly at the ray's endpoint.
+        // Read the current aim once. Head yaw can lag behind a turn.
         var eye = player.getEyePosition();
         var end = eye.add(player.getLookAngle().normalize().scale(HeatHand.RANGE + 1e-7));
+        if (!level.hasChunksAt(BlockPos.containing(eye), BlockPos.containing(end))) return Optional.empty();
         var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         if (hit.getType() != HitResult.Type.BLOCK
                 || eye.distanceToSqr(hit.getLocation()) > HeatHand.RANGE * HeatHand.RANGE + 1e-8)
             return Optional.empty();
-        var pos = hit.getBlockPos();
-        if (!level.hasChunkAt(pos) || !player.mayInteract(level, pos)) return Optional.empty();
-        var state = level.getBlockState(pos);
-        if (!(state.is(Blocks.SNOW) || state.is(Blocks.POWDER_SNOW))
-                || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()
-                || level.getBlockState(pos) != state
-                || !level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL)) return Optional.empty();
-        level.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, .32f, 1.65f);
-        return Optional.of(pos);
+        var centre = hit.getBlockPos();
+        boolean evaporates = level.dimensionType().ultraWarm();
+        if (!player.mayInteract(level, centre) || product(level.getBlockState(centre), evaporates) == null)
+            return Optional.empty();
+
+        boolean changed = false;
+        int r = HeatHand.MELT_RADIUS;
+        // Visit snow layers before removing the blocks supporting them. Pass immutable positions
+        // to protection hooks, and recheck state after each call.
+        for (int y = r; y >= -r; y--) for (int z = -r; z <= r; z++) for (int x = -r; x <= r; x++) {
+            if (!HeatHand.melts(x, y, z)) continue;
+            var pos = centre.offset(x, y, z);
+            if (level.isOutsideBuildHeight(pos) || !level.hasChunkAt(pos)) continue;
+            var state = level.getBlockState(pos);
+            var replacement = product(state, evaporates);
+            if (replacement == null || !player.mayInteract(level, pos)) continue;
+            if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()
+                    || level.getBlockState(pos) != state) continue;
+            changed |= level.setBlock(pos, replacement, Block.UPDATE_ALL);
+        }
+        if (!changed) return Optional.empty();
+        level.playSound(null, centre, SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, .65f, 1.3f);
+        return Optional.of(centre);
+    }
+
+    private static BlockState product(BlockState state, boolean evaporates) {
+        if (state.is(Blocks.SNOW)) return Blocks.AIR.defaultBlockState();
+        if (state.is(Blocks.POWDER_SNOW) || state.is(Blocks.SNOW_BLOCK)
+                || state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)
+                || state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE))
+            return (evaporates ? Blocks.AIR : Blocks.WATER).defaultBlockState();
+        return null;
     }
 
     @SubscribeEvent public static void tracking(PlayerEvent.StartTracking event) {
