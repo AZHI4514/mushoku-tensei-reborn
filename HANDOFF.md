@@ -1,3 +1,40 @@
+# HANDOFF · 沙暴｜2026-12-30
+
+## 当前状态
+
+**已完成，未合并，未推送。** 独立树 D:/Develop/mtr-sandstorm，分支 `feature/sandstorm`，本地主线基点 `b938374`，功能 `e7c5ce3`。本交接提交只增加跨结界 GameTest 与记录。保留整支。玩法裁决已全部落实，详见 [RULES 首节](RULES.md) 与 [过程账](NOTES.md)。
+
+[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [游戏预览](runs/sand/preview.jpg) · [K 面板](runs/panelCheck/08bff119-b6c5-460e-897d-a72bcde8badd/MagicPanel.png) · [书页](runs/panelCheck/08bff119-b6c5-460e-897d-a72bcde8badd/PrimerScreen.png) · [悬停](runs/textbookCheck/c1573431-556d-482f-90b7-b11ca61bde1f/zh_cn-19.png) · [提交及冲突快照](runs/sand/preflight.json)。日志、临时世界、包与隔离副本留在本工作树，Git 仅跟踪[玩家指南四联图](docs/player-media/guide/sandstorm.png)等项目内容。
+
+## 已改文件
+
+- `earth_sandstorm` 接入 Spell、SpellEffects、ModItems、正式数据与专用书封。授术用 `/mushoku spell learn @s earth_sandstorm`，需至少 63 点可用魔力。准星取发动一刻最近生物脚下或碰撞面，土落弹共用 EarthTarget。无命中不收取成本。
+- Sandstorm、SandstormField、SandstormView 分别负责纯时钟和范围、服务端判定、原点及时钟同步。每场自然存续 960 游戏刻，离线不绑人，不写维度存档。圆柱从命中高度向上 12 格，按眼位入场和头顶遮盖计时。伤害走原版 magic，保留原版免疫、伤害间隔和减伤，不改氧气值或施加额外推力。躲到树冠或房顶下可避伤，风沙仍遮挡视野。
+- ClientSandstorm 在手掌聚砂，场地半分辨率体积渲染按场景深度截断，近处与外沿都有飞砂。参考 [Sand_Cloud 抽帧](runs/sand/reference.jpg)，移植 orbital-laser@bd5351c 的 mod/shaders/hurricane.wgsl 中 hu_dust 与 hu_volume 算法，见 [MIT 声明](src/main/resources/META-INF/licenses/orbital-laser.txt)。沿用原版音效。无公开专属咒文，已按裁决补写中英八段，截短取末三段。
+- [契约及成品](runs/sand/product.log)、[定向单测 8](runs/sand/unit.log)和[构建剩余 207](runs/sand/build.log)、[独立服 288](runs/sand/games.log)与[新增穿界 1](runs/sand/seal.log)均通过。两次单测无重合。JAR SHA-256 为 `73d2aa778db5c006e82ffa544ff6bd137af95815e7f3d5929918bc1ae33d10ae`，[对账](runs/sand/audit.log) 346 类、185 资源与最终世界客户端产品一致。
+- [双语 36 组](runs/sand/panel.log)与[悬停 45 组](runs/sand/hover-pixels.log)使用同版 UI 和语言，后续只变动世界表现的 ClientChant、ClientSandstorm 和沙暴片元着色器。[世界实机](runs/sand/world-detail.log)按 R 取消再发动，100→37，露天 20→18→16，进玻璃顶保持 16。含另一施法者、散场和 HUD 计时的 [14 帧](runs/sandstormCheck/c3a626f6-79a3-4395-a179-6fbfa78e7dbd/samples.txt)及[像素检查](runs/sand/pixels.log)通过。
+
+- [结界专项](src/gameTest/java/com/azhi/mushoku/magic/runtime/SandstormBarrierGameTests.java)走实际施法入口。阵内起手失败，魔力仍为 100。退至阵外后穿过近壁和远壁，落点为远端生物脚下，魔力变为 37。第 90 刻阵内和远端的两只猪均从 10 点降至 8 点，原结界仍封锁。此项单独运行，未改动发行包。
+
+### 下次接手时核对
+
+- [设定表](docs/setting-bible/魔术设定.md)的圣级三档对应咏唱 20、8、0.5 秒和冷却 3、2、5 秒。按主线格式，[K 与书页正文](runs/panelCheck/08bff119-b6c5-460e-897d-a72bcde8badd/descriptions.tsv)展示完整档，书本悬停并列三档。截短时改键样本为 F8。无需修改设定存档。
+- 本机的 `runs/` 和 `build/` 不随 Git 提交。分支保留了[四帧指南](docs/player-media/guide/sandstorm.png)、[时序单测](src/test/java/com/azhi/mushoku/magic/core/earth/SandstormTest.java)、[六项场地测试](src/gameTest/java/com/azhi/mushoku/magic/runtime/SandstormGameTests.java)与上方结界专项。实机驱动在 [dev/sandstorm](dev/sandstorm/check.gradle)。
+- 此次预检对照本地 `main@b9383744`。以后若任一分支变化，在沙暴树运行 `git merge-tree --write-tree --name-only --no-messages main HEAD` 查看新结果。该命令只预测已提交内容，其他工作树中的未提交改动需另查。
+
+## 待办
+
+没有待开发或待裁决项。用户只授权独立分支与预检，任何合入都需新指令。功能对本地 main 预览无冲突，含交接的最新结果查 [preflight.json](runs/sand/preflight.json)。其中 committed_preview 只看提交，snapshot_conflicts 还含当时工作树中未提交的同路径文本。同期石弹、岩炮弹、冰系和风系新增术须保留各自登记，特别检查书目总数、同级 ID 次序、咏唱加载列表、图标与提示、悬停、开发驱动和契约。两支同改为 22 本可能自动合并却漏计，最终按正式 JSON 数量对账。未改这些分支。未验公网联机、音量听感或外部光影与模组兼容，未进个人世界。
+
+## 踩过的坑
+
+- 只改历史书目一行会漏掉正式清单。新增契约同时检查正式土系行与书数。[四处单撤](runs/sand/fast-proof.log)分别触发书目、树冠、重施 ID 与错图断言，再恢复 775 个原始输入。
+- 透光不等于露天。隔离副本只将 MOTION_BLOCKING 替换为 MOTION_BLOCKING_NO_LEAVES，独立服[唯一失败](runs/sand/leaf-red.log)为 Sandstorm penetrated the leaf canopy，恢复原实现后[同组六项通过](runs/sand/leaf-green.log)。
+- 只画距相机五格内的砂粒会让墙外看不到卷砂。改从视线进入风沙的位置开始采样。[单撤实机](runs/sand/wall-proof.log)保留相同检查，两次均真实渲染，撤回时亮暗像素 0/0 退出 1，恢复 776 个输入后 2200/1959 退出 0。开发驱动 [dev/sandstorm/check.gradle](dev/sandstorm/check.gradle) 支持 `-PwallOnly`，配合 `python dev/sandstorm/verify_sandstorm.py runs/sandstormCheck/<运行号> --wall-only`。
+- 已验内容输入未变化时直接沿用证据。构建过滤只位于 runs/sand/remaining.gradle，不改变普通构建。单独启动独立服仍用 Wrapper 的 runGameTestServer。
+
+## 原主线记录
+
 # HANDOFF · 五支修复与优化集成｜2026-12-30
 
 ## 当前状态
