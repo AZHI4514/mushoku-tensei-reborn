@@ -21,6 +21,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -227,16 +229,81 @@ public class ConfinementGameTests {
     }
 
     @GameTest(template = "gametest_empty", batch = "confinement")
+    public static void oneBlockClearanceStillConfinesFourBlocksHigh(GameTestHelper h) {
+        var level = h.getLevel();
+        var p = player(h, site(h, 238), Spell.CONFINEMENT, SILENT);
+        // A miss fixes the disk exactly at eye height. Align its rim and ceiling with block faces.
+        p.setPos(p.getX() - .5, 238.0 - p.getEyeHeight(), p.getZ());
+        var origin = p.getEyePosition().add(0, 0, 24);
+        h.assertTrue(origin.y == 238 && origin.x == Math.floor(origin.x), "Misaligned test eye position");
+        var at = BlockPos.containing(origin);
+        var roof = at.offset(2, 1, 0);
+        var lateRoof = at.offset(-2, 1, 0);
+        var tangent = at.east(4);
+        var data = ConfinementData.get(level);
+        try {
+            level.setBlockAndUpdate(roof, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(tangent, Blocks.STONE.defaultBlockState());
+            PlayerChants.start(p);
+            h.assertTrue(PlayerChants.active(p), "One block of clearance must suffice at start");
+            advance(p, 13);
+            level.setBlockAndUpdate(lateRoof, Blocks.STONE.defaultBlockState());
+            advance(p, 1);
+            var view = data.at(origin);
+            h.assertTrue(view != null && view.origin().distanceTo(origin) < 1e-6
+                    && p.getData(PlayerMana.MANA) == 0, "One block of clearance must suffice at settlement");
+            h.assertTrue(view.contains(origin.add(3.999, 3.999, 0))
+                    && !view.contains(origin.add(4.001, 2, 0)) && !view.contains(origin.add(0, 4, 0)),
+                    "Invisible boundary must still follow the four-block radius and height");
+            var entrant = player(h, origin.add(0, 2, 0), Spell.WATER, SILENT);
+            PlayerChants.start(entrant);
+            h.assertTrue(!PlayerChants.active(entrant) && ConfinementData.silenced(entrant),
+                    "Ordinary magic above the placement layer bypassed silence");
+            entrant.move(MoverType.PLAYER, new Vec3(0, 0, 6));
+            h.assertTrue(ConfinementData.silenced(entrant), "Walked out above the drawing");
+        } finally {
+            data.all().stream().filter(v -> v.owner().equals(p.getUUID())).toList().forEach(v -> remove(h, v));
+            for (var block : new BlockPos[] {roof, lateRoof, tangent}) level.removeBlock(block, false);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement")
+    public static void clearanceFollowsTheSurfaceOfASlab(GameTestHelper h) {
+        var level = h.getLevel();
+        var origin = site(h, 248).add(0, .5, 0);
+        var p = player(h, origin.add(0, 6, 0), Spell.CONFINEMENT, SILENT);
+        p.setXRot(90);
+        var at = BlockPos.containing(origin);
+        var edge = at.offset(4, 1, 0);
+        var slab = Blocks.STONE_SLAB.defaultBlockState();
+        try {
+            level.setBlockAndUpdate(at, slab);
+            level.setBlockAndUpdate(edge, slab);
+            h.assertTrue(ConfinementCast.begin(p, 14) == null,
+                    "A slab intruding halfway into the required layer must block placement");
+            level.setBlockAndUpdate(edge, slab.setValue(SlabBlock.TYPE, SlabType.TOP));
+            var cast = ConfinementCast.begin(p, 14);
+            h.assertTrue(cast != null && cast.preview().origin().distanceTo(origin) < .001,
+                    "Exactly one block between two slabs must be clear");
+        } finally {
+            level.removeBlock(at, false);
+            level.removeBlock(edge, false);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement")
     public static void obstructionOrLeavingRangeNeverCharges(GameTestHelper h) {
         var p = player(h, site(h, 132), Spell.CONFINEMENT, SILENT);
         var level = h.getLevel();
         var origin = p.getEyePosition().add(0, 0, 24);
-        var edge = BlockPos.containing(origin.add(3, 3, 0));
+        var edge = BlockPos.containing(origin.add(3, 0, 0));
         var wall = BlockPos.containing(origin.add(0, 0, -12));
         try {
             level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
             PlayerChants.start(p);
-            h.assertTrue(!PlayerChants.active(p), "Solid block off the ray occupied the barrier volume");
+            h.assertTrue(!PlayerChants.active(p), "Solid block off the ray intersected the ground drawing");
             level.removeBlock(edge, false);
             for (var obstruction : new BlockPos[] {edge, wall}) {
                 PlayerChants.start(p);

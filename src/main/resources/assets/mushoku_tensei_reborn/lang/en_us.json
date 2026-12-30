@@ -140,7 +140,7 @@
   "entity.mushoku_tensei_reborn.earth_hedgehog": "Earth Hedgehog",
   "ui.mushoku_tensei_reborn.hedgehog_hint": "Hold %s to fire a stone that raises piercing spikes on impact.",
   "spell.mushoku_tensei_reborn.barrier_confinement_barrier": "Confinement Barrier",
-  "ui.mushoku_tensei_reborn.confinement_hint": "Hold %s to seal or unseal a cylinder (radius 4, height 4, about 201 cubic blocks).",
+  "ui.mushoku_tensei_reborn.confinement_hint": "Hold %s to seal 4 blocks above a ground circle (4-block radius, 1 block of clearance) or cast again to unseal.",
   "magic.mushoku_tensei_reborn.sealed": "Cast failed. Use King-tier or higher attack magic or Confinement Barrier.",
   "magic.mushoku_tensei_reborn.barrier_aim": "Aim at open space or a barrier within 24 blocks.",
   "magic.mushoku_tensei_reborn.barrier_lost": "Cast interrupted. Site blocked, out of range, or barrier gone."

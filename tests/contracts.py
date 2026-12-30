@@ -32,7 +32,7 @@ STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorc
 SHADERS = {
     "fireball_burst": (set(), set()),
     "flame_slice": (set(), {"Motion"}),
-    "confinement": (set(), {"SealCenter", "SealPhase"}),
+    "confinement": ({"Sampler0"}, {"SealCenter", "SealPhase"}),
     "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
     "exodus_flame": ({"SceneDepth", "Profile"}, {"Base", "Axis", "Motion"}),
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
@@ -1276,10 +1276,10 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if translations.get(f"spell.{MOD_ID}.{barrier}") != name:
             errors.append(f"{loc} 缺少设定原名 {name}")
         hint = re.sub(r"\s+", "", str(translations.get(f"ui.{MOD_ID}.confinement_hint", ""))).lower()
-        dimensions = (("圆柱", "半径4格", "高4格", "201立方格") if loc == "zh_cn"
-                      else ("cylinder", "radius4", "height4", "201cubicblocks"))
-        if not all(part in hint for part in dimensions):
-            errors.append(f"{loc} 封锁结界介绍应说明圆柱半径 4 格、高 4 格和体积约 201 立方格")
+        details = (("地面圆阵", "半径4格", "1格净空", "封锁上方4格", "再施可解界") if loc == "zh_cn"
+                   else ("seal4blocksaboveagroundcircle", "4-blockradius", "1blockofclearance", "againtounseal"))
+        if not all(part in hint for part in details) or re.search(r"圆柱|cylinder|201", hint):
+            errors.append(f"{loc} 封锁结界介绍应说明半径 4 格的地面圆阵、一格净空、向上封锁 4 格和再施解界")
         aim = str(translations.get(f"magic.{MOD_ID}.barrier_aim", ""))
         if "24" not in aim or re.search(r"水|water", aim, re.I):
             errors.append(f"{loc} 封锁结界落点提示应保留 24 格射程，去掉水的提示")
@@ -1320,6 +1320,17 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     code = JAVA_NON_CODE.sub("", java)
     if "Stage.AFTER_BLOCK_ENTITIES" not in code or "NO_DEPTH_TEST" in code:
         errors.append("封锁结界应在水面写入深度前绘制，并保留实体方块遮挡")
+    # Preview, active and fading seals share one horizontal quad. Palm vertices are separate.
+    ground = code.partition("public static void render(")[2].partition("buffers.endBatch(")[0]
+    heights = re.findall(r"out\.addVertex\([^,]+,\s*([^,]+),", ground)
+    if heights != ["GROUND_Y"] * 4 or "Confinement.HEIGHT" in code:
+        errors.append("封锁结界只能提交地面一张四边形，不能画顶盖或立壁")
+    sigil = "textures/effect/confinement.png"
+    image = assets / sigil
+    header = image.read_bytes()[:24] if image.is_file() else b""
+    if (sigil not in java or "TextureStateShard(SIGIL," not in code
+            or not header.startswith(b"\x89PNG\r\n\x1a\n") or header[16:24] != (512).to_bytes(4, "big") * 2):
+        errors.append("封锁结界缺少已绑定的 512×512 地面阵纹")
     errors.extend(check_lance_geometry(source))
     errors.extend(check_pillar(source, assets, data))
     errors.extend(check_merged_feature_wiring(root, source))
@@ -1671,6 +1682,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
+                    "effect/confinement",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
                     "gui/magic/earth_hedgehog", "entity/earth_hedgehog",

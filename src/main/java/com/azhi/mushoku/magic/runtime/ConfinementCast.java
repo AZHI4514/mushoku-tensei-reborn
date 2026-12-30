@@ -17,6 +17,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Fix the point or the existing seal on key-down. A lost opening never becomes a new building. */
 record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
+    // Only the ground drawing needs clearance. HEIGHT still governs the invisible prison.
+    private static final int CLEARANCE = 1;
     private static final double EPSILON = 1e-7;
 
     static ConfinementCast begin(ServerPlayer player, int duration) {
@@ -52,11 +54,11 @@ record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
                 ClipContext.Fluid.NONE, CollisionContext.empty()));
     }
 
-    /** Test the actual cylinder, including partial blocks. Water and entities take no space. */
+    /** Test the disk's clearance against actual collision shapes, including partial blocks. Water and entities take no space. */
     private static boolean spaceAvailable(ServerLevel level, Vec3 origin) {
         int r = Confinement.RADIUS;
         var volume = new AABB(origin.x - r, origin.y, origin.z - r,
-                origin.x + r, origin.y + Confinement.HEIGHT, origin.z + r).deflate(EPSILON);
+                origin.x + r, origin.y + CLEARANCE, origin.z + r).deflate(EPSILON);
         var border = level.getWorldBorder();
         if (volume.minY < level.getMinBuildHeight() || volume.maxY > level.getMaxBuildHeight()
                 || !border.isWithinBounds(volume.minX, volume.minZ)

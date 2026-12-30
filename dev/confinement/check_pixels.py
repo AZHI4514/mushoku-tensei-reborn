@@ -1,66 +1,117 @@
-"""Check a normal pair of sessions or a single pool run. Usage: check_pixels.py SAMPLE_DIR [--underwater]"""
+"""Check ConfinementCheck captures with Pillow. No flags checks both sessions of a normal world."""
+import argparse
+import math
 from pathlib import Path
-import sys
+
 from PIL import Image
 
 
-def violet(file):
-    with Image.open(file) as frame:
-        # Exclude the bar thumbnail at the left. Count pixels in the world, not the selected icon.
-        rgb = frame.convert("RGB").crop((66, 0, frame.width, frame.height))
-        pixels = rgb.get_flattened_data() if hasattr(rgb, "get_flattened_data") else rgb.getdata()
-        return sum(b > 125 and b - r > 17 and r - g > 35 for r, g, b in pixels)
-
-
-def main(folder):
-    low = {"before": 0, "cancel": 0, "first": 400, "third": 800, "closing": 4500,
-           "sealed": 8000, "high": 8000, "overhead": 8000, "reload": 8000, "inside": 8000, "free": 0}
-    for name, minimum in low.items():
-        count = violet(folder / (name + ".png"))
-        print(name, count)
-        if count < minimum or (minimum == 0 and count > 160):
-            raise SystemExit(f"{name} has {count} violet pixels outside the HUD")
-    print("PASS cancellation, formation, wall, reload and removal")
-
-
-def pool_pixels(folder, name):
+def pixels(folder, name, box=(66, 0, 960, 540)):
     with Image.open(folder / (name + ".png")) as frame:
         if frame.size != (960, 540):
-            raise SystemExit(f"Unexpected pool viewport: {frame.size}")
-        # Keep the pool centre, excluding the palm, spell icon and progress bar.
-        pool = frame.convert("RGB").crop((375, 110, 585, 325))
-        return list(pool.get_flattened_data() if hasattr(pool, "get_flattened_data") else pool.getdata())
+            raise SystemExit(f"Unexpected viewport: {frame.size}")
+        rgb = frame.convert("RGB").crop(box)
+        return rgb.get_flattened_data() if hasattr(rgb, "get_flattened_data") else list(rgb.getdata())
+
+
+def violet(rgb):
+    r, g, b = rgb
+    return b > 115 and r > g + 33 and b >= r - 5
+
+
+def overhead(folder):
+    # ConfinementCheck looks straight down from six blocks up, with FOV effects and bobbing off.
+    radius = 4 * 270 / (math.tan(math.radians(35)) * (6 + 1.62 - 1 / 64))
+    texture = Path(__file__).resolve().parents[2] / "src/main/resources/assets/mushoku_tensei_reborn/textures"
+    with Image.open(texture / "effect/confinement.png") as image:
+        ink = image.getchannel("R")
+    extent = radius * 150 / 140
+    rim = outside = strokes = gaps = lit_rim = lit_strokes = lit_gaps = 0
+    for i, rgb in enumerate(pixels(folder, "overhead", (210, 0, 750, 540))):
+        y, x = divmod(i, 540)
+        x, y = x - 269.5, y - 269.5
+        d = math.hypot(x, y)
+        if abs(d - radius) < .75:
+            rim += 1
+            lit_rim += violet(rgb)
+        elif d > radius + 6:
+            outside += violet(rgb)
+        elif d < radius - 7:
+            value = ink.getpixel((int(256 * (1 + x / extent)), int(256 * (1 + y / extent))))
+            if value > 150:
+                strokes += 1
+                lit_strokes += violet(rgb)
+            elif value < 15:
+                gaps += 1
+                lit_gaps += violet(rgb)
+    print(f"radius={radius:.2f}px rim={lit_rim}/{rim} outside={outside} strokes={lit_strokes}/{strokes} gaps={lit_gaps}/{gaps}")
+    if lit_rim < .95 * rim or outside > 20:
+        raise SystemExit("Visible rim does not follow the four-block boundary")
+    if strokes < 15000 or gaps < 50000 or lit_strokes < .9 * strokes or lit_gaps > .18 * gaps:
+        raise SystemExit("Ground engraving missing, rotated, or filled in")
+
+
+def ground(folder):
+    for name, minimum in (("before", 0), ("cancel", 0), ("first", 350), ("third", 500),
+                          ("closing", 3800), ("sealed", 3500), ("high", 15000)):
+        world = pixels(folder, name)  # exclude the HUD thumbnail
+        count = sum(map(violet, world))
+        print(name, count)
+        if count < minimum or (not minimum and count > 160):
+            raise SystemExit(f"{name} has {count} violet pixels outside the HUD")
+        # Side view faces slightly upwards. A four-block wall or lid appears above the horizon.
+        if name == "sealed" and sum(map(violet, world[:305 * 894])) > 20:
+            raise SystemExit("Visible wall or lid above the ground seal")
+    overhead(folder)
+    print("PASS cancellation, flat drawing, radius and engraving")
+
+
+def reopened(folder):
+    for name, minimum in (("reload", 3500), ("inside", 10000), ("free", 0)):
+        count = sum(map(violet, pixels(folder, name)))
+        print(name, count)
+        if count < minimum or (not minimum and count > 160):
+            raise SystemExit(f"{name} has {count} violet pixels outside the HUD")
+    print("PASS reload and removal")
 
 
 def underwater(folder):
-    before = pool_pixels(folder, "before")
+    box = (370, 110, 590, 380)
+    before = pixels(folder, "before", box)
     if sum(b > r + 45 and g > r + 10 for r, g, b in before) < .9 * len(before):
         raise SystemExit("Missing open water in the reference frame")
     failures = []
-    for name, minimum in (("drawing", 800), ("rising", 2000), ("closing", 3000), ("sealed", 3000), ("covered", 0)):
-        pool = pool_pixels(folder, name)
-        # Water tints even the brightest runes blue. Compare with the same empty pool,
-        # then check the upper arc separately so a static floor cannot pass as a rising wall.
+    for name, minimum in (("drawing", 300), ("tracing", 1000), ("closing", 2000), ("sealed", 2000), ("covered", 0)):
+        pool = pixels(folder, name, box)
+        # Water tints the runes blue. With this camera the far edge of the floor is below row 195.
         ink = [b - r > 50 and r > g - 12 and r > r0 + 22 and b > b0 + 18
                for (r, g, b), (r0, _, b0) in zip(pool, before)]
-        count, upper = sum(ink), sum(ink[:80 * 210])
+        count, upper = sum(ink), sum(ink[:85 * 220])
         print(f"{name}: seal={count} upper={upper}")
         if name == "covered":
             if count > 20 or sum(r == g == b for r, g, b in pool) < .9 * len(pool):
                 failures.append("solid cover missing or transparent")
         elif count < minimum:
             failures.append(f"{name}: only {count} submerged seal pixels (expected >= {minimum})")
-        elif name == "drawing" and upper > 50:
-            failures.append("wall appeared before the base was drawn")
-        elif name != "drawing" and upper < (50 if name == "rising" else 350):
-            failures.append(f"{name}: missing upper arc ({upper} pixels)")
+        elif upper > 50:
+            failures.append(f"{name}: visible wall or lid above the pool floor")
     if failures:
         raise SystemExit("Underwater seal visibility: " + ", ".join(failures))
-    print("PASS submerged formation, sealed wall and opaque cover")
+    print("PASS submerged ground drawing and opaque cover")
 
 
 if __name__ == "__main__":
-    if sys.argv[2:] == ["--underwater"]:
-        underwater(Path(sys.argv[1]))
+    parser = argparse.ArgumentParser()
+    parser.add_argument("folder", type=Path)
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--underwater", action="store_true")
+    options.add_argument("--ground", action="store_true")
+    options.add_argument("--reopened", action="store_true")
+    args = parser.parse_args()
+    if args.underwater:
+        underwater(args.folder)
     else:
-        main(Path(sys.argv[1]))
+        if not args.reopened:
+            ground(args.folder)
+        if not args.ground:
+            reopened(args.folder)

@@ -1,5 +1,5 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/confinementCheck -I dev/confinement/check.gradle runClient
-// -PunderwaterBarrier checks a fully submerged cast from above, including pixels (Python + Pillow).
+// All runs check actual pixels (Python + Pillow). -PunderwaterBarrier checks a submerged cast from above.
 // -PbarrierSample=name [-PrecordBarrier] creates a disposable flat world.
 // Repeat with the same name and -PreopenBarrier to test disk reload and opening. The probe is never compiled into a release.
 allprojects { project ->
@@ -36,6 +36,8 @@ soundCategory_master:0.0
 renderDistance:6
 simulationDistance:5
 maxFps:48
+fovEffectScale:0.0
+bobView:false
 lang:zh_cn
 guiScale:2
 fullscreen:false
@@ -46,15 +48,14 @@ fullscreen:false
                 def result = report.getText('UTF-8').trim()
                 println result
                 if (!result.startsWith('PASS ')) throw new GradleException("Confinement failed. See $report")
-                if (underwater) {
-                    def pixels = project.providers.exec {
-                        commandLine 'python', file('dev/confinement/check_pixels.py').absolutePath, run.absolutePath, '--underwater'
-                        ignoreExitValue = true
-                    }
-                    println pixels.standardOutput.asText.get()
-                    println pixels.standardError.asText.get()
-                    if (pixels.result.get().exitValue != 0) throw new GradleException("Underwater visibility failed in $run")
+                def check = underwater ? '--underwater' : (reopen ? '--reopened' : '--ground')
+                def pixels = project.providers.exec {
+                    commandLine 'python', file('dev/confinement/check_pixels.py').absolutePath, run.absolutePath, check
+                    ignoreExitValue = true
                 }
+                println pixels.standardOutput.asText.get()
+                println pixels.standardError.asText.get()
+                if (pixels.result.get().exitValue != 0) throw new GradleException("Confinement pixels failed in $run")
             }
         }
     }

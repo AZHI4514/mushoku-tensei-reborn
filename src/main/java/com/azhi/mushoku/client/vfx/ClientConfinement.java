@@ -35,11 +35,16 @@ import net.neoforged.neoforge.event.level.LevelEvent;
 public final class ClientConfinement extends RenderType {
     private record View(ConfinementView state, long since) {}
     private static final Map<UUID, View> VIEWS = new LinkedHashMap<>();
-    private static final int SEGMENTS = 96;
+    // The engraving has ten units of bloom outside its 140-unit radius.
+    private static final float EXTENT = Confinement.RADIUS * (150f / 140f);
+    private static final float GROUND_Y = .015625f;
+    private static final ResourceLocation SIGIL = ResourceLocation.fromNamespaceAndPath(
+            Mushoku.MOD_ID, "textures/effect/confinement.png");
     private static ShaderInstance shader;
     private static final RenderType SURFACE = create("confinement", DefaultVertexFormat.POSITION_TEX,
-            VertexFormat.Mode.QUADS, 16384, false, true, CompositeState.builder()
+            VertexFormat.Mode.QUADS, 1024, false, false, CompositeState.builder()
                     .setShaderState(new ShaderStateShard(() -> shader))
+                    .setTextureState(new TextureStateShard(SIGIL, true, false))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE).createCompositeState(false));
 
@@ -122,25 +127,16 @@ public final class ClientConfinement extends RenderType {
             }
             Vec3 delta = center.subtract(camera.getPosition());
             opacity *= CastingPose.smooth((96 - delta.length()) / 16);
-            if (opacity <= 0 || !event.getFrustum().isVisible(new AABB(center.add(-5, -.2, -5), center.add(5, 5, 5))))
+            if (opacity <= 0 || !event.getFrustum().isVisible(new AABB(
+                    center.add(-EXTENT, 0, -EXTENT), center.add(EXTENT, GROUND_Y * 2, EXTENT))))
                 continue;
             uniforms(delta, seconds, progress, flash, opacity);
             var buffers = mc.renderBuffers().bufferSource();
             var out = buffers.getBuffer(SURFACE);
-            float r = Confinement.RADIUS, h = Confinement.HEIGHT;
-            disk(out, .025f, r * 1.13f, 0);
-            disk(out, h - .01f, r * 1.13f, 1);
-            float x = r, z = 0;
-            for (int i = 1; i <= SEGMENTS; i++) {
-                double a = i * Math.TAU / SEGMENTS;
-                float u = (float) (r * Math.cos(a)), v = (float) (r * Math.sin(a));
-                out.addVertex(x, 0, z).setUv(2, 0);
-                out.addVertex(x, h, z).setUv(2, 1);
-                out.addVertex(u, h, v).setUv(2, 1);
-                out.addVertex(u, 0, v).setUv(2, 0);
-                x = u;
-                z = v;
-            }
+            out.addVertex(-EXTENT, GROUND_Y, -EXTENT).setUv(1, 1);
+            out.addVertex(-EXTENT, GROUND_Y, EXTENT).setUv(1, 0);
+            out.addVertex(EXTENT, GROUND_Y, EXTENT).setUv(0, 0);
+            out.addVertex(EXTENT, GROUND_Y, -EXTENT).setUv(0, 1);
             buffers.endBatch(SURFACE);
         }
     }
@@ -150,13 +146,6 @@ public final class ClientConfinement extends RenderType {
                 (float) Confinement.RADIUS);
         shader.safeGetUniform("SealPhase").set((float) (seconds % (Math.TAU * 100)), (float) progress,
                 (float) flash, (float) opacity);
-    }
-
-    private static void disk(VertexConsumer out, float y, float r, int kind) {
-        out.addVertex(-r, y, -r).setUv(kind, 0);
-        out.addVertex(-r, y, r).setUv(kind, 0);
-        out.addVertex(r, y, r).setUv(kind, 0);
-        out.addVertex(r, y, -r).setUv(kind, 0);
     }
 
     private static void palm(RenderLevelStageEvent event, Vec3 p, double seconds, double progress) {
