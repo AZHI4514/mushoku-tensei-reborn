@@ -8,6 +8,9 @@ cb_ease and cb_grow from mod/shaders/crystalbloom.wgsl at the same revision.
 Healing adapts the disk bloom and meteor head falloff from mod/shaders/strike.wgsl
 at the same revision for the palm and the healing light.
 
+Sonic Boom adapts hash21 and vnoise from mod/shaders/strike.wgsl at the same
+revision for the shear and dispersal of the wind blade.
+
 Deep Mist adapts the bounded ray march and transmittance integration from
 mod/shaders/hurricane.wgsl (hu_volume) at the same revision.
 

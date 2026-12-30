@@ -42,6 +42,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.BURNING_PLACE, "2 3 6 3 9 3 0.2"),
             Map.entry(Spell.FIREBALL, "5 24 0.5 20 3 0 2.4 144"),
             Map.entry(Spell.HEAT_HAND, "4 5 2 12"),
+            Map.entry(Spell.SONIC_BOOM, "11 32 4 40 4"),
             Map.entry(Spell.FLAME_SLICE, "5 24 4 25"),
             Map.entry(Spell.FLAMETHROWER, "11 16 60 1.2 10"),
             Map.entry(Spell.EX_FLAME, "11 48 2 30 6 6 2"),

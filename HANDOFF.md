@@ -1,3 +1,39 @@
+# HANDOFF · 真空波｜2026-12-30
+
+## 当前状态
+
+**已完成，未合并、未推送。** 独立树 D:/Develop/mtr-sonic-boom，分支 feature/sonic-boom，基于本地 main@b938374。游戏与验收代码在 518d41f5，分支 tip 另含交接。唯一新增术为风中级真空波 Sonic Boom。没有待用户裁决的玩法。
+
+- [快速试玩](README.md) · [实机图](docs/player-media/guide/sonic-boom.jpg) · [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [逐步记录](NOTES.md) · [裁决](RULES.md) · [最终冲突预检](runs/sonic/preflight.json)
+- 新角色默认 10 点魔力。管理员先用 `/mushoku mana max @s 100` 和 `/mushoku mana fill @s`，再用 `/mushoku spell learn @s wind_sonic_boom` 授术。默认 R 按住发动。已有其他术时，在 K 的风系中级页加入快捷栏，用 V 切换。教科书只读。双端需同版，联机未做公网实测。
+- 设定中风系无公开咏唱，中英三段为项目原创。每次 15 魔力，刃宽 4，锁定发动准星，40 格/秒，最远 32 格，可仰俯。每个目标至多一次 11 点，平地无抗性实退 3.985 格。刃心可过偏心 1×1，墙挡两翼，阵外攻击贯穿结界且不破界。
+
+## 已改文件
+
+- [风刃判定](src/main/java/com/azhi/mushoku/magic/runtime/SonicBoomEntity.java)与[纯逻辑](src/main/java/com/azhi/mushoku/magic/core/SonicBoom.java)复用火断的连续弧刃求交，扩展速度、射程和末刻 Y 投影。风伤单独登记投射物和 no_knockback，命中时应用定向推力、抗性与 NeoForge 否决。无破块、爆炸或点燃。
+- [客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientSonicBoom.java)和 WindBladeMesh 处理聚风、上卷刃脊、尾流、命中和消散。着色器移植 orbital-laser@bd5351c 的 hash21、vnoise，[许可](src/main/resources/META-INF/licenses/orbital-laser.txt)随包。新增像素图、封面、三段咒文、双语介绍及悬停。沿用 v5 起手、风系熟练度和十格 HUD。只读设定未动。
+- [单测](src/test/java/com/azhi/mushoku/magic/core/SonicBoomTest.java)、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/SonicBoomGameTests.java)、穿界及书架检查、[契约](tests/contracts.py)、[面板](dev/panel/check.gradle)、[实机驱动](dev/sonic-boom/check.gradle)及[画面复查](dev/sonic-boom/verify.py)。本树取证目录由 Git 忽略。
+- [test build](runs/sonic/product.log) 215/215，含 PanelLayout 5 项。首次独立服 289/290，修正假人后[完整 290/290](runs/sonic/travel.log)。调整推力和画面后按影响面分次验[平地与墙](runs/sonic/regression.log)、[战斗 3 项](runs/sonic/final-combat.log)和[新增站稳目标 1 项](runs/sonic/ground-proof.log)。不能把分次验证写成最终整套跑了 291 项。
+- [首轮英文 18 组](runs/panelCheck/07d7c4c8-e3b1-4d35-b7a1-48fc4dadb664/descriptions.tsv)、[新版中文 18 组与快捷栏](runs/sonic/zh.log)、[K](runs/panelCheck/3a848328-b4a5-473a-962f-19532852012e/MagicPanel.png)、[书](runs/panelCheck/3a848328-b4a5-473a-962f-19532852012e/PrimerScreen.png)、[悬停 45 组](runs/sonic/hover.log)。两次界面所用编译目录和成品的资源与 UI 类相同，仅早于四个风刃运动和渲染类的最终调整。
+- [真实客户端](runs/sonicCheck/745f061f-f4f8-41f6-9c81-8da05a43a068/result.txt)在新建平坦世界按 R，取消后 100，完整、截短、无咏后 85/70/55。移动 4.53 格，正面、侧翼、洞后、墙后生命 9/9/9/20。[逐帧](runs/sonicCheck/745f061f-f4f8-41f6-9c81-8da05a43a068/samples.txt)共 1832 条，[像素](runs/sonic/visual.log)含第一、第三人称、横向旁观、实墙及消散。旁观为同机观察另一施术者的弹道，未验独立远端。
+- [最终 jar](runs/sonic/package.log)及[组合契约](runs/sonic/jar.log)通过。SHA-256 为 `e50a9dd285e29f06b9e089f17a96c2b67583d9f97a91d9b7f9d88bc89f6d0b1a`。[逐字节核对](runs/sonic/audit-final.log) 343 个产品类、187 份资源与最终实机和已恢复的测试服相同，22 术、22 书、22 咏文，开发类不入包。
+
+## 待办
+
+按用户要求止于冲突与完整性报告。主树 main@b938374 无冲突。[预检](runs/sonic/preflight.json)使用 git merge-tree 检查已提交版本，未提交的同期工作另读工作区文件做三方预览。未合并任何分支。下次若实际集成，先核对当时的 main 和分支 tip，以下六树结果只针对本次快照。
+
+- 同期 feature/sonic-blast、feature/icicle-edge、feature/icicle-field、feature/rock-bullet、feature/sandstorm、fix/heat-hand-snow-stop 存在交叉改动。以预检中的实际分支名和文件路径为准。维护 ModItems 时风中级真空波应在风上级爆音冲击波之前，水火之后、土之前。重算书架总数、可用数、README 和描述清单。保留各术的咏文时长、伤害类型、图标、独立效果、实体、悬停和许可。
+- 本工作树无剩余实现项。未验公网多人、第三方光影、跨模组组合，未进入个人存档。
+
+## 踩过的坑
+
+- [旧中文介绍](runs/sonic/panel.log)在 390 书页和 320 K 三档共六处孤字。窄页改为按键后 16 字以内。先前临时副本缺 dev 和文档目录的失败不算证据。补齐后[单撤短句或 no_knockback](runs/sonic/proof.log)均仅目标断言退出 1，恢复 733 份输入后各退出 0。
+- NoAI 会跳过原版移动，不能用来量距离。保留 AI，仅将自主行走速度置零。第一次筛选脚本的正则转义多了一层，导致副本重跑整套，后来加注解计数与目标名称断言。[单撤样本修正、推力校准、侧墙保护](runs/sonic/regression.log)依次命中无移动物理、仅 3.502 格、穿墙受击。每次复原 488 份输入。
+- [首轮实机](runs/sonic/client.log)站稳村民只退 3.363 格。落地后原版仍留下负 Y 速度，现仅抵消地面向下余速，保留空中动量。保留先站稳再挨打的断言，[只撤地面补偿](runs/sonic/settled-red.log)失败，恢复后[实退 3.985 格](runs/sonic/settled-green.log)。
+- 正视弧刃会投影成横线。保留上缘卷起、下沿贴判定面。[旧平面](runs/sonic/flat-before.log)弧高占比 0.008 失败，成品 0.032 通过。[隔离替回旧网格](runs/sonic/lip-check.log)两端接线准确失败，恢复通过。复查用 `python dev/sonic-boom/verify.py runs/sonicCheck/745f061f-f4f8-41f6-9c81-8da05a43a068`。
+
+## 历史主线交接
+
 # HANDOFF · 五支修复与优化集成｜2026-12-30
 
 ## 当前状态

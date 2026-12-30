@@ -66,7 +66,12 @@ public final class FlameSlice {
         }
 
         public Sweep sweep(double distance) {
-            return new Sweep(this, distance);
+            return sweep(distance, SPEED, RANGE);
+        }
+
+        /** Sonic Boom shares this curved edge, with independent speed, range and aim. */
+        public Sweep sweep(double distance, double speed, double range) {
+            return new Sweep(this, distance, speed, range);
         }
     }
 
@@ -75,10 +80,10 @@ public final class FlameSlice {
         private final Vector[] points = new Vector[SECTIONS + 1];
         private final Vector step;
 
-        private Sweep(Edge edge, double distance) {
+        private Sweep(Edge edge, double distance, double speed, double range) {
             this.opening = distance == 0;
-            this.last = distance + SPEED >= RANGE;
-            this.step = edge.forward.times(step(distance));
+            this.last = distance + speed >= range;
+            this.step = edge.forward.times(Math.min(speed, range - distance));
             for (int i = 0; i <= SECTIONS; i++) points[i] = edge.offset(2.0 * i / SECTIONS - 1);
         }
 
@@ -88,8 +93,9 @@ public final class FlameSlice {
          */
         public Hit contact(double x0, double y0, double z0, double x1, double y1, double z1) {
             // The edge has thickness, but its leading face cannot hit past the range plane.
-            if (last && Math.min(x0 * step.x(), x1 * step.x()) + Math.min(z0 * step.z(), z1 * step.z())
-                    > step.x() * step.x() + step.z() * step.z() + 1e-10) return Hit.MISS;
+            if (last && Math.min(x0 * step.x(), x1 * step.x()) + Math.min(y0 * step.y(), y1 * step.y())
+                    + Math.min(z0 * step.z(), z1 * step.z())
+                    > step.x() * step.x() + step.y() * step.y() + step.z() * step.z() + 1e-10) return Hit.MISS;
             Hit nearest = Hit.MISS;
             var clip = new Clip();
             for (int i = 0; i < SECTIONS; i++) {

@@ -1,0 +1,5 @@
+[
+  {"start": 0, "end": 60, "lead": "Swift winds,", "stress": "form a blade!", "tail": "", "zh": "疾风啊，凝成利刃。"},
+  {"start": 60, "end": 123, "lead": "Clear my path", "stress": "and drive back my foes!", "tail": "", "zh": "斩开前路，击退吾敌。"},
+  {"start": 123, "end": 160, "lead": "", "stress": "Sonic Boom!", "tail": "", "zh": "真空波！"}
+]

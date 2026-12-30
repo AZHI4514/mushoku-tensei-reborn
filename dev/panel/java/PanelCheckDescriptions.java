@@ -31,6 +31,7 @@ import static com.azhi.mushoku.client.ui.MagicUi.text;
 final class PanelCheckDescriptions extends GuiGraphics {
     private static final Map<String, String> HINTS = Map.ofEntries(
             Map.entry(Spell.HEAT_HAND, "heat_hand_hint"),
+            Map.entry(Spell.SONIC_BOOM, "sonic_boom_hint"),
             Map.entry(Spell.FLAME_SLICE, "flame_slice_hint"),
             Map.entry(Spell.FIREBALL, "fireball_hint"),
             Map.entry(Spell.PILLAR, "pillar_hint"),
@@ -82,6 +83,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "flamethrower" -> Spell.FLAMETHROWER;
             case "exFlame" -> Spell.EX_FLAME;
             case "heatHand" -> Spell.HEAT_HAND;
+            case "sonicBoom" -> Spell.SONIC_BOOM;
             case "flameSlice" -> Spell.FLAME_SLICE;
             case "fireball" -> Spell.FIREBALL;
             case "pillar" -> Spell.PILLAR;

@@ -44,6 +44,11 @@ public class ConfinementProjectileGameTests {
     }
 
     @GameTest(template = "gametest_exodus")
+    public static void sonicBoomHitsInsideAndBeyond(GameTestHelper h) {
+        checkHits(h, Spell.SONIC_BOOM, 11);
+    }
+
+    @GameTest(template = "gametest_exodus")
     public static void flameSliceHitsInsideAndBeyond(GameTestHelper h) {
         checkHits(h, Spell.FLAME_SLICE, 5);
     }
