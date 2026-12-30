@@ -1,0 +1,39 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/sonicCheck -I dev/sonic/check.gradle runClient
+allprojects { project ->
+    layout.buildDirectory.set(file('build/sonicCheck'))
+    def run = file("runs/sonicCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/sonic/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Sonic check is development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.sonic.report', report.absolutePath
+            programArguments.addAll '--username', 'SonicCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+guiScale:2
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:48
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No client evidence in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Sonic failure in $report")
+            }
+        }
+    }
+}

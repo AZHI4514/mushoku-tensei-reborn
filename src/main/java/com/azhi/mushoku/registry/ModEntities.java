@@ -8,6 +8,7 @@ import com.azhi.mushoku.magic.runtime.ExFlameEntity;
 import com.azhi.mushoku.magic.runtime.ExodusFlameEntity;
 import com.azhi.mushoku.magic.runtime.FlameSliceEntity;
 import com.azhi.mushoku.magic.runtime.FlamethrowerEntity;
+import com.azhi.mushoku.magic.runtime.SonicBlastEntity;
 import com.azhi.mushoku.magic.runtime.FireballEntity;
 import com.azhi.mushoku.magic.runtime.IceSmashEntity;
 import com.azhi.mushoku.magic.runtime.IcicleBreakEntity;
@@ -47,6 +48,12 @@ public final class ModEntities {
                     .<FlamethrowerEntity>of(FlamethrowerEntity::new, MobCategory.MISC)
                     .clientTrackingRange(5).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(.2f, .2f).build(Mushoku.MOD_ID + ":fire_flamethrower"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SonicBlastEntity>> SONIC_BLAST =
+            TYPES.register("wind_sonic_blast", () -> EntityType.Builder
+                    .<SonicBlastEntity>of(SonicBlastEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(5).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.2f, .2f).build(Mushoku.MOD_ID + ":wind_sonic_blast"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<FireballEntity>> FIREBALL =
             TYPES.register("fire_fireball", () -> EntityType.Builder

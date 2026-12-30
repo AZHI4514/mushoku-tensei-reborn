@@ -54,7 +54,7 @@ public class PlayerSpellGameTests {
         var expected = List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
                 Spell.ICICLE_BREAK, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
                 Spell.BURNING_PLACE, Spell.FIREBALL, Spell.FLAME_SLICE, Spell.HEAT_HAND, Spell.EX_FLAME, Spell.FLAMETHROWER, Spell.EXODUS,
-                Spell.LANCE, Spell.PILLAR, Spell.FORTRESS, Spell.HEDGEHOG, Spell.HEALING, Spell.CONFINEMENT);
+                Spell.SONIC_BLAST, Spell.LANCE, Spell.PILLAR, Spell.FORTRESS, Spell.HEDGEHOG, Spell.HEALING, Spell.CONFINEMENT);
         h.assertTrue(books.size() == expected.size() && books.size() == ModItems.ITEMS.getEntries().size(),
                 "Expected precisely one creative item per shipped spell");
         h.assertTrue(tab.getIconItem().is(books.get(expected.indexOf(Spell.WATER))), "Tab icon must be Water Ball");

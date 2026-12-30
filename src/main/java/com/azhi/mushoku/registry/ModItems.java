@@ -30,6 +30,8 @@ public final class ModItems {
             book(Spell.School.FIRE, Spell.FLAMETHROWER),
             book(Spell.School.FIRE, Spell.EXODUS),
 
+            book(Spell.School.WIND, Spell.SONIC_BLAST),
+
             book(Spell.School.EARTH, Spell.LANCE),
             book(Spell.School.EARTH, Spell.PILLAR),
             book(Spell.School.EARTH, Spell.FORTRESS),

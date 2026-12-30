@@ -7,6 +7,7 @@ import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.IceSmash;
 import com.azhi.mushoku.magic.core.IcicleBreak;
+import com.azhi.mushoku.magic.core.SonicBlast;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
@@ -116,6 +117,10 @@ record BookEffects(Component left, Component right) {
                     row(blocks("dome_radius", FortressPlan.RADIUS), blocks("dome_height", DOME_HEIGHT)),
                     row(blocks("offset", FortressPlan.WALL_DISTANCE), time("rise_cap", EarthRise.MOTION_TICKS)),
                     row(permanent(), Component.empty()));
+            case Spell.SONIC_BLAST -> List.of(
+                    area(SonicBlast.DAMAGE, SonicBlast.RANGE),
+                    row(blocks("max_width", SonicBlast.WIDTH), speed(SonicBlast.SPEED)),
+                    row(value("wall_layers", SonicBlast.LAYERS, DETAIL), Component.empty()));
             case Spell.HEDGEHOG -> List.of(
                     area(HedgehogPlan.DAMAGE, HedgehogPlan.RANGE),
                     projectile(HedgehogPlan.STONE_RADIUS, HedgehogPlan.SPEED),

@@ -43,6 +43,7 @@ public final class ClientChant {
     private static final ResourceLocation HEAT_EFFECT = ResourceLocation.parse(Spell.HEAT_HAND);
     private static final ResourceLocation HEALING_EFFECT = ResourceLocation.parse(Spell.HEALING);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
+    private static final ResourceLocation SONIC_EFFECT = ResourceLocation.parse(Spell.SONIC_BLAST);
     private static final ResourceLocation SPRAY_EFFECT = ResourceLocation.parse(Spell.FLAMETHROWER);
     private static final ResourceLocation HEDGEHOG_EFFECT = ResourceLocation.parse(Spell.HEDGEHOG);
     private static final ResourceLocation EXODUS_EFFECT = ResourceLocation.parse(Spell.EXODUS);
@@ -90,7 +91,7 @@ public final class ClientChant {
             return CastingPose.chant(age, clock.duration(),
                     WATER_EFFECT.equals(effect) || ICE_SMASH.equals(effect) || ICICLE.equals(effect)
                             || FIREBALL_EFFECT.equals(effect) || EX_FLAME_EFFECT.equals(effect)
-                            || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect) || HEDGEHOG_EFFECT.equals(effect));
+                            || SONIC_EFFECT.equals(effect) || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect) || HEDGEHOG_EFFECT.equals(effect));
         }
         Pose pose(double now) {
             if (phase == ChantPackets.Phase.INTERRUPTED) return transition.residual(now - since);
@@ -219,6 +220,11 @@ public final class ClientChant {
     public static boolean flameSlice(Player player) {
         var motion = CASTERS.get(player.getId());
         return motion != null && SLICE_EFFECT.equals(motion.effect());
+    }
+
+    public static boolean sonicBlast(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && !motion.releasing() && SONIC_EFFECT.equals(motion.effect());
     }
 
     public static boolean flamethrower(Player player) {
