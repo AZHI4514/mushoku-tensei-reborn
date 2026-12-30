@@ -1,4 +1,28 @@
-# HANDOFF · 一术一书｜2026-12-29
+# HANDOFF · 两支已合入本地 main｜2026-12-30
+
+## 当前状态
+
+正式代码为 `372a9e7`。两支共同基线为 `19e974c`。先在隔离树按数值设计 `26a497a`、单术教科书 `0b629a7` 的顺序生成合并提交 `94909d8`、`86851e4`，补完实装与回归后把本地 main 快进到验收版本。预检和合并无冲突。两支共 127 条变更路径，只有三份交接文档与 tests/contracts.py 重叠。未推送。
+
+## 已改文件
+
+- [设计对照](docs/setting-bible/魔术设定.md#现有法术对照) 的左栏对应旧 main。新表 116 项里，15 门正式术已实装，覆盖 14 门耗魔、10 门伤害或命中上限和 5 门时长，范围重叠。耗魔在术式 JSON，伤害与时序见 magic/core、magic/runtime。燃烧领域按每环、每个目标最多三次。豪雷和雷光发动后第 28 秒、第 4 秒各落雷一次，云雨分别在第 48 秒、第 60 秒结束。
+- 教科书一术一本，创造页按水 5、火 5、土 4、结界 1 排列。只读，指令授术。新玩家 10/10。七本旧合订书删除且不兑换，保留已有进度、快捷栏和魔力设置。联机两端同步换包。见 [README](README.md)。
+- [契约](tests/contracts.py)、单测、GameTest 和开发驱动已同步。既有本地技能 `D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 及 checklist 更新。主线 [单测和构建](runs/merge-books-balance-20261230/build.log) 186/186，[独立 GameTest](runs/merge-books-balance-20261230/gametest.log) 194/194，[契约](runs/merge-books-balance-20261230/contracts.log) 和 [成品核对](runs/merge-books-balance-20261230/audit.log) 通过。
+
+## 待办
+
+本轮无剩余合并项。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) 和哈希见 [进度](NOTES.md)。未测个人存档、公网多人及第三方光影。只复用覆盖未变的客户端记录，原始日志及截图在 `D:/Develop/mtr-books-balance-20261229/runs`。
+
+## 踩过的坑
+
+- [七组撤修](runs/merge-books-balance-20261230/candidate/proof.log) 分别命中旧耗魔、雷后提前停雨、第 4 次火环伤害、焦痕漏画、三句中文孤行、书页同步截价及 100 发水弹供魔不足。每次固定检查，复原 SHA-256 后同命令转绿。
+- [六段实测](runs/merge-books-balance-20261230/candidate/storm-windows.log) 每段先清绘制统计，焦痕按提交次数验收。S+1054 的撤修样本仍有 1 条残留记录，但没有绘制。记录数量不能证明可见。
+- [15 本实机](runs/merge-books-balance-20261230/candidate/pages.txt) 与 [中英 540 组](runs/merge-books-balance-20261230/candidate/descriptions.tsv) 的价格都与成品一致。书页有三句中文在首轮实测后修订，以后者为准。旧练习脚本的 100 点只能施放 25 发水弹，[新样本](runs/merge-books-balance-20261230/candidate/water-driver.log) 实测 100 发消耗 400，豪雷取消不扣，成功扣 63。
+
+---
+
+# HANDOFF · 一术一书｜2026-12-29 合并前记录
 
 ## 当前状态
 
