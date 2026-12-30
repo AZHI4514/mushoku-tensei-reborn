@@ -1,6 +1,12 @@
 Earth Fortress and Earth Lance adapt the Earthquake plate motion and dust from
 https://github.com/AZHI4514/orbital-laser/tree/bd5351c91a6518c4275b4689f11de77fcd1519d0/mod/shaders
-(earthquake_plates.wgsl and earthquake_dust.wgsl). No java/ sources are used.
+(earthquake_plates.wgsl and earthquake_dust.wgsl).
+
+Sonic Blast adapts the swept sector and cell-centre tests from Wave.Sector
+(java/common/src/main/java/dev/orbital/land/Wave.java, java/LICENSE part 2,
+MIT) to axial slices, and the shock shell edge falloff from mod/shaders/rod.wgsl
+at the same revision. Both are covered by the MIT notice below. No artwork,
+sounds or shader assets from the java/ distribution are included.
 
 Earth Hedgehog adapts cb_place and cb_form from mod/src/strike/crystal.rs and
 cb_ease and cb_grow from mod/shaders/crystalbloom.wgsl at the same revision.

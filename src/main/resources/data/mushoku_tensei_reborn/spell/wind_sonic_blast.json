@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:wind_sonic_blast",
+  "name": "spell.mushoku_tensei_reborn.wind_sonic_blast",
+  "school": "wind",
+  "rank": "advanced",
+  "mana": 32,
+  "chant_ticks": 240,
+  "recovery_ticks": 20,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:wind_sonic_blast"
+}

@@ -1,4 +1,9 @@
 {
+  "spell.mushoku_tensei_reborn.wind_sonic_blast": "爆音冲击波",
+  "entity.mushoku_tensei_reborn.wind_sonic_blast": "爆音冲击波",
+  "ui.mushoku_tensei_reborn.sonic_hint": "按住 %s 轰出广域气浪，破墙并击退敌人。",
+  "item.mushoku_tensei_reborn.spell_book_wind_sonic_blast": "风魔术教科书 · 爆音冲击波",
+  "tooltip.mushoku_tensei_reborn.wall_layers": "破墙层数",
   "tooltip.mushoku_tensei_reborn.end_height": "末端高度",
   "tooltip.mushoku_tensei_reborn.angle": "扇角",
   "tooltip.mushoku_tensei_reborn.degrees": "%s°",

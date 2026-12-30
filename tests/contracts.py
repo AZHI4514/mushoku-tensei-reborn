@@ -30,6 +30,7 @@ JAVA_NON_CODE = re.compile(
 )
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 SHADERS = {
+    "sonic_blast": ({"SceneDepth", "SceneColor", "Cover"}, {"Base", "Axis", "Right", "Motion"}),
     "fireball_burst": (set(), set()),
     "sonic_boom": (set(), {"Motion"}),
     "flame_slice": (set(), {"Motion"}),
@@ -398,6 +399,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 DESCRIPTION_HINTS = {
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
+    "SONIC_BLAST": "sonic_hint",
     "ICICLE_BREAK": "icicle_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
@@ -567,6 +569,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "water_ice_smash",
     "water_icicle_break",
     "wind_sonic_boom",
+    "wind_sonic_blast",
 )
 
 
@@ -926,6 +929,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     if rows.get("冰霜击") != ("12", "7 × 2", "1 秒"):
         errors.append("冰霜击历史设定应为 12 魔、两轮各 7 点；现行齐射按 RULES 另验")
     shipped.append(("真空波", "wind_sonic_boom", "15", "11", "—"))
+    shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
@@ -1158,6 +1162,10 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
             "area(Flamethrower.DAMAGE,Flamethrower.RANGE)", 'field("angle",text("degrees",Flamethrower.ANGLE)',
             'time("flight",Flamethrower.FLIGHT)', 'blocks("end_height",Flamethrower.HEIGHT)'))):
         errors.append("火焰放射悬停分支须完整结束并绑定范围伤害、射程、扇角、飞行时间和末端高度")
+    sonic = effects.partition("caseSpell.SONIC_BLAST->")[2].partition(";")[0]
+    if not all(field in sonic for field in ("area(SonicBlast.DAMAGE,SonicBlast.RANGE)",
+            'blocks("max_width",SonicBlast.WIDTH)', 'speed(SonicBlast.SPEED)', 'value("wall_layers",SonicBlast.LAYERS,DETAIL)')):
+        errors.append("爆音冲击波悬停须与实际伤害、射程、宽度、速度及穿透一致")
     burst = effects.partition("caseSpell.ICICLE_BREAK->")[2].partition(";")[0]
     if not all(field in burst for field in (
             "hit(IcicleBreak.DAMAGE,IcicleBreak.RANGE)", 'value("icicles",IcicleBreak.SHARDS,DETAIL)',
@@ -1319,6 +1327,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("wind_sonic_boom", "SONIC_BOOM", "SonicBoomEntity::launch"),
             ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
             ("fire_flamethrower", "FLAMETHROWER", "FlamethrowerEntity::launch"),
+            ("wind_sonic_blast", "SONIC_BLAST", "SonicBlastEntity::launch"),
             ("water_icicle_break", "ICICLE_BREAK", "IcicleBreakEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
@@ -1331,7 +1340,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     runtime = source / "magic/runtime"
     first_query = {"WaterBall": ".nearestHit(", "IcicleBreak": ".trace(", "EarthPillar": ".firstBlock("}
     for name in ("WaterBall", "IceSmash", "IcicleBreak", "Fireball", "FlameSlice", "SonicBoom", "Flamethrower",
-                 "ExFlame", "EarthHedgehog", "EarthPillar"):
+                 "ExFlame", "EarthHedgehog", "EarthPillar", "SonicBlast"):
         entity = name + "Entity"
         body = code(runtime / (entity + ".java"))
         launch = body.partition("booleanlaunch(ServerPlayercaster){")[2]
@@ -1346,6 +1355,24 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
                 r"if\((\w+)\.fireworks\)\1\.setOwner\(caster\);else\1\.attackFrom\(caster\);", before):
             errors.append("穿界 火球弹仅攻击模式记录发动位置，烟花仍应碰壁")
 
+    breach = code(runtime / "SonicBreach.java")
+    if ("row==destination||row==last" not in breach or "last=row;" not in breach
+            or "++count>=SonicBlast.LAYERS" not in breach or "spent(wave.position(),center)" not in breach):
+        errors.append("爆音冲击波斜射须按已破墙层去重，不能一排两格消耗两层")
+    if ("!cell.state.requiresCorrectToolForDrops()" not in breach
+            or "Block.dropResources(cell.state,level,pos,null,owner,ItemStack.EMPTY)" not in breach
+            or "isCreative()" in breach or "getMainHandItem()" in breach):
+        errors.append("爆音冲击波生存和创造均按空手战利品表掉落")
+    if ("BlockEvent.BreakEvent(" not in breach or "level.getBlockState(pos)!=cell.state)continue;" not in breach
+            or "owner.mayInteract(level,pos)" not in breach or "state.hasBlockEntity()" not in breach):
+        errors.append("爆音冲击波须逐格验权、跳过容器并复核方块状态")
+    sonic = code(runtime / "SonicBlastEntity.java")
+    front = code(source / "client/vfx/ClientSonicBlast.java")
+    if ("entityData.set(IMPACT_TICK,tick);" not in sonic or "entityData.set(MATERIAL,contact.state());" not in sonic
+            or sonic.count("entityData.set(MATERIAL,") != 1 or "debrisTick=wave.impactTick();" not in front):
+        errors.append("爆音冲击波须保留最近破口材质，掉帧时按命中刻去重")
+    if "levelEvent(2001" in breach or "ClientWater.budget(" not in front:
+        errors.append("爆音冲击波碎屑必须受预算约束，不能给每块墙播放破碎事件")
     projectile = code(runtime / "SpellProjectile.java")
     if not all(token in projectile for token in (
             "attackOrigin=caster.getBoundingBox().getCenter();", "attackOrigin!=null&&!seal.contains(attackOrigin)",
@@ -1371,7 +1398,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"),
-                          ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
+                          ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
             errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
 
@@ -1796,6 +1823,19 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"{path.relative_to(root)}: {exc}")
             return {}
 
+    sonic = "wind_sonic_blast"
+    if resource(spell_dir / f"{sonic}.json") != dict(
+            id=f"{MOD_ID}:{sonic}", name=f"spell.{MOD_ID}.{sonic}", school="wind", rank="advanced",
+            mana=32, chant_ticks=240, recovery_ticks=20, activation="chant", effect=f"{MOD_ID}:{sonic}"):
+        errors.append("爆音冲击波须为风上级，耗魔 32，完整咏唱 240、冷却 20，效果与术同名")
+    for loc, label, terms in (("zh_cn", "爆音冲击波", ("破墙", "击退")), ("en_us", "Sonic Blast", ("walls", "repel"))):
+        lang = resource(lang_dir / f"{loc}.json")
+        if (lang.get(f"spell.{MOD_ID}.{sonic}") != label or lang.get(f"entity.{MOD_ID}.{sonic}") != label
+                or not all(term in lang.get(f"ui.{MOD_ID}.sonic_hint", "") for term in terms)):
+            errors.append(f"{loc} 爆音冲击波须保留双语术名、破墙、击退")
+    art = assets / "textures/gui/magic/wind_sonic_blast.png"
+    if not art.is_file() or art.read_bytes()[16:24] != (96).to_bytes(4, "big") * 2:
+        errors.append("缺少爆音冲击波 96×96 插图")
     spray = "fire_flamethrower"
     if resource(spell_dir / f"{spray}.json") != dict(
             id=f"{MOD_ID}:{spray}", name=f"spell.{MOD_ID}.{spray}", school="fire", rank="intermediate",
@@ -1862,6 +1902,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
+                                  ("wind_sonic_blast", 240, 5),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
         timings[f"{MOD_ID}:{name}"] = duration, count
@@ -1890,6 +1931,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                     errors.append("冰霜击中英咒文与设定存档不符")
                 if rows[2]["start"] != 100 or not rows[2]["lead"].startswith("Strike down") or rows[3]["zh"] != "冰霜击！":
                     errors.append("冰霜击截短须保留最后 60 tick 的命令与术名")
+            if name == sonic and (rows[-1]["stress"], rows[-1]["zh"]) != ("Sonic Blast!", "爆音冲击波！"):
+                errors.append("爆音冲击波原创咒文须以双语原名结尾")
             if name == barrier and (rows[-1]["stress"], rows[-1]["zh"]) != ("Confinement Barrier!", "封锁结界！"):
                 errors.append("封锁结界的双语咏文应以设定原名收尾")
         except (OSError, ValueError) as exc:
@@ -2293,6 +2336,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      *textbook_resources,
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
+                     f"assets/{MOD_ID}/chant/wind_sonic_blast.json",
+                     f"data/{MOD_ID}/tags/block/sonic_breakable.json",
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
                      f"assets/{MOD_ID}/chant/water_deep_mist.json",
                      f"assets/{MOD_ID}/chant/water_flood_flush.json",
@@ -2322,7 +2367,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             errors.append(f"正式 JAR 缺少或未更新 {shader}")
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
         for art in ("gui/magic/healing_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
-                    "gui/magic/wind_sonic_boom", "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash",
+                    "gui/magic/wind_sonic_boom", "gui/magic/wind_sonic_blast",
+                    "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
@@ -2345,6 +2391,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "magic/runtime/SpellUiPackets$EditBar", "magic/runtime/SpellUiPackets$Cooldown"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少书页或 K 面板实现 {cls}")
+        for cls in ("magic/core/SonicBlast", "magic/runtime/SonicBlastEntity",
+                    "magic/runtime/SonicBreach", "client/vfx/ClientSonicBlast"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少爆音冲击波实现 {cls}")
         for cls in ("magic/core/IcicleBreak", "magic/runtime/IcicleBreakEntity",
                     "client/vfx/IcicleBreakRenderer", "client/vfx/IceCrystal"):
             if f"{PKG}/{cls}.class" not in names:

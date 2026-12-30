@@ -14,6 +14,7 @@ public final class PanelChants {
         check(Spell.WATER, null, 3, 100);
         check(Spell.DEEP_MIST, null, 4, 160);
         check(Spell.FLOOD, null, 3, 160);
+        check(Spell.SONIC_BLAST, ModEntities.SONIC_BLAST.get().getDescriptionId(), 5, 240);
         check(Spell.ICICLE_BREAK, ModEntities.ICICLE_BREAK.get().getDescriptionId(), 4, 160);
         check(Spell.BLIZZARD, null, 8, 240);
         check(Spell.STORM, null, 8, 400);

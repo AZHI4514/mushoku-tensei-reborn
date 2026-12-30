@@ -34,14 +34,14 @@ public final class ChantResources {
                     Spell.ICICLE_BREAK, Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.PILLAR, Spell.HEDGEHOG,
                     Spell.BURNING_PLACE, Spell.HEAT_HAND, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
-                    Spell.EXODUS, Spell.SONIC_BOOM,
+                    Spell.EXODUS, Spell.SONIC_BOOM, Spell.SONIC_BLAST,
                     Spell.HEALING, Spell.CONFINEMENT)) {
                 var spell = ResourceLocation.parse(id);
                 var path = spell.withPath("chant/" + spell.getPath() + ".json");
                 try (var reader = manager.openAsReader(path)) {
                     var text = new ChantText(List.of(gson.fromJson(reader, ChantText.Line[].class)));
                     int duration = switch (id) {
-                        case Spell.FORTRESS, Spell.HEDGEHOG, Spell.EXODUS -> 240;
+                        case Spell.FORTRESS, Spell.HEDGEHOG, Spell.EXODUS, Spell.SONIC_BLAST -> 240;
                         case Spell.SONIC_BOOM, Spell.LANCE, Spell.PILLAR, Spell.EX_FLAME, Spell.FLAMETHROWER -> 160;
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM -> 400;
@@ -53,7 +53,7 @@ public final class ChantResources {
                         case Spell.CONFINEMENT, Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING -> 8;
                         case Spell.DEEP_MIST, Spell.HEALING, Spell.ICE_SMASH, Spell.ICICLE_BREAK -> 4;
                         case Spell.FIREBALL -> 7;
-                        case Spell.EX_FLAME, Spell.HEDGEHOG -> 5;
+                        case Spell.EX_FLAME, Spell.HEDGEHOG, Spell.SONIC_BLAST -> 5;
                         default -> 3;
                     };
                     if (text.lines().size() != expectedLines || text.lines().getLast().end() != duration)
