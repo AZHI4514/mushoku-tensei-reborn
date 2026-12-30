@@ -1,3 +1,36 @@
+# HANDOFF · 冰霜刃 Icicle Edge｜2026-12-30
+
+## 当前状态
+
+已完成，保留独立工作树 `D:/Develop/mtr-icicle-edge` 及 `feature/icicle-edge`，**不要合并或推送**。基于本地 main@b938374，功能提交 302cef9，后续仅补交接。无待裁决玩法。[实机四图](docs/player-media/guide/icicle-edge.png) · [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [进度](NOTES.md) · [用户裁决](RULES.md)
+
+| 核验 | 结果 |
+| --- | --- |
+| 正式包 | [Wrapper 构建](runs/edge/build.log)、[源码](runs/edge/spin-restored.log)和[成品契约](runs/edge/jar.log)通过。[对账](runs/edge/audit-final.log)为 345 类、183 资源。SHA-256 `2d42e20da329a046c34f09b1dcee5b804e7896df7de5b063e705350de124a528` |
+| 单测与独立服 | [定向 16](runs/edge/target.log)与其余 200 个 JUnit 无重复。独立服[首轮 291/293](runs/edge/server.log)，两项样本修正后[定向 2/2](runs/edge/clock-restored.log)，覆盖全部 293 项。没有重跑已通过的无关场景 |
+| 实机 | [临时平坦世界](runs/edgeCheck/b63a051a-8049-4770-8b70-dd25af5affe5/result.txt)实际授术、按 R 中断及完成，魔力 100→88。腰高横切 5 格，5 件白桦木板，15.5 格处厚墙完好。25 帧，[前视及旁观各 21 个角度样本](runs/edge/pixels.log)均向前转动，确认手前、旋刃、消散与快捷栏 |
+| 教材及界面 | [中英文三档各三尺寸](runs/panelCheck/57a20f14-4f9d-4abc-ac89-2518509d4116/descriptions.tsv)共 36 组，含改键、[K](runs/panelCheck/57a20f14-4f9d-4abc-ac89-2518509d4116/MagicPanel.png)、[书](runs/panelCheck/57a20f14-4f9d-4abc-ac89-2518509d4116/PrimerScreen.png)、图标、冷却和容量。[22 本只读](runs/edge/covers.log)、[封面逐像素比包](runs/edge/cover-pixels.log)、[45 组悬停像素](runs/edge/hover-pixels.log)通过 |
+
+## 已改文件
+
+- [玩法](README.md)、[规格](docs/specs/2026-12-30-icicle-edge.md)和[计划](docs/plans/2026-12-30-icicle-edge.md)。新号默认 10 魔，试玩可先用 `/mushoku mana max @s 100`、`/mushoku mana fill @s`，再 `/mushoku spell learn @s water_icicle_edge`。书只读。
+- [平面扫掠与碎片](src/main/java/com/azhi/mushoku/magic/core/IcicleEdge.java)、[服务端](src/main/java/com/azhi/mushoku/magic/runtime/IcicleEdgeEntity.java)、[材料标签](src/main/resources/data/mushoku_tensei_reborn/tags/block/icicle_edge_cuttable.json)。固定发动时身体中心和水平朝向，宽 5 格，20 刻走 32 格，每目标一次 11 点。取全刃最近挡点，厚度按朝向折算相邻格，斜向也看对应后层。先验权限、事件与状态，沿用原版掉落表。多道隔空薄墙可连续切开，厚墙或硬材挡停并碎裂，按发动位置穿过封锁结界两壁。
+- [月牙模型](src/main/java/com/azhi/mushoku/client/vfx/IcicleEdgeRenderer.java)、[原文](src/main/resources/assets/mushoku_tensei_reborn/chant/water_icicle_edge.json)和书页共用插画。设定只有截短中英文，沿用水流用法按 160、60 刻呈现同一原文，6 刻无咏唱不显示。已核 [85 帧参考采样](runs/edge/ref.jpg)，沿用 orbital-laser Crystal Bloom 的晶体生长、切面及碎片运动，[许可](src/main/resources/META-INF/licenses/orbital-laser.txt)随包。
+- [11 项 GameTest](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcicleEdgeGameTests.java)、[单测](src/test/java/com/azhi/mushoku/magic/core/IcicleEdgeTest.java)、[快速契约](tests/contracts.py)以及 [实机驱动](dev/edge/check.gradle)、[帧检查](dev/edge/verify_frames.py)。需要重新取样时用 Wrapper 的 `--offline --project-cache-dir .gradle/edgeCheck -I dev/edge/check.gradle runClient`。面板驱动使用 `-PedgePages`。
+
+## 待办
+
+无待实现或待修项。仅保留分支。[只读预检](runs/edge/preflight.log)列出 main 与本支结果，以及同基线并行工作树的逐文件三方预览。后者含未提交改动，只代表当时磁盘内容。冰结领域与本支共改水书顺序、咏文、施法表现与悬停。其他新术也改了清单、计数和检查，将来集成以实际术式数为准，并保留各支条目。未进个人世界，未验证公网多人、第三方光影和领地模组。
+
+## 踩过的坑
+
+- 390 宽中文书页三档都曾出现句号独占一行。缩为按键后 16 字。[隔离单撤文案及悬停样本](runs/edge/quick-proof.log)分别退出 1，恢复 768 份输入后通过。
+- 自动截短的样本应将完整、截短各置 365。第 20 刻已经到达 32 格，前一刻在 30.4 格。[单撤前置和采样修正](runs/edge/proofs.log)分别命中 FULL 误用和取样过晚。原样恢复后 2/2。
+- 隔离树只撤后层保护命中[厚墙首层丢失](runs/edge/thickness-red.log)，单撤掉落命中[泥土掉落缺失](runs/edge/drops-red.log)，恢复后[三项通过](runs/edge/blade-restored.log)。主树与功能树始终保留修复。
+- 初次侧拍时 PNG 写盘漏过中段。已推迟写盘，保留[实际间隔回放](dev/edge/java/EdgeFrames.java)。重复位置包会使距离驱动的角度倒退，现用连续客户端时间。[撤回转角修正](runs/edge/spin-proof.log)命中倒转风险，恢复通过。面板、隔离服较成品只差最后改过的渲染器与其内部 Section，最终世界和教材检查与正式包逐字节一致。
+
+---
+
 # HANDOFF · 五支修复与优化集成｜2026-12-30
 
 ## 当前状态

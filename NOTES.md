@@ -2,6 +2,13 @@
 
 ## 当前｜feature/icicle-edge
 
+**已完成，未合并，未推送。** 独立树 D:/Develop/mtr-icicle-edge，基线 main@b938374，功能 302cef9。取本支最新提交可带交接。玩法已裁决，没有剩余实现。
+
+- 已验｜[实机四图](docs/player-media/guide/icicle-edge.png)、[双语面板 36 组](runs/edge/panel-fixed.log)、[真实旋转和 HUD](runs/edge/pixels.log)、[背包与悬停 45 组](runs/edge/hover-pixels.log)、[书封 22 本](runs/edge/cover-pixels.log)、[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 和[成品契约](runs/edge/jar.log)。[JUnit 216 个不同用例](runs/edge/audit-final.log)，[独立服首轮 291/293](runs/edge/server.log) 后[两项定向恢复通过](runs/edge/clock-restored.log)。[隔离撤修](runs/edge/proofs.log)已见目标失败和恢复。
+- 下一步｜保持本支，未经用户另行指示不合入。见[交接](HANDOFF.md)、[规格](docs/specs/2026-12-30-icicle-edge.md)和[最终预检](runs/edge/preflight.log)。未验公网多人、第三方光影或领地模组，未进个人世界。
+
+### 过程记录
+
 - 03/90｜从干净的本地 main@b938374 新建 D:/Develop/mtr-icicle-edge。已核对设定为水系中级、耗魔 12、每目标一次 11 点。下一步核对动图、可复用特效与玩法裁决。
 
 - 13/90｜已写规格，提取参考 85 帧的[时间采样](runs/edge/ref.jpg)。已核对 orbital-laser@bd5351c 的 crystalbloom.wgsl 与 Git blob a5483d8 一致。已发玩法裁决，先接设定和资源。
@@ -43,6 +50,8 @@
 - 70/90｜b63a051a 临时世界再次取到 25 帧，真实 R、HUD 选中和冷却、手前冰刃、正面与旁观各 21 个连续增加的转角、五掉落与消散像素均通过。成品 345 类及 183 资源，旧面板构建只差后改转角的渲染类及其 Section。
 
 - 74/90｜隔离撤掉掉落退出 1，连同厚墙和刃尖恢复后 3/3。旧转角公式仅撤一行退出 1，恢复 773 文件后通过。正式 JAR 契约、JUnit 分组 16+200、独立服 291+2、22 封面与只读页、45 组悬停像素通过。成品与新客户端一致，已取实机四联图。
+
+- 79/90｜功能提交 302cef9，首轮 main 预检无冲突。同期其他工作树可能共改术式清单、教材、客户端和测试，按各树含未提交内容另列，未改动其他树。已补交接与快照入口。
 
 # NOTES · 五支修复与优化集成｜2026-12-30
 
