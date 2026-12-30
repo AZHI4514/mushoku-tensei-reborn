@@ -31,7 +31,7 @@ public final class ChantResources {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
             for (String id : List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
-                    Spell.ICICLE_BREAK, Spell.BLIZZARD,
+                    Spell.ICICLE_BREAK, Spell.ICICLE_FIELD, Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.PILLAR, Spell.HEDGEHOG,
                     Spell.BURNING_PLACE, Spell.HEAT_HAND, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
                     Spell.EXODUS,
@@ -46,20 +46,21 @@ public final class ChantResources {
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
-                        case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK -> 160;
+                        case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK, Spell.ICICLE_FIELD -> 160;
                         default -> 100;
                     };
                     int expectedLines = switch (id) {
                         case Spell.CONFINEMENT, Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING -> 8;
-                        case Spell.DEEP_MIST, Spell.HEALING, Spell.ICE_SMASH, Spell.ICICLE_BREAK -> 4;
+                        case Spell.DEEP_MIST, Spell.HEALING, Spell.ICE_SMASH, Spell.ICICLE_BREAK, Spell.ICICLE_FIELD -> 4;
                         case Spell.FIREBALL -> 7;
                         case Spell.EX_FLAME, Spell.HEDGEHOG -> 5;
                         default -> 3;
                     };
                     if (text.lines().size() != expectedLines || text.lines().getLast().end() != duration)
                         throw new IllegalArgumentException("Incomplete chant");
-                    // The only attested Flood Flush verse is already shortened. Scale it to either clock.
-                    loaded.put(spell, id.equals(Spell.FLOOD) ? new ChantWords(text, text) : ChantWords.of(text));
+                    // Both available verses are already shortened. Scale the words to either clock.
+                    loaded.put(spell, id.equals(Spell.FLOOD) || id.equals(Spell.ICICLE_FIELD)
+                            ? new ChantWords(text, text) : ChantWords.of(text));
                 } catch (Exception error) {
                     LogUtils.getLogger().error("Cannot display chant {}", path, error);
                 }

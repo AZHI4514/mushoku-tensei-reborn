@@ -20,6 +20,7 @@ public final class Mushoku {
 
     public Mushoku(IEventBus modBus, net.neoforged.fml.ModContainer container) {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, com.azhi.mushoku.config.VfxPreferences.SPEC);
+        com.azhi.mushoku.registry.ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
         ModEntities.TYPES.register(modBus);
@@ -27,6 +28,7 @@ public final class Mushoku {
         modBus.addListener(ChantPackets::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.EarthRise::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.BlizzardBurst::register);
+        modBus.addListener(com.azhi.mushoku.magic.runtime.FieldBloom::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.FloodFront::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.StormStrikes::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.StormView::register);

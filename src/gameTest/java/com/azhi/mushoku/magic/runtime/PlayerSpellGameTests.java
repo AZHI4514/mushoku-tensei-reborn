@@ -52,7 +52,7 @@ public class PlayerSpellGameTests {
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess()));
         var books = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
         var expected = List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
-                Spell.ICICLE_BREAK, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
+                Spell.ICICLE_BREAK, Spell.ICICLE_FIELD, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
                 Spell.BURNING_PLACE, Spell.FIREBALL, Spell.FLAME_SLICE, Spell.HEAT_HAND, Spell.EX_FLAME, Spell.FLAMETHROWER, Spell.EXODUS,
                 Spell.LANCE, Spell.PILLAR, Spell.FORTRESS, Spell.HEDGEHOG, Spell.HEALING, Spell.CONFINEMENT);
         h.assertTrue(books.size() == expected.size() && books.size() == ModItems.ITEMS.getEntries().size(),

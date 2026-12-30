@@ -19,6 +19,7 @@ public final class SpellEffects {
         register(Spell.BLIZZARD_EFFECT, BlizzardStorm::launch);
         register(Spell.STORM_EFFECT, PlayerChants::activateStorm);
         register(Spell.LIGHTNING_EFFECT, PlayerChants::activateLightning);
+        register(Spell.ICICLE_FIELD, IcicleFieldCast::activate);
         register(Spell.FLOOD, FloodFlush::launch);
         register(Spell.DEEP_MIST_EFFECT, DeepMistField::activate);
         register(Spell.FORTRESS_EFFECT, PlayerChants::activateFortress);

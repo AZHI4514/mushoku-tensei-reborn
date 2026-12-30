@@ -7,6 +7,7 @@ import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.IceSmash;
 import com.azhi.mushoku.magic.core.IcicleBreak;
+import com.azhi.mushoku.magic.core.IcicleField;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
@@ -59,6 +60,9 @@ record BookEffects(Component left, Component right) {
                     row(blocks("above", DeepMistField.ABOVE), blocks("below", DeepMistField.BELOW)),
                     row(time("spread", DeepMist.SPREAD), time("fade", DeepMist.DISSIPATE)),
                     row(blocks("detection", DeepMistField.DETECTION_DISTANCE), Component.empty()));
+            case Spell.ICICLE_FIELD -> List.of(
+                    row(blocks("range", IcicleField.RANGE), blocks("radius", IcicleField.RADIUS)),
+                    row(blocks("field_height", IcicleField.HEIGHT), time("duration", IcicleField.DURATION)));
             case Spell.ICICLE_BREAK -> List.of(
                     hit(IcicleBreak.DAMAGE, IcicleBreak.RANGE),
                     row(value("icicles", IcicleBreak.SHARDS, DETAIL), speed(IcicleBreak.SPEED)),
