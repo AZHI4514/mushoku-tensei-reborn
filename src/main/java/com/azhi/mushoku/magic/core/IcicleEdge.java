@@ -1,6 +1,12 @@
 package com.azhi.mushoku.magic.core;
 
-/** Horizontal cutting plane swept by the spinning crescent. All distances are in blocks. */
+import com.azhi.mushoku.magic.core.CastGeometry.Aim;
+import com.azhi.mushoku.magic.core.CastGeometry.Vector;
+import java.util.List;
+
+import static com.azhi.mushoku.magic.core.CastGeometry.near;
+
+/** Cutting plane swept by the spinning crescent. All distances are in blocks. */
 public final class IcicleEdge {
     public static final int WIDTH = 5;
     public static final int RANGE = 32;
@@ -12,40 +18,55 @@ public final class IcicleEdge {
 
     private IcicleEdge() {}
 
-    public static Sweep sweep(float yaw, double step) {
-        double a = Math.toRadians(yaw);
-        return new Sweep(-Math.sin(a), Math.cos(a), step);
-    }
+    public record Offset(int x, int y, int z) {}
 
-    /** Move a segment, not the enclosing box. Clip on both world axes and both blade axes. */
-    public record Sweep(double x, double z, double step) {
-        public double contact(double minX, double minZ, double maxX, double maxZ) {
-            double cx = (minX + maxX) * .5, cz = (minZ + maxZ) * .5;
-            double rx = (maxX - minX) * .5, rz = (maxZ - minZ) * .5;
-            double ax = Math.abs(x), az = Math.abs(z);
-            double half = WIDTH * .5;
+    /** Sweep a horizontal segment along the actual sight line, including vertical shots. */
+    public record Sweep(Aim aim, double step) {
+        public double contact(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
+            double cx = (minX + maxX) * .5, cy = (minY + maxY) * .5, cz = (minZ + maxZ) * .5;
+            double rx = (maxX - minX) * .5, ry = (maxY - minY) * .5, rz = (maxZ - minZ) * .5;
+            var side = aim.right();
+            double radius = rx * Math.abs(side.x()) + rz * Math.abs(side.z());
             // A tip just tangent to a parallel wall does not enter its neighbour's cell.
-            if (Math.abs(cx * z - cz * x) >= half + rx * az + rz * ax - EPS) return MISS;
-            double along = cx * x + cz * z, depth = rx * ax + rz * az;
-            double entry = Math.max(0, along - depth), exit = along + depth;
-            if (ax > EPS) {
-                double middle = cx / x, radius = (rx + half * az) / ax;
-                entry = Math.max(entry, middle - radius);
-                exit = Math.min(exit, middle + radius);
-            }
-            if (az > EPS) {
-                double middle = cz / z, radius = (rz + half * ax) / az;
-                entry = Math.max(entry, middle - radius);
-                exit = Math.min(exit, middle + radius);
-            }
+            if (Math.abs(cx * side.x() + cz * side.z()) >= WIDTH * .5 + radius - EPS) return MISS;
+            if (aim.forward().y() == 0 && (minY > 0 || maxY <= 0)) return MISS;
+            double entry = Math.max(0, enter(cx, cy, cz, rx, ry, rz));
+            double exit = -enter(-cx, -cy, -cz, rx, ry, rz);
             return entry > step + EPS || exit <= entry + EPS ? MISS : Math.min(step, entry);
         }
 
-        // One grid layer along the shot, also for diagonal fire. Never sample the same voxel twice.
-        public int nextX() { return neighbour(x); }
-        public int nextZ() { return neighbour(z); }
-        private int neighbour(double component) {
-            return (int) Math.copySign(Math.round(Math.abs(component) / Math.max(Math.abs(x), Math.abs(z))), component);
+        // The box expanded along the span is a prism. Its faces are the three world
+        // axes and the horizontal normal to the span. Clip all four in path distance.
+        private double enter(double x, double y, double z, double rx, double ry, double rz) {
+            Vector f = aim.forward(), side = aim.right();
+            double half = WIDTH * .5;
+            double along = x * side.z() - z * side.x();
+            double depth = rx * Math.abs(side.z()) + rz * Math.abs(side.x());
+            return Math.max(Math.max(near(x, rx + half * Math.abs(side.x()), f.x()),
+                            near(z, rz + half * Math.abs(side.z()), f.z())),
+                    Math.max(near(y, ry, f.y()), near(along, depth, aim.up().y())));
+        }
+
+        /**
+         * Keep the original horizontal grid direction. On a slope the next layer can
+         * start before or after a height boundary, depending on the point of entry.
+         * Check both candidates against the real trajectory, including for steep shots
+         * where the blade reaches the next floor before it crosses a column boundary.
+         */
+        public List<Offset> backingLayer() {
+            var f = aim.forward();
+            double horizontal = Math.max(Math.abs(f.x()), Math.abs(f.z()));
+            int dy = (int) Math.signum(f.y());
+            if (horizontal < 1e-12) return List.of(new Offset(0, dy, 0));
+            int dx = neighbour(f.x() / horizontal), dz = neighbour(f.z() / horizontal);
+            var column = new Offset(dx, 0, dz);
+            if (dy == 0) return List.of(column);
+            var first = Math.abs(f.y()) > horizontal ? new Offset(0, dy, 0) : column;
+            return List.of(first, new Offset(dx, dy, dz));
+        }
+
+        private static int neighbour(double ratio) {
+            return (int) Math.copySign(Math.round(Math.abs(ratio)), ratio);
         }
     }
 

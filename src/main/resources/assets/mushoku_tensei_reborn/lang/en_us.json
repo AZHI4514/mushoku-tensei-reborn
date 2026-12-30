@@ -60,7 +60,7 @@
   "item.mushoku_tensei_reborn.spell_book_water_icicle_edge": "Water Magic Textbook · Icicle Edge",
   "spell.mushoku_tensei_reborn.water_icicle_edge": "Icicle Edge",
   "entity.mushoku_tensei_reborn.water_icicle_edge": "Icicle Edge",
-  "ui.mushoku_tensei_reborn.edge_hint": "Hold %s to send a spinning blade through one layer of soft blocks, leaving item drops.",
+  "ui.mushoku_tensei_reborn.edge_hint": "Hold %s to fire a spinning blade toward your crosshair, cutting one layer of soft blocks for drops.",
   "ui.mushoku_tensei_reborn.icicle_hint": "Hold %s to fire seven large icicles at once and blast blocks without fire.",
 
   "tooltip.mushoku_tensei_reborn.rise_cap": "Rise cap",
@@ -280,7 +280,7 @@
   "death.attack.mushoku_tensei_reborn.wind.item": "%1$s was cut down by %2$s’s wind blade",
   "spell.mushoku_tensei_reborn.fire_flame_slice": "Flame Slice",
   "entity.mushoku_tensei_reborn.fire_flame_slice": "Flame Slice",
-  "ui.mushoku_tensei_reborn.flame_slice_hint": "Hold %s to fire a level blade 24 blocks through partial blocks and 1×1 openings.",
+  "ui.mushoku_tensei_reborn.flame_slice_hint": "Hold %s to fire a blade up to 24 blocks toward your crosshair through partial blocks and 1×1 openings.",
   "spell.mushoku_tensei_reborn.fire_fireball": "Fireball",
   "entity.mushoku_tensei_reborn.fire_fireball": "Fireball",
   "ui.mushoku_tensei_reborn.fireball_hint": "Press %s for attack or fireworks, then hold %s to cast.",

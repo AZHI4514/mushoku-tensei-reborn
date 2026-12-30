@@ -10,6 +10,25 @@ public final class CastGeometry {
         public Vector unit() { return times(1 / length()); }
     }
 
+    public record Aim(Vector forward, Vector right, Vector up) {}
+
+    /** Minecraft yaw and pitch in degrees. Yaw fixes the span even for a vertical shot. */
+    public static Aim look(double yaw, double pitch) {
+        double a = Math.toRadians(yaw), b = Math.toRadians(pitch);
+        double sin = Math.sin(a), cos = Math.cos(a);
+        double tilt = Math.sin(b), flat = Math.cos(b);
+        return new Aim(new Vector(-sin * flat, -tilt, cos * flat), new Vector(-cos, 0, -sin),
+                new Vector(-sin * tilt, flat, cos * tilt));
+    }
+
+    /** Signed entry distance into an interval along one axis. Negate the centre and
+     * the result to get the exit. A parallel ray is either always inside or never inside. */
+    public static double near(double centre, double radius, double velocity) {
+        if (Math.abs(velocity) < 1e-12)
+            return Math.abs(centre) <= radius + 1e-9 ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+        return (centre - Math.copySign(radius, velocity)) / velocity;
+    }
+
     public static final double PLAYER_MODEL_SCALE = 0.9375;
     public static final double MODEL_ORIGIN = 1.501;
     public static final float RIGHT_TURN = -0.38f;

@@ -60,7 +60,7 @@
   "item.mushoku_tensei_reborn.spell_book_water_icicle_edge": "水魔术教科书 · 冰霜刃",
   "spell.mushoku_tensei_reborn.water_icicle_edge": "冰霜刃",
   "entity.mushoku_tensei_reborn.water_icicle_edge": "冰霜刃",
-  "ui.mushoku_tensei_reborn.edge_hint": "按住 %s 旋刃平飞，切开单层软块掉落物品。",
+  "ui.mushoku_tensei_reborn.edge_hint": "按住 %s 沿准星掷出旋刃，切开单层软块并掉落物品。",
   "ui.mushoku_tensei_reborn.icicle_hint": "按住 %s 齐射七枚大冰锥，爆炸破块不生火。",
 
   "tooltip.mushoku_tensei_reborn.rise_cap": "升起上限",
@@ -280,7 +280,7 @@
   "death.attack.mushoku_tensei_reborn.wind.item": "%1$s 被 %2$s 的风刃斩倒了",
   "spell.mushoku_tensei_reborn.fire_flame_slice": "火断",
   "entity.mushoku_tensei_reborn.fire_flame_slice": "火断",
-  "ui.mushoku_tensei_reborn.flame_slice_hint": "按住 %s 挥出火刃，平飞 24 格，可穿过非整块和 1×1 洞口。",
+  "ui.mushoku_tensei_reborn.flame_slice_hint": "按住 %s 沿准星射出火刃，最远 24 格，可穿过非整块和 1×1 洞口。",
   "spell.mushoku_tensei_reborn.fire_fireball": "火球弹",
   "entity.mushoku_tensei_reborn.fire_fireball": "火球弹",
   "ui.mushoku_tensei_reborn.fireball_hint": "按 %s 切换攻击或烟花，按住 %s 发射。",

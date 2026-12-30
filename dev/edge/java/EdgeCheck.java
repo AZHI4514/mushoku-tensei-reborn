@@ -53,6 +53,7 @@ public final class EdgeCheck {
     private static volatile int drops;
     private static int ticks, t;
     private static BlockPos base;
+    private static final float PITCH = (float) Math.toDegrees(Math.atan(.16));
 
     @SubscribeEvent public static void packet(SpellUiPackets.Received event) {
         if (event.payload instanceof SpellUiPackets.View v)
@@ -89,15 +90,15 @@ public final class EdgeCheck {
                 level.setDayTime(12800);
                 level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
                 level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
-                player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 0);
+                player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, -PITCH);
                 for (int x = -7; x <= 7; x++) for (int y = 0; y <= 5; y++) {
                     var state = (x % 5 == 0 && y != 1 || y == 5) ? Blocks.DARK_OAK_LOG : Blocks.SPRUCE_PLANKS;
                     level.setBlockAndUpdate(base.offset(x, y, 16), state.defaultBlockState());
                 }
                 for (int x = -4; x <= 4; x++)
-                    level.setBlockAndUpdate(base.offset(x, 0, 12), Blocks.BIRCH_PLANKS.defaultBlockState());
+                    level.setBlockAndUpdate(base.offset(x, 3, 12), Blocks.BIRCH_PLANKS.defaultBlockState());
                 for (int x = -7; x <= 7; x++)
-                    level.setBlockAndUpdate(base.offset(x, 0, 17), Blocks.STONE.defaultBlockState());
+                    level.setBlockAndUpdate(base.offset(x, 4, 17), Blocks.STONE.defaultBlockState());
                 PlayerMana.setCap(player, 100);
                 PlayerMana.fill(player);
                 server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2),
@@ -108,6 +109,10 @@ public final class EdgeCheck {
         if (!ready || !selected || t == 0 && ClientMana.current().orElse(0) != 100) return;
         mc.setWindowActive(true);
         t++;
+        if (t < 272) {
+            mc.player.setXRot(-PITCH);
+            mc.player.setYRot(0);
+        }
         var key = InputConstants.getKey("key.keyboard.r");
         if (t == 24 || t == 74) {
             KeyMapping.set(key, true);
@@ -123,15 +128,15 @@ public final class EdgeCheck {
                 var level = server.overworld();
                 broken = true;
                 for (int x = -4; x <= 4; x++) {
-                    var cell = level.getBlockState(base.offset(x, 0, 12));
+                    var cell = level.getBlockState(base.offset(x, 3, 12));
                     broken &= Math.abs(x) <= 2 ? cell.isAir() : cell.is(Blocks.BIRCH_PLANKS);
-                    broken &= !level.getBlockState(base.offset(x, 0, 16)).isAir();
+                    broken &= !level.getBlockState(base.offset(x, 4, 16)).isAir();
                 }
-                drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(base.offset(0, 0, 12)).inflate(5),
+                drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(base.offset(0, 3, 12)).inflate(5),
                         e -> e.getItem().is(Items.BIRCH_PLANKS)).stream().mapToInt(e -> e.getItem().getCount()).sum();
                 level.setBlockAndUpdate(base.above(4), Blocks.STONE.defaultBlockState());
                 var player = server.getPlayerList().getPlayer(id);
-                player.connection.teleport(base.getX() + .5, base.getY() + 5, base.getZ() + .5, 0, 35);
+                player.connection.teleport(base.getX() + .5, base.getY() + 5, base.getZ() + .5, 0, 25);
                 for (int y = 0; y < 3; y++) for (int z = 6; z <= 10; z++)
                     level.setBlockAndUpdate(base.offset(7, y, z), Blocks.RED_TERRACOTTA.defaultBlockState());
             });
@@ -140,9 +145,9 @@ public final class EdgeCheck {
             server.execute(() -> {
                 var level = server.overworld();
                 var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "IceObserver"));
-                other.setPos(Vec3.atBottomCenterOf(base.offset(-9, 0, 8)));
+                other.setPos(Vec3.atBottomCenterOf(base.offset(-9, 3, 8)));
                 other.setYRot(-90);
-                other.setXRot(-75);
+                other.setXRot(PITCH);
                 IcicleEdgeEntity.launch(other);
             });
         }
@@ -171,8 +176,15 @@ public final class EdgeCheck {
         if (shots.size() == 1) {
             var edge = shots.getFirst();
             boolean shatter = edge.stopped() >= 0;
-            if (Math.abs(edge.getY() - base.getY() - .9) > .001 || shatter && edge.distance() != 15.5) {
-                finish(mc, "FAIL blade height or distance " + edge.position() + " " + edge.distance());
+            boolean side = t >= 272;
+            var start = Vec3.atBottomCenterOf(side ? base.offset(-9, 3, 8) : base).add(0, mc.player.getEyeHeight(), 0);
+            var direction = (side ? new Vec3(1, -.16, 0) : new Vec3(0, .16, 1)).normalize();
+            var expected = start.add(direction.scale(edge.distance()));
+            var f = edge.aim().forward();
+            if (!edge.position().closerThan(expected, .002)
+                    || edge.distance() > 0 && !direction.closerThan(new Vec3(f.x(), f.y(), f.z()), .0001)
+                    || shatter && Math.abs(edge.distance() - 15.5 * Math.hypot(1, .16)) > .001) {
+                finish(mc, "FAIL tilted edge " + edge.position() + " vs " + expected + " " + edge.distance() + " " + f);
                 return;
             }
             double age = shatter ? mc.level.getGameTime() - edge.stopped() + partial

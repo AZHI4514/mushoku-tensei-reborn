@@ -31,7 +31,6 @@ import net.minecraft.world.phys.shapes.Shapes;
 public final class FlameSliceEntity extends SpellProjectile {
     private static final EntityDataAccessor<Float> YAW =
             SynchedEntityData.defineId(FlameSliceEntity.class, EntityDataSerializers.FLOAT);
-    // Keep pitch at its default so distance, stop time and sparks retain their tracking IDs.
     private static final EntityDataAccessor<Float> PITCH =
             SynchedEntityData.defineId(FlameSliceEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DISTANCE =
@@ -55,7 +54,7 @@ public final class FlameSliceEntity extends SpellProjectile {
     public long stopped() { return entityData.get(STOPPED); }
     public int sparks() { return entityData.get(SPARKS); }
 
-    public Edge edge() { return FlameSlice.horizontal(entityData.get(YAW)); }
+    public Edge edge() { return FlameSlice.aimed(entityData.get(YAW), entityData.get(PITCH)); }
 
     static boolean launch(ServerPlayer caster) {
         var level = caster.serverLevel();
@@ -63,6 +62,7 @@ public final class FlameSliceEntity extends SpellProjectile {
         blade.attackFrom(caster);
         blade.setPos(caster.getEyePosition());
         blade.entityData.set(YAW, caster.getYRot());
+        blade.entityData.set(PITCH, caster.getXRot());
         if (!level.addFreshEntity(blade)) return false;
         level.playSound(null, caster.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1, .78f);
         level.playSound(null, caster.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, .65f, 1.5f);
@@ -94,12 +94,12 @@ public final class FlameSliceEntity extends SpellProjectile {
 
     // Even a target close to the centre line can be behind the edge of a one-block opening.
     // Trace its lane back to the launch plane, including walls passed on earlier ticks.
-    private boolean covered(ServerLevel level, Edge edge, LivingEntity target) {
-        double x = target.getX() - getX(), z = target.getZ() - getZ();
-        var f = edge.forward();
-        double along = distance() + x * f.x() + z * f.z();
-        var end = new Vec3(target.getX(), getY(), target.getZ());
-        var start = end.add(-along * f.x(), 0, -along * f.z());
+    private boolean covered(ServerLevel level, Edge edge, Vec3 forward, LivingEntity target) {
+        var origin = position().subtract(forward.scale(distance()));
+        var centre = target.getBoundingBox().getCenter().subtract(origin);
+        var span = new Vec3(edge.span().x(), 0, edge.span().z());
+        var start = origin.add(span.scale(Math.clamp(centre.dot(span), -FlameSlice.HALF_SPAN, FlameSlice.HALF_SPAN)));
+        var end = start.add(forward.scale(Math.clamp(centre.dot(forward), 0, FlameSlice.RANGE)));
         return BlockGetter.traverseBlocks(start, end, level, (world, pos) ->
                 !world.hasChunkAt(pos) || world.getBlockState(pos).isCollisionShapeFullBlock(world, pos)
                         ? Boolean.TRUE : null, world -> false);
@@ -110,7 +110,8 @@ public final class FlameSliceEntity extends SpellProjectile {
         var sweep = edge.sweep(distance());
         var f = edge.forward();
         double step = FlameSlice.step(distance());
-        var delta = new Vec3(f.x(), f.y(), f.z()).scale(step);
+        var forward = new Vec3(f.x(), f.y(), f.z());
+        var delta = forward.scale(step);
         // Cover the curved tips and the full movement, not the small tracking entity.
         var bounds = new AABB(position(), position().add(delta)).inflate(FlameSlice.HALF_SPAN + .3);
         var min = BlockPos.containing(bounds.getMinPosition()).below();
@@ -125,9 +126,10 @@ public final class FlameSliceEntity extends SpellProjectile {
             // Magic barriers keep their exact shape, even inside air or a partial block.
             var earth = EarthCollision.at(level, pos, Shapes.empty());
             var shape = ConfinementData.collision(level, pos, context, earth);
-            if (pos.getY() == getBlockY() && edge.blocksPassage(pos.getX() + .5 - getX(), pos.getZ() + .5 - getZ())
-                    && level.getBlockState(pos).isCollisionShapeFullBlock(level, pos)) {
-                shape = Shapes.block();
+            if (level.getBlockState(pos).isCollisionShapeFullBlock(level, pos)) {
+                Hit hit = edge.block(pos.getX() + .5 - getX(), pos.getY() + .5 - getY(),
+                        pos.getZ() + .5 - getZ(), step);
+                if (hit.time() < wall.time()) wall = hit;
             }
             if (shape.isEmpty()) continue;
             for (var part : shape.toAabbs()) {
@@ -143,7 +145,7 @@ public final class FlameSliceEntity extends SpellProjectile {
                     || target.fireImmune() || target.hasEffect(MobEffects.FIRE_RESISTANCE) || owner.isAlliedTo(target)
                     || target instanceof Player p && (p.isCreative() || !owner.canHarmPlayer(p))) continue;
             Hit hit = contact(sweep, target.getBoundingBox());
-            if (hit.time() < wall.time() && !covered(level, edge, target)
+            if (hit.time() < wall.time() && !covered(level, edge, forward, target)
                     && struck.add(target.getUUID()) && target.hurt(fire, FlameSlice.DAMAGE))
                 sparks |= spark(hit);
         }

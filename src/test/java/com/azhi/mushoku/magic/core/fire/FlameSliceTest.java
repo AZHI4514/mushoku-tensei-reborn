@@ -21,10 +21,10 @@ class FlameSliceTest {
         assertEquals(1, FlameSlice.opening(FlameSlice.SPEED));
     }
 
-    @Test void everySectionStaysAtEyeHeightAtAnyYaw() {
+    @Test void levelShotsStayAtEyeHeightAtAnyYaw() {
         for (double yaw : new double[]{-90, 0, 37, 90, 180, 270, 451.5}) {
-            var edge = FlameSlice.horizontal(yaw);
-            assertEquals(0, edge.forward().y());
+            var edge = FlameSlice.aimed(yaw, 0);
+            assertEquals(0, edge.forward().y(), 0.0);
             assertEquals(1, edge.forward().length(), 1e-12);
             assertEquals(1, edge.span().length(), 1e-12);
             assertEquals(0, edge.span().x() * edge.forward().x() + edge.span().z() * edge.forward().z(), 1e-12);
@@ -34,25 +34,41 @@ class FlameSliceTest {
 
     @Test void centreLineCanPassEitherSideOfAOneBlockOpening() {
         for (int yaw = 0; yaw < 360; yaw += 90) {
-            var edge = FlameSlice.horizontal(yaw);
+            var edge = FlameSlice.aimed(yaw, 0);
             for (int sign : new int[]{-1, 1}) {
                 var seam = edge.forward().times(18).plus(edge.span().times(.5 * sign));
                 var clear = seam.plus(edge.span().times(.01 * sign));
                 var blocked = seam.plus(edge.span().times(-.01 * sign));
-                assertFalse(edge.blocksPassage(clear.x(), clear.z()), "Centre line inside 1x1 gap");
-                assertTrue(edge.blocksPassage(seam.x(), seam.z()), "Seam between solid blocks");
-                assertTrue(edge.blocksPassage(blocked.x(), blocked.z()), "Centre line inside wall");
+                assertSame(Hit.MISS, edge.block(clear.x(), 0, clear.z(), 24), "Centre line inside 1x1 gap");
+                assertNotSame(Hit.MISS, edge.block(seam.x(), 0, seam.z(), 24), "Seam between solid blocks");
+                assertNotSame(Hit.MISS, edge.block(blocked.x(), 0, blocked.z(), 24), "Centre line inside wall");
             }
         }
     }
 
     @Test void obliqueShotMustClearBothCornersOfTheOpening() {
-        var edge = FlameSlice.horizontal(-45);
+        var edge = FlameSlice.aimed(-45, 0);
         // The centre moves along x = z. A unit block reaches that line when |x - z| <= 1.
-        assertFalse(edge.blocksPassage(5.01, 4));
-        assertFalse(edge.blocksPassage(4, 5.01));
-        assertTrue(edge.blocksPassage(4.99, 4));
-        assertTrue(edge.blocksPassage(4, 4.99));
+        assertSame(Hit.MISS, edge.block(5.01, 0, 4, 24));
+        assertSame(Hit.MISS, edge.block(4, 0, 5.01, 24));
+        assertNotSame(Hit.MISS, edge.block(4.99, 0, 4, 24));
+        assertNotSame(Hit.MISS, edge.block(4, 0, 4.99, 24));
+    }
+
+    @Test void pitchedCentreClearsTheJambEvenWhenTheWideBladeTouchesIt() {
+        for (int sign : new int[]{-1, 1}) {
+            var edge = FlameSlice.aimed(0, -45 * sign);
+            assertEquals(sign * Math.sqrt(.5), edge.forward().y(), 1e-12);
+            assertSame(Hit.MISS, edge.block(0, 5.01 * sign, 4, 10));
+            assertNotSame(Hit.MISS, edge.block(0, 4.99 * sign, 4, 10));
+            assertSame(Hit.MISS, edge.block(.51, 4 * sign, 4, 10));
+            assertEquals((3.5 * Math.sqrt(2) - FlameSlice.THICKNESS) / 10,
+                    edge.block(0, 4 * sign, 4, 10).time(), 1e-10);
+            var vertical = FlameSlice.aimed(37, -90 * sign);
+            assertSame(Hit.MISS, vertical.block(0, 4 * sign, .501, 10));
+            assertSame(Hit.MISS, vertical.block(0, -4 * sign, 0, 10));
+            assertEquals(.341, vertical.block(0, 4 * sign, 0, 10).time(), 1e-10);
+        }
     }
 
     @Test void finalQuarterBlockClipsBothMotionAndDamage() {
