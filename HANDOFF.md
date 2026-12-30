@@ -1,3 +1,33 @@
+# HANDOFF · 冰结领域持续冻伤｜2026-12-30
+
+## 当前状态
+
+**已完成，未合并、未推送。** 独立树 D:/Develop/mtr-field-damage，分支 fix/icicle-field-damage，基于本地 main@7db6736b。功能提交 b9ddffa，分支最新提交含本次交接。前次 feature/icicle-field-freezing-damage 的未提交原稿已原样接续，保留在旧树，不要再集成一份。见 [逐项记录](NOTES.md)、[本轮裁决](RULES.md)、[规格](docs/specs/2026-12-30-icicle-field-damage.md) 和 [计划](docs/plans/2026-12-30-icicle-field-damage.md)。
+
+- 被真实领域冰包住的生物和玩家立即受 1 点原版冻伤，以后每 20 刻再受 1 点。外圈从实际结冰起算，多个领域重叠不叠伤。最后一格占位冰消失或离开即停。玩家在灼热手保暖期间仍可被困，但免疫冻伤，保暖结束仍被困则立即起伤。非生物仍只定住。
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `4947c85d60d5421ab694fba45a146c1b362afe6f656eebb2f095e006680e4384`。[构建](runs/freeze/build.log)、[源码](runs/freeze/contracts-layout.log)、[成品契约](runs/freeze/jar.log)、[对账](runs/freeze/audit.log) 通过，386 类、229 份资源一致。JUnit 新跑 225 项，沿用旧树同测试源和相同被测类字节的 7 项，合计 232 项。
+- 独立服仅验证相关 23 个不同场景。[首轮 20/22](runs/freeze/field-initial.log)、[修正采样后 2/2](runs/freeze/edge-timing.log)、[新增脱冰重入与自然消融 1/1](runs/freeze/thaw.log)。旧树 352 项通过只作接续参考。未在本版重复无关全服场景。
+- [中英 K 与教材](runs/freeze/panel.log) 三档、三宽度、两页面各 18 组。中文单位调整后[仅复验中文](runs/freeze/panel-zh.log)。[悬停文字](runs/textbookCheck/289b4ccc-ab03-49ae-8420-55350509bbaa/hover.txt) 和 [像素 2/2](runs/freeze/tooltip-pixels.log) 通过。悬停实机的资源与成品仅差 K 介绍中两个空格。实机[血量时序](runs/freeze/hud-fixed.log)、[五帧像素](runs/freeze/hud-pixels.log)、[对照图](runs/freeze/field-hud.png) 通过。未进个人存档，未测公网多人、第三方保护或光影。
+
+## 已改文件
+
+- [FieldFreeze](src/main/java/com/azhi/mushoku/magic/runtime/FieldFreeze.java)、FieldIceData 与 IcicleFieldCast 在每个维度按目标计时。扩张时仅搜索落点周围，已有冰通过原定身事件登记。先扩张、消融，再判实际占位与冻伤。未更改存档、网络协议、法术注册与原有 HUD 布局。
+- IcicleField 提供伤害和间隔，HeatHandCast 复用当前施术者、距离、生命周期与维度保护。README、两份语言、BookEffects、教材驱动、[契约](tests/contracts.py)、[独立服场景](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcicleFieldGameTests.java)、dev/field 实机检查已同步。
+
+## 待办
+
+本次无待裁决、实现或验证项。仅保留本支。[只读冲突预检](runs/freeze/preflight.log) 对当前 main 无冲突。未合并任何分支。若另外授权合并，先核对当前版本。与同期 feature/sonic-blast-optimization 的 [TooltipCheck](dev/textbooks/java/TooltipCheck.java) 相邻两行会冲突，冰结领域数列为 `1 1 32 6 5 24`，对方当时的爆音冲击波数列为 `15 32 15 40 3 7`。同基线其他分支也可能同时改动进度、规则和交接。日志、成品和临时世界留在本机。
+
+## 踩过的坑
+
+- 非玩家实体的普通 tick 被取消，无敌帧必须在每个关卡刻、判断是否到第 20 刻之前递减。不要清空玩家无敌帧。GameTest 回调排在关卡 Post 之后，测试发起的中心施法在首次 Post 被采样，外圈第 6 刻和保暖结束第 240 刻则当刻可见。不能统一延后 1 刻。
+- [隔离证据](runs/freeze/proof.log) 仅把递减移到到期检查之后，快检和独立服都报错，第 20 刻生命仍为 19。单撤保暖拦截，2 格边界断言失败。[单撤脱冰清理](runs/freeze/proof-release.log) 重入计时断言失败。中文单位拆行、悬停伤害行缺失也分别触发快检。每次保留检查、恢复 900 份输入，原命令转绿。
+- FakePlayer 自带免疫，仅用来统计伤害请求。真实生存玩家关闭自然回血，霜边客户端使用 `-PfrostHud`。原版最近伤害记录过 40 刻自动失效，故仅命中时核对来源，每刻仍查生命与占位。可用 `python dev/field/verify_frames.py runs/fieldCheck/9ffb5395-762b-4116-8404-ee0b08bafe66` 单独检查五帧。
+
+---
+
+## 主线历史记录
+
 # HANDOFF · 七门新术与灼热手集成｜2026-12-30
 
 ## 当前状态
