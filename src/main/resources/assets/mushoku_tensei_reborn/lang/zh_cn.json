@@ -6,6 +6,12 @@
   "entity.mushoku_tensei_reborn.fire_flamethrower": "火焰放射",
   "ui.mushoku_tensei_reborn.flamethrower_hint": "按住 %s 扇形喷火，每个目标受伤一次。",
   "item.mushoku_tensei_reborn.spell_book_fire_flamethrower": "火魔术教科书 · 火焰放射",
+  "tooltip.mushoku_tensei_reborn.melt_range": "融雪距离",
+  "tooltip.mushoku_tensei_reborn.melt_interval": "间隔",
+  "tooltip.mushoku_tensei_reborn.warm_radius": "取暖半径",
+  "item.mushoku_tensei_reborn.spell_book_fire_heat_hand": "火魔术教科书 · 灼热手",
+  "spell.mushoku_tensei_reborn.fire_heat_hand": "灼热手",
+  "ui.mushoku_tensei_reborn.heat_hand_hint": "按住 %s 为身边人驱寒，每秒融掉瞄准的雪。",
 
   "tooltip.mushoku_tensei_reborn.rise_cap": "升起上限",
   "tooltip.mushoku_tensei_reborn.pierce": "贯穿伤害",

@@ -30,6 +30,7 @@ import static com.azhi.mushoku.client.ui.MagicUi.text;
 /** Exercise the real client font, wrapping and chapter navigation without opening a world. */
 final class PanelCheckDescriptions extends GuiGraphics {
     private static final Map<String, String> HINTS = Map.ofEntries(
+            Map.entry(Spell.HEAT_HAND, "heat_hand_hint"),
             Map.entry(Spell.FLAME_SLICE, "flame_slice_hint"),
             Map.entry(Spell.FIREBALL, "fireball_hint"),
             Map.entry(Spell.PILLAR, "pillar_hint"),
@@ -73,6 +74,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "exodus" -> Spell.EXODUS;
             case "flamethrower" -> Spell.FLAMETHROWER;
             case "exFlame" -> Spell.EX_FLAME;
+            case "heatHand" -> Spell.HEAT_HAND;
             case "flameSlice" -> Spell.FLAME_SLICE;
             case "fireball" -> Spell.FIREBALL;
             case "pillar" -> Spell.PILLAR;

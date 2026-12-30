@@ -57,8 +57,8 @@ public final class PanelCheck {
             if (Boolean.getBoolean("mushoku.panel.descriptions")) {
                 outcome = PanelCheckDescriptions.check(mc, spells, report.resolveSibling("descriptions.tsv"));
                 checkFirePaging(mc, PanelCheckDescriptions.load(spells));
-                if (PanelCheckDescriptions.chapter() == null || Boolean.getBoolean("mushoku.panel.zhOnly")
-                        && !Boolean.getBoolean("mushoku.panel.pages")) {
+                if (PanelCheckDescriptions.chapter() == null || (Boolean.getBoolean("mushoku.panel.zhOnly")
+                        && !Boolean.getBoolean("mushoku.panel.pages"))) {
                     Files.writeString(report, outcome);
                     return;
                 }
@@ -105,20 +105,21 @@ public final class PanelCheck {
     private static void checkFirePaging(Minecraft mc, SpellCatalog catalog) {
         var progress = SpellProgress.EMPTY.grant(catalog.find(Spell.BURNING_PLACE), catalog)
                 .grant(catalog.find(Spell.FIREBALL), catalog).grant(catalog.find(Spell.FLAME_SLICE), catalog)
+                .grant(catalog.find(Spell.HEAT_HAND), catalog)
                 .grant(catalog.find(Spell.EX_FLAME), catalog).grant(catalog.find(Spell.FLAMETHROWER), catalog);
         MagicUi.view = SpellView.of(catalog, progress);
         var edits = new ArrayList<SpellUiPackets.EditBar>();
         var panel = new MagicPanel(edits::add);
         panel.init(mc, 320, 240);
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
             click(panel, Component.literal("›"));
             click(panel, MagicUi.text("bar_add"));
         }
-        click(panel, Component.literal("‹"));
-        click(panel, Component.literal("‹"));
+        for (int i = 0; i < 3; i++) click(panel, Component.literal("‹"));
         click(panel, MagicUi.text("bar_remove"));
         if (!edits.equals(List.of(new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.FIREBALL), true),
                 new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.FLAME_SLICE), true),
+                new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.HEAT_HAND), true),
                 new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.BURNING_PLACE), false))))
             throw new AssertionError("Wrong fire beginner page " + edits);
         edits.clear();

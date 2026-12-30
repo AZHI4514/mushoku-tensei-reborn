@@ -75,8 +75,8 @@ public class MergedSpellBookGameTests {
                             "Book price does not match the chant threshold: " + spell.id());
                     if (page.mana() <= cap) affordable++;
                 }
-                h.assertTrue(ModItems.TEXTBOOKS.size() == 16 && affordable == 4 && !buffer.isReadable(),
-                        "A full 10-point pool should cover four beginner spells once granted");
+            h.assertTrue(ModItems.TEXTBOOKS.size() == 17 && affordable == 5 && !buffer.isReadable(),
+                    "Wrong creative shelf or affordable spells at 10 mana");
             } finally {
                 buffer.release();
             }
@@ -140,12 +140,13 @@ public class MergedSpellBookGameTests {
     }
 
     @GameTest(template = "gametest_empty")
-    public static void fullSavedBarSurvivesSixAdditionsAndSync(GameTestHelper h) {
+    public static void fullSavedBarSurvivesAdditionsAndSync(GameTestHelper h) {
         var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Collector"));
         var catalog = SpellData.catalog();
         var original = List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
                 Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.EXODUS, Spell.LANCE, Spell.FORTRESS);
-        var additions = List.of(Spell.FIREBALL, Spell.FLAME_SLICE, Spell.FLAMETHROWER, Spell.PILLAR, Spell.HEDGEHOG, Spell.CONFINEMENT);
+        var additions = ModItems.TEXTBOOKS.stream().map(item -> item.get().spellId())
+                .filter(id -> !original.contains(id)).toList();
         for (var id : original) {
             SpellCommands.grant(player, catalog.find(id));
             PlayerSpells.editBar(player, ResourceLocation.parse(id), true);
@@ -158,9 +159,12 @@ public class MergedSpellBookGameTests {
         var progress = PlayerSpells.current(player);
         h.assertTrue(original.equals(progress.bar()) && Spell.WATER.equals(progress.selected()),
                 "A full bar accepted or selected a new entry");
-        for (int i = 0; i < additions.size(); i++) {
-            PlayerSpells.editBar(player, ResourceLocation.parse(original.get(i)), false);
-            PlayerSpells.editBar(player, ResourceLocation.parse(additions.get(i)), true);
+        var expected = new java.util.ArrayList<>(original);
+        for (var id : additions) {
+            PlayerSpells.editBar(player, ResourceLocation.parse(expected.removeFirst()), false);
+            PlayerSpells.editBar(player, ResourceLocation.parse(id), true);
+            expected.add(id);
+            h.assertTrue(PlayerSpells.current(player).bar().equals(expected), "Broken replacement for " + id);
         }
         var view = SpellView.of(catalog, PlayerSpells.current(player));
         var packet = new SpellUiPackets.View(view);
@@ -172,8 +176,8 @@ public class MergedSpellBookGameTests {
         } finally {
             buffer.release();
         }
-        h.assertTrue(view.entries().stream().filter(SpellView.Entry::learned).count() == 16
-                && view.bar().size() == 10 && view.bar().subList(original.size() - additions.size(), original.size()).equals(additions),
+        h.assertTrue(view.entries().stream().filter(SpellView.Entry::learned).count() == original.size() + additions.size()
+                && view.bar().size() == 10 && view.bar().equals(expected),
                 "The learned catalog and the ten-slot bar must have independent sizes");
         for (int i = 1; i <= 10; i++) {
             PlayerSpells.select(player, Optional.empty());

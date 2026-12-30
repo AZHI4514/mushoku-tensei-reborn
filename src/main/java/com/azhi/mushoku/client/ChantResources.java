@@ -32,7 +32,7 @@ public final class ChantResources {
             var gson = new Gson();
             for (String id : List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.PILLAR, Spell.HEDGEHOG,
-                    Spell.BURNING_PLACE, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
+                    Spell.BURNING_PLACE, Spell.HEAT_HAND, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
                     Spell.EXODUS,
                     Spell.CONFINEMENT)) {
                 var spell = ResourceLocation.parse(id);

@@ -1,3 +1,15 @@
+# RULES · 灼热手｜2026-12-30
+
+- 本轮用户指定灼热手 Heat Hand。按《魔术设定.md》火初级、耗魔 4、持续 12 秒、辅助无伤害、三档时长，参照 Heat_Hand.webp 和 AZHI4514/orbital-laser 可适用实现并保留许可。对接现有双语介绍、一术一书、K 和 HUD。历史 15 术开放范围由本次新增一术更新。
+- 注册清单新增 fire_heat_hand（法术、效果、双语咏唱及插图）和 spell_book_fire_heat_hand（火初级单术书，接已有创造页和查阅流程）。依赖现行火系练习与魔力同步，不增加存档字段。
+- 本轮仅在当前本地 main 新工作树和分支内开发，90 轮内记进度，复用未变验证。隔离撤修须命中目标断言再原样恢复通过。仅预检与报告，不合并、不推送。历次合并授权不沿用。
+- 2026-12-30｜用户选定灼热手只融掌心瞄准的积雪层或细雪，最远 4 格，每次一格。保留雪块和冰。取代沿途自动融雪方案。
+- 2026-12-30｜用户选定自己和 2 格内其他玩家一起解冻、防冻，取代仅自己或所有生物的选项。不点火、不伤人。
+- 2026-12-30｜设定无专属公开咒文，用户选用项目补写「微火啊，聚于掌心。融去积雪，驱散寒意。灼热手！」及对应英文，取代只喊术名。
+- 2026-12-30｜用户补充选定 12 秒内可转向，每秒融掉当时瞄准的一格，取代仅发动瞬间或首次命中。按已有场地脉冲从发动瞬间至第 11 秒共 12 个时点，落空不补发。
+- 注册新增 heat_hand_view（服务端到客户端）。按施法者 UUID、维度和最新生效刻同步掌部热光，只在实际融雪时附带该格位置。两端需装同版本。
+- 接线｜灼热手使用 FireVolume 形态 5，避让同期 feature/flamethrower 的扇面形态 4。仅修本支分配，不引入另一支实现。
+
 # RULES · 火焰放射｜2026-12-30
 
 - 仅本支｜用户要求广角喷出一团火焰，大范围火伤，不爆炸、不生原版火。其他火术的点燃、铺火和爆炸规则不适用。火系中级，名称、双语咒文、咏唱冷却按《魔术设定》原文。K、独立书、悬停与 HUD 沿用当前主线。画面对照两份 Flamethrower WebP，适合的 orbital-laser 实现按许可证移植。
@@ -336,14 +348,14 @@
 | 类别 | 已在本分支核实的 ID |
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 5、火 6、土 4、结界 1，按系别、等级、ID 排列 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 5、火 7、土 4、结界 1，按系别、等级、ID 排列 |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_deep_mist`、`water_blizzard_storm`。豪雷与雷光共用积雨云实体 |
-| 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。后五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
+| 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog` |
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
 | 当前伤害类型 | `water`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`vfx_sample` |
-| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`burning_place_view`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
+| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`burning_place_view`、`heat_hand_view`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
 - `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。起手模式请求为第 4 版，不接受土枪作为土砦模式。
 - `spell_view` 第 4 版同步本人的九系三段进度、所选术与最多 10 格快捷栏，保留面板所需的硬直时长。冷却按术 ID 分别同步。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
@@ -359,8 +371,8 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。16 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
-- 初始上限可施放已获授的水弹与三门火系初级。中级及以上需管理员提高上限并保证余额充足。
+- 新玩家未学任何术。17 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 初始上限可施放已获授的水弹、四门火系初级。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
 - `/mushoku mastery get|reset <玩家> <属性>` 查询或清空本系，`/mushoku mastery set <玩家> <属性> full|shortened|silent|all <次数>` 设置非负计数。施法和土枪待落地时只允许查询。下调前段暂时锁住后段，保留后段次数。
@@ -382,6 +394,7 @@
 | `fire_burning_place` 燃烧领域 | 初级 | 5 | 100 / 0 | 半径 3 格，随人 9 秒，每环每目标 2 点 × 最多 3 次，点燃 3 秒 |
 | `fire_fireball` 火球弹 | 初级 | 5 | 100 / 0 | 直径 0.5、射程 24 格，攻击直击 5 点并点燃 3 秒，烟花无伤 |
 | `fire_flame_slice` 火断 | 初级 | 4 | 100 / 0 | 水平刃长 4、射程 24 格，各 5 点火伤一次。居中可穿高 1 宽 3 的开口与非整块，实墙遮挡 |
+| `fire_heat_hand` 灼热手 | 初级 | 4 | 100 / 0 | 持续 12 秒，2 格玩家解冻防冻，每秒只融准星 4 格内一格积雪层或细雪，无伤害 |
 | `fire_ex_flame` 大火球 | 中级 | 15 | 160 / 10 | 直径 2、射程 48 格，命中半径 6 格内 11 点火伤，点燃 6 秒 |
 | `fire_flamethrower` 火焰放射 | 中级 | 12 | 160 / 10 | 16 格、水平 60°、1.2 秒、末端高 10 格，每目标一次 11 点范围火伤，不爆炸、不点燃 |
 | `fire_exodus_flame` 狱炎火弹 | 上级 | 32 | 240 / 20 | 直径 5、射程 80 格，沿途每目标 20 点火伤一次，终点火海半径 10 格 |

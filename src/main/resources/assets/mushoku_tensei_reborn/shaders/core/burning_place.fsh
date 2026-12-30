@@ -5,9 +5,6 @@ uniform sampler2D SceneDepth;
 uniform sampler2D Profile;
 uniform vec4 Base;   // relative to camera, radius
 uniform vec4 Flame;  // opening flare / Fireball core, repeat swell, strength, seed
-uniform vec4 Motion; // seconds, shape (ring/palm/ball/plume/fan), first person, composite
-uniform vec3 Trail;  // ball wake direction or fan right vector
-uniform vec4 Fan;    // launch direction and normalized front distance
 in vec2 uv;
 in vec4 nearPoint;
 in vec4 farPoint;
@@ -85,9 +82,27 @@ vec2 exFlame(vec3 p) {
     return vec2(skin * envelope * (0.38 + 1.24 * smoothstep(0.20, 0.63, n)), heat);
 }
 
+// Heat Hand. Shallow heat against the palm, fading into translucent rising wisps.
+// The angular modulation of the wisps adapts volcano.wgsl vc_steam at hand scale.
+vec2 warmth(vec3 p) {
+    vec3 q = p - vec3(0.0, 1.35 * Motion.x, 0.0);
+    float n = fireNoise(q * 3.2 + Flame.w);
+    float fine = fireNoise(q * 7.0 - vec3(0, Motion.x, 0));
+    float d = length((p - vec3(0, 0.13, 0)) * vec3(1, 1.34, 1)) + 0.09 * (n - 0.5);
+    float core = 1.0 - smoothstep(0.1, 0.96, d);
+    float angle = atan(p.z, p.x + 0.0001);
+    float sc = 0.5 + 0.5 * cos(13.0 * angle + 2.0 * sin(3.0 * angle + 0.7) + p.y * 2.0);
+    float w = (0.72 + 0.5 * sc * sc) * (0.2 + 0.32 * p.y);
+    float steam = (1.0 - smoothstep(0.0, w, abs(length(p.xz) - 0.39 + 0.24 * (n - 0.5))))
+                * smoothstep(0.12, 0.55, p.y) * (1.0 - smoothstep(0.56, 1.73, p.y))
+                * smoothstep(0.4, 0.72, n * 0.68 + fine * 0.32);
+    return vec2(0.52 * core + 0.085 * steam, 0.29 + 0.48 * core + 0.14 * n + 0.08 * Flame.y);
+}
+
 // Coordinates are in units of the current flame's radius. The small palm flame
 // tapers up from the hand. The large one starts on the body and sweeps outward.
 vec2 sampleFire(vec3 p) {
+    if (Motion.y == 5.0) return warmth(p);
     if (Motion.y > 1.5) return exFlame(p);
     float r = length(p.xz);
     if (r > 1.0) return vec2(0);
@@ -194,10 +209,14 @@ void main() {
         ray = ray * axes;
     }
     vec3 inv = 1.0 / mix(ray, vec3(0.00001), lessThan(abs(ray), vec3(0.00001)));
-    bool palm = Motion.y == 1.0;
+    bool palm = Motion.y == 1.0 || Motion.y == 5.0;
     bool ball = Motion.y == 2.0;
     vec3 lower = vec3(-1.0, palm ? -0.4 : (Motion.y > 2.5 ? -0.23 : -0.015), -1.0);
     vec3 upper = vec3(1.0, palm ? 2.8 : 1.5, 1.0);
+    if (Motion.y == 5.0) {
+        lower.y = -0.72;
+        upper.y = 1.76;
+    }
     if (ball) {
         lower = vec3(-1.55) + min(Trail * 1.8, vec3(0.0));
         upper = vec3(1.55) + max(Trail * 1.8, vec3(0.0));
@@ -229,6 +248,8 @@ void main() {
         float alpha = 1.0 - exp(-sampleValue.x * stride * (palm ? 4.7 : (Motion.y > 2.5 ? 8.0 : 3.8)));
         vec3 color = fireColor(sampleValue.y);
         if (fan) color = mix(color, vec3(1.0, 0.97, 0.65), smoothstep(0.76, 1.20, sampleValue.y));
+        if (Motion.y == 5.0)
+            color = mix(color, vec3(0.95, 0.97, 1.0), smoothstep(0.3, 0.83, origin.y + t * ray.y));
         if (ball && Flame.x > 0.5) {
             float heat = max(0.0, sampleValue.y);
             color = mix(fireColor(heat * heat), vec3(1.0, 0.99, 0.89), smoothstep(0.74, 0.96, heat));

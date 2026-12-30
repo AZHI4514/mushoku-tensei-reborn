@@ -27,6 +27,7 @@ abstract class PaperScreen extends Screen {
             FIREBALL_ART = art("fire_fireball"),
             BURNING_ART = art("fire_burning_place"), FLAME_ART = art("fire_ex_flame"),
             BOOKMARK = art("bookmark"), ICONS = art("schools");
+    private static final ResourceLocation HEAT_ART = art("fire_heat_hand");
     private static final ResourceLocation SLICE_ART = art("fire_flame_slice");
     private static final ResourceLocation SPRAY_ART = art("fire_flamethrower");
     private static final ResourceLocation PILLAR_ART = art("earth_pillar");
@@ -154,6 +155,7 @@ abstract class PaperScreen extends Screen {
             case Spell.DEEP_MIST -> MIST_ART;
             case Spell.PILLAR -> PILLAR_ART;
             case Spell.LANCE -> LANCE_ART;
+            case Spell.HEAT_HAND -> HEAT_ART;
             case Spell.FLAME_SLICE -> SLICE_ART;
             case Spell.FLAMETHROWER -> SPRAY_ART;
             case Spell.FIREBALL -> FIREBALL_ART;

@@ -4,6 +4,8 @@ import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.fire.FireRing;
+import com.azhi.mushoku.magic.core.fire.HeatHand;
+import com.azhi.mushoku.client.vfx.ClientHeatHand;
 import com.azhi.mushoku.magic.core.fire.FlameSlice;
 import com.azhi.mushoku.magic.core.SpellMode;
 import com.azhi.mushoku.client.ui.MagicUi;
@@ -36,6 +38,7 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
+    private static final ResourceLocation HEAT_EFFECT = ResourceLocation.parse(Spell.HEAT_HAND);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
     private static final ResourceLocation SPRAY_EFFECT = ResourceLocation.parse(Spell.FLAMETHROWER);
     private static final ResourceLocation HEDGEHOG_EFFECT = ResourceLocation.parse(Spell.HEDGEHOG);
@@ -74,6 +77,7 @@ public final class ClientChant {
             if (MIST_EFFECT.equals(effect)) return DeepMist.pose(age, clock.duration());
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
             if (BLIZZARD_EFFECT.equals(effect)) return CastingPose.blizzard(age, clock.duration());
+            if (HEAT_EFFECT.equals(effect)) return HeatHand.gather(age, clock.duration());
             if (SLICE_EFFECT.equals(effect)) return FlameSlice.pose(age, clock.duration());
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
@@ -157,8 +161,13 @@ public final class ClientChant {
 
     public static Pose pose(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
-        return motion == null || player.level() != level || !player.isAlive() ? Pose.REST
+        if (!player.isAlive()) return Pose.REST;
+        Pose casting = motion == null || player.level() != level ? Pose.REST
                 : motion.pose(animationTick + (double) partial);
+        double age = ClientHeatHand.age(player, partial);
+        if (age < 0 || player.isUsingItem() || player.swinging) return casting;
+        // Leave the hands available for the next cast and blend back when it finishes.
+        return casting.add(HeatHand.hold(age), 1 - casting.lift());
     }
 
     public static float weight(Player player, float partial) {
@@ -205,8 +214,13 @@ public final class ClientChant {
         return motion != null && SPRAY_EFFECT.equals(motion.effect());
     }
 
+    public static boolean heatHand(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && HEAT_EFFECT.equals(motion.effect());
+    }
+
     static boolean fireChant(Player player) {
-        return flamethrower(player) || flameSlice(player) || burningPlace(player)
+        return heatHand(player) || flamethrower(player) || flameSlice(player) || burningPlace(player)
                 || fireball(player) || exFlame(player) || exodus(player);
     }
 

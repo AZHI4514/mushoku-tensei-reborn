@@ -19,6 +19,7 @@ public final class SpellEffects {
         register(Spell.DEEP_MIST_EFFECT, DeepMistField::activate);
         register(Spell.FORTRESS_EFFECT, PlayerChants::activateFortress);
         register(Spell.LANCE_EFFECT, PlayerChants::activateLance);
+        register(Spell.HEAT_HAND, HeatHandCast::activate);
         register(Spell.FLAME_SLICE, FlameSliceEntity::launch);
         register(Spell.FLAMETHROWER, FlamethrowerEntity::launch);
         register(Spell.PILLAR, EarthPillarEntity::launch);
