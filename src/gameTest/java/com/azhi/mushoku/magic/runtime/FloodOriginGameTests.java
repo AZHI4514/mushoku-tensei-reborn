@@ -97,4 +97,29 @@ public class FloodOriginGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "gametest_exodus", timeoutTicks = 180)
+    public static void thawedIceIsNotRunoffOrLeasedWater(GameTestHelper h) {
+        var caster = onFlatGround(h);
+        var ice = FEET.north();
+        h.setBlock(ice, Blocks.BLUE_ICE);
+        h.assertTrue(FloodFlush.launch(caster), "Launch failed");
+        var level = h.getLevel();
+        var water = FloodWater.get(level);
+        var spring = h.absolutePos(ice);
+        h.runAfterDelay(12, () -> {
+            dry(h, FEET);
+            caster.setYRot(180);
+            caster.setXRot(45);
+            h.assertTrue(HeatHandCast.melt(caster).orElseThrow().equals(spring)
+                    && !water.owns(spring), "Thaw was claimed by an active wave");
+        });
+        h.runAfterDelay(24, () -> h.assertTrue(!h.getBlockState(FEET).getFluidState().isEmpty(),
+                "The wave blocked independent meltwater from the other side"));
+        h.runAfterDelay(130, () -> {
+            h.assertTrue(h.getBlockState(ice).getFluidState().isSource() && !water.owns(spring)
+                    && !water.owns(h.absolutePos(FEET.south())), "Draining the wave lost meltwater or retained leases");
+            h.succeed();
+        });
+    }
 }

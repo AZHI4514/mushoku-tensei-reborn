@@ -280,4 +280,33 @@ public class IcicleBreakGameTests {
             h.succeed();
         });
     }
+
+    @GameTest(template = "gametest_exodus", batch = "ice_seal_far")
+    public static void iceCrossesFarWallButClipsFreshCover(GameTestHelper h) {
+        var p = caster(h, SILENT);
+        var at = p.position().add(0, 0, 9);
+        var seal = seal(h, at, UUID.randomUUID());
+        var mob = dummy(h, START.south(17));
+        var shot = fire(h, p, 6);
+        h.assertTrue(shot.volley().focus().z > at.z + 7, "Icicles failed to aim beyond the far wall");
+        p.setPos(at.add(2, 0, 0));
+        // Add cover after release and behind the second wall. All seven tips must
+        // cross the cylinder before the real obstacle stops them.
+        var wall = START.south(15).above();
+        h.runAfterDelay(3, () -> {
+            for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++)
+                h.setBlock(wall.offset(x, y, 0), Blocks.OBSIDIAN);
+        });
+        h.runAfterDelay(10, () -> {
+            var hit = shot.volley();
+            var intact = seal.equals(ConfinementData.inside(p));
+            remove(h, seal);
+            h.assertTrue(intact && hit.finished() - hit.fired() == 8 && hit.paths().size() == 7
+                    && hit.paths().stream().allMatch(path -> path.hit()
+                    && Math.abs(path.end().z - h.absolutePos(wall).getZ()) < .001)
+                    && mob.getHealth() == 20 && h.getBlockState(wall).is(Blocks.OBSIDIAN),
+                    "Icicles lost the release position or skipped new cover beyond the far wall");
+            h.succeed();
+        });
+    }
 }

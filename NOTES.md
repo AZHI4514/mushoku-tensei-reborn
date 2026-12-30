@@ -1,3 +1,15 @@
+# NOTES · 五支修复与优化集成｜2026-12-30
+
+## 当前
+
+- 已预检并试合｜本地 main@765d1e6 和五支干净，同一基线，单支均可无冲突合并。隔离候选 D:/Develop/mtr-five-fixes-1230@71e8495 合入穿界 5a14499、火断 803193a、三术 4e1aae1、水流 ba2c839、治愈 71e8495。79 路径，10 条共改，三份账本和冰霜击 GameTest 共 4 条出现冲突。合并试验要求施术者移入阵内后仍在第 5 刻七锥穿界命中一次 14，封锁保留。[版本](runs/five-fixes-1230/pin.json)和[合并记录](runs/five-fixes-1230/merges.json)已保留。首轮源码契约通过，待测组合和实机，main 未动。
+
+- 首验通过｜71e8495 [布局 5 项和完整测试服编译](runs/five-fixes-1230/initial-layout.log)、[独立服 279/279](runs/five-fixes-1230/first-games.log)、[双语各五尺寸面板](runs/five-fixes-1230/panel.log)。初次生成 server.properties 的提示未影响测试。待补交叉场景。
+
+- 已补并验证｜保留火断穿阵与偏心 1×1 同场、七锥穿远壁并截于新增黑曜石、灼热手融水独立于水流三项 GameTest。[候选全服 282/282](runs/five-fixes-1230/joint-games.log)。[双语 756 组](runs/five-fixes-1230/c-descriptions.log)、[43 组悬停像素](runs/five-fixes-1230/c-hover-pixels.log)、[七锥 17 帧](runs/five-fixes-1230/c-icicle.log)与[冰击三档](runs/five-fixes-1230/c-ice.log)通过。已加九术起点和存档字段快检。仍需隔离撤修、重开与主树验收。
+
+## 五支原始记录（下文仅代表各次交付时点）
+
 # NOTES · 修复治愈｜2026-12-30
 
 ## 当前｜fix/healing-tree

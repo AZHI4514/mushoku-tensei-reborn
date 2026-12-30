@@ -2,8 +2,10 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.SpellMode;
+import com.mojang.authlib.GameProfile;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
@@ -27,6 +29,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /** -Pforest first, then -PreopenForest=<sample UUID>. Only opens this probe's disposable world. */
@@ -40,11 +43,20 @@ public final class ForestCheck {
     private static BlockPos source;
     private static long firstTick = -1;
     private static long due;
+    private static boolean hasFootprint;
+    private static boolean observedFlow;
 
     // The player may enter after the lease expires. Inspect it on the server's first tick.
     @SubscribeEvent public static void onLoad(LevelTickEvent.Pre event) throws Exception {
-        if (!REOPEN || firstTick >= 0 || !(event.getLevel() instanceof ServerLevel level)
-                || level != level.getServer().overworld()) return;
+        if (!REOPEN || !(event.getLevel() instanceof ServerLevel level)
+                || level != level.getServer().overworld() || result != null) return;
+        if (firstTick >= 0) {
+            if (hasFootprint && level.getGameTime() < due) {
+                if (!level.isEmptyBlock(source.north())) result = "FAIL backflow reached saved launch footprint";
+                if (!level.getFluidState(source.east(2).north()).isEmpty()) observedFlow = true;
+            }
+            return;
+        }
         var sample = Files.readString(REPORT.resolveSibling("water.txt")).split(" ");
         source = BlockPos.of(Long.parseLong(sample[0]));
         due = Long.parseLong(sample[1]);
@@ -55,6 +67,15 @@ public final class ForestCheck {
             result = "FAIL lost temporary water ownership on restart";
         else if (!level.getBlockState(source).is(Blocks.WATER))
             result = "FAIL saved water block missing";
+        // Old samples checked source expiry only. Open identical outlets only in new samples.
+        hasFootprint = sample.length == 3 && sample[2].equals("footprint");
+        if (hasFootprint && result == null) {
+            for (var cell : java.util.List.of(source, source.east(2))) {
+                if (!level.getBlockState(cell.north()).is(Blocks.STONE))
+                    throw new AssertionError("Missing outlet wall");
+                level.setBlockAndUpdate(cell.north(), Blocks.AIR.defaultBlockState());
+            }
+        }
     }
 
     // Two isolated cells in the spawn chunk. Only the first one belongs to Flood Flush.
@@ -62,12 +83,17 @@ public final class ForestCheck {
         var level = player.serverLevel();
         var temporary = player.chunkPosition().getBlockAt(6, level.getMaxBuildHeight() - 8, 6);
         for (var cell : java.util.List.of(temporary, temporary.east(2))) {
-            for (var side : Direction.values())
+            for (var side : Direction.values()) {
                 level.setBlockAndUpdate(cell.relative(side), Blocks.STONE.defaultBlockState());
+                level.setBlockAndUpdate(cell.north().relative(side), Blocks.STONE.defaultBlockState());
+            }
             level.setBlockAndUpdate(cell, Blocks.WATER.defaultBlockState());
         }
-        FloodWater.get(level).hold(temporary, level.getGameTime());
-        Files.writeString(REPORT.resolveSibling("water.txt"), temporary.asLong() + " " + (level.getGameTime() + 100));
+        var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "FloodProbe"));
+        caster.setPos(Vec3.atBottomCenterOf(temporary.north()));
+        FloodWater.get(level).hold(temporary, level.getGameTime(), new FloodOrigin(caster));
+        Files.writeString(REPORT.resolveSibling("water.txt"),
+                temporary.asLong() + " " + (level.getGameTime() + 100) + " footprint");
     }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Pre event) throws Exception {
@@ -142,6 +168,7 @@ public final class ForestCheck {
         var states = TreeHistory.get(level, root);
         if (firstTick < 0 || level.getGameTime() < due) throw new AssertionError("Did not observe the water deadline");
         var water = FloodWater.get(level);
+        if (hasFootprint && !observedFlow) throw new AssertionError("No control flow before the water deadline");
         if (water.owns(source) || !level.isEmptyBlock(source)
                 || water.owns(source.east(2)) || !level.getBlockState(source.east(2)).is(Blocks.WATER))
             throw new AssertionError("Temporary water did not drain independently of original water");
@@ -174,6 +201,7 @@ public final class ForestCheck {
         if (!p.gameMode.destroyBlock(root.above()) || TreeHistory.get(level, root) == null)
             throw new AssertionError("Missing second cut");
         result = "PASS reloaded and restored " + states.size() + " tree blocks, repaired " + states.get(loss) + ", second cut recorded"
-                + ", water owned at " + firstTick + ", drained after deadline " + due + ", original water intact";
+                + ", water owned at " + firstTick + ", drained after deadline " + due + ", original water intact"
+                + (hasFootprint ? ", dry launch and flowing control" : "");
     }
 }

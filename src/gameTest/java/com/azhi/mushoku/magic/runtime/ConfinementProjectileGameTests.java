@@ -173,4 +173,33 @@ public class ConfinementProjectileGameTests {
         h.assertTrue(level.clip(ray).getType() == HitResult.Type.MISS, "Arrow still blocked after unsealing");
         h.succeed();
     }
+
+    @GameTest(template = "gametest_exodus")
+    public static void sliceCrossesBothWallsThroughOffCentreHoleButNotItsJambs(GameTestHelper h) {
+        var centre = Vec3.atBottomCenterOf(h.absolutePos(CENTRE));
+        var seal = seal(h, centre, UUID.randomUUID());
+        // Put the one-block opening between the two invisible walls. Both side targets
+        // are within blade width, but have solid stone between them and the caster.
+        var gap = CENTRE.north(2).above();
+        for (int x = -3; x <= 3; x++) for (int y = -1; y <= 1; y++)
+            if (x != 0 || y != 0) h.setBlock(gap.offset(x, y, 0), Blocks.STONE);
+        var caster = player(h, centre.add(.35, 0, -10), Spell.FLAME_SLICE, SILENT);
+        var front = h.spawn(EntityType.VILLAGER, CENTRE.south(6));
+        var side = h.spawn(EntityType.VILLAGER, CENTRE.south(6).east());
+        var other = h.spawn(EntityType.VILLAGER, CENTRE.south(6).west());
+        try {
+            h.assertTrue(FlameSliceEntity.launch(caster), "Missing blade");
+            var blade = (FlameSliceEntity) shot(h, caster);
+            caster.setPos(centre.add(2, 0, 0));
+            for (int i = 0; i < 15 && !blade.isRemoved(); i++) h.getLevel().tickNonPassenger(blade);
+            h.assertTrue(blade.distance() == 20 && front.getHealth() == 15,
+                    "Blade lost 1x1 passage or attack origin crossing both walls at " + blade.distance());
+            h.assertTrue(side.getHealth() == 20 && other.getHealth() == 20 && seal.equals(ConfinementData.inside(caster)),
+                    "Passing a seal bypassed solid jambs or removed the seal");
+            blade.discard();
+        } finally {
+            remove(h, seal);
+        }
+        h.succeed();
+    }
 }

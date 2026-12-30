@@ -1271,12 +1271,41 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
         if registry.count(f"register(Spell.{key},") != 1 or f"register(Spell.{key},{action});" not in registry:
             errors.append(f"组合施法注册错误 {name} 应唯一指向 {action}")
 
+    # A branch-local projectile still compiles with setOwner(), but will hit the near wall.
+    # Check the object actually spawned, before even the first aiming ray for a locked shot.
+    runtime = source / "magic/runtime"
+    first_query = {"WaterBall": ".nearestHit(", "IcicleBreak": ".trace(", "EarthPillar": ".firstBlock("}
+    for name in ("WaterBall", "IceSmash", "IcicleBreak", "Fireball", "FlameSlice", "Flamethrower",
+                 "ExFlame", "EarthHedgehog", "EarthPillar"):
+        entity = name + "Entity"
+        body = code(runtime / (entity + ".java"))
+        launch = body.partition("booleanlaunch(ServerPlayercaster){")[2]
+        before = launch.partition(".addFreshEntity(")[0]
+        if name in first_query:
+            before = before.partition(first_query[name])[0]
+        shot = re.search(r"\.addFreshEntity\((\w+)\)", launch)
+        if (f"class{entity}extendsSpellProjectile" not in body or not shot
+                or f"{shot[1]}.attackFrom(caster);" not in before):
+            errors.append(f"穿界 {entity} 须在首次碰撞与生成前记录施法者发动位置")
+        if name == "Fireball" and not re.search(
+                r"if\((\w+)\.fireworks\)\1\.setOwner\(caster\);else\1\.attackFrom\(caster\);", before):
+            errors.append("穿界 火球弹仅攻击模式记录发动位置，烟花仍应碰壁")
+
+    projectile = code(runtime / "SpellProjectile.java")
+    if not all(token in projectile for token in (
+            "attackOrigin=caster.getBoundingBox().getCenter();", "attackOrigin!=null&&!seal.contains(attackOrigin)",
+            "buf.writeVec3(attackOrigin)", "buf.readBoolean()?buf.readVec3():null")):
+        errors.append("穿界 应同步发动时的身体中心，逐阵判断并保留无来源时的碰撞")
+
     # A fresh write/read with a renamed key passes round-trip tests but loses existing worlds.
     for owner, storage, column, read, write in (
             ("GrownTrees", 'ATTACHMENTS.register("grown_trees",', "trees", "getList", "put"),
             ("TreeHistory", 'ATTACHMENTS.register("tree_cuts",', "cuts", "getList", "put"),
             ("FloodWater", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_flood_water")',
-             "Sources", "getLongArray", "putLongArray")):
+             "Sources", "getLongArray", "putLongArray"),
+            ("FloodWater", "newFloodOrigin(", "Origins", "getList", "put"),
+            ("FloodOrigin", "LongOpenHashSet", "Water", "getLongArray", "putLongArray"),
+            ("SpellProjectile", "attackOrigin", "AttackOrigin", "getList", "put")):
         path = source / f"magic/runtime/{owner}.java"
         java = path.read_text(encoding="utf-8") if path.is_file() else ""
         # Keep string literals in this check since these are the on-disk identifiers.
@@ -2162,6 +2191,14 @@ def check_jar(root: Path, jar: Path) -> list[str]:
     errors = []
     with ZipFile(jar) as archive:
         names = set(archive.namelist())
+        # A pre-merge class can keep its name and all resources yet lose the attack origin.
+        # Compare the Wrapper output when available, retaining standalone archive checks.
+        classes = root / "build/classes/java/main"
+        if (classes / PKG / "Mushoku.class").is_file():
+            for path in sorted((classes / PKG).rglob("*.class")):
+                entry = path.relative_to(classes).as_posix()
+                if entry not in names or archive.read(entry) != path.read_bytes():
+                    errors.append(f"正式 JAR 与本树编译结果不一致 {entry}")
         prefix = f"data/{MOD_ID}/spell/"
         shipped = root / "src/main/resources"
         definitions = {p.relative_to(shipped).as_posix() for p in (shipped / prefix).rglob("*.json")}
