@@ -1,3 +1,28 @@
+# HANDOFF · 水流起点｜2026-12-30
+
+## 当前状态
+
+工作树 D:/Develop/mtr-flood-flush-origin，独立分支 fix/flood-flush-origin，基线为本地 main@765d1e6，功能提交 e20463c。**未合并，未推送。** 用户确定紧邻第 1 格起浪，只阻止这一股水回灌释放时的站位。玩家走进水里仍按原版处理。见[规格](docs/specs/2026-12-30-flood-flush-origin.md)、[计划](docs/plans/2026-12-30-flood-flush-origin.md)及[进度](NOTES.md)。
+
+## 已改文件
+
+- FloodFlush 从释放时碰撞箱在前方占用的最外格计起，横跨两格或四格也避开身体。只在成功放置或续期后登记归属。FloodOrigin 记录固定站位与该次水流的传播，FloodSpreadMixin 在原版放水前判断。水低于脚底后不再追踪。FloodWater 的 Sources 仍只负责清理法术水源，新增可选 Origins，不会把流水当作水源清除。记录随水消失，另设时间上限以免自然水接管后永久保留。
+- [README](README.md)、[规则](RULES.md)、双语 flood_hint 和 tests/contracts.py 同步。保留 21 门、三档、消耗 12、原有冷却和十格 HUD。中级水流共 20 排，末排宽 17、深 5，前沿推一次，逐排 100 刻撤源，沿用原版灭火和熔岩反应。
+- [定向单测与初次构建](runs/origin/build.log)水流 3 项与布局 5 项通过。补齐客户端与保存测试后，[独立服原场景与读档](runs/origin/server.log) 7/7，[新站位检查](runs/origin/final-green.log) 3/3。用本地 Gradle 初始化脚本 existing.gradle、new.gradle 分开筛选两个测试类，均带 SpellTestContent。未重跑无关场次。
+- [临时世界日志](runs/origin/world.log) · [逐刻样本](runs/floodCheck/614209e2-82a4-4f30-af7d-6d9b78b4669d/samples.txt) · [四图](runs/origin/flood-origin.png) · [像素](runs/origin/world-pixels.log)。实按 R 取消后 100，施法后 88。两端均站立 69 刻未湿未移，向前后双端入水。首排 +1，峰值 1100 源，305 刻测区流水为零，到 400 刻仍为零。原站位全程未进水。
+- [英文与初版中文](runs/panelCheck/5f8edec5-1392-4b39-a1c5-e17c1eadaf3a/descriptions.tsv)与[成品中文](runs/panelCheck/eb041726-efda-45ae-b7d2-44e0a1d53020/descriptions.tsv)覆盖 R／F8、三档、320／390／640 宽的书页与 K 面板。[成品面板](runs/origin/zh-compact.log)含横栏、选中、缩略图、冷却。中文压到按键后 16 字，修掉 320 宽末行孤字。
+- [最终打包](runs/origin/compact-build.log)沿用定向单测。[源码及包契约](runs/origin/compact-jar.log)和[逐文件核对](runs/origin/compact-audit.log)通过。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 ec6f28e24428e6ec1a100c1ff798ed312911f5d0dd7c511219135eadefc6c0c1。成品与最终面板 338 类、177 资源一致，与世界和隔离服仅中文介绍缩句不同。构建物和实测日志在本工作树。
+
+## 待办
+
+本次无剩余任务。用户只要冲突与完整性报告，不授权合并。功能提交对 main 的预测树等于本支树。[含交接文档的预检](runs/origin/preflight.log)另列同期分支，含尚未提交的文件快照。若之后有新提交，按新的共同基线核对。不把其他工作树的进度或历史合并授权沿用到本支。
+
+## 踩过的坑
+
+- 仅排除施法者受推或脚下水源都拦不住普通流水。保留 FloodOriginGameTests。在[隔离副本](runs/origin/final-proof.log)只把 FloodFlush.java 换回 765d1e6，正向第 5 刻 level=1，斜向当刻 level=0，对照场景在独立水源放入前第 12 刻 level=8。命中 3 项原错，退出 1。恢复全部 743 个输入，原命令退出 0。另[单撤两种提示与加载声明](runs/origin/check-contract.log)各先失败再恢复通过。主线旧包比较另有换行差异，按成品对账去除换行差异后列清单。
+- 原驱动出浪后传送玩家会漏掉回流。现仅移动观察镜头，单独设置头部朝向。首次镜头偏转导致画面验证失败。第 185 刻首排仍有流水，第 275 刻整片仍有流水，均已撤源。按[逐刻诊断](runs/origin/runoff.log)分开检查水源和流水，保留 400 刻观察，不以未测到流水代替退净。
+- 存档验证覆盖新旧 NBT 读写，没有实测重启、长时间卸载、公网多人或第三方流体模组，未进个人存档。以下内容属于原主线。
+
 # HANDOFF · 八支集成｜2026-12-30
 
 ## 当前状态
