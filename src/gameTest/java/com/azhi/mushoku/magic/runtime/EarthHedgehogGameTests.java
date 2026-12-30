@@ -56,7 +56,7 @@ public class EarthHedgehogGameTests {
         SpellCommands.grant(p, SpellData.catalog().find(Spell.HEDGEHOG));
         var entry = SpellView.of(SpellData.catalog(), PlayerSpells.current(p)).find(Spell.HEDGEHOG).orElseThrow();
         h.assertTrue(entry.school() == Spell.School.EARTH && entry.rank() == Spell.Rank.ADVANCED && entry.learned()
-                && entry.mana() == 35 && entry.chantTicks() == 240 && entry.recoveryTicks() == 20, "Wrong panel entry");
+                && entry.mana() == 25 && entry.chantTicks() == 240 && entry.recoveryTicks() == 20, "Wrong panel entry");
         PlayerSpells.editBar(p, ID, false);
         PlayerSpells.editBar(p, ID, true);
         PlayerSpells.select(p, Optional.of(ID));
@@ -70,7 +70,7 @@ public class EarthHedgehogGameTests {
                 "Cancel launched a stone or charged the caster");
         PlayerChants.start(p);
         tick(p, 240);
-        h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 65
+        h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 75
                 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1, "Payment or practice");
         single(h, p).discard();
         h.runAfterDelay(19, () -> checkRecovery(h, p, false));
@@ -99,7 +99,7 @@ public class EarthHedgehogGameTests {
             h.assertTrue(PlayerChants.active(p), "Early release for " + time);
             tick(p, 1);
             var shot = single(h, p);
-            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 65, "Wrong timing or cost");
+            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 75, "Wrong timing or cost");
             for (int i = 1; i < 31; i++) shot.tick();
             h.assertTrue(!shot.isRemoved() && shot.field() == null, "Shot disappeared before 48 blocks");
             shot.tick();
@@ -153,8 +153,8 @@ public class EarthHedgehogGameTests {
             direct.invulnerableTime = nearby.invulnerableTime = 0;
         });
         h.runAfterDelay(22, () -> {
-            h.assertTrue(direct.getHealth() == 76 && nearby.getHealth() == 76,
-                    "Expected one 24-point hit per mob, got " + direct.getHealth() + " and " + nearby.getHealth());
+            h.assertTrue(direct.getHealth() == 80 && nearby.getHealth() == 80,
+                    "Expected one 20-point hit per mob, got " + direct.getHealth() + " and " + nearby.getHealth());
             h.assertTrue(behind.getHealth() == 100 && outside.getHealth() == 100 && overhead.getHealth() == 100,
                     "Pierced cover, range limit or air above the tips");
             h.assertTrue(h.getBlockState(CENTRE.below()).is(Blocks.STONE) && h.getBlockState(CENTRE.south(2)).is(Blocks.GLASS)
@@ -179,7 +179,7 @@ public class EarthHedgehogGameTests {
         h.runAfterDelay(20, () -> {
             double z = h.absolutePos(CENTRE).getZ();
             h.assertTrue(shot.field() != null && shot.getZ() > z && shot.getZ() < z + .5, "Skipped thin collision");
-            h.assertTrue(near.getHealth() == 76 && far.getHealth() == 100, "Spikes crossed pane or missed near side");
+            h.assertTrue(near.getHealth() == 80 && far.getHealth() == 100, "Spikes crossed pane or missed near side");
             h.succeed();
         });
     }

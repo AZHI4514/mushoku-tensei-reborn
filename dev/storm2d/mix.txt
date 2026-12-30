@@ -21,7 +21,7 @@ waitage 562
 snap mix-impact
 waitage 570
 snap mix-after
-waitage 703
+waitage 983
 cmd mushoku vfx report
 cmd forceload remove -175 -98
 wait 60

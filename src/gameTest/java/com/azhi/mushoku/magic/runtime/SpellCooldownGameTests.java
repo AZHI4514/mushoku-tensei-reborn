@@ -44,13 +44,13 @@ public class SpellCooldownGameTests {
         var mist = ResourceLocation.parse(Spell.DEEP_MIST);
         start(p);
         advance(p, 6);
-        h.assertTrue(!active(p) && p.getData(PlayerMana.MANA) == 80, "Silent mist did not finish");
+        h.assertTrue(!active(p) && p.getData(PlayerMana.MANA) == 85, "Silent mist did not finish");
         PlayerSpells.select(p, Optional.empty());
         h.assertTrue(Spell.WATER.equals(PlayerSpells.current(p).selected()), "V did not select water ball");
         start(p);
         h.assertTrue(active(p), "Mist cooldown blocked immediate water ball");
         advance(p, 5);
-        h.assertTrue(!active(p) && p.getData(PlayerMana.MANA) == 79, "Second spell did not settle");
+        h.assertTrue(!active(p) && p.getData(PlayerMana.MANA) == 81, "Second spell did not settle");
         var other = caster(h);
         start(other);
         h.assertTrue(active(other), "Cooldown leaked to another player");

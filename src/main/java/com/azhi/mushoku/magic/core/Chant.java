@@ -3,7 +3,8 @@ package com.azhi.mushoku.magic.core;
 /** One instance per caster. Completion authorizes one mana debit by the caller. */
 public final class Chant {
     public static final int DURATION_TICKS = 100;
-    public static final int COST = 1;
+    /** Default waterball fixture. Live chants take their cost from the data-driven spell. */
+    public static final int COST = 4;
 
     public enum Result {
         NONE, STARTED, INTERRUPTED, COMPLETED, INSUFFICIENT_MANA, INELIGIBLE

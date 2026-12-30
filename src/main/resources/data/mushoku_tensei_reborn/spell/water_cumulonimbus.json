@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.water_cumulonimbus",
   "school": "water",
   "rank": "saint",
-  "mana": 80,
+  "mana": 63,
   "chant_ticks": 400,
   "recovery_ticks": 60,
   "activation": "chant",

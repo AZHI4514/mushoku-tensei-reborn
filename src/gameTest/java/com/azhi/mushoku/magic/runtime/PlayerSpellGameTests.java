@@ -125,8 +125,8 @@ public class PlayerSpellGameTests {
         h.assertTrue(Spell.DEEP_MIST.equals(PlayerSpells.current(reader).selected()), "No selection after the first grant");
         PlayerChants.start(reader);
         h.assertTrue(!PlayerChants.active(reader) && reader.getData(PlayerMana.MANA) == 10 && PlayerMana.cap(reader) == 10,
-                "A grant must not pay the 20-point cost or raise the default cap");
-        ManaCapGameTests.run(reader, "mushoku mana max @s 20");
+                "A grant must not pay the 15-point cost or raise the default cap");
+        ManaCapGameTests.run(reader, "mushoku mana max @s 15");
         ManaCapGameTests.run(reader, "mushoku mana fill @s");
         PlayerChants.start(reader);
         advance(reader, 160);
@@ -234,7 +234,7 @@ public class PlayerSpellGameTests {
             advance(caster, 1);
         }
         advance(caster, 10);
-        h.assertTrue(!PlayerChants.active(caster) && caster.getData(PlayerMana.MANA) == 36
+        h.assertTrue(!PlayerChants.active(caster) && caster.getData(PlayerMana.MANA) == 33
                 && PlayerSpells.current(caster).practice(Spell.School.WATER) == 1, "Cast did not settle once");
         h.succeed();
     }
@@ -285,7 +285,7 @@ public class PlayerSpellGameTests {
         h.assertTrue(balls.size() == 1, "Missing water ball");
         var ball = balls.getFirst();
         for (int i = 0; i < 6 && !ball.isRemoved(); i++) ball.tick();
-        h.assertTrue(ball.isRemoved() && target.getHealth() == target.getMaxHealth() && p.getData(PlayerMana.MANA) == 99
+        h.assertTrue(ball.isRemoved() && target.getHealth() == target.getMaxHealth() && p.getData(PlayerMana.MANA) == 96
                 && PlayerSpells.current(p).practice(Spell.School.WATER) == 1, "Blocked shot did not settle exactly once");
         target.discard();
         h.succeed();
@@ -319,14 +319,14 @@ public class PlayerSpellGameTests {
             p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
             advance(p, 4);
             h.assertTrue(release.equals(CastAnchor.hand(p, 1, 1)), "Held items moved the origin");
-            h.assertTrue(p.getData(PlayerMana.MANA) == 37 - stage, "Early debit");
+            h.assertTrue(p.getData(PlayerMana.MANA) == 37 - 4 * stage, "Early debit");
             advance(p, 2);
             var balls = level.getEntitiesOfClass(WaterBallEntity.class, new AABB(origin).inflate(3), b -> b.getOwner() == p);
             h.assertTrue(balls.size() == (stage == 2 ? 0 : 1), "Spawn count " + balls.size() + " stage " + stage);
             for (var ball : balls) for (int i = 0; i < 27 && !ball.isRemoved(); i++) ball.tick();
             if (stage == 1) h.assertTrue(pig.getHealth() == 4, "Pig not hit");
             pig.discard();
-            h.assertTrue(p.getData(PlayerMana.MANA) == 36 - stage && PlayerSpells.current(p).practice(Spell.School.WATER) == stage + 1, "Duplicate or missing settlement");
+            h.assertTrue(p.getData(PlayerMana.MANA) == 33 - 4 * stage && PlayerSpells.current(p).practice(Spell.School.WATER) == stage + 1, "Duplicate or missing settlement");
         }
         level.removeBlock(origin.above().south(), false);
         h.succeed();

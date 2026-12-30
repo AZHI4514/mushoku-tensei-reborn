@@ -26,7 +26,7 @@ waitage 539
 snap safety-centre
 waitage 567
 snap safety-finale
-waitage 700
+waitage 980
 state safety-clear
 waitage 1282
 state safety-end

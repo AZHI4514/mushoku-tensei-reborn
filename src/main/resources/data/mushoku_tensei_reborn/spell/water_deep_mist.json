@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.water_deep_mist",
   "school": "water",
   "rank": "intermediate",
-  "mana": 20,
+  "mana": 15,
   "chant_ticks": 160,
   "recovery_ticks": 10,
   "activation": "chant",

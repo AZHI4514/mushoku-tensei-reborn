@@ -109,7 +109,7 @@ public final class StormPlan {
 
     public double rain(double age) {
         if (age < 0 || age >= params.clearEnd()) return 0;
-        return smooth((age - params.rainStart()) / 40.0) * (1 - smooth((age - params.finale()) / 100.0));
+        return smooth((age - params.rainStart()) / 40.0) * (1 - dissolve(age));
     }
 
     /** Same open circle and nonzero rainfall as storm_weather, independent of observer distance. */
@@ -145,9 +145,9 @@ public final class StormPlan {
         return Math.min(1, base + hush);
     }
 
-    /** 0 until the thunderclap, then 1 when the storm is gone. */
+    /** Keep the rain and cloud at full strength until the final fade, well after the bolt. */
     public double dissolve(double age) {
-        return smooth((age - params.finale()) / (double) (params.clearEnd() - params.finale()));
+        return smooth((age - (params.clearEnd() - params.fadeTicks())) / params.fadeTicks());
     }
 
     public boolean hush(double age) {
@@ -155,7 +155,9 @@ public final class StormPlan {
     }
 
     public double convergence(double age) {
-        return smooth((age - params.convergeEnd()) / (params.finale() - params.convergeEnd()));
+        // Release the compact core after the impact so the remaining rain has a full deck.
+        int window = params.finale() - params.convergeEnd();
+        return 1 - smooth(Math.abs(age - params.finale()) / window);
     }
 
     public double shake(double age, double distance) {
@@ -171,7 +173,7 @@ public final class StormPlan {
     }
 
     /** Ticks an explicitly retired cloud takes to break up, the same as the normal clearing. */
-    public int retireTicks() { return params.clearEnd() - params.finale(); }
+    public int retireTicks() { return params.fadeTicks(); }
 
     /**
      * An explicitly retired cloud stops striking at {@code retiredAt} and fades out over
@@ -182,9 +184,10 @@ public final class StormPlan {
         return 1 - smooth((age - retiredAt) / retireTicks());
     }
 
-    /** Scorch decals fade out between the end of the storm and {@code scorchEnd}. */
+    /** Keep the original impact decal timeline independent of extended rainfall. */
     public double scorch(double ageSinceStrike, double stormAge) {
         if (ageSinceStrike < 0 || stormAge >= params.scorchEnd()) return 0;
-        return 1 - smooth((stormAge - params.clearEnd()) / (double) (params.scorchEnd() - params.clearEnd()));
+        int start = params.finale() + params.fadeTicks();
+        return 1 - smooth((stormAge - start) / (params.scorchEnd() - start));
     }
 }

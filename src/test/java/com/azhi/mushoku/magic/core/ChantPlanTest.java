@@ -61,13 +61,13 @@ class ChantPlanTest {
 
     private static Chant water(ChantMastery mastery) {
         var spell = new Spell(Spell.WATER, "Water", Spell.School.WATER, Rank.BEGINNER,
-                1, 100, 0, "chant", Spell.WATER_EFFECT);
+                4, 100, 0, "chant", Spell.WATER_EFFECT);
         return new Chant(spell, mastery);
     }
 
     private static void begin(Chant chant, int elapsed) {
-        assertEquals(STARTED, chant.start(1, false, true));
-        for (int i = 0; i < elapsed; i++) assertEquals(NONE, chant.tick(1));
+        assertEquals(STARTED, chant.start(4, false, true));
+        for (int i = 0; i < elapsed; i++) assertEquals(NONE, chant.tick(4));
     }
 
     @Test void automaticModeFiresOnceAtItsOwnDurationAndIgnoresLateKeyUp() {
@@ -76,38 +76,38 @@ class ChantPlanTest {
             int expected = mastery == SHORT ? 40 : mastery == MASTERED ? 5 : 100;
             assertEquals(expected, chant.duration());
             begin(chant, expected - 1);
-            assertEquals(COMPLETED, chant.tick(1));
+            assertEquals(COMPLETED, chant.tick(4));
             assertEquals(mastery.automatic(), chant.mode());
-            assertEquals(NONE, chant.release(1));
-            assertEquals(NONE, chant.tick(1));
+            assertEquals(NONE, chant.release(4));
+            assertEquals(NONE, chant.tick(4));
         }
     }
 
     @Test void onlyAnIntentionalReleaseWithSufficientManaCanSettleEarly() {
         var chant = water(UNLOCKED);
         begin(chant, 9);
-        assertEquals(INTERRUPTED, chant.release(1));
+        assertEquals(INTERRUPTED, chant.release(4));
         assertEquals(FULL, chant.mode());
-        assertEquals(NONE, chant.release(1));
+        assertEquals(NONE, chant.release(4));
         begin(chant, 40);
         assertEquals(FULL, chant.mode());
-        assertEquals(COMPLETED, chant.release(1));
+        assertEquals(COMPLETED, chant.release(4));
         assertEquals(SHORTENED, chant.mode());
         begin(chant, 40);
         assertEquals(INTERRUPTED, chant.interrupt());
-        assertEquals(NONE, chant.release(1));
+        assertEquals(NONE, chant.release(4));
         begin(chant, 44);
-        assertEquals(INSUFFICIENT_MANA, chant.release(0));
-        assertEquals(NONE, chant.tick(1));
+        assertEquals(INSUFFICIENT_MANA, chant.release(3));
+        assertEquals(NONE, chant.tick(4));
         begin(chant, 45);
-        assertEquals(INTERRUPTED, chant.release(1));
-        assertEquals(NONE, chant.tick(1));
+        assertEquals(INTERRUPTED, chant.release(4));
+        assertEquals(NONE, chant.tick(4));
 
         var shortened = water(SHORT);
         begin(shortened, 9);
-        assertEquals(COMPLETED, shortened.release(1));
+        assertEquals(COMPLETED, shortened.release(4));
         assertEquals(SILENT, shortened.mode());
-        assertEquals(NONE, shortened.release(1));
+        assertEquals(NONE, shortened.release(4));
         begin(shortened, 5);
         assertEquals(INSUFFICIENT_MANA, shortened.release(0));
     }

@@ -94,7 +94,7 @@ public class CumulonimbusGameTests {
         return states;
     }
 
-    @GameTest(template = "gametest_empty", batch = "cumulonimbus_rules", timeoutTicks = 900)
+    @GameTest(template = "gametest_empty", batch = "cumulonimbus_rules", timeoutTicks = 1200)
     public static void vanillaLightningSpellDamageAndNoBlockWrites(GameTestHelper h) {
         var level = h.getLevel();
         var server = level.getServer();
@@ -139,7 +139,7 @@ public class CumulonimbusGameTests {
             h.assertTrue(storm.strikes().getFirst().foot().equals(BlockPos.containing(golemAt)), "First bolt missed golem");
             var source = golem.getLastDamageSource();
             h.assertTrue(source != null && source.is(WATER) && source.getEntity() == caster, "Wrong damage source: " + source);
-            h.assertTrue(golem.getHealth() <= golem.getMaxHealth() - 80 + 0.01 && golem.getHealth() >= golem.getMaxHealth() - 90,
+            h.assertTrue(golem.getHealth() <= golem.getMaxHealth() - 38 + 0.01 && golem.getHealth() >= golem.getMaxHealth() - 48,
                     "Bolt total damage was not high enough: " + golem.getHealth());
             h.assertTrue(creeper.isPowered(), "Creeper not charged");
             h.assertTrue(!level.getEntitiesOfClass(Mob.class, new AABB(BlockPos.containing(pigAt)).inflate(2),
@@ -397,7 +397,7 @@ public class CumulonimbusGameTests {
         });
     }
 
-    @GameTest(template = "gametest_empty", batch = "cumulonimbus_recast", timeoutTicks = 900)
+    @GameTest(template = "gametest_empty", batch = "cumulonimbus_recast", timeoutTicks = 1200)
     public static void sameCasterCanPayForTwoIndependentStorms(GameTestHelper h) {
         var level = h.getLevel();
         var server = level.getServer();
@@ -410,10 +410,10 @@ public class CumulonimbusGameTests {
         var caster = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "StormTwice"));
         caster.setData(PlayerSpells.KNOWN, SpellProgress.EMPTY.grant(SpellData.catalog().find(Spell.STORM),
                 SpellData.catalog()));
-        PlayerMana.setCap(caster, 160);
+        PlayerMana.setCap(caster, 126);
         PlayerMana.fill(caster);
         var old = castStormAt(h, caster, first);
-        h.assertTrue(caster.getData(PlayerMana.MANA) == 80, "First storm was not paid for exactly once");
+        h.assertTrue(caster.getData(PlayerMana.MANA) == 63, "First storm was not paid for exactly once");
         Set<UUID> oldArea = new HashSet<>(), newArea = new HashSet<>();
         int start = (int) h.getTick();
         CumulonimbusEntity[] fresh = {null};
@@ -511,7 +511,7 @@ public class CumulonimbusGameTests {
                 && clouds.getFirst().position().equals(fixed), "Activation re-aimed or replaced the forming cloud");
         PlayerChants.interrupt(reader);
         h.assertTrue(!clouds.getFirst().cancelled(), "Late release cancelled a completed cast");
-        h.assertTrue(reader.getData(PlayerMana.MANA) == 20, "Mana after the cast: " + reader.getData(PlayerMana.MANA));
+        h.assertTrue(reader.getData(PlayerMana.MANA) == 37, "Mana after the cast: " + reader.getData(PlayerMana.MANA));
         h.assertTrue(PlayerSpells.current(reader).practice(Spell.School.WATER) == 101, "Practice not recorded once");
         clouds.forEach(Entity::discard);
         releaseAim.run();
@@ -530,7 +530,7 @@ public class CumulonimbusGameTests {
         caster.setXRot(80);
         caster.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.STORM,
                 new SpellProgress.Practice(Spell.School.WATER, 0)), Spell.STORM));
-        PlayerMana.set(caster, 79);
+        PlayerMana.set(caster, 62);
         PlayerChants.start(caster);
         var box = cloudColumn(caster);
         h.assertTrue(!PlayerChants.active(caster) && level.getEntitiesOfClass(CumulonimbusEntity.class, box).isEmpty(), "Rejected cast left a cloud");
@@ -539,10 +539,10 @@ public class CumulonimbusGameTests {
             PlayerMana.set(caster, 100);
             PlayerChants.start(caster);
             h.assertTrue(PlayerChants.active(caster), "Cancel left recovery or blocked next cast");
-            if (elapsed == 400) PlayerMana.set(caster, 79);
+            if (elapsed == 400) PlayerMana.set(caster, 62);
             for (int tick = 0; tick < elapsed; tick++) PlayerChants.tick(new PlayerTickEvent.Post(caster));
             PlayerChants.interrupt(caster);
-            h.assertTrue(old.retiredAt() < 0 && caster.getData(PlayerMana.MANA) == (elapsed == 400 ? 79 : 100), "Cancelled cast charged mana or retired old cloud");
+            h.assertTrue(old.retiredAt() < 0 && caster.getData(PlayerMana.MANA) == (elapsed == 400 ? 62 : 100), "Cancelled cast charged mana or retired old cloud");
         }
         List<Runnable> interruptions = List.of(
                 () -> PlayerChants.death(new LivingDeathEvent(caster, caster.damageSources().generic())),
@@ -716,7 +716,7 @@ public class CumulonimbusGameTests {
         for (int tick = 0; tick < SpellData.catalog().find(Spell.LIGHTNING).chantTicks(); tick++)
             PlayerChants.tick(new PlayerTickEvent.Post(caster));
         h.assertTrue(PlayerChants.active(caster) && cloud.active(), "Lightning did not activate at 600 ticks");
-        h.assertTrue(caster.getData(PlayerMana.MANA) == 0
+        h.assertTrue(caster.getData(PlayerMana.MANA) == 20
                 && PlayerSpells.current(caster).practice(Spell.School.WATER) == 1, "Lightning settlement was not charged once");
         PlayerChants.interrupt(caster);
         h.assertTrue(!PlayerChants.active(caster) && !cloud.cancelled(), "Release cancelled the completed Lightning storm");

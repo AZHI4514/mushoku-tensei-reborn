@@ -4,7 +4,7 @@
   "school": "earth",
   "rank": "advanced",
   "direct_study": true,
-  "mana": 35,
+  "mana": 25,
   "chant_ticks": 240,
   "recovery_ticks": 20,
   "activation": "chant",

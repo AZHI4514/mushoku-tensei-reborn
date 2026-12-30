@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.fire_exodus_flame",
   "school": "fire",
   "rank": "advanced",
-  "mana": 50,
+  "mana": 32,
   "chant_ticks": 240,
   "recovery_ticks": 20,
   "activation": "chant",

@@ -25,7 +25,7 @@ waitage 250
 snap opt-under
 waitage 310
 cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-75 ~-14 ~ -90 4
-waitage 700
+waitage 980
 cmd mushoku vfx report
 state done
 waitage 1282

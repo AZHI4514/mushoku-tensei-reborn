@@ -48,14 +48,14 @@ public final class ManaHudCheck {
     private static final List<Shot> SHOTS = List.of(
             new Shot("full", 2, 100, 100, 0),
             new Shot("fireworks", 2, 100, 100, 0),
-            new Shot("fireball", 2, 97, 100, 0),
-            new Shot("water", 2, 97, 100, 0),
-            new Shot("wall", 2, 97, 100, 0),
-            new Shot("castle", 2, 97, 100, 0),
-            new Shot("locked", 2, 97, 100, 0),
-            new Shot("cancel", 2, 97, 100, 0),
-            new Shot("back", 2, 97, 100, 0),
-            new Shot("rebound", 2, 97, 100, 0),
+            new Shot("fireball", 2, 95, 100, 0),
+            new Shot("water", 2, 95, 100, 0),
+            new Shot("wall", 2, 95, 100, 0),
+            new Shot("castle", 2, 95, 100, 0),
+            new Shot("locked", 2, 95, 100, 0),
+            new Shot("cancel", 2, 95, 100, 0),
+            new Shot("back", 2, 95, 100, 0),
+            new Shot("rebound", 2, 95, 100, 0),
             new Shot("partial", 2, 65, 100, 0),
             new Shot("empty", 2, 0, 100, 0),
             new Shot("last", 2, 1, 9999, 0),
@@ -163,7 +163,7 @@ public final class ManaHudCheck {
             return;
         }
         // From launch to the return trip through V, never fabricate a successful payment or cancellation.
-        if (shot.mana == 97 || shot.name.equals("fireworks")) return;
+        if (shot.mana == 95 || shot.name.equals("fireworks")) return;
         if (shot.name.equals("attack")) mc.options.attackIndicator().set(AttackIndicatorStatus.HOTBAR);
         if (shot.name.equals("offhand")) mc.options.mainHand().set(HumanoidArm.LEFT);
         var server = mc.getSingleplayerServer();

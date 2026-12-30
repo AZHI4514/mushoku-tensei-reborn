@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.water_lightning",
   "school": "water",
   "rank": "king",
-  "mana": 100,
+  "mana": 80,
   "chant_ticks": 600,
   "recovery_ticks": 100,
   "activation": "chant",

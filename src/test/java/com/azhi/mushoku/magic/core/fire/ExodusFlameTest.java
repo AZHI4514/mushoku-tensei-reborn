@@ -8,7 +8,7 @@ class ExodusFlameTest {
     @Test void headOpensForwardThenMovesAtFullDiameter() {
         assertEquals(5, 2 * RADIUS);
         assertEquals(80, RANGE);
-        assertEquals(36, DAMAGE);
+        assertEquals(20, DAMAGE);
         assertEquals(RADIUS, 2 * SPEED);
         var opening = new Sweep(0, 0, SPEED, radius(0), radius(SPEED));
         assertEquals(MISS, opening.contact(-1, -1, -1, 1, 1, -.001));

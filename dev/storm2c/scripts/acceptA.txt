@@ -14,7 +14,8 @@ cmd tp StormB @s
 cmd effect give @s minecraft:resistance infinite 4 true
 cmd effect give @s minecraft:fire_resistance infinite 0 true
 cmd clear @s
-cmd mushoku mana max @s 100
+# 100 waterballs at 4 mana each. Restore the usual test cap before casting the storm.
+cmd mushoku mana max @s 400
 cmd mushoku mana fill @s
 cmd item replace entity @s weapon.mainhand with mushoku_tensei_reborn:spell_book_water_waterball
 wait 20
@@ -436,8 +437,11 @@ keydown r
 wait 103
 keyup r
 wait 3
+wait 15
+expectwater 100
 state practiced-100
 cmd mushoku mana get @s
+cmd mushoku mana max @s 100
 cmd mushoku mana fill @s
 wait 10
 use
@@ -479,9 +483,9 @@ waitage 470
 snap 07-a-under-470
 waitage 561
 snap 08-a-under-561
-waitage 700
+waitage 980
 state after-first
-# replacement: a second cloud replaces the first
+# The next two paid clouds can overlap.
 cmd mushoku mana fill @s
 keydown r
 wait 405
@@ -493,9 +497,9 @@ keydown r
 wait 405
 keyup r
 wait 10
-state third-cast-replaces-second
+state third-cast-overlaps-second
 waitage 140
-state replaced-after-120
+state overlap-after-120
 # a 50-cap player cannot start it
 cmd mushoku mana max @s 50
 cmd mushoku mana fill @s
@@ -507,7 +511,7 @@ state cap-50
 cmd mushoku mana max @s 100
 cmd mushoku mana fill @s
 cmd mushoku mana get @s
-waitage 700
+waitage 980
 state end
 wait 1200
 quit

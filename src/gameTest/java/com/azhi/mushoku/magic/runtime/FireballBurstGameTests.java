@@ -122,10 +122,10 @@ public class FireballBurstGameTests {
             PlayerChants.interrupt(scene.caster, false);
             var attack = scene.cast(SpellMode.ATTACK);
             scene.fly(attack, 8);
-            h.assertTrue(attack.impactTime() >= 0 && target.getHealth() == target.getMaxHealth() - 6
-                    && target.getRemainingFireTicks() == 40 && scene.messages.size() == 1,
+            h.assertTrue(attack.impactTime() >= 0 && target.getHealth() == target.getMaxHealth() - 5
+                    && target.getRemainingFireTicks() == 60 && scene.messages.size() == 1,
                     "Attack inherited fireworks or lost its hit");
-            h.assertTrue(scene.caster.getData(PlayerMana.MANA) == 6
+            h.assertTrue(scene.caster.getData(PlayerMana.MANA) == 2
                     && PlayerSpells.current(scene.caster).practice(Spell.School.FIRE) == 2,
                     "Two finished shots and one cancel must spend 6 and train twice");
             attack.discard();
@@ -238,8 +238,8 @@ public class FireballBurstGameTests {
             var target = h.spawn(EntityType.VILLAGER, FEET.above(6));
             var hit = scene.launch(-90);
             scene.fly(hit, 8);
-            h.assertTrue(hit.impactTime() >= 0 && target.getHealth() == target.getMaxHealth() - 6
-                    && target.getRemainingFireTicks() == 40 && scene.messages.isEmpty(), "Upward direct hit changed");
+            h.assertTrue(hit.impactTime() >= 0 && target.getHealth() == target.getMaxHealth() - 5
+                    && target.getRemainingFireTicks() == 60 && scene.messages.isEmpty(), "Upward direct hit changed");
             hit.discard();
             target.discard();
             h.setBlock(FEET.above(6), Blocks.WATER);

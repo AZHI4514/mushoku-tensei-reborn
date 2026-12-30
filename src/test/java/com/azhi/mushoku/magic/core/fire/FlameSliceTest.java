@@ -14,7 +14,7 @@ class FlameSliceTest {
     @Test void fixedSpanReachAndCurvedTips() {
         assertEquals(4, EDGE.offset(1).x() - EDGE.offset(-1).x(), 1e-9);
         assertEquals(10, FlameSlice.RANGE);
-        assertEquals(10, FlameSlice.DAMAGE);
+        assertEquals(5, FlameSlice.DAMAGE);
         assertEquals(0, EDGE.offset(0).length());
         assertTrue(EDGE.offset(-1).z() < -.5 && EDGE.offset(1).y() > .25);
         assertEquals(1, FlameSlice.opening(FlameSlice.SPEED));

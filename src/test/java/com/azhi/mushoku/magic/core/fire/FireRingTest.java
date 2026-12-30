@@ -12,8 +12,8 @@ class FireRingTest {
         assertFalse(FireRing.inRange(0, -3.001));
         assertFalse(FireRing.active(-1));
         assertTrue(FireRing.active(0));
-        assertTrue(FireRing.active(199));
-        assertFalse(FireRing.active(200));
+        assertTrue(FireRing.active(179));
+        assertFalse(FireRing.active(180));
     }
 
     @Test void handLiftsCoilsAndGoesDarkBeforeTheFlash() {
@@ -34,8 +34,8 @@ class FireRingTest {
         assertTrue(FireRing.flame(27).swell() > .9);
         assertTrue(FireRing.flame(42).swell() < .1);
         assertTrue(FireRing.flame(55).swell() > .9);
-        assertEquals(1, FireRing.flame(185).strength());
-        assertTrue(FireRing.flame(196).strength() < .5);
-        assertEquals(0, FireRing.flame(200).strength());
+        assertEquals(1, FireRing.flame(165).strength());
+        assertTrue(FireRing.flame(176).strength() < .5);
+        assertEquals(0, FireRing.flame(180).strength());
     }
 }

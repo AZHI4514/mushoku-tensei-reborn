@@ -12,7 +12,7 @@ public final class HedgehogPlan {
     public static final double SPEED = 1.5;
     public static final int RANGE = 48;
     public static final int AREA = 5;
-    public static final float DAMAGE = 24;
+    public static final float DAMAGE = 20;
     public static final int RISE = 6;
     public static final int LAST_RISE = 5 + RISE;
     public static final int END = 36;

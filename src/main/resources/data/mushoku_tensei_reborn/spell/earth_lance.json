@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.earth_lance",
   "school": "earth",
   "rank": "intermediate",
-  "mana": 10,
+  "mana": 15,
   "chant_ticks": 160,
   "recovery_ticks": 10,
   "activation": "chant",

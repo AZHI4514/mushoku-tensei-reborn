@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.fire_burning_place",
   "school": "fire",
   "rank": "beginner",
-  "mana": 10,
+  "mana": 5,
   "chant_ticks": 100,
   "recovery_ticks": 0,
   "activation": "chant",

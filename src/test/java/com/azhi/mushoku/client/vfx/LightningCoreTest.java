@@ -31,7 +31,14 @@ class LightningCoreTest {
             var core = LightningCore.of(cloud, convergence, 120, p.wallDrop());
             var deck = LightningCore.deck(cloud, convergence);
             assertTrue(core.radius() <= deck.radius(p));
-            assertTrue(core.radius() < previous);
+            if (tick <= p.finale() || tick > p.clearEnd() - p.fadeTicks()) {
+                assertTrue(core.radius() < previous);
+            } else if (tick <= p.finale() + 20) {
+                assertTrue(core.radius() > previous);
+            } else {
+                assertEquals(previous, core.radius());
+                assertEquals(p.radius(), deck.radius(p));
+            }
             if (tick == p.finale()) {
                 assertEquals(-p.wallDrop(), core.y());
                 assertTrue(core.radius() > 0.8 * deck.radius(p));

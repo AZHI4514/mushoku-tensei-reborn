@@ -65,7 +65,7 @@ public class FlameSliceGameTests {
         PlayerSpells.editBar(p, ID, true);
         PlayerSpells.select(p, Optional.empty());
         h.assertTrue(Spell.FLAME_SLICE.equals(PlayerSpells.current(p).selected()), "V missed the second beginner");
-        PlayerMana.set(p, 7);
+        PlayerMana.set(p, 3);
         PlayerChants.start(p);
         h.assertTrue(!PlayerChants.active(p) && blades(p).isEmpty(), "Seven mana launched a blade");
         PlayerMana.fill(p);
@@ -74,10 +74,10 @@ public class FlameSliceGameTests {
         h.assertTrue(blades(p).isEmpty() && p.getData(PlayerMana.MANA) == 100
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 0, "Cancelled blade settled");
         chant(p, 100);
-        h.assertTrue(blades(p).size() == 1 && p.getData(PlayerMana.MANA) == 92
+        h.assertTrue(blades(p).size() == 1 && p.getData(PlayerMana.MANA) == 96
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 1, "Full chant cost or practice");
         chant(p, 100);
-        h.assertTrue(blades(p).size() == 2 && p.getData(PlayerMana.MANA) == 84
+        h.assertTrue(blades(p).size() == 2 && p.getData(PlayerMana.MANA) == 92
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 2, "Recast replaced the first blade");
         blades(p).forEach(FlameSliceEntity::discard);
         h.succeed();
@@ -94,7 +94,7 @@ public class FlameSliceGameTests {
             chant(p, p == shorter ? 40 : 5);
             PlayerChants.interrupt(p, true);
             var after = p == shorter ? new ChantMastery(THRESHOLD, 1, 0) : new ChantMastery(THRESHOLD, THRESHOLD, 1);
-            h.assertTrue(blades(p).size() == 1 && p.getData(PlayerMana.MANA) == 92
+            h.assertTrue(blades(p).size() == 1 && p.getData(PlayerMana.MANA) == 96
                     && PlayerSpells.current(p).mastery(Spell.School.FIRE).equals(after), "Wrong practice window");
             blades(p).forEach(FlameSliceEntity::discard);
             int cd = p == shorter ? 4 : 10;
@@ -141,7 +141,7 @@ public class FlameSliceGameTests {
             for (var target : List.of(direct, low, high, behind)) target.invulnerableTime = 0;
         }
         for (var target : List.of(direct, low, high, behind))
-            h.assertTrue(target.getHealth() == 10 && !target.isOnFire(), "Wrong sweep hit at "
+            h.assertTrue(target.getHealth() == 15 && !target.isOnFire(), "Wrong sweep hit at "
                     + target.position() + " health " + target.getHealth());
         for (var target : List.of(p, under, over, outside, resistant))
             h.assertTrue(target.getHealth() == target.getMaxHealth(), "Damage outside blade or through immunity");
@@ -161,7 +161,7 @@ public class FlameSliceGameTests {
         for (int i = 0; i < 8; i++) blade.tick();
         h.assertTrue(blade.stopped() >= 0 && blade.distance() > 3.8 && blade.distance() < 4.4,
                 "Off-axis pane failed to stop Flame Slice, distance=" + blade.distance());
-        h.assertTrue(before.getHealth() == 10 && after.getHealth() == 20, "Incorrect order at pane");
+        h.assertTrue(before.getHealth() == 15 && after.getHealth() == 20, "Incorrect order at pane");
         h.assertTrue(h.getBlockState(pane).is(Blocks.GLASS_PANE), "Pane destroyed");
         for (var pos : BlockPos.betweenClosed(FEET.west(2), FEET.east(2).south(10).above(3)))
             h.assertTrue(!h.getBlockState(pos).is(Blocks.FIRE), "Flame Slice placed fire");
@@ -213,7 +213,7 @@ public class FlameSliceGameTests {
         var beyond = target(h, 0, 12, 0);
         var blade = launch(h, p);
         for (int i = 0; i < 7; i++) blade.tick();
-        h.assertTrue(above.getHealth() == 10 && beyond.getHealth() == 20 && blade.stopped() >= 0
+        h.assertTrue(above.getHealth() == 15 && beyond.getHealth() == 20 && blade.stopped() >= 0
                 && Math.abs(blade.getY() - p.getEyeY() - 10) < .001, "Vertical cut did not stop at ten blocks, distance="
                         + blade.distance() + " hits=" + above.getHealth() + "/" + beyond.getHealth());
         h.runAfterDelay(7, () -> {

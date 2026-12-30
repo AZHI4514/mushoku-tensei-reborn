@@ -48,7 +48,7 @@ public class DeepMistGameTests {
         var p = caster(h);
         var spell = SpellData.catalog().find(Spell.DEEP_MIST);
         h.assertTrue(spell.school() == Spell.School.WATER && spell.rank() == Spell.Rank.INTERMEDIATE
-                && spell.mana() == 20 && spell.chantTicks() == 160 && spell.recoveryTicks() == 10,
+                && spell.mana() == 15 && spell.chantTicks() == 160 && spell.recoveryTicks() == 10,
                 "Unexpected Deep Mist definition");
         p.setData(PlayerSpells.KNOWN, new SpellProgress(Map.of(Spell.WATER,
                 new SpellProgress.Practice(Spell.School.WATER, 19)), Spell.WATER));
@@ -69,7 +69,7 @@ public class DeepMistGameTests {
                 && PlayerSpells.current(p).practice(Spell.School.WATER) == 0, "Interrupted mist took effect");
         PlayerChants.start(p);
         advance(p, 159);
-        PlayerMana.set(p, 19);
+        PlayerMana.set(p, 14);
         advance(p, 1);
         h.assertTrue(DeepMistField.current(p).isEmpty() && !PlayerChants.active(p), "Mist activated without mana");
         PlayerMana.set(p, 100);
@@ -83,7 +83,7 @@ public class DeepMistGameTests {
         p.setPos(origin.add(6, 0, 3));
         advance(p, 200);
         h.assertTrue(bank.origin().equals(origin) && DeepMistField.current(p).equals(List.of(bank))
-                && p.getData(PlayerMana.MANA) == 80 && PlayerSpells.current(p).practice(Spell.School.WATER) == 1,
+                && p.getData(PlayerMana.MANA) == 85 && PlayerSpells.current(p).practice(Spell.School.WATER) == 1,
                 "Bank moved or charged twice");
         PlayerChants.start(p);
         h.assertTrue(!PlayerChants.active(p), "Missing recovery");
@@ -98,11 +98,11 @@ public class DeepMistGameTests {
             var banks = DeepMistField.current(p);
             h.assertTrue(banks.size() == 2 && banks.getFirst().equals(bank) && banks.getLast().origin().equals(p.position())
                     && banks.getLast().born() > bank.born() && !banks.getLast().id().equals(bank.id())
-                    && p.getData(PlayerMana.MANA) == 60 && PlayerSpells.current(p).practice(Spell.School.WATER) == 2,
+                    && p.getData(PlayerMana.MANA) == 70 && PlayerSpells.current(p).practice(Spell.School.WATER) == 2,
                     "Second mist moved, removed or refreshed the first bank");
         });
-        // Spend the rest at the same position, waiting out each recovery. A sixth cast cannot be paid for.
-        for (int n = 3; n <= 5; n++) {
+        // Spend the rest at the same position, waiting out each recovery. A seventh cast cannot be paid for.
+        for (int n = 3; n <= 6; n++) {
             int count = n;
             h.runAfterDelay((n - 1) * 10, () -> {
                 PlayerChants.start(p);
@@ -111,14 +111,14 @@ public class DeepMistGameTests {
                 h.assertTrue(banks.size() == count && banks.getFirst().equals(bank)
                         && banks.stream().map(DeepMistView::id).distinct().count() == count
                         && banks.stream().skip(1).allMatch(view -> view.origin().equals(p.position()))
-                        && p.getData(PlayerMana.MANA) == 100 - 20 * count
+                        && p.getData(PlayerMana.MANA) == 100 - 15 * count
                         && PlayerSpells.current(p).practice(Spell.School.WATER) == count, "Lost stacked mist " + count);
             });
         }
-        h.runAfterDelay(50, () -> {
+        h.runAfterDelay(60, () -> {
             var paid = DeepMistField.current(p);
             PlayerChants.start(p);
-            h.assertTrue(!PlayerChants.active(p) && paid.size() == 5 && paid.equals(DeepMistField.current(p)),
+            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 10 && paid.size() == 6 && paid.equals(DeepMistField.current(p)),
                     "Running out of mana changed active mists");
             PlayerChants.logout(new PlayerEvent.PlayerLoggedOutEvent(p));
             h.succeed();
@@ -188,20 +188,20 @@ public class DeepMistGameTests {
                 DeepMistView.CODEC.encode(buf, received.stream().filter(original::equals).findFirst().orElseThrow());
                 var remote = DeepMistView.CODEC.decode(buf);
                 h.assertTrue(original.equals(remote) && !buf.isReadable() && remote.dimension().equals(level.dimension().location())
-                        && !remote.expired(remote.born() + 599) && remote.expired(remote.born() + 600),
+                        && !remote.expired(remote.born() + 479) && remote.expired(remote.born() + 480),
                         "Invalid Deep Mist wire format or lifetime");
             } finally {
                 buf.release();
             }
         });
-        h.runAfterDelay(602, () -> {
+        h.runAfterDelay(482, () -> {
             received.clear();
             DeepMistField.login(new PlayerEvent.PlayerLoggedInEvent(viewer));
             h.assertTrue(DeepMistField.current(other).isEmpty() && received.size() == 1
                     && received.equals(DeepMistField.current(p)) && received.getFirst().born() == original.born() + 20,
                     "First expiry removed a newer mist or kept a stale one");
         });
-        h.runAfterDelay(622, () -> {
+        h.runAfterDelay(502, () -> {
             received.clear();
             DeepMistField.login(new PlayerEvent.PlayerLoggedInEvent(viewer));
             h.assertTrue(DeepMistField.current(p).isEmpty() && received.isEmpty(), "Expired mist persisted on server");

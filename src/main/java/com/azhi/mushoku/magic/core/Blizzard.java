@@ -5,7 +5,7 @@ import com.azhi.mushoku.magic.core.vfx.CrystalGrowth;
 /** A dense spray. The leading and trailing shards bound the damaging shell. */
 public final class Blizzard {
     public static final int RANGE = 12;
-    public static final float DAMAGE = 16;
+    public static final float DAMAGE = 20;
     public static final int FLIGHT = 16;
     public static final int STAGGER = 4;
     public static final int END = FLIGHT + STAGGER;

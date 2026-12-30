@@ -87,7 +87,7 @@ public class ExodusFlameGameTests {
         PlayerSpells.select(p, Optional.of(id));
         var entry = SpellView.of(catalog, PlayerSpells.current(p)).find(Spell.EXODUS).orElseThrow();
         h.assertTrue(entry.school() == Spell.School.FIRE && entry.rank() == Spell.Rank.ADVANCED && entry.learned()
-                && entry.mana() == 50 && entry.chantTicks() == 240 && entry.recoveryTicks() == 20, "Wrong panel entry");
+                && entry.mana() == 32 && entry.chantTicks() == 240 && entry.recoveryTicks() == 20, "Wrong panel entry");
         PlayerChants.start(p);
         advance(p, 239);
         h.assertTrue(PlayerChants.active(p), "Finished before 12 seconds");
@@ -97,7 +97,7 @@ public class ExodusFlameGameTests {
         PlayerChants.start(p);
         advance(p, 240);
         var shot = projectile(h, p);
-        h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 50
+        h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 68
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 51, "Payment or practice");
         shot.discard();
         h.runAfterDelay(19, () -> {
@@ -188,8 +188,8 @@ public class ExodusFlameGameTests {
             h.assertTrue(resistant.getDeltaMovement().equals(Vec3.ZERO), "Exodus blast pushed a bystander");
             h.assertTrue(h.getBlockState(HEAD.south(3)).isAir() && h.getBlockState(HEAD.south(6).east(2)).isAir()
                     && h.getBlockState(HEAD.south(10)).isAir(), "Natural material survived the swept head");
-            h.assertTrue(first.getHealth() == 64 && second.getHealth() == 64,
-                    "Expected one 36-point hit each: " + first.getHealth() + ", " + second.getHealth());
+            h.assertTrue(first.getHealth() == 80 && second.getHealth() == 80,
+                    "Expected one 20-point hit each: " + first.getHealth() + ", " + second.getHealth());
             h.assertTrue(resistant.getHealth() == 100 && outside.getHealth() == 100 && behind.getHealth() == 100
                     && p.getHealth() == p.getMaxHealth(), "Invalid target hit");
             h.assertTrue(shot.stopped() >= 0 && Math.abs(shot.getZ() - p.getZ() - 13) < .001
@@ -322,7 +322,7 @@ public class ExodusFlameGameTests {
         PlayerChants.start(p);
         advance(p, 160);
         var shots = h.getLevel().getEntitiesOfClass(ExFlameEntity.class, p.getBoundingBox().inflate(5), f -> f.getOwner() == p);
-        h.assertTrue(shots.size() == 1 && shots.getFirst().impactTime() < 0 && p.getData(PlayerMana.MANA) == 75
+        h.assertTrue(shots.size() == 1 && shots.getFirst().impactTime() < 0 && p.getData(PlayerMana.MANA) == 85
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 50
                 && !PlayerSpells.current(p).knows(SpellData.catalog().find(Spell.EXODUS)), "Practice granted Exodus");
         SpellCommands.grant(p, SpellData.catalog().find(Spell.EXODUS));
@@ -334,7 +334,7 @@ public class ExodusFlameGameTests {
         h.assertTrue(PlayerChants.active(p), "Ex-Flame recovery blocked Exodus");
         advance(p, 240);
         var shot = projectile(h, p);
-        h.assertTrue(!shots.getFirst().isRemoved() && p.getData(PlayerMana.MANA) == 25
+        h.assertTrue(!shots.getFirst().isRemoved() && p.getData(PlayerMana.MANA) == 53
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 51, "Spells replaced each other or charged twice");
         shots.getFirst().discard();
         shot.discard();
@@ -407,7 +407,7 @@ public class ExodusFlameGameTests {
             advance(p, p == a ? 7 : 99);
             h.assertTrue(PlayerChants.active(p), "Early release");
             advance(p, 1);
-            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 50, "Wrong cost or timing");
+            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 68, "Wrong cost or timing");
         }
         var first = projectile(h, a);
         var second = projectile(h, b);
@@ -428,7 +428,7 @@ public class ExodusFlameGameTests {
             PlayerChants.start(a);
             advance(a, 8);
             h.assertTrue(!first.isRemoved() && !second.isRemoved() && projectile(h, a) != first
-                    && a.getData(PlayerMana.MANA) == 0, "Silent recast lost a paid projectile or exceeded 40 ticks");
+                    && a.getData(PlayerMana.MANA) == 36, "Silent recast lost a paid projectile or exceeded 40 ticks");
             first.discard();
             second.discard();
             projectile(h, a).discard();

@@ -33,7 +33,7 @@ public final class VfxCapture {
     private static final Map<UUID, Round> rounds = new HashMap<>();
     public enum Scene {
         WATER_WALL_FRONT(0), WATER_WALL_LEFT(-5), WATER_WALL_RIGHT(5), WATER_FLOOR(0),
-        // Slice 2c: the cumulonimbus at S+120, S+250, S+520, S+560 and S+700 by default (the tick argument is S+N).
+        // The tick argument is S+N. Sample STORM_CLEAR after S+960, e.g. at S+980.
         STORM_FORM(0), STORM_FLURRY(0), STORM_CONVERGE(0), STORM_FINALE(0), STORM_CLEAR(0);
         final int lateral;
         Scene(int lateral) { this.lateral = lateral; }

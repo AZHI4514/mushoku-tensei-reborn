@@ -1,5 +1,7 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.magic.core.Chant;
+import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.registry.ModItems;
@@ -38,6 +40,46 @@ public class MergedSpellBookGameTests {
             h.assertTrue(progress.knows(spell) && progress.known().size() == learned
                     && progress.bar().equals(List.of(Spell.WATER)) && progress.masteries().isEmpty(),
                     "Command printed in the book must grant exactly " + path);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty")
+    public static void bookPricesSurviveOwnerSyncAndMatchCastingAtEveryMastery(GameTestHelper h) {
+        var reader = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Prices"));
+        var catalog = SpellData.catalog();
+        var fresh = PlayerSpells.current(reader);
+        int cap = PlayerMana.cap(reader);
+        h.assertTrue(cap == 10 && reader.getData(PlayerMana.MANA) == cap && fresh.known().isEmpty(),
+                "Expected a fresh reader with 10/10 and no grants");
+        long goal = ChantMastery.THRESHOLD;
+        for (var mastery : List.of(ChantMastery.EMPTY, new ChantMastery(goal, goal, 0),
+                new ChantMastery(goal, goal, goal))) {
+            var progress = fresh;
+            for (var school : Spell.School.values()) progress = progress.withMastery(school, mastery);
+            var buffer = new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                SpellUiPackets.View.CODEC.encode(buffer, new SpellUiPackets.View(SpellView.of(catalog, progress)));
+                var view = SpellUiPackets.View.CODEC.decode(buffer).data();
+                int affordable = 0;
+                for (var item : ModItems.TEXTBOOKS) {
+                    var book = item.get();
+                    var spell = catalog.find(book.spellId());
+                    var page = view.find(book.spellId()).orElseThrow();
+                    h.assertTrue(!page.learned() && page.school() == book.school() && page.mana() == spell.mana(),
+                            "Book price changed in owner sync: " + spell.id() + " expected " + spell.mana()
+                                    + " got " + page.mana());
+                    var chant = new Chant(spell, mastery);
+                    h.assertTrue(chant.start(page.mana() - 1, false, true) == Chant.Result.INSUFFICIENT_MANA
+                            && chant.start(page.mana(), false, true) == Chant.Result.STARTED,
+                            "Book price does not match the chant threshold: " + spell.id());
+                    if (page.mana() <= cap) affordable++;
+                }
+                h.assertTrue(ModItems.TEXTBOOKS.size() == 15 && affordable == 4 && !buffer.isReadable(),
+                        "A full 10-point pool should cover four beginner spells once granted");
+            } finally {
+                buffer.release();
+            }
         }
         h.succeed();
     }
@@ -81,7 +123,7 @@ public class MergedSpellBookGameTests {
                 for (int i = 0; i < 20 && shot.stopped() < 0; ++i) shot.tick();
                 h.assertTrue(shot.stopped() >= 0 && Math.abs(shot.getZ() - origin.z - 6) < .001,
                         "Exodus must cross both walls and stop at the obsidian");
-                h.assertTrue(pig.getHealth() == 64, "Expected one 36-point hit inside the seal");
+                h.assertTrue(pig.getHealth() == 80, "Expected one 20-point hit inside the seal");
                 blasts.expectOne(shot, shot.position(), 5);
                 shot.discard();
             }

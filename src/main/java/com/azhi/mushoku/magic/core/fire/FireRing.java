@@ -5,11 +5,12 @@ import static com.azhi.mushoku.magic.core.CastingPose.smooth;
 
 /** The server owns the lifetime. Only flame height and brightness follow the animation. */
 public final class FireRing {
-    public static final int DURATION = 200;
+    public static final int DURATION = 180;
     public static final int RADIUS = 3;
     public static final int CONTACT_INTERVAL = 4;
     public static final float CONTACT_DAMAGE = 2;
-    public static final int BURN_SECONDS = 2;
+    public static final int BURN_SECONDS = 3;
+    public static final int MAX_CONTACTS = 3;
 
     private FireRing() {}
 

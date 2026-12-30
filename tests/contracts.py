@@ -89,9 +89,9 @@ def check_flame_slice(source: Path, data: Path, assets: Path) -> list[str]:
 
     try:
         if load(data / f"spell/{name}.json") != dict(
-                id=spell_id, name=key, school="fire", rank="beginner", mana=8, chant_ticks=100,
+                id=spell_id, name=key, school="fire", rank="beginner", mana=4, chant_ticks=100,
                 recovery_ticks=0, activation="chant", effect=spell_id):
-            errors.append("火断应为火系初级，耗魔 8、咏唱 100、冷却 0 tick")
+            errors.append("火断应为火系初级，耗魔 4、咏唱 100、冷却 0 tick")
         lines = load(assets / f"chant/{name}.json")
         english = " ".join(row[part] for row in lines for part in ("lead", "stress", "tail") if row[part])
         if (english != "Take up thy burnt blade and pierce through thy enemy! Flame Slice!"
@@ -128,7 +128,7 @@ def check_exodus(source: Path, data: Path, assets: Path, root: Path) -> list[str
     try:
         spell = load(data / "spell" / f"{name}.json")
         for key, value in dict(id=spell_id, name=f"spell.{MOD_ID}.{name}", school="fire", rank="advanced",
-                               mana=50, chant_ticks=240, recovery_ticks=20, activation="chant", effect=spell_id).items():
+                               mana=32, chant_ticks=240, recovery_ticks=20, activation="chant", effect=spell_id).items():
             if spell.get(key) != value:
                 errors.append(f"狱炎火弹 {key} 应为 {value}")
         if load(data / "spell_threshold/fire.json").get("advanced") != 50:
@@ -253,8 +253,8 @@ def check_pillar(source: Path, assets: Path, data: Path) -> list[str]:
     try:
         spell = json.loads((data / "spell/earth_pillar.json").read_text(encoding="utf-8"))
         if spell != dict(id=spell_id, name=f"spell.{MOD_ID}.earth_pillar", school="earth", rank="intermediate",
-                         mana=20, chant_ticks=160, recovery_ticks=10, activation="chant", effect=spell_id):
-            errors.append("土落弹应为土中级，耗魔 20、咏唱 160、冷却 10 tick，效果同名")
+                         mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=spell_id):
+            errors.append("土落弹应为土中级，耗魔 12、咏唱 160、冷却 10 tick，效果同名")
         lines = json.loads((assets / "chant/earth_pillar.json").read_text(encoding="utf-8"))
         if ([line["zh"] for line in lines] != ["大地的碎片啊，聚于天际。", "化作巨岩，坠落吧。", "土落弹！"]
                 or lines[-1]["stress"] != "Earth Pillar!"):
@@ -383,7 +383,7 @@ def check_description_sources(panel: str, primer: str, paper: str, ui: str) -> l
 
 
 def check_mist_lifetime(root: Path) -> list[str]:
-    """Compare the current baseline with the server, independently of future balance targets."""
+    """Compare the current rules table with the server lifetime."""
     try:
         rules = (root / "RULES.md").read_text(encoding="utf-8")
         core = (root / "src/main/java" / PKG / "magic/core/DeepMist.java").read_text(encoding="utf-8")
@@ -475,9 +475,9 @@ def check_fireball(root: Path) -> list[str]:
         if not re.search(r"newChantMastery\((?:ChantMastery\.)?THRESHOLD,(?:ChantMastery\.)?THRESHOLD,0\)", probe):
             errors.append("火球弹烟花实机检查的截短样本必须使用当前咏唱门槛")
         spell = load(resources / f"data/{MOD_ID}/spell/fire_fireball.json")
-        if spell != dict(id=spell_id, name=key, school="fire", rank="beginner", mana=3,
+        if spell != dict(id=spell_id, name=key, school="fire", rank="beginner", mana=5,
                          chant_ticks=100, recovery_ticks=0, activation="chant", effect=spell_id):
-            errors.append("火球弹应为火系初级，耗魔 3、咏唱 100、冷却 0 tick")
+            errors.append("火球弹应为火系初级，耗魔 5、咏唱 100、冷却 0 tick")
         for lang, name in (("zh_cn", "火球弹"), ("en_us", "Fireball")):
             if load(assets / f"lang/{lang}.json").get(key) != name:
                 errors.append(f"{lang} 火球弹名称错误")
@@ -524,9 +524,9 @@ def check_ex_flame(root: Path) -> list[str]:
         spell = load(data / "spell/fire_ex_flame.json")
         key = f"spell.{MOD_ID}.fire_ex_flame"
         spell_id = f"{MOD_ID}:fire_ex_flame"
-        if spell != dict(id=spell_id, name=key, school="fire", rank="intermediate", mana=25,
+        if spell != dict(id=spell_id, name=key, school="fire", rank="intermediate", mana=15,
                          chant_ticks=160, recovery_ticks=10, activation="chant", effect=spell_id):
-            errors.append("大火球应为火系中级，耗魔 25、咏唱 160、冷却 10 tick")
+            errors.append("大火球应为火系中级，耗魔 15、咏唱 160、冷却 10 tick")
         if load(data / "spell_threshold/fire.json").get("intermediate") != 20:
             errors.append("保留火系中级的历史门槛数据 20")
         for lang, name in (("zh_cn", "大火球"), ("en_us", "Ex-Flame")):
@@ -623,7 +623,7 @@ def archived_spell_ranks(archive: str) -> dict[str, str | None]:
     return names
 
 
-def check_spell_balance(text: str) -> list[str]:
+def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     """Use the archived names for coverage and the project rules for numeric checks."""
     design, _, archive = text.partition("## 设定资料原文")
     intro, _, tables = design.partition("## 分级数值表")
@@ -687,7 +687,14 @@ def check_spell_balance(text: str) -> list[str]:
                            "封锁结界": ("100", "—", "无限")}.items():
         if rows.get(name) != expected:
             errors.append(f"{name} 目标耗魔、伤害、持续应为 {expected}")
-    # Cross-check the migration table's right-hand targets without imposing future values on live JSON.
+    # Read the approved side, not the previous cost. IDs must bind the same name in the game.
+    resources = root / "src/main/resources"
+    try:
+        chinese = json.loads((resources / f"assets/{MOD_ID}/lang/zh_cn.json").read_text(encoding="utf-8"))
+        rules = (root / "RULES.md").read_text(encoding="utf-8")
+    except (ValueError, OSError) as exc:
+        return errors + [f"无法核对正式术式与书页 {exc}"]
+    published = dict(re.findall(r"^\| `(\w+)` [^|]+ \| [^|]+ \| (\d+) \|", rules, re.M))
     migration = details.partition("## 现有法术对照")[2]
     shipped = re.findall(r"^\| ([^|]+) \| `(\w+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$", migration, re.M)
     if sorted(row[1] for row in shipped) != sorted(FORMAL_DESCRIPTION_SPELLS):
@@ -696,6 +703,17 @@ def check_spell_balance(text: str) -> list[str]:
         final = (cost.split(" → ")[-1], damage.split(" → ")[-1], re.sub(r"\d+ → ", "", duration))
         if name not in rows or final != tuple(v.replace(" 秒", "") for v in rows[name]):
             errors.append(f"{name} 对照表目标与分级数值不同 {spell_id}")
+        try:
+            definition = json.loads((spell_dir / f"{spell_id}.json").read_text(encoding="utf-8"))
+        except (ValueError, OSError) as exc:
+            errors.append(f"{spell_id} 无法读取正式数值 {exc}")
+            continue
+        if not isinstance(definition, dict) or chinese.get(definition.get("name")) != name:
+            errors.append(f"{spell_id} 对照表与正式术名 {name} 不一致")
+            continue
+        actual = definition.get("mana")
+        if str(actual) != final[0] or published.get(spell_id) != final[0]:
+            errors.append(f"{spell_id} 新表耗魔 {final[0]}，正式数据 {actual}，规则表 {published.get(spell_id)}")
     return errors
 
 
@@ -710,7 +728,7 @@ def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
         return ["ChantMode.java 缺失，无法核对完整咏唱表"]
 
     bible_text = bible.read_text(encoding="utf-8")
-    errors.extend(check_spell_balance(bible_text))
+    errors.extend(check_spell_balance(bible_text, root, spell_dir))
     marker = "三种模式的施法参数"
     start = bible_text.find(marker)
     lines = bible_text[start:].splitlines() if start >= 0 else []
@@ -783,7 +801,7 @@ def check_chant_reload(source: Path, expected: set[str]) -> list[str]:
     return [f"客户端咏文载入清单缺少 {name}" for name in sorted(expected - loaded)]
 
 
-def check_textbook_probes(root: Path) -> list[str]:
+def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     """Dev clients run outside the ordinary build. Catch stale book/character setup before launch."""
     errors = []
     dev = root / "dev"
@@ -798,6 +816,17 @@ def check_textbook_probes(root: Path) -> list[str]:
     shared = setup.partition("void setup(ServerPlayer p)")[2].partition("if (REOPEN)")[0]
     if not re.search(r"PlayerMana\.setCap\(p, 100\);\s*PlayerMana\.fill\(p\);", shared):
         errors.append("结界首次与重启实机检查都需预设 100 点施法魔力")
+    # Slice 2c drains one full pool before the storm. Count the actual inputs, not its log label.
+    script = dev / "storm2c/scripts/acceptA.txt"
+    steps = script.read_text(encoding="utf-8") if script.is_file() else ""
+    practice, marker, rest = steps.partition("expectwater 100\n")
+    pool = re.search(r"^cmd mushoku mana max @s (\d+)\ncmd mushoku mana fill @s$", practice, re.M)
+    cost = definitions.get("water_waterball", {}).get("mana")
+    casts = practice.splitlines().count("keydown r")
+    if (not marker or casts != 100 or not pool or type(cost) is not int or int(pool[1]) != casts * cost
+            or "cmd mushoku mana max @s 100\ncmd mushoku mana fill @s" not in rest.partition("addstorm")[0]):
+        errors.append(f"豪雷实机练习需按水弹实际耗魔供魔，100 发 × {cost} 点，"
+                      f"当前准备 {pool[1] if pool else '未知'} 点，完成后应恢复 100 点上限")
     return errors
 
 
@@ -840,6 +869,12 @@ def check_textbooks(source, assets, data, definitions, resource):
     if "publicstaticfinalintMAX=10;" not in code("magic/core/Mana.java"):
         errors.append("新玩家的默认魔力上限必须是 10")
 
+    # Full prices must reach the book even for a new reader whose cap is only 10.
+    view = code("magic/core/SpellView.java")
+    if ("newEntry(spell.id(),spell.name(),school,rank,spell.mana()," not in view
+            or "b.writeVarInt(entry.mana())" not in packets
+            or "Mana.spend(mana,spell.mana(),PlayerMana.cap(owner))" not in code("magic/runtime/PlayerChants.java")):
+        errors.append("教科书和 K 面板必须同步术式原价，成功施法按同一额度扣魔")
     names = {"spell_book_" + name for name in definitions}
     for folder, ext in (("models/item", "json"), ("textures/item", "png")):
         found = {p.stem for p in (assets / folder).glob(f"spell_book_*.{ext}")}
@@ -1270,7 +1305,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         else:
             notes.append(f"{name} 双语咏唱 {count} 组，覆盖 {duration} tick")
     expected = dict(id=spell_id, name=f"spell.{MOD_ID}.water_waterball", school="water", rank="beginner",
-                    mana=1, chant_ticks=100, recovery_ticks=0, activation="chant", effect=effect)
+                    mana=4, chant_ticks=100, recovery_ticks=0, activation="chant", effect=effect)
     for key, value in expected.items():
         if type(spell.get(key)) is not type(value) or spell.get(key) != value:
             errors.append(f"water_waterball.json 的 {key} 应为 {value}")
@@ -1312,7 +1347,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     fire_id = f"{MOD_ID}:fire_burning_place"
     fire = resource(spell_dir / "fire_burning_place.json")
     for key, value in dict(id=fire_id, name=f"spell.{MOD_ID}.fire_burning_place", school="fire", rank="beginner",
-                           mana=10, chant_ticks=100, recovery_ticks=0, activation="chant", effect=fire_id).items():
+                           mana=5, chant_ticks=100, recovery_ticks=0, activation="chant", effect=fire_id).items():
         if type(fire.get(key)) is not type(value) or fire.get(key) != value:
             errors.append(f"fire_burning_place.json 的 {key} 应为 {value}")
     if not (assets / "textures/gui/magic/fire_burning_place.png").is_file():
@@ -1359,7 +1394,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     mist_id = f"{MOD_ID}:water_deep_mist"
     mist = resource(spell_dir / "water_deep_mist.json")
     for key, value in dict(id=mist_id, name=f"spell.{MOD_ID}.water_deep_mist", school="water", rank="intermediate",
-                           mana=20, chant_ticks=160, recovery_ticks=10, activation="chant", effect=mist_id).items():
+                           mana=15, chant_ticks=160, recovery_ticks=10, activation="chant", effect=mist_id).items():
         if type(mist.get(key)) is not type(value) or mist.get(key) != value:
             errors.append(f"water_deep_mist.json 的 {key} 应为 {value}")
     if not (tex / "gui/magic/deep_mist.png").is_file():
@@ -1367,7 +1402,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     hedgehog = resource(spell_dir / "earth_hedgehog.json")
     hedgehog_id = f"{MOD_ID}:earth_hedgehog"
     expected_hedgehog = dict(id=hedgehog_id, name=f"spell.{MOD_ID}.earth_hedgehog", school="earth", rank="advanced",
-                             mana=35, chant_ticks=240, recovery_ticks=20, activation="chant", effect=hedgehog_id,
+                             mana=25, chant_ticks=240, recovery_ticks=20, activation="chant", effect=hedgehog_id,
                              direct_study=True)
     for key, value in expected_hedgehog.items():
         if type(hedgehog.get(key)) is not type(value) or hedgehog.get(key) != value:
@@ -1378,7 +1413,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     earth = resource(spell_dir / "earth_fortress.json")
     earth_id = f"{MOD_ID}:earth_fortress"
     earth_expected = dict(id=earth_id, name=f"spell.{MOD_ID}.earth_fortress", school="earth", rank="advanced",
-                          mana=30, chant_ticks=240, recovery_ticks=20, activation="chant", effect=earth_id)
+                          mana=32, chant_ticks=240, recovery_ticks=20, activation="chant", effect=earth_id)
     for key, value in earth_expected.items():
         if type(earth.get(key)) is not type(value) or earth.get(key) != value:
             errors.append(f"earth_fortress.json 的 {key} 应为 {value}")
@@ -1388,14 +1423,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     lance_id = f"{MOD_ID}:earth_lance"
     lance = resource(spell_dir / "earth_lance.json")
     for key, value in dict(id=lance_id, name=f"spell.{MOD_ID}.earth_lance", school="earth", rank="intermediate",
-                           mana=10, chant_ticks=160, recovery_ticks=10, activation="chant", effect=lance_id).items():
+                           mana=15, chant_ticks=160, recovery_ticks=10, activation="chant", effect=lance_id).items():
         if type(lance.get(key)) is not type(value) or lance.get(key) != value:
             errors.append(f"earth_lance.json 的 {key} 应为 {value}")
     required_keys.update({f"magic.{MOD_ID}.lance_blocked", f"magic.{MOD_ID}.pillar_blocked"})
     blizzard_id = f"{MOD_ID}:water_blizzard_storm"
     blizzard = resource(spell_dir / "water_blizzard_storm.json")
     for key, value in dict(id=blizzard_id, name=f"spell.{MOD_ID}.water_blizzard_storm", school="water", rank="advanced",
-                           mana=30, chant_ticks=240, recovery_ticks=20, activation="chant", effect=blizzard_id).items():
+                           mana=25, chant_ticks=240, recovery_ticks=20, activation="chant", effect=blizzard_id).items():
         if type(blizzard.get(key)) is not type(value) or blizzard.get(key) != value:
             errors.append(f"water_blizzard_storm.json 的 {key} 应为 {value}")
     for texture in ("gui/magic/blizzard_storm", "blizzard/powder"):
@@ -1429,7 +1464,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"{loc} 缺少魔术或书的语言键 {sorted(missing)}")
 
     errors.extend(check_textbooks(source, assets, data, definitions, resource))
-    errors.extend(check_textbook_probes(root))
+    errors.extend(check_textbook_probes(root, definitions))
 
     # 8c. K 面板研习册控件必须使用独立样式，不能把教科书按钮一并染色。
     # 这项源码契约用于在合并前尽早发现布局回退、漏翻译或误删描述/缩略图入口。
@@ -1500,13 +1535,13 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     storm_effect = f"{MOD_ID}:cumulonimbus"
     storm = resource(spell_dir / "water_cumulonimbus.json")
     storm_expected = dict(id=storm_id, name=f"spell.{MOD_ID}.water_cumulonimbus", school="water", rank="saint",
-                          mana=80, chant_ticks=400, recovery_ticks=60, activation="chant", effect=storm_effect)
+                          mana=63, chant_ticks=400, recovery_ticks=60, activation="chant", effect=storm_effect)
     for key, value in storm_expected.items():
         if type(storm.get(key)) is not type(value) or storm.get(key) != value:
             errors.append(f"water_cumulonimbus.json 的 {key} 应为 {value}")
     lightning = resource(spell_dir / "water_lightning.json")
     lightning_expected = dict(id=f"{MOD_ID}:water_lightning", name=f"spell.{MOD_ID}.water_lightning",
-                              school="water", rank="king", mana=100, chant_ticks=600, recovery_ticks=100,
+                              school="water", rank="king", mana=80, chant_ticks=600, recovery_ticks=100,
                               activation="chant", effect=f"{MOD_ID}:lightning")
     for key, value in lightning_expected.items():
         if type(lightning.get(key)) is not type(value) or lightning.get(key) != value:

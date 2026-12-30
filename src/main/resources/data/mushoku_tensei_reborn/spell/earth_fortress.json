@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.earth_fortress",
   "school": "earth",
   "rank": "advanced",
-  "mana": 30,
+  "mana": 32,
   "chant_ticks": 240,
   "recovery_ticks": 20,
   "activation": "chant",

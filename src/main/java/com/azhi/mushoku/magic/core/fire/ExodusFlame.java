@@ -5,7 +5,7 @@ public final class ExodusFlame {
     public static final double RADIUS = 2.5;
     public static final double SPEED = 1.25;
     public static final double RANGE = 80;
-    public static final float DAMAGE = 36;
+    public static final float DAMAGE = 20;
     public static final float EXPLOSION_POWER = 5;
     public static final int SEA_RADIUS = 10;
     public static final int SPREAD_TICKS = 12;

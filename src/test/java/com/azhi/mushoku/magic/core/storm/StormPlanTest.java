@@ -10,7 +10,7 @@ class StormPlanTest {
         for (var profile : new StormParams[]{StormParams.DEFAULT, StormParams.LIGHTNING}) {
             var plan = new StormPlan(4514, profile);
             int first = profile.rainStart() + 1;
-            int end = profile == StormParams.DEFAULT ? 660 : 140;
+            int end = profile == StormParams.DEFAULT ? 960 : 1200;
             double radius = profile.radius();
             assertFalse(plan.rainsAt(-1, -1, 0, 0));
             assertFalse(plan.rainsAt(first - 1, -1, 0, 0));
@@ -22,6 +22,29 @@ class StormPlanTest {
             int retiredEnd = first + plan.retireTicks();
             assertTrue(plan.rainsAt(retiredEnd - 1, first, 0, 0));
             assertFalse(plan.rainsAt(retiredEnd, first, 0, 0));
+        }
+    }
+
+    @Test void rainAndFullDeckReturnAfterOneStrikeAndLastUntilClearance() {
+        for (var profile : new StormParams[]{StormParams.DEFAULT, StormParams.LIGHTNING}) {
+            var plan = new StormPlan(42, profile);
+            int end = profile == StormParams.DEFAULT ? 960 : 1200;
+            int strike = profile == StormParams.DEFAULT ? 560 : 80;
+            int hits = 0;
+            for (int t = 0; t <= end; t++) {
+                hits += plan.at(t).size();
+                if (t > profile.rainStart() && t < end) {
+                    assertTrue(plan.rainsAt(t, -1, 1, 1), "Rain stopped at tick " + t + " before " + end);
+                    assertTrue(plan.spread(t) > 0, "Cloud gone before rain at tick " + t);
+                }
+            }
+            assertEquals(1, hits);
+            assertEquals(1, plan.at(strike).size());
+            assertEquals(0, plan.convergence(strike + 20));
+            assertEquals(1, plan.spread(end - profile.fadeTicks()));
+            assertEquals(1, plan.rain(end - profile.fadeTicks()));
+            assertEquals(0, plan.rain(end));
+            assertEquals(0, plan.spread(end));
         }
     }
 
@@ -75,11 +98,11 @@ class StormPlanTest {
 
     @Test void rainFallsAtConstantSpeedAcrossGusts() {
         var plan = new StormPlan(4514, p);
-        for (int age : new int[]{-1, 0, 80, 660, 680})
+        for (int age : new int[]{-1, 0, 80, 960, 1200})
             assertEquals(0, plan.rain(age));
         assertEquals(0.5, plan.rain(100));
         assertEquals(0, plan.rainFall(80));
-        for (int age = 80; age < 660; age++)
+        for (int age = 80; age < 960; age++)
             assertEquals(0.4, plan.rainFall(age + 0.5) - plan.rainFall(age), 1e-9);
     }
 
@@ -117,7 +140,7 @@ class StormPlanTest {
         assertEquals(1, plan.gust(0));
         assertEquals(1, plan.gust(p.rainStart() - 1));
         assertEquals(1, plan.gust(p.finale()));
-        assertEquals(0.5, plan.gust((p.finale() + p.clearEnd()) / 2.0));
+        assertEquals(0.5, plan.gust(p.clearEnd() - p.fadeTicks() / 2.0));
         assertEquals(0, plan.gust(p.clearEnd()));
     }
 
@@ -164,9 +187,9 @@ class StormPlanTest {
         assertEquals(11, p.wallRadius());
         assertEquals(80, p.rainStart());
         assertEquals(560, p.finale());
-        assertEquals(80f, p.damage());
+        assertEquals(38f, p.damage());
         assertEquals(6, p.finaleRadius());
-        assertEquals(680, p.clearEnd());
+        assertEquals(960, p.clearEnd());
         assertEquals(1, p.totalBolts());
     }
 
@@ -177,8 +200,8 @@ class StormPlanTest {
         assertEquals(24, lightning.rainStart());
         assertEquals(60, lightning.convergeEnd());
         assertEquals(80, lightning.finale());
-        assertEquals(140, lightning.clearEnd());
-        assertEquals(120f, lightning.damage());
+        assertEquals(1200, lightning.clearEnd());
+        assertEquals(60f, lightning.damage());
         assertEquals(12, lightning.finaleRadius());
         assertEquals(24, lightning.explosionRadius());
         var plan = new StormPlan(4514, lightning);
@@ -227,13 +250,13 @@ class StormPlanTest {
         assertTrue(plan.rain(200) > 0.99);
         assertTrue(plan.darkness(550) > plan.darkness(500), "hush is not darker");
         assertEquals(1, plan.spread(560), 1e-9);
-        for (int age : new int[] {680, 700, 2000}) {
+        for (int age : new int[] {960, 1200, 2000}) {
             assertEquals(0, plan.spread(age));
             assertEquals(0, plan.active(age, -1).wallDrop());
             assertEquals(0, plan.rain(age));
             assertEquals(0, plan.darkness(age));
         }
-        assertEquals(1, plan.dissolve(680), 1e-9);
+        assertEquals(1, plan.dissolve(960), 1e-9);
         assertTrue(plan.scorch(10, 700) > 0.9);
         assertEquals(0, plan.scorch(10, 1280));
     }
@@ -270,7 +293,7 @@ class StormPlanTest {
 
     @Test void atAndVisible() {
         var plan = new StormPlan(4514, p);
-        assertEquals(1, java.util.stream.IntStream.range(0, 700).map(t -> plan.at(t).size()).sum());
+        assertEquals(1, java.util.stream.IntStream.range(0, p.clearEnd()).map(t -> plan.at(t).size()).sum());
         assertEquals(1, plan.at(p.finale()).size());
         assertEquals(1, plan.visible(p.finale() + 1, 12).size());
         assertTrue(plan.visible(5, 12).isEmpty());

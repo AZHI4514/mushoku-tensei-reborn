@@ -147,7 +147,31 @@ public class StormRainGameTests {
         });
     }
 
-    @GameTest(template = "gametest_empty", batch = "storm_rain_overlap", timeoutTicks = 700)
+    @GameTest(template = "gametest_empty", batch = "lightning_late_rain", timeoutTicks = 1240)
+    public static void lightningKeepsSlowingAfterItsSingleStrike(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = Vec3.atBottomCenterOf(rainSite(h));
+        var caster = player(level, at, "LateRain");
+        double normal = caster.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        var cloud = CumulonimbusEntity.summonLightning(caster, at, 4514);
+        h.assertTrue(cloud != null, "Missing Lightning cloud");
+        h.runAfterDelay(85, () -> {
+            h.assertTrue(cloud.strikes().size() == 1, "Expected one strike at tick 80");
+            speed(h, caster, normal / 2, "Lightning after impact");
+        });
+        h.runAfterDelay(1198, () -> {
+            h.assertTrue(!cloud.isRemoved() && cloud.strikes().size() == 1, "Lost cloud or struck twice");
+            speed(h, caster, normal / 2, "Lightning rain cut off before tick 1200");
+        });
+        h.runAfterDelay(1202, () -> {
+            speed(h, caster, normal, "Lightning slowdown outlived the rain");
+            h.assertTrue(cloud.isRemoved(), "Lightning cloud survived tick 1200");
+            level.removePlayerImmediately(caster, Entity.RemovalReason.DISCARDED);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_empty", batch = "storm_rain_overlap", timeoutTicks = 1000)
     public static void overlappingStormsShareOneMultiplierUntilTheLastRainStops(GameTestHelper h) {
         var level = h.getLevel();
         var at = Vec3.atBottomCenterOf(rainSite(h));
@@ -173,9 +197,9 @@ public class StormRainGameTests {
             caster.setPos(at);
         });
         h.runAfterDelay(97, () -> speed(h, caster, normal / 2, "Re-entered rain"));
-        h.runAfterDelay(658, () -> speed(h, caster, normal / 2, "Rain after the final bolt"));
-        h.runAfterDelay(662, () -> {
-            speed(h, caster, normal, "Rain ended before cloud cleared");
+        h.runAfterDelay(958, () -> speed(h, caster, normal / 2, "Rain after the final bolt"));
+        h.runAfterDelay(962, () -> {
+            speed(h, caster, normal, "Rain and slowdown must end with cloud clearance");
             storm.discard();
             level.removePlayerImmediately(caster, Entity.RemovalReason.DISCARDED);
             h.succeed();

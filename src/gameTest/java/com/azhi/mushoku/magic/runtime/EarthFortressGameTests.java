@@ -52,7 +52,7 @@ public class EarthFortressGameTests {
         var spell = SpellCommands.resolve(net.minecraft.resources.ResourceLocation.parse("earth_fortress"));
         h.assertTrue(spell != null && spell.school() == Spell.School.EARTH && spell.rank() == Spell.Rank.ADVANCED,
                 "Missing advanced earth spell");
-        h.assertTrue(spell.mana() == 30 && spell.chantTicks() == 240 && spell.recoveryTicks() == 20, "Earth balance");
+        h.assertTrue(spell.mana() == 32 && spell.chantTicks() == 240 && spell.recoveryTicks() == 20, "Earth balance");
         SpellCommands.grant(p, spell);
         return p;
     }
@@ -63,7 +63,7 @@ public class EarthFortressGameTests {
 
     private static void settlement(GameTestHelper h, ServerPlayer p, boolean success) {
         h.assertTrue(!active(p) && PlayerSpells.current(p).practice(Spell.School.EARTH) == (success ? 1 : 0)
-                && p.getData(PlayerMana.MANA) == (success ? 70 : 100), "Wrong settlement for success=" + success);
+                && p.getData(PlayerMana.MANA) == (success ? 68 : 100), "Wrong settlement for success=" + success);
     }
 
     @GameTest(template = "gametest_fortress")
@@ -335,7 +335,7 @@ public class EarthFortressGameTests {
     public static void checksManaAndPositionAtCompletion(GameTestHelper h) {
         var p = prepare(h);
         var foot = p.blockPosition().south(4);
-        PlayerMana.set(p, 29);
+        PlayerMana.set(p, 31);
         start(p);
         h.assertTrue(!active(p), "Started with insufficient mana");
         PlayerMana.fill(p);

@@ -28,7 +28,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Each paid ring follows its caster on its own clock. No terrain edits and no saved fire entities. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
 public final class BurningPlace {
-    private static final Map<UUID, List<BurningPlaceView>> ACTIVE = new HashMap<>();
+    private record Ring(BurningPlaceView view, Map<UUID, Integer> contacts) {}
+
+    private static final Map<UUID, List<Ring>> ACTIVE = new HashMap<>();
 
     private BurningPlace() {}
 
@@ -36,14 +38,15 @@ public final class BurningPlace {
         var level = player.serverLevel();
         var view = new BurningPlaceView(level.dimension().location(), UUID.randomUUID(), player.getUUID(),
                 level.getGameTime(), false);
-        ACTIVE.computeIfAbsent(player.getUUID(), ignored -> new ArrayList<>()).add(view);
+        var ring = new Ring(view, new HashMap<>());
+        ACTIVE.computeIfAbsent(player.getUUID(), ignored -> new ArrayList<>()).add(ring);
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, view);
         level.playSound(null, player.blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 1.3f, .72f);
-        burn(player);
+        burn(player, List.of(ring));
         return true;
     }
 
-    private static void burn(ServerPlayer player) {
+    private static void burn(ServerPlayer player, List<Ring> pulses) {
         var level = player.serverLevel();
         var area = player.getBoundingBox().inflate(FireRing.RADIUS, .15, FireRing.RADIUS);
         var source = new DamageSource(level.damageSources().inFire().typeHolder(), player);
@@ -53,10 +56,22 @@ public final class BurningPlace {
                     || target.hasEffect(MobEffects.FIRE_RESISTANCE) || player.isAlliedTo(target)) continue;
             if (target instanceof Player other && (other.isCreative() || !player.canHarmPlayer(other))) continue;
             if (!FireRing.inRange(target.getX() - player.getX(), target.getZ() - player.getZ())) continue;
+            // A successful contact ignites the target. Only the first eligible ring pays for it.
+            Ring available = null;
+            for (var ring : pulses) {
+                if (ring.contacts().getOrDefault(target.getUUID(), 0) < FireRing.MAX_CONTACTS) {
+                    available = ring;
+                    break;
+                }
+            }
+            if (available == null) continue;
             var ray = new ClipContext(player.getBoundingBox().getCenter(), target.getBoundingBox().getCenter(),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
             if (level.clip(ray).getType() != HitResult.Type.MISS) continue;
-            if (target.hurt(source, FireRing.CONTACT_DAMAGE)) target.igniteForSeconds(FireRing.BURN_SECONDS);
+            if (target.hurt(source, FireRing.CONTACT_DAMAGE)) {
+                available.contacts().merge(target.getUUID(), 1, Integer::sum);
+                target.igniteForSeconds(FireRing.BURN_SECONDS);
+            }
         }
     }
 
@@ -69,24 +84,25 @@ public final class BurningPlace {
             return;
         }
         long now = player.level().getGameTime();
-        boolean contact = false;
+        var pulses = new ArrayList<Ring>();
         for (var it = rings.iterator(); it.hasNext();) {
-            var view = it.next();
+            var ring = it.next();
+            var view = ring.view();
             long age = now - view.started();
             if (!FireRing.active(age) || !player.level().dimension().location().equals(view.dimension())) {
                 it.remove();
                 stop(player, view);
             } else if (age > 0 && age % FireRing.CONTACT_INTERVAL == 0) {
-                contact = true;
+                pulses.add(ring);
             }
         }
         if (rings.isEmpty()) ACTIVE.remove(player.getUUID());
         // Coincident pulses cover the same space. Check targets once and never re-ignite burning ones.
-        if (contact) burn(player);
+        if (!pulses.isEmpty()) burn(player, pulses);
     }
 
     static List<BurningPlaceView> current(ServerPlayer player) {
-        return List.copyOf(ACTIVE.getOrDefault(player.getUUID(), List.of()));
+        return ACTIVE.getOrDefault(player.getUUID(), List.of()).stream().map(Ring::view).toList();
     }
 
     @SubscribeEvent public static void tracking(PlayerEvent.StartTracking event) {
@@ -106,7 +122,7 @@ public final class BurningPlace {
 
     private static void end(ServerPlayer player) {
         var rings = ACTIVE.remove(player.getUUID());
-        if (rings != null) rings.forEach(view -> stop(player, view));
+        if (rings != null) rings.forEach(ring -> stop(player, ring.view()));
     }
 
     @SubscribeEvent public static void death(LivingDeathEvent event) {

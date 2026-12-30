@@ -55,7 +55,7 @@ public class BlizzardGameTests {
         var p = caster(h);
         var spell = SpellCommands.resolve(ResourceLocation.parse("water_blizzard_storm"));
         h.assertTrue(spell != null && spell.id().equals(Spell.BLIZZARD) && spell.rank() == Spell.Rank.ADVANCED
-                && spell.school() == Spell.School.WATER && spell.mana() == 30 && spell.chantTicks() == 240
+                && spell.school() == Spell.School.WATER && spell.mana() == 25 && spell.chantTicks() == 240
                 && spell.recoveryTicks() == 20, "Invalid Blizzard definition");
         SpellCommands.grant(p, SpellData.catalog().find(Spell.WATER));
         SpellCommands.grant(p, spell);
@@ -83,10 +83,10 @@ public class BlizzardGameTests {
         PlayerChants.interrupt(p);
         h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 100, "Early release charged mana");
         chant(p, 239);
-        PlayerMana.set(p, 29);
+        PlayerMana.set(p, 24);
         PlayerChants.tick(new PlayerTickEvent.Post(p));
         h.runAfterDelay(22, () -> {
-            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 29
+            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 24
                     && PlayerSpells.current(p).practice(Spell.School.WATER) == 0, "Failed chant settled");
             h.assertTrue(bystander.getHealth() == 40, "Cancelled burst hit a bystander");
             h.succeed();
@@ -107,11 +107,11 @@ public class BlizzardGameTests {
         outside.setPos(p.position().add(0, .25, 12.01));
         chant(p, 240);
         h.runAfterDelay(12, () -> {
-            h.assertTrue(below.getHealth() == 24, "Missing downward shard");
+            h.assertTrue(below.getHealth() == 20, "Missing downward shard");
             h.assertTrue(edge.getHealth() == 40, "The outer edge was hit too early");
         });
         h.runAfterDelay(22, () -> {
-            h.assertTrue(edge.getHealth() == 24, "The 12-block boundary must be included");
+            h.assertTrue(edge.getHealth() == 20, "The 12-block boundary must be included");
             h.assertTrue(outside.getHealth() == 40, "Shards exceeded the 12-block boundary");
             h.succeed();
         });
@@ -133,7 +133,7 @@ public class BlizzardGameTests {
         var wall = new EarthCollision(h.getLevel(), rise);
         wall.update(70);
         chant(p, 240);
-        h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 70
+        h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 75
                 && PlayerSpells.current(p).practice(Spell.School.WATER) == 1, "Wrong payment or practice");
         p.setPos(p.position().add(0, 0, -2));
         PlayerChants.start(p);
@@ -142,7 +142,7 @@ public class BlizzardGameTests {
                 "Damage preceded the wave"));
         h.runAfterDelay(22, () -> {
             wall.close();
-            h.assertTrue(east.getHealth() == 24 && west.getHealth() == 24 && high.getHealth() == 24,
+            h.assertTrue(east.getHealth() == 20 && west.getHealth() == 20 && high.getHealth() == 20,
                     "Missing or repeated shard hit " + east.getHealth() + "/" + west.getHealth() + "/" + high.getHealth());
             h.assertTrue(behindGlass.getHealth() == 40 && behindWall.getHealth() == 40, "Shards went through cover");
             h.assertTrue(h.getBlockState(CENTER.north(3)).is(Blocks.GLASS), "Shards modified terrain");

@@ -8,7 +8,7 @@ import static com.azhi.mushoku.magic.core.CastingPose.smooth;
 /** The centre travels along the sight line. Both ends of the cutting edge curl up and back. */
 public final class FlameSlice {
     public static final int RANGE = 10;
-    public static final float DAMAGE = 10;
+    public static final float DAMAGE = 5;
     public static final double SPEED = 1.25;
     public static final double HALF_SPAN = 2;
     public static final double BOW = .38;

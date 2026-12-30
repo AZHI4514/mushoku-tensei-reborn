@@ -2,6 +2,7 @@ package com.azhi.mushoku.dev;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.vfx.ClientStorm;
+import com.azhi.mushoku.magic.core.storm.StormParams;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
 import com.azhi.mushoku.magic.runtime.StormStrikes;
 import java.io.IOException;
@@ -27,7 +28,8 @@ import org.lwjgl.opengl.GL33;
 public final class StormEvidence {
     private static final Path OUT = Path.of(System.getProperty("mushoku.storm2c.out", "capture"));
     private static final boolean RECORD = Boolean.getBoolean("mushoku.storm2d.record");
-    private static final Set<Integer> STILLS = Set.of(0, 1, 5, 60, 80, 100, 120, 200, 250, 300, 375, 399, 520, 545, 560, 561, 562, 565, 570, 675, 700, 1280);
+    private static final Set<Integer> STILLS = Set.of(0, 1, 5, 60, 80, 100, 120, 200, 250, 300, 375, 399, 520, 545, 560, 561, 562, 565, 570, 675, 700, 959, 960, 980, 1199, 1200, 1280);
+    private static int clearEnd = StormParams.DEFAULT.clearEnd();
     private static long lastTick = -1, lastFrame, activated = -1, cancelled = -1;
     private static String id = "empty";
     private static final ArrayDeque<Sample> gpu = new ArrayDeque<>();
@@ -45,7 +47,7 @@ public final class StormEvidence {
 
     @SubscribeEvent public static void strikes(StormStrikes.Received e) {
         log("HITS " + e.batch);
-        if (e.batch.strikes().stream().anyMatch(strike -> strike.index() == 60)) captureImpact = true;
+        if (e.batch.strikes().stream().anyMatch(strike -> strike.index() == 0)) captureImpact = true;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST) public static void before(RenderLevelStageEvent event) {
@@ -96,6 +98,7 @@ public final class StormEvidence {
         String phase;
         if (s != null) {
             id = s.getUUID().toString().substring(0, 8);
+            clearEnd = s.plan().params().clearEnd();
             activated = s.active() ? now - s.ageTicks() : -1;
             cancelled = s.cancelled() ? s.cancelledAt() : -1;
             phase = phase(s, now);
@@ -108,11 +111,11 @@ public final class StormEvidence {
                 + " pairedHits=" + s.strikes().size()) + " camera=" + camera.getPosition() + " yaw=" + camera.getYRot() + " pitch=" + camera.getXRot()
                 + " " + ClientStorm.metrics());
         boolean sequence = mc.getUser().getName().equals("StormB") && (phase.startsWith("C") && age % 8 == 0
-                || phase.startsWith("X") && age <= 120 && age % 4 == 0 || phase.startsWith("S") && age < 680 && age % 10 == 0);
+                || phase.startsWith("X") && age <= 120 && age % 4 == 0 || phase.startsWith("S") && age < clearEnd && age % 10 == 0);
         boolean recording = RECORD && switch (phase.charAt(0)) {
             case 'C' -> true;
             case 'X' -> age < 120;
-            default -> age < 680;
+            default -> age < clearEnd;
         };
         if (!sequence && !STILLS.contains(age) && !captureImpact && !recording) return;
         var path = OUT.resolve(mc.getUser().getName()+"-"+id+"-"+phase+(captureImpact ? "-received" : "")+".png");

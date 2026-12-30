@@ -163,7 +163,7 @@ public final class SliceCheck {
             case 466 -> {
                 boolean pass = CAPTURES.containsAll(Set.of("first", "third", "flight", "impact", "side", "silent",
                         "cancelled", "after", "covered", "third-flight")) && damage && displacement > 2
-                        && cancelMana == 100 && fullMana == 92 && shortMana == 84 && mc.player.getData(PlayerMana.MANA) == 76
+                        && cancelMana == 100 && fullMana == 96 && shortMana == 92 && mc.player.getData(PlayerMana.MANA) == 88
                         && mc.level.getBlockState(base.offset(0, 1, 9)).is(Blocks.DEEPSLATE_TILES)
                         && mc.level.getEntitiesOfClass(FlameSliceEntity.class, mc.player.getBoundingBox().inflate(32)).isEmpty();
                 finish(mc, (pass ? "PASS" : "FAIL") + " key, cancel, first, third, silent, hit, side, obstruction, cleanup");

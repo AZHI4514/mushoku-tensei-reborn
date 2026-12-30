@@ -134,8 +134,8 @@ public final class PillarCheck {
             server.execute(() -> {
                 var player = server.getPlayerList().getPlayer(id);
                 var level = player.serverLevel();
-                struck = player.getData(PlayerMana.MANA) == 80 && PlayerSpells.current(player).practice(Spell.School.EARTH) == 1
-                        && cow.getHealth() == 80 && level.getBlockState(base.south(18).below()).is(Blocks.GRASS_BLOCK);
+                struck = player.getData(PlayerMana.MANA) == 88 && PlayerSpells.current(player).practice(Spell.School.EARTH) == 1
+                        && cow.getHealth() == 89 && level.getBlockState(base.south(18).below()).is(Blocks.GRASS_BLOCK);
                 for (int i = -2; i <= 2; i++) for (int k = -2; k <= 2; k++)
                     level.setBlockAndUpdate(base.offset(i, 3, 18 + k), Blocks.GLASS.defaultBlockState());
             });
@@ -148,7 +148,7 @@ public final class PillarCheck {
             other.setXRot(5);
             EarthPillarEntity.launch(other);
         });
-        if (world == 380) server.execute(() -> shielded = cow.getHealth() == 80
+        if (world == 380) server.execute(() -> shielded = cow.getHealth() == 89
                 && server.overworld().getBlockState(base.offset(0, 3, 18)).is(Blocks.GLASS));
         if (world == 401) {
             boolean pass = cancelled && struck && shielded && CAPTURES.containsAll(Set.of("first", "third", "cancelled",

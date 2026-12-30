@@ -4,6 +4,7 @@ import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.ClientMana;
 import com.azhi.mushoku.client.ui.DevView;
 import com.azhi.mushoku.client.vfx.ClientStorm;
+import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
@@ -30,7 +31,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 /**
  * Dev-only acceptance driver for slice 2c. Plays a step script one line at a time on the client tick:
  * waitjoin | wait N | cmd TEXT | look YAW PITCH | keydown K | keyup K | use | click TEXT | close | hud on|off
- * | snap NAME | state NAME | waitstorm | waitage N | waitscreen | quit. Logs to runs/capture/2c/USER-driver.log.
+ * | snap NAME | state NAME | expectwater N | waitstorm | waitage N | waitscreen | quit. Logs to runs/capture/2c/USER-driver.log.
  */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class StormDriver {
@@ -157,6 +158,14 @@ public final class StormDriver {
             }
             case "snap" -> pendingSnap = arg;
             case "state" -> log("STATE " + arg + " " + state());
+            case "expectwater" -> {
+                var view = DevView.view();
+                if (view == null || view.practice(Spell.School.WATER).mastery().full() != Long.parseLong(arg)
+                        || ClientMana.current().orElse(-1) != 0) {
+                    log("FAIL expected " + arg + " full water casts and an empty pool: " + state());
+                    throw new AssertionError("Water practice did not finish. See " + log);
+                }
+            }
             case "waitstorm" -> { if (newestStorm() == null) return; }
             case "waitage" -> {
                 // Ages past the entity's removal are followed on the client clock from the last storm seen.

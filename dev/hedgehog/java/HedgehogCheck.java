@@ -189,7 +189,7 @@ public final class HedgehogCheck {
         if (world == 222) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         if (world == 307) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (world == 405) server.execute(() -> {
-            hit = TARGETS.stream().map(Cow::getHealth).toList().equals(java.util.List.of(76f, 76f, 76f, 100f));
+            hit = TARGETS.stream().map(Cow::getHealth).toList().equals(java.util.List.of(80f, 80f, 80f, 100f));
             System.out.println("Hedgehog health " + TARGETS.stream().map(Cow::getHealth).toList());
         });
         if (world == 415) {
@@ -210,7 +210,7 @@ public final class HedgehogCheck {
                         + " stone=" + visibleStone);
                 return;
             }
-            boolean playerPass = learned && hit && ClientMana.current().orElse(-1) == 65 && maxSpikes >= 97
+            boolean playerPass = learned && hit && ClientMana.current().orElse(-1) == 75 && maxSpikes >= 97
                     && CAPTURES.containsAll(Set.of("PrimerScreen", "MagicPanel", "first", "third", "cancelled",
                     "flight", "burst", "after"));
             boolean pass = (SIDE_ONLY || playerPass) && sideError < .05 && riseFrames > 0 && observed > 0

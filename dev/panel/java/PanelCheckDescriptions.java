@@ -87,6 +87,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
         var chant = mapping(mc, "chant");
         var mode = mapping(mc, "fortress_mode");
         var rows = new ArrayList<String>();
+        var orphans = new ArrayList<String>();
         rows.add("language\twidth\tmode\tspell\tscreen\tvisible rows");
         var languages = Boolean.getBoolean("mushoku.panel.zhOnly") ? List.of("zh_cn") : List.of("zh_cn", "en_us");
         for (var lang : languages) {
@@ -119,11 +120,10 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             screen.render(trace, -1, -1, 0);
                             trace.flush();
                             trace.assertRows(expected);
-                            if (lang.equals("zh_cn") && List.of(Spell.EXODUS, Spell.FLAME_SLICE,
-                                    Spell.FIREBALL, Spell.HEDGEHOG, Spell.CONFINEMENT).contains(spell.id())) {
+                            if (lang.equals("zh_cn")) {
                                 var introRows = trace.lines.subList(0, trace.lines.size() - 3);
                                 if (introRows.stream().anyMatch(row -> row.matches("^[，、。].*|^.$|^.。$")))
-                                    throw new AssertionError(id + " orphaned punctuation or final character: " + introRows);
+                                    orphans.add(id + " " + introRows);
                             }
                             rows.add(id + "\t" + String.join(" | ", trace.lines));
                         }
@@ -132,6 +132,8 @@ final class PanelCheckDescriptions extends GuiGraphics {
             }
         }
         Files.write(evidence, rows);
+        if (!orphans.isEmpty())
+            throw new AssertionError("Orphaned punctuation or final character:\n" + String.join("\n", orphans));
         if (rows.size() != 1 + languages.size() * 3 * samples.size() * 3 * 2) throw new AssertionError("Incomplete coverage");
         return "PASS " + (rows.size() - 1) + " spell descriptions. See " + evidence;
     }

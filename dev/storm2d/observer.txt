@@ -33,7 +33,7 @@ waitage 310
 cmd execute at @e[type=mushoku_tensei_reborn:cumulonimbus,limit=1,sort=nearest] run tp @s ~-75 ~-14 ~ -90 4
 waitage 540
 state pre-finale
-waitage 700
+waitage 980
 state clear
 waitage 1282
 state no-remnants

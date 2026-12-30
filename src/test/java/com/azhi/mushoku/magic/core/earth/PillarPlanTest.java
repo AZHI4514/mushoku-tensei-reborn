@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PillarPlanTest {
     @Test void locksAndAcceleratesPastTheAimedSurface() {
         assertEquals(48, PillarPlan.RANGE);
-        assertEquals(20, PillarPlan.DAMAGE);
+        assertEquals(11, PillarPlan.DAMAGE);
         assertEquals(2, PillarPlan.RADIUS);
         assertEquals(0, PillarPlan.drop(PillarPlan.GATHER));
         double previous = 0;

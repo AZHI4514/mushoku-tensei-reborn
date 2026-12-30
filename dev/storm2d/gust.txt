@@ -32,7 +32,7 @@ wait 55
 ground 0 0 1
 wait 15
 snap gust-return
-waitage 695
+waitage 975
 snap gust-clear
 cmd stop
 wait 30

@@ -9,6 +9,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -147,11 +148,11 @@ public class ConfinementOptimizationGameTests {
         var view = seal(h, origin, UUID.randomUUID());
         var nearby = seal(h, origin.add(10, 0, 0), UUID.randomUUID());
         var data = ConfinementData.get(h.getLevel());
+        var outside = player(h, origin.add(0, 0, -6), Spell.LIGHTNING, SILENT);
         try {
-            var outside = player(h, origin.add(0, 0, -6), Spell.LIGHTNING, SILENT);
             PlayerChants.start(outside);
             advance(outside, 14);
-            h.assertTrue(outside.getData(PlayerMana.MANA) == 0 && view.equals(data.find(view.id())),
+            h.assertTrue(outside.getData(PlayerMana.MANA) == 20 && view.equals(data.find(view.id())),
                     "An outside attack removed the seal or did not activate");
             PlayerChants.interrupt(outside);
             PlayerChants.start(caster);
@@ -165,12 +166,16 @@ public class ConfinementOptimizationGameTests {
             h.assertTrue(view.equals(data.find(view.id())), "Seal broke before successful activation");
             advance(caster, 1);
             h.assertTrue(data.find(view.id()) == null && nearby.equals(data.find(nearby.id()))
-                    && caster.getData(PlayerMana.MANA) == 0, "Completed Lightning did not break just the enclosing seal");
+                    && caster.getData(PlayerMana.MANA) == 20, "Completed Lightning did not break just the enclosing seal");
             PlayerChants.interrupt(caster);
             h.assertTrue(!PlayerChants.active(caster), "Lightning stayed latched after release");
         } finally {
             remove(h, view);
             remove(h, nearby);
+            // Both attacks leave a minute of rain. Do not slow the next batch or explode its fixtures.
+            h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class, caster.getBoundingBox().inflate(256),
+                    cloud -> caster.getUUID().equals(cloud.owner()) || outside.getUUID().equals(cloud.owner()))
+                    .forEach(Entity::discard);
         }
         h.succeed();
     }

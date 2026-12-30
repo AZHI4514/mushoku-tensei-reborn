@@ -1,0 +1,40 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/stormTimingCheck -I dev/storm-timing/check.gradle runClient
+// Two simultaneous storms in a new world. No existing level or personal save is opened.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/stormTimingCheck'))
+    def run = file("runs/stormTimingCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/storm-timing/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Storm timing check is development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.storm-timing.report', report.absolutePath
+            programArguments.addAll '--username', 'StormTiming', '--width', '1140', '--height', '810'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+guiScale:2
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:48
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No client evidence in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Storm timing failure in $report")
+            }
+        }
+    }
+}

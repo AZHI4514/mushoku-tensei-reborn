@@ -72,22 +72,22 @@ public class FireballGameTests {
         var progress = PlayerSpells.current(p);
         var entry = SpellView.of(SpellData.catalog(), progress).find(Spell.FIREBALL).orElseThrow();
         h.assertTrue(entry.learned() && entry.school() == Spell.School.FIRE && entry.rank() == Spell.Rank.BEGINNER
-                && entry.mana() == 3 && entry.chantTicks() == 100 && entry.recoveryTicks() == 0
+                && entry.mana() == 5 && entry.chantTicks() == 100 && entry.recoveryTicks() == 0
                 && progress.bar().equals(List.of(Spell.FIREBALL)) && Spell.FIREBALL.equals(progress.selected()),
                 "Wrong entry or starter bar");
-        PlayerMana.set(p, 2);
+        PlayerMana.set(p, 4);
         PlayerChants.start(p);
         h.assertTrue(!PlayerChants.active(p), "Started without enough mana");
-        PlayerMana.set(p, 6);
+        PlayerMana.set(p, 10);
         PlayerChants.start(p);
         advance(p, 99);
         PlayerChants.interrupt(p);
-        h.assertTrue(shots(p).isEmpty() && p.getData(PlayerMana.MANA) == 6
+        h.assertTrue(shots(p).isEmpty() && p.getData(PlayerMana.MANA) == 10
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 0, "Cancellation charged or launched");
         for (int i = 1; i <= 2; ++i) {
             PlayerChants.start(p);
             advance(p, 100);
-            h.assertTrue(shots(p).size() == i && p.getData(PlayerMana.MANA) == 6 - 3 * i
+            h.assertTrue(shots(p).size() == i && p.getData(PlayerMana.MANA) == 10 - 5 * i
                     && PlayerSpells.current(p).practice(Spell.School.FIRE) == i, "Wrong cost or repeated cast");
         }
         for (var shot : shots(p)) {
@@ -110,7 +110,7 @@ public class FireballGameTests {
             advance(p, duration - 1);
             h.assertTrue(PlayerChants.active(p) && shots(p).isEmpty(), "Early release at " + duration);
             advance(p, 1);
-            h.assertTrue(shots(p).size() == 1 && p.getData(PlayerMana.MANA) == 97, "Wrong release at " + duration);
+            h.assertTrue(shots(p).size() == 1 && p.getData(PlayerMana.MANA) == 95, "Wrong release at " + duration);
             h.runAfterDelay(cd - 1, () -> {
                 PlayerChants.start(p);
                 h.assertTrue(!PlayerChants.active(p), "Cooldown shorter than " + cd);
@@ -133,13 +133,13 @@ public class FireballGameTests {
         var side = h.spawn(EntityType.VILLAGER, FEET.south(4).east());
         var shot = launch(h, p);
         fly(h, shot, 4);
-        h.assertTrue(shot.impactTime() >= 0 && front.getHealth() == front.getMaxHealth() - 6
-                && front.getRemainingFireTicks() == 40, "Expected one hit for 6 damage and 40 fire ticks, got "
+        h.assertTrue(shot.impactTime() >= 0 && front.getHealth() == front.getMaxHealth() - 5
+                && front.getRemainingFireTicks() == 60, "Expected one hit for 5 damage and 60 fire ticks, got "
                 + front.getHealth() + "/" + front.getRemainingFireTicks());
         front.clearFire();
         front.invulnerableTime = 0;
         fly(h, shot, 2);
-        h.assertTrue(!front.isOnFire() && front.getHealth() == front.getMaxHealth() - 6, "Flash repeated damage");
+        h.assertTrue(!front.isOnFire() && front.getHealth() == front.getMaxHealth() - 5, "Flash repeated damage");
         for (var other : List.of(rear, side, p))
             h.assertTrue(!other.isOnFire() && other.getHealth() == other.getMaxHealth(), "Splash hit " + other);
         shot.discard();

@@ -9,7 +9,7 @@ public final class ExFlame {
     public static final int RANGE = 48;
     public static final double SPEED = 1.5;
     public static final int AREA = 6;
-    public static final float DAMAGE = 16;
+    public static final float DAMAGE = 11;
     public static final float EXPLOSION_POWER = 2;
     public static final int BURN_SECONDS = 6;
     public static final int PLUME_TICKS = 38;

@@ -30,11 +30,11 @@ class DeepMistTest {
     @Test void bankSpreadsOnceAndExpiresWithoutAJump() {
         assertFalse(DeepMist.active(-1).visible());
         var before = DeepMist.active(0);
-        for (int i = 1; i <= 2400; i++) {
+        for (int i = 1; i <= 4 * 480; i++) {
             var frame = DeepMist.active(i / 4.0);
             assertTrue(frame.radius() >= before.radius() && frame.radius() <= 16);
             assertTrue(frame.fade() <= before.fade() && frame.fade() >= 0);
-            assertEquals(i < 2400, frame.visible());
+            assertEquals(i < 4 * 480, frame.visible());
             before = frame;
         }
         var spread = DeepMist.active(42);
@@ -43,8 +43,9 @@ class DeepMistTest {
         assertEquals(0, spread.water());
         assertEquals(1, spread.fade());
         assertEquals(1, DeepMist.active(345).fade());
-        assertTrue(DeepMist.active(599).fade() < .002);
-        assertFalse(DeepMist.active(700).visible());
+        assertTrue(DeepMist.active(479).visible());
+        assertTrue(DeepMist.active(479).fade() < .002);
+        assertFalse(DeepMist.active(480).visible());
     }
 
     @Test void palmsDipLiftAndOpen() {

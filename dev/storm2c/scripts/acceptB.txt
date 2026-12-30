@@ -25,8 +25,8 @@ waitage 561
 snap 16-b-finale-561
 waitage 600
 snap 17-b-shockwave-600
-waitage 700
-snap 18-b-cleared-700
+waitage 980
+snap 18-b-cleared-980
 state b-first-storm-done
 # the five fixed capture scenes (the storm stands 44 blocks ahead)
 wait 2600
@@ -38,35 +38,35 @@ waitstorm
 waitage 125
 cmd mushoku vfx report
 state capture-storm_form
-waitage 720
+waitage 1000
 wait 20
 cmd mushoku vfx capture storm_flurry 250
 waitstorm
 waitage 255
 cmd mushoku vfx report
 state capture-storm_flurry
-waitage 720
+waitage 1000
 wait 20
 cmd mushoku vfx capture storm_converge 520
 waitstorm
 waitage 525
 cmd mushoku vfx report
 state capture-storm_converge
-waitage 720
+waitage 1000
 wait 20
 cmd mushoku vfx capture storm_finale 560
 waitstorm
 waitage 565
 cmd mushoku vfx report
 state capture-storm_finale
-waitage 720
+waitage 1000
 wait 20
-cmd mushoku vfx capture storm_clear 700
+cmd mushoku vfx capture storm_clear 980
 waitstorm
-waitage 705
+waitage 985
 cmd mushoku vfx report
 state capture-storm_clear
-waitage 720
+waitage 1000
 wait 20
 # nether and end
 cmd execute in minecraft:the_nether run tp @s 0 70 0
@@ -79,7 +79,7 @@ snap 20-b-nether-250
 waitage 565
 cmd mushoku vfx report
 state nether
-waitage 720
+waitage 1000
 cmd execute in minecraft:the_end run tp @s 60 75 0
 wait 100
 look 90 5
@@ -90,5 +90,5 @@ snap 21-b-end-250
 waitage 565
 cmd mushoku vfx report
 state end
-waitage 720
+waitage 1000
 quit

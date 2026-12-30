@@ -66,7 +66,7 @@ public class ExFlameGameTests {
         h.assertTrue(balls(p).isEmpty() && p.getData(PlayerMana.MANA) == 100
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 20, "Cancelled spell settled");
         chant(p, 160);
-        h.assertTrue(balls(p).size() == 1 && p.getData(PlayerMana.MANA) == 75
+        h.assertTrue(balls(p).size() == 1 && p.getData(PlayerMana.MANA) == 85
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 21, "Full release did not settle once");
         var ball = balls(p).getFirst();
         h.assertTrue(ball.getBbWidth() == 2 && ball.getBbHeight() == 2 && ball.impactTime() < 0, "Not a flying 2m globe");
@@ -79,7 +79,7 @@ public class ExFlameGameTests {
         h.runAfterDelay(10, () -> {
             chant(p, 60);
             PlayerChants.interrupt(p);
-            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 50 &&
+            h.assertTrue(!PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 70 &&
                     PlayerSpells.current(p).mastery(Spell.School.FIRE).shortened() == 1,
                     "60-tick window did not release after cooldown");
             balls(p).forEach(ExFlameEntity::discard);
@@ -106,8 +106,8 @@ public class ExFlameGameTests {
         }
         h.assertTrue(ball.impactTime() >= 0 && ball.getDeltaMovement().lengthSqr() == 0, "No contact");
         for (var target : List.of(direct, splash)) {
-            h.assertTrue(target.getHealth() == target.getMaxHealth() - 16 && target.getRemainingFireTicks() == 120,
-                    "Expected one 16-damage hit and six seconds of fire, got " + target.getHealth()
+            h.assertTrue(target.getHealth() == target.getMaxHealth() - 11 && target.getRemainingFireTicks() == 120,
+                    "Expected one 11-damage hit and six seconds of fire, got " + target.getHealth()
                             + " health and " + target.getRemainingFireTicks() + " ticks at " + target.position());
             target.invulnerableTime = 0;
             target.clearFire();

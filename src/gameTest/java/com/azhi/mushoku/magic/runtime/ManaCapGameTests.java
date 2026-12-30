@@ -78,7 +78,7 @@ public class ManaCapGameTests {
         run(a, "mushoku mana max @s 50");
         run(a, "mushoku mana fill @s");
         PlayerChants.start(a);
-        h.assertTrue(!PlayerChants.active(a) && a.getData(PlayerMana.MANA) == 50, "A 50-cap player began an 80-mana chant");
+        h.assertTrue(!PlayerChants.active(a) && a.getData(PlayerMana.MANA) == 50, "A 50-cap player began a 63-mana chant");
         h.succeed();
     }
 }

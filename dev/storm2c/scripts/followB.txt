@@ -18,15 +18,15 @@ ground 46 0 2
 look -90 -18
 waitage 575
 snap 32-b-shockwave-575
-waitage 700
+waitage 980
 state b-done
 wait 100
 ground 0 0 22
 look 0 0
 wait 40
-cmd mushoku vfx capture storm_clear 700
+cmd mushoku vfx capture storm_clear 980
 waitstorm
-waitage 706
+waitage 986
 cmd mushoku vfx report
 state capture-storm_clear
 wait 40

@@ -46,6 +46,7 @@ public final class ClientStorm {
     private static final Map<UUID, View> remnants = new LinkedHashMap<>();
     private static double shade, fogRain;
     private static int volumePasses, weatherPasses, gustPasses, visibleBolts, peakCloud, peakWeather, peakGust, peakBolts;
+    private static int scorchPasses, peakScorch;
     private static int peakHeightReads, peakParticles;
     private static long peakHeightNanos;
     private static long frameNanos, peakNanos, tickNanos, peakTickNanos;
@@ -167,7 +168,8 @@ public final class ClientStorm {
             if (level.getGameTime() < view.state.expiresAt() && view.visibility(cam) > 0) return false;
             view.shape = null;
             view.surface.close();
-            if (view.impact != null) remnants.put(view.id, view);
+            if (view.impact != null && view.age(level, 0) < view.plan.params().scorchEnd())
+                remnants.put(view.id, view);
             return true;
         });
         for (var view : views.values()) {
@@ -293,7 +295,7 @@ public final class ClientStorm {
             return;
         }
         long start = System.nanoTime();
-        volumePasses = weatherPasses = gustPasses = visibleBolts = 0;
+        volumePasses = weatherPasses = gustPasses = visibleBolts = scorchPasses = 0;
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         Camera camera = event.getCamera();
         Vec3 cam = camera.getPosition();
@@ -363,6 +365,7 @@ public final class ClientStorm {
         peakCloud = Math.max(peakCloud, volumePasses);
         peakWeather = Math.max(peakWeather, weatherPasses);
         peakGust = Math.max(peakGust, gustPasses);
+        peakScorch = Math.max(peakScorch, scorchPasses);
         peakBolts = Math.max(peakBolts, visibleBolts);
         peakNanos = Math.max(peakNanos, frameNanos);
     }
@@ -370,7 +373,7 @@ public final class ClientStorm {
     /** Metrics for the capture report since the last reset. */
     public static String metrics() {
         return "storms=" + views.size() + " remnants=" + remnants.size() + " volumePassPeak=" + peakCloud + " weatherPassPeak=" + peakWeather
-                + " gustPassPeak=" + peakGust
+                + " gustPassPeak=" + peakGust + " scorchPassPeak=" + peakScorch
                 + StormRenderTypes.volumeMetrics() + " boltPeak=" + peakBolts + " boltLast=" + visibleBolts
                 + " heightReadsPeak=" + peakHeightReads + " heightMsPeak=" + peakHeightNanos / 1e6 + " shockParticlesPeak=" + peakParticles
                 + " stormMsPeak=" + peakNanos / 1e6 + " stormMsLast=" + frameNanos / 1e6
@@ -378,7 +381,7 @@ public final class ClientStorm {
     }
 
     public static void resetMetrics() {
-        peakCloud = peakWeather = peakGust = peakBolts = peakHeightReads = peakParticles = 0;
+        peakCloud = peakWeather = peakGust = peakScorch = peakBolts = peakHeightReads = peakParticles = 0;
         peakNanos = peakTickNanos = peakHeightNanos = 0;
     }
 
@@ -440,6 +443,7 @@ public final class ClientStorm {
         vertex(out, cam, right, height, far, 1, 1, 0xffffff, alpha);
         vertex(out, cam, right, height, near, 1, 0, 0xffffff, alpha);
         buffers.endBatch(type);
+        scorchPasses++;
     }
 
     private static double flashOf(View view, double age, Vec3 cam) {

@@ -77,7 +77,7 @@ public class EarthLanceGameTests {
         var data = SpellView.of(SpellData.catalog(), PlayerSpells.current(p));
         var entry = data.find(Spell.LANCE).orElseThrow();
         h.assertTrue(entry.school() == Spell.School.EARTH && entry.rank() == Spell.Rank.INTERMEDIATE
-                && entry.learned() && entry.mana() == 10 && entry.chantTicks() == 160 && entry.recoveryTicks() == 10,
+                && entry.learned() && entry.mana() == 15 && entry.chantTicks() == 160 && entry.recoveryTicks() == 10,
                 "Incorrect Earth Lance details");
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess(), ConnectionType.NEOFORGE);
         try {
@@ -149,7 +149,7 @@ public class EarthLanceGameTests {
         start(p);
         advance(p, 168);
         var corner = FOOT.north().west();
-        h.assertTrue(p.getData(PlayerMana.MANA) == 90, "Expected an active lift");
+        h.assertTrue(p.getData(PlayerMana.MANA) == 85, "Expected an active lift");
         h.setBlock(corner.below(), Blocks.AIR);
         advance(p, 12);
         interrupt(p);
@@ -169,10 +169,10 @@ public class EarthLanceGameTests {
         h.assertTrue(!active(p) && p.getData(PlayerMana.MANA) == 100, "Early charge");
         start(p);
         advance(p, 159);
-        PlayerMana.set(p, 9);
+        PlayerMana.set(p, 14);
         advance(p, 1);
         start(p);
-        h.assertTrue(!active(p) && p.getData(PlayerMana.MANA) == 9
+        h.assertTrue(!active(p) && p.getData(PlayerMana.MANA) == 14
                 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 0, "Insufficient mana cast");
         checkColumn(h, false);
         h.succeed();
@@ -190,7 +190,7 @@ public class EarthLanceGameTests {
         level.addFreshEntity(item);
         start(p);
         advance(p, 160);
-        h.assertTrue(p.getData(PlayerMana.MANA) == 90, "Missing payment");
+        h.assertTrue(p.getData(PlayerMana.MANA) == 85, "Missing payment");
         for (int i = 1; i <= 40; i++) {
             advance(p, 1);
             double fraction = Math.min(i / 20.0, 1);
@@ -198,14 +198,14 @@ public class EarthLanceGameTests {
             h.assertTrue(Math.abs(p.getY() - from.y - lift * 4) < 1e-5, "Caster off centre lift at step " + i);
             h.assertTrue(Math.abs(pig.getY() - from.y - lift * 4) < 1e-5, "Mob off rectangular column at step " + i);
             h.assertTrue(Math.abs(item.getY() - from.y - lift * 4) < 1e-5, "Item off rectangular column at step " + i);
-            h.assertTrue(p.getData(PlayerMana.MANA) == 90, "Held key charged again at step " + i);
+            h.assertTrue(p.getData(PlayerMana.MANA) == 85, "Held key charged again at step " + i);
             h.assertTrue(PlayerSpells.current(p).practice(Spell.School.EARTH) == (i < LancePlan.TICKS ? 0 : 1),
                     "Wrong practice count at step " + i);
         }
         start(p); // A repeated start without a release cannot begin another chant.
         advance(p, 200);
         checkColumn(h, true);
-        h.assertTrue(active(p) && p.getData(PlayerMana.MANA) == 90
+        h.assertTrue(active(p) && p.getData(PlayerMana.MANA) == 85
                 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1,
                 "Held key repeated the cast or started recovery before release");
         pig.discard();
@@ -227,7 +227,7 @@ public class EarthLanceGameTests {
     @GameTest(template = "gametest_fortress")
     public static void refillingDuringTheLiftDoesNotRestart(GameTestHelper h) {
         var p = prepare(h);
-        PlayerMana.set(p, 10);
+        PlayerMana.set(p, 15);
         start(p);
         advance(p, 161);
         h.assertTrue(p.getData(PlayerMana.MANA) == 0, "No first charge");
@@ -248,9 +248,9 @@ public class EarthLanceGameTests {
             p.setPos(Vec3.atBottomCenterOf(h.absolutePos(foot)));
             start(p);
             advance(p, mastery.silent() == 0 ? 60 : 6);
-            h.assertTrue(p.getData(PlayerMana.MANA) == 90 && h.getBlockState(foot).isAir(), "Wrong automatic timing");
+            h.assertTrue(p.getData(PlayerMana.MANA) == 85 && h.getBlockState(foot).isAir(), "Wrong automatic timing");
             advance(p, 100);
-            h.assertTrue(active(p) && p.getData(PlayerMana.MANA) == 90
+            h.assertTrue(active(p) && p.getData(PlayerMana.MANA) == 85
                     && PlayerSpells.current(p).practice(Spell.School.EARTH) == mastery.total() + 1
                     && h.getBlockState(foot.above(3)).is(Blocks.PACKED_MUD) && h.getBlockState(foot.above(4)).isAir(),
                     "Automatic lance repeated for " + mastery);
@@ -275,7 +275,7 @@ public class EarthLanceGameTests {
         interrupt(p);
         advance(p, LancePlan.TICKS);
         checkColumn(h, true);
-        h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 90
+        h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 85
                 && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(THRESHOLD, THRESHOLD, 0)),
                 "Shortened release did not train on landing");
         h.runAfterDelay(10, () -> {
@@ -286,7 +286,7 @@ public class EarthLanceGameTests {
             interrupt(p);
             advance(p, LancePlan.TICKS);
             checkColumn(h, true);
-            h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 80
+            h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 70
                     && PlayerSpells.current(p).mastery(Spell.School.EARTH).equals(new ChantMastery(THRESHOLD, THRESHOLD, 1))
                     && h.getBlockState(next.above(3)).is(Blocks.PACKED_MUD) && h.getBlockState(next.above(4)).isAir(),
                     "New press after recovery did not train one silent cast");
@@ -312,7 +312,7 @@ public class EarthLanceGameTests {
             if (elapsed == 11) {
                 advance(p, 60);
                 checkColumn(h, true);
-                h.assertTrue(p.getData(PlayerMana.MANA) == 90 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1,
+                h.assertTrue(p.getData(PlayerMana.MANA) == 85 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1,
                         "Wrong released payment");
                 h.succeed();
             }
@@ -402,7 +402,7 @@ public class EarthLanceGameTests {
         try {
             start(p);
             advance(p, 160);
-            h.assertTrue(p.getData(PlayerMana.MANA) == 35, "No payment to refund");
+            h.assertTrue(p.getData(PlayerMana.MANA) == 30, "No payment to refund");
             advance(p, 70);
         } finally { NeoForge.EVENT_BUS.unregister(deny); }
         interrupt(p);

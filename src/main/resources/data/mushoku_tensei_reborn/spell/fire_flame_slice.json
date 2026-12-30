@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.fire_flame_slice",
   "school": "fire",
   "rank": "beginner",
-  "mana": 8,
+  "mana": 4,
   "chant_ticks": 100,
   "recovery_ticks": 0,
   "activation": "chant",

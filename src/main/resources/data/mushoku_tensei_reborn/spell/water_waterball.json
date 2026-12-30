@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.water_waterball",
   "school": "water",
   "rank": "beginner",
-  "mana": 1,
+  "mana": 4,
   "chant_ticks": 100,
   "recovery_ticks": 0,
   "activation": "chant",

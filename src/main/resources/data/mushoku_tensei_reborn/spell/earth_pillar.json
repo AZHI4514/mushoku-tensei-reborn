@@ -3,7 +3,7 @@
   "name": "spell.mushoku_tensei_reborn.earth_pillar",
   "school": "earth",
   "rank": "intermediate",
-  "mana": 20,
+  "mana": 12,
   "chant_ticks": 160,
   "recovery_ticks": 10,
   "activation": "chant",

@@ -9,13 +9,13 @@ class ChantTest {
     private final Chant chant = new Chant();
 
     private void start() {
-        assertEquals(STARTED, chant.start(1, false, true));
+        assertEquals(STARTED, chant.start(4, false, true));
         assertEquals(100, chant.remainingTicks());
     }
 
     private void advanceWithoutCompletion(int count) {
         for (int i = 0; i < count; i++) {
-            assertEquals(NONE, chant.tick(1));
+            assertEquals(NONE, chant.tick(4));
         }
     }
 
@@ -33,7 +33,7 @@ class ChantTest {
 
     @Test
     void insufficientManaCannotStart() {
-        assertEquals(INSUFFICIENT_MANA, chant.start(0, false, true));
+        assertEquals(INSUFFICIENT_MANA, chant.start(3, false, true));
         assertEquals(0, chant.remainingTicks());
     }
 
@@ -41,7 +41,7 @@ class ChantTest {
     void duplicateStartPreservesProgress() {
         start();
         advanceWithoutCompletion(17);
-        assertEquals(NONE, chant.start(1, false, true));
+        assertEquals(NONE, chant.start(4, false, true));
         assertEquals(83, chant.remainingTicks());
     }
 
@@ -56,10 +56,10 @@ class ChantTest {
     void tick100AuthorizesExactlyOneDebit() {
         start();
         advanceWithoutCompletion(99);
-        assertEquals(COMPLETED, chant.tick(1));
-        assertEquals(1, Chant.COST);
+        assertEquals(COMPLETED, chant.tick(4));
+        assertEquals(4, Chant.COST);
         assertEquals(0, chant.remainingTicks());
-        assertEquals(NONE, chant.tick(1));
+        assertEquals(NONE, chant.tick(4));
         assertEquals(NONE, chant.interrupt());
         start();
     }
@@ -70,7 +70,7 @@ class ChantTest {
         advanceWithoutCompletion(99);
         assertEquals(INTERRUPTED, chant.interrupt());
         assertEquals(0, chant.remainingTicks());
-        assertEquals(NONE, chant.tick(1));
+        assertEquals(NONE, chant.tick(4));
         assertEquals(NONE, chant.interrupt());
         start();
     }
@@ -79,7 +79,7 @@ class ChantTest {
     void insufficientManaAtSettlementReturnsToIdle() {
         start();
         advanceWithoutCompletion(99);
-        assertEquals(INSUFFICIENT_MANA, chant.tick(0));
+        assertEquals(INSUFFICIENT_MANA, chant.tick(3));
         assertEquals(0, chant.remainingTicks());
         assertEquals(NONE, chant.tick(100));
         start();

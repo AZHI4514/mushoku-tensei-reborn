@@ -232,6 +232,7 @@ public class MasteryGameTests {
     @GameTest(template = "gametest_fortress")
     public static void releasedLanceKeepsPracticeLockedUntilItLands(GameTestHelper h) {
         var p = player(h, "Landing");
+        SpellTestContent.prepareCaster(p);
         var foot = new BlockPos(6, 3, 6);
         p.setPos(Vec3.atBottomCenterOf(h.absolutePos(foot)));
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)

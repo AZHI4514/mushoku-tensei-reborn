@@ -3,7 +3,7 @@ package com.azhi.mushoku.magic.core.earth;
 /** The tracked position is the bottom of the boulder, in blocks. */
 public final class PillarPlan {
     public static final int RANGE = 48;
-    public static final float DAMAGE = 20;
+    public static final float DAMAGE = 11;
     public static final double RADIUS = 2;
     public static final double HEIGHT = 10;
     public static final int GATHER = 22;

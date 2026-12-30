@@ -7,8 +7,8 @@ public final class Fireball {
     public static final double RADIUS = .25;
     public static final double SPEED = 1;
     public static final int RANGE = 24;
-    public static final float DAMAGE = 6;
-    public static final int BURN_SECONDS = 2;
+    public static final float DAMAGE = 5;
+    public static final int BURN_SECONDS = 3;
     public static final int FLASH_TICKS = 10;
 
     private Fireball() {}

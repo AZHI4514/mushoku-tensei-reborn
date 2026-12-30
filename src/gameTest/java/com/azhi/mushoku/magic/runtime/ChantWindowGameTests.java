@@ -169,7 +169,7 @@ public class ChantWindowGameTests {
             interrupt(p, true);
             interrupt(p, true);
             advance(p, 100);
-            settled(h, p, 99, silent ? new ChantMastery(GOAL, GOAL, 1) : new ChantMastery(GOAL, 1, 0));
+            settled(h, p, 96, silent ? new ChantMastery(GOAL, GOAL, 1) : new ChantMastery(GOAL, 1, 0));
             var shots = h.getLevel().getEntitiesOfClass(WaterBallEntity.class, p.getBoundingBox().inflate(3));
             h.assertTrue(shots.size() == 1 && shots.getFirst().getOwner() == p, "Window at " + elapsed + " misfired");
             shots.forEach(Entity::discard);
@@ -202,7 +202,7 @@ public class ChantWindowGameTests {
         releaseAfter(h, p, 45);
         settled(h, p, 100, before);
         autoBall(h, p, 100);
-        settled(h, p, 99, new ChantMastery(GOAL + 1, 1, 0));
+        settled(h, p, 96, new ChantMastery(GOAL + 1, 1, 0));
         h.succeed();
     }
 
@@ -213,43 +213,44 @@ public class ChantWindowGameTests {
         releaseAfter(h, p, 10);
         settled(h, p, 100, before);
         autoBall(h, p, 40);
-        settled(h, p, 99, new ChantMastery(GOAL, GOAL + 1, 1));
+        settled(h, p, 96, new ChantMastery(GOAL, GOAL + 1, 1));
         h.succeed();
     }
 
     @GameTest(template = "gametest_fortress", batch = "chant_training", timeoutTicks = 14 * GOAL + 45)
     public static void trainBothStagesWithoutEditingMasteryBetweenCasts(GameTestHelper h) {
         var p = caster(h, Spell.WATER, ChantMastery.EMPTY);
-        // One mist (20 mana) trains silent casting. Every other cast costs one mana.
-        PlayerMana.setCap(p, 3 * GOAL + 20);
+        // One mist replaces the first silent ball. One final automatic ball proves mastery.
+        int ball = 4, mistCost = 15;
+        PlayerMana.setCap(p, 3 * GOAL * ball + mistCost);
         PlayerMana.fill(p);
         for (int i = 0; i < GOAL - 1; i++) autoBall(h, p, 100);
         releaseAfter(h, p, 40);
-        settled(h, p, 2 * GOAL + 21, new ChantMastery(GOAL - 1, 0, 0));
+        settled(h, p, (2 * GOAL + 1) * ball + mistCost, new ChantMastery(GOAL - 1, 0, 0));
         autoBall(h, p, 100);
-        settled(h, p, 2 * GOAL + 20, OPEN);
+        settled(h, p, 2 * GOAL * ball + mistCost, OPEN);
 
         // Release every water ball in the shortened window, allowing 4 ticks for recovery.
         releaseAfter(h, p, 40);
-        settled(h, p, 2 * GOAL + 19, new ChantMastery(GOAL, 1, 0));
+        settled(h, p, (2 * GOAL - 1) * ball + mistCost, new ChantMastery(GOAL, 1, 0));
         for (int i = 1; i < GOAL - 1; i++) h.runAfterDelay(i * 4, () -> releaseAfter(h, p, 40));
         h.runAfterDelay((GOAL - 1) * 4, () -> {
             releaseAfter(h, p, 5);
-            settled(h, p, GOAL + 21, new ChantMastery(GOAL, GOAL - 1, 0));
+            settled(h, p, (GOAL + 1) * ball + mistCost, new ChantMastery(GOAL, GOAL - 1, 0));
             releaseAfter(h, p, 40);
-            settled(h, p, GOAL + 20, SHORT);
+            settled(h, p, GOAL * ball + mistCost, SHORT);
             SpellCommands.grant(p, SpellData.catalog().find(Spell.DEEP_MIST));
             PlayerSpells.editBar(p, ResourceLocation.parse(Spell.DEEP_MIST), true);
             PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.DEEP_MIST)));
             releaseAfter(h, p, 6);
-            settled(h, p, GOAL, new ChantMastery(GOAL, GOAL, 1));
+            settled(h, p, GOAL * ball, new ChantMastery(GOAL, GOAL, 1));
             PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.WATER)));
         });
         // After the last shortened recovery, silent balls need 10 ticks each, independent of mist.
         int nextBall = GOAL * 4;
         for (int i = 0; i < GOAL - 1; i++) h.runAfterDelay(nextBall + i * 10, () -> releaseAfter(h, p, 5));
         h.runAfterDelay(nextBall + (GOAL - 1) * 10, () -> {
-            settled(h, p, 1, SILENT);
+            settled(h, p, ball, SILENT);
             autoBall(h, p, 5);
             settled(h, p, 0, new ChantMastery(GOAL, GOAL, GOAL + 1));
             h.succeed();
@@ -265,7 +266,7 @@ public class ChantWindowGameTests {
         advance(fire, 1);
         h.assertTrue(!active(fire), "Shortened ring did not fire at 40 ticks");
         advance(fire, 100);
-        settled(h, fire, 90, new ChantMastery(GOAL, GOAL + 1, 0));
+        settled(h, fire, 95, new ChantMastery(GOAL, GOAL + 1, 0));
         h.assertTrue(BurningPlace.current(fire).size() == 1 && PlayerSpells.current(fire).practice(WATER) == 0,
                 "Short fire did not ignite or affected water");
         BurningPlace.logout(new PlayerEvent.PlayerLoggedOutEvent(fire));
@@ -276,7 +277,7 @@ public class ChantWindowGameTests {
         advance(mist, 5);
         h.assertTrue(active(mist) && DeepMistField.current(mist).isEmpty(), "Early mist");
         advance(mist, 1);
-        settled(h, mist, 80, new ChantMastery(GOAL, GOAL, GOAL + 1));
+        settled(h, mist, 85, new ChantMastery(GOAL, GOAL, GOAL + 1));
         h.assertTrue(DeepMistField.current(mist).size() == 1, "Silent mist missing");
         recovery(h, mist, 20);
 
@@ -287,7 +288,7 @@ public class ChantWindowGameTests {
         start(ice);
         advance(ice, 8);
         interrupt(ice, true);
-        settled(h, ice, 70, new ChantMastery(GOAL, GOAL, 1));
+        settled(h, ice, 75, new ChantMastery(GOAL, GOAL, 1));
         recovery(h, ice, 40);
         h.runAfterDelay(41, () -> {
             h.assertTrue(!pig.isAlive(), "Early silent blizzard produced no damage");
@@ -331,7 +332,7 @@ public class ChantWindowGameTests {
         }
         var expected = early ? new ChantMastery(GOAL, 1, 0)
                 : mastery.equals(SILENT) ? new ChantMastery(GOAL, GOAL, GOAL + 1) : new ChantMastery(GOAL + 1, 0, 0);
-        settled(h, p, id.equals(Spell.STORM) ? 20 : 0, expected);
+        settled(h, p, id.equals(Spell.STORM) ? 37 : 20, expected);
         recovery(h, p, cd);
     }
 
@@ -343,10 +344,10 @@ public class ChantWindowGameTests {
         advance(p, 6);
         interrupt(p, true);
         advance(p, 19);
-        h.assertTrue(!active(p) && busy(p) && p.getData(PlayerMana.MANA) == 90
+        h.assertTrue(!active(p) && busy(p) && p.getData(PlayerMana.MANA) == 85
                 && PlayerSpells.current(p).mastery(EARTH).equals(SHORT), "Paid lance must still be moving");
         advance(p, 41);
-        settled(h, p, 90, new ChantMastery(GOAL, GOAL, 1));
+        settled(h, p, 85, new ChantMastery(GOAL, GOAL, 1));
         h.assertTrue(h.getBlockState(FOOT.above(3)).is(Blocks.PACKED_MUD) && h.getBlockState(FOOT.above(4)).isAir(),
                 "Started a second lance section on key-up");
         recovery(h, p, 20);
@@ -367,14 +368,14 @@ public class ChantWindowGameTests {
             start(p);
             advance(p, 6);
             interrupt(p, true);
-            h.assertTrue(p.getData(PlayerMana.MANA) == 80 && !active(p) && busy(p), "Second stroke refused");
+            h.assertTrue(p.getData(PlayerMana.MANA) == 70 && !active(p) && busy(p), "Second stroke refused");
             advance(p, 4);
             h.assertTrue(h.getBlockState(FOOT.above(3)).is(Blocks.PACKED_MUD) && h.getBlockState(other).isAir()
                     && PlayerSpells.current(p).mastery(EARTH).equals(new ChantMastery(GOAL, GOAL + 1, 0)),
                     "The second lance replaced the first landing or settled too early");
             advance(p, 16);
             h.assertTrue(h.getBlockState(other.above(3)).is(Blocks.PACKED_MUD), "Second lance did not land");
-            settled(h, p, 80, new ChantMastery(GOAL, GOAL + 1, 1));
+            settled(h, p, 70, new ChantMastery(GOAL, GOAL + 1, 1));
             h.succeed();
         });
     }
@@ -461,7 +462,7 @@ public class ChantWindowGameTests {
                 } else {
                     h.assertTrue(!h.getBlockState(base.above(4)).isAir() && pig.getY() >= foot.getY() + 5
                             && pig.isAlive(), "Rider missed finished wall");
-                    settled(h, p, 70, mastery == SHORT ? new ChantMastery(GOAL, GOAL, 1) : new ChantMastery(GOAL, GOAL, GOAL + 1));
+                    settled(h, p, 68, mastery == SHORT ? new ChantMastery(GOAL, GOAL, 1) : new ChantMastery(GOAL, GOAL, GOAL + 1));
                 }
                 h.succeed();
             });
@@ -523,7 +524,7 @@ public class ChantWindowGameTests {
         h.setBlock(base.above(2), Blocks.AIR);
         start(p);
         advance(p, 8);
-        settled(h, p, 70, new ChantMastery(GOAL, GOAL, GOAL + 1));
+        settled(h, p, 68, new ChantMastery(GOAL, GOAL, GOAL + 1));
         h.assertTrue(!h.getBlockState(base.above(4)).isAir(), "Silent wall not placed");
         recovery(h, p, 40);
         h.runAfterDelay(41, h::succeed);

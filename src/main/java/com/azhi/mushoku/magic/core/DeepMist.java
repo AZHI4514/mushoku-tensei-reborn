@@ -5,7 +5,7 @@ import static com.azhi.mushoku.magic.core.CastingPose.smooth;
 /** A small, moving preview becomes a stationary fog bank only after the server accepts the cast. */
 public final class DeepMist {
     public static final int RADIUS = 16;
-    public static final int LIFETIME = 600;
+    public static final int LIFETIME = 480;
     public static final int SPREAD = 42;
     public static final int DISSIPATE = 55;
     private static final double SOURCE_RADIUS = 2.6;

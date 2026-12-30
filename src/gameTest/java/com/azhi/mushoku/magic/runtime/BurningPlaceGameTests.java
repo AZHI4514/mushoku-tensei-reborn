@@ -56,24 +56,24 @@ public class BurningPlaceGameTests {
         var p = prepare(h);
         var entry = SpellView.of(SpellData.catalog(), PlayerSpells.current(p)).find(Spell.BURNING_PLACE).orElseThrow();
         h.assertTrue(entry.school() == Spell.School.FIRE && entry.rank() == Spell.Rank.BEGINNER && entry.learned()
-                && entry.mana() == 10 && entry.chantTicks() == 100 && entry.recoveryTicks() == 0, "Wrong panel values");
+                && entry.mana() == 5 && entry.chantTicks() == 100 && entry.recoveryTicks() == 0, "Wrong panel values");
         var pig = h.spawn(EntityType.PIG, FOOT.south());
         chant(p, 99);
         PlayerChants.interrupt(p);
         h.assertTrue(BurningPlace.current(p).isEmpty() && p.getData(PlayerMana.MANA) == 100 && !pig.isOnFire(),
                 "Early release settled");
         chant(p, 99);
-        PlayerMana.set(p, 9);
+        PlayerMana.set(p, 4);
         PlayerChants.tick(new PlayerTickEvent.Post(p));
-        h.assertTrue(BurningPlace.current(p).isEmpty() && p.getData(PlayerMana.MANA) == 9 && !pig.isOnFire(),
+        h.assertTrue(BurningPlace.current(p).isEmpty() && p.getData(PlayerMana.MANA) == 4 && !pig.isOnFire(),
                 "Lost mana during chant");
         PlayerMana.set(p, 30);
         chant(p, 100);
         var first = BurningPlace.current(p).getFirst();
-        h.assertTrue(BurningPlace.current(p).size() == 1 && !PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 20
-                && pig.getHealth() == pig.getMaxHealth() - 2 && pig.getRemainingFireTicks() == 40, "First burst");
+        h.assertTrue(BurningPlace.current(p).size() == 1 && !PlayerChants.active(p) && p.getData(PlayerMana.MANA) == 25
+                && pig.getHealth() == pig.getMaxHealth() - 2 && pig.getRemainingFireTicks() == 60, "First burst");
         for (int i = 0; i < 110; i++) PlayerChants.tick(new PlayerTickEvent.Post(p));
-        h.assertTrue(p.getData(PlayerMana.MANA) == 20 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 1,
+        h.assertTrue(p.getData(PlayerMana.MANA) == 25 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 1,
                 "Holding repeated cast");
         chant(p, 1);
         h.assertTrue(PlayerChants.active(p), "Unexpected recovery");
@@ -82,7 +82,7 @@ public class BurningPlaceGameTests {
         chant(p, 100);
         var rings = BurningPlace.current(p);
         h.assertTrue(rings.size() == 2 && rings.getFirst().equals(first) && !rings.getLast().id().equals(first.id())
-                && p.getData(PlayerMana.MANA) == 10
+                && p.getData(PlayerMana.MANA) == 20
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 2
                 && pig.getHealth() == pig.getMaxHealth() - 2, "Recast replaced a ring, double charged or re-ignited a burning target");
         BurningPlace.logout(new PlayerEvent.PlayerLoggedOutEvent(p));
@@ -115,6 +115,44 @@ public class BurningPlaceGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "gametest_fortress")
+    public static void contactBudgetBelongsToEachRingAndTarget(GameTestHelper h) {
+        var caster = prepare(h);
+        var pig = h.spawn(EntityType.PIG, FOOT.east());
+        pig.setNoAi(true);
+        pig.setNoGravity(true);
+        chant(caster, 100);
+        h.assertTrue(pig.getHealth() == 8 && pig.getRemainingFireTicks() == 60, "First contact");
+        // Extinguish between samples so vanilla burning and hurt immunity cannot hide a fourth hit.
+        for (int step = 1; step <= 5; step++) {
+            int n = step;
+            h.runAfterDelay(n * 4, () -> {
+                pig.clearFire();
+                pig.invulnerableTime = 0;
+                pig.setPos(caster.position().add(n == 2 ? 5 : 1, 0, 0));
+                pig.setDeltaMovement(Vec3.ZERO);
+                BurningPlace.tick(new PlayerTickEvent.Post(caster));
+                if (n < 4) {
+                    h.assertTrue(pig.getHealth() == (n == 3 ? 4 : 6), "Wrong contact after re-entry " + n);
+                } else {
+                    h.assertTrue(!pig.isOnFire() && pig.getHealth() == 4, "Fourth contact exceeded one ring's limit");
+                }
+                if (n == 4) {
+                    var fresh = h.spawn(EntityType.PIG, FOOT.south());
+                    BurningPlace.tick(new PlayerTickEvent.Post(caster));
+                    h.assertTrue(fresh.isOnFire() && fresh.getHealth() == 8, "First target exhausted another target");
+                    fresh.discard();
+                }
+                if (n == 5) {
+                    chant(caster, 100);
+                    h.assertTrue(pig.getHealth() == 2 && pig.isOnFire(), "New ring inherited spent contacts");
+                    BurningPlace.logout(new PlayerEvent.PlayerLoggedOutEvent(caster));
+                    h.succeed();
+                }
+            });
+        }
+    }
+
     @GameTest(template = "gametest_fortress", timeoutTicks = 230)
     public static void burningPlaceFollowsCasterUntilExpiry(GameTestHelper h) {
         var p = prepare(h);
@@ -129,11 +167,11 @@ public class BurningPlaceGameTests {
             h.assertTrue(next.isOnFire(), "Ring did not follow moving caster");
             next.discard();
         });
-        h.runAfterDelay(199, () -> {
+        h.runAfterDelay(179, () -> {
             BurningPlace.tick(new PlayerTickEvent.Post(p));
             h.assertTrue(BurningPlace.current(p).size() == 1, "Ring ended early");
         });
-        h.runAfterDelay(200, () -> {
+        h.runAfterDelay(180, () -> {
             var late = h.spawn(EntityType.PIG, FOOT.east(4));
             BurningPlace.tick(new PlayerTickEvent.Post(p));
             h.assertTrue(!late.isOnFire() && BurningPlace.current(p).isEmpty(), "Ring survived expiry");
@@ -174,14 +212,14 @@ public class BurningPlaceGameTests {
                 pig.discard();
             });
         }
-        h.runAfterDelay(200, () -> {
+        h.runAfterDelay(180, () -> {
             BurningPlace.tick(new PlayerTickEvent.Post(p));
             h.assertTrue(BurningPlace.current(p).equals(List.of(received.getLast())), "Wrong ring removed");
             received.clear();
             BurningPlace.tracking(new PlayerEvent.StartTracking(viewer, p));
             h.assertTrue(received.size() == 1 && received.equals(BurningPlace.current(p)), "Expired ring replayed");
         });
-        h.runAfterDelay(301, () -> {
+        h.runAfterDelay(281, () -> {
             BurningPlace.tick(new PlayerTickEvent.Post(p));
             h.assertTrue(BurningPlace.current(p).isEmpty(), "Last ring persisted");
             h.succeed();

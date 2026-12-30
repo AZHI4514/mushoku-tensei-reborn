@@ -85,14 +85,14 @@ public class EarthPillarGameTests {
         var entry = view.find(Spell.PILLAR).orElseThrow();
         h.assertTrue(view.selected().orElseThrow().equals(Spell.PILLAR) && entry.learned()
                 && entry.school() == Spell.School.EARTH && entry.rank() == Spell.Rank.INTERMEDIATE
-                && entry.mana() == 20 && entry.chantTicks() == 160 && entry.recoveryTicks() == 10, "Wrong K entry");
+                && entry.mana() == 12 && entry.chantTicks() == 160 && entry.recoveryTicks() == 10, "Wrong K entry");
         chant(p, 59);
         PlayerChants.interrupt(p);
         h.assertTrue(rocks(p).isEmpty() && p.getData(PlayerMana.MANA) == 100
                 && PlayerSpells.current(p).practice(Spell.School.EARTH) == THRESHOLD, "Cancelled cast settled");
         chant(p, 60);
         PlayerChants.interrupt(p);
-        h.assertTrue(rocks(p).size() == 1 && p.getData(PlayerMana.MANA) == 80
+        h.assertTrue(rocks(p).size() == 1 && p.getData(PlayerMana.MANA) == 88
                 && PlayerSpells.current(p).mastery(Spell.School.EARTH).shortened() == 1, "Missed shortened window");
         h.runAfterDelay(9, () -> {
             PlayerChants.start(p);
@@ -100,7 +100,7 @@ public class EarthPillarGameTests {
         });
         h.runAfterDelay(10, () -> {
             chant(p, 160);
-            h.assertTrue(rocks(p).size() == 2 && p.getData(PlayerMana.MANA) == 60,
+            h.assertTrue(rocks(p).size() == 2 && p.getData(PlayerMana.MANA) == 76,
                     "Recast replaced the first rock or failed to pay");
             rocks(p).forEach(EarthPillarEntity::discard);
             h.succeed();
@@ -119,16 +119,16 @@ public class EarthPillarGameTests {
         chant(p, 160);
         h.assertTrue(p.getData(PlayerMana.MANA) == 100 && rocks(p).isEmpty(), "Formed inside glass");
         h.setBlock(TARGET.above(11), Blocks.AIR);
-        PlayerMana.set(p, 19);
+        PlayerMana.set(p, 11);
         chant(p, 160);
-        h.assertTrue(p.getData(PlayerMana.MANA) == 19 && rocks(p).isEmpty()
+        h.assertTrue(p.getData(PlayerMana.MANA) == 11 && rocks(p).isEmpty()
                 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 0, "Insufficient mana or invalid aim settled");
         PlayerMana.fill(p);
         chant(p, 159);
         h.assertTrue(PlayerChants.active(p) && rocks(p).isEmpty(), "Full chant finished early");
         PlayerChants.tick(new PlayerTickEvent.Post(p));
         var rock = rocks(p).getFirst();
-        h.assertTrue(rock.getBbWidth() == 4 && rock.getBbHeight() == 4 && p.getData(PlayerMana.MANA) == 80
+        h.assertTrue(rock.getBbWidth() == 4 && rock.getBbHeight() == 4 && p.getData(PlayerMana.MANA) == 88
                 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1, "Full chant did not settle once");
         land(h, rock);
         h.assertTrue(Math.abs(rock.stopY() - h.absolutePos(TARGET).getY()) < .001, "Failed to land on aimed surface");
@@ -153,11 +153,11 @@ public class EarthPillarGameTests {
             rock.tick();
             h.assertTrue(start.x == rock.getX() && start.z == rock.getZ(), "Fell diagonally");
         }
-        h.assertTrue(rock.impactAge() > 0 && direct.getHealth() == 80 && edge.getHealth() == 80
+        h.assertTrue(rock.impactAge() > 0 && direct.getHealth() == 89 && edge.getHealth() == 89
                 && corner.getHealth() == 100, "Expected single sphere hits, got " + direct.getHealth() + "/"
                 + edge.getHealth() + "/" + corner.getHealth());
         for (int i = 0; i < PillarPlan.DEBRIS; ++i) rock.tick();
-        h.assertTrue(rock.isRemoved() && direct.getHealth() == 80 && h.getBlockState(TARGET.below()).is(Blocks.STONE)
+        h.assertTrue(rock.isRemoved() && direct.getHealth() == 89 && h.getBlockState(TARGET.below()).is(Blocks.STONE)
                 && h.getBlockState(TARGET).isAir(), "Impact repeated, persisted or changed terrain");
         h.succeed();
     }
@@ -234,7 +234,7 @@ public class EarthPillarGameTests {
         h.assertTrue(rocks(p).size() == 1, "Earth Pillar missed creature touching the 48-block endpoint");
         var rock = rocks(p).getFirst();
         h.assertTrue(Math.abs(rock.originY() - target.getY() - PillarPlan.HEIGHT) < .001
-                && p.getData(PlayerMana.MANA) == 80 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1,
+                && p.getData(PlayerMana.MANA) == 88 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1,
                 "Endpoint cast did not lock and settle once");
         rock.discard();
         h.succeed();
@@ -297,7 +297,7 @@ public class EarthPillarGameTests {
         try {
             var rock = launch(h, p);
             land(h, rock);
-            h.assertTrue(direct.getHealth() == 80 && teamMate.getHealth() == 100
+            h.assertTrue(direct.getHealth() == 89 && teamMate.getHealth() == 100
                     && stand.isAlive() && stand.getHealth() == stand.getMaxHealth(), "Hit ally or display stand");
             rock.discard();
         } finally {
@@ -315,7 +315,7 @@ public class EarthPillarGameTests {
         chant(p, 5);
         h.assertTrue(rocks(p).isEmpty() && PlayerChants.active(p), "Silent cast fired early");
         PlayerChants.tick(new PlayerTickEvent.Post(p));
-        h.assertTrue(rocks(p).size() == 1 && p.getData(PlayerMana.MANA) == 80, "Silent cast missed tick six");
+        h.assertTrue(rocks(p).size() == 1 && p.getData(PlayerMana.MANA) == 88, "Silent cast missed tick six");
         h.runAfterDelay(19, () -> {
             PlayerChants.start(p);
             h.assertTrue(!PlayerChants.active(p), "Silent recovery under 20 ticks");

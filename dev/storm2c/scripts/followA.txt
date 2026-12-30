@@ -26,7 +26,7 @@ wait 60
 state replaced-60
 wait 70
 state replaced-130
-waitage 700
+waitage 980
 state end
 wait 900
 quit
