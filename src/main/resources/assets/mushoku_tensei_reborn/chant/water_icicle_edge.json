@@ -1,0 +1,5 @@
+[
+  {"start": 0, "end": 50, "lead": "Majestic", "stress": "blade of ice,", "tail": "", "zh": "威严的冰之刃，"},
+  {"start": 50, "end": 126, "lead": "I summon thee to", "stress": "strike my enemy down!", "tail": "", "zh": "我召唤你斩落敌人。"},
+  {"start": 126, "end": 160, "lead": "", "stress": "Icicle Edge!", "tail": "", "zh": "冰霜刃！"}
+]

@@ -40,6 +40,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.WATER, "water_hint"),
             Map.entry(Spell.STORM, "storm_hint"),
             Map.entry(Spell.ICICLE_BREAK, "icicle_hint"),
+            Map.entry(Spell.ICICLE_EDGE, "edge_hint"),
             Map.entry(Spell.BLIZZARD, "blizzard_hint"),
             Map.entry(Spell.EXODUS, "exodus_hint"),
             Map.entry(Spell.FLOOD, "flood_hint"),
@@ -77,6 +78,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "flood" -> Spell.FLOOD;
             case "iceSmash" -> Spell.ICE_SMASH;
             case "icicle" -> Spell.ICICLE_BREAK;
+            case "edge" -> Spell.ICICLE_EDGE;
             case "lightning" -> Spell.LIGHTNING;
             case "exodus" -> Spell.EXODUS;
             case "flamethrower" -> Spell.FLAMETHROWER;

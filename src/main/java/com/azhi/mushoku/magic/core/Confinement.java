@@ -38,6 +38,7 @@ public final class Confinement {
             case Spell.WATER_EFFECT -> WaterBallFlight.RANGE;
             case Spell.ICE_SMASH -> IceSmash.RANGE;
             case Spell.ICICLE_BREAK -> IcicleBreak.RANGE;
+            case Spell.ICICLE_EDGE -> IcicleEdge.RANGE;
             case Spell.BLIZZARD_EFFECT -> Blizzard.RANGE;
             case Spell.FIREBALL_EFFECT -> Fireball.RANGE;
             case Spell.FLAME_SLICE -> FlameSlice.RANGE;

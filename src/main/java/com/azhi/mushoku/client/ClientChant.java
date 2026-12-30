@@ -47,6 +47,7 @@ public final class ClientChant {
     private static final ResourceLocation HEDGEHOG_EFFECT = ResourceLocation.parse(Spell.HEDGEHOG);
     private static final ResourceLocation EXODUS_EFFECT = ResourceLocation.parse(Spell.EXODUS);
     private static final ResourceLocation ICICLE = ResourceLocation.parse(Spell.ICICLE_BREAK);
+    private static final ResourceLocation EDGE = ResourceLocation.parse(Spell.ICICLE_EDGE);
     private static final ResourceLocation BLIZZARD_EFFECT = ResourceLocation.parse(Spell.BLIZZARD_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
     private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
@@ -88,7 +89,7 @@ public final class ClientChant {
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
             return CastingPose.chant(age, clock.duration(),
-                    WATER_EFFECT.equals(effect) || ICE_SMASH.equals(effect) || ICICLE.equals(effect)
+                    WATER_EFFECT.equals(effect) || ICE_SMASH.equals(effect) || ICICLE.equals(effect) || EDGE.equals(effect)
                             || FIREBALL_EFFECT.equals(effect) || EX_FLAME_EFFECT.equals(effect)
                             || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect) || HEDGEHOG_EFFECT.equals(effect));
         }
@@ -259,6 +260,11 @@ public final class ClientChant {
     public static double iceSmashProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && ICE_SMASH.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double edgeProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && EDGE.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double icicleProgress(Player player, float partial) {

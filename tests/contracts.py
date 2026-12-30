@@ -347,7 +347,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 DESCRIPTION_HINTS = {
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
-    "ICICLE_BREAK": "icicle_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
+    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
     "HEALING": "healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
@@ -378,6 +378,9 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
         suffix = translations.get(f"ui.{MOD_ID}.heat_hand_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", suffix) and len(suffix) % 16 == 1:
             errors.append("灼热手中文书页 390 宽可能遗留孤字或标点，请检查改键后的换行")
+        edge = translations.get(f"ui.{MOD_ID}.edge_hint", "").partition("%s")[2].strip()
+        if re.fullmatch(r"[一-鿿，、。]+", edge) and len(edge) == 17:
+            errors.append("冰霜刃中文书页 390 宽会留下孤字或句号")
         # On the 320-wide K panel 17 CJK glyphs fit after the key moves to its own line.
         icicles = translations.get(f"ui.{MOD_ID}.icicle_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", icicles) and len(icicles) % 17 in (1, 2):
@@ -514,6 +517,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "water_flood_flush",
     "water_ice_smash",
     "water_icicle_break",
+    "water_icicle_edge",
 )
 
 
@@ -873,6 +877,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     if rows.get("冰霜击") != ("12", "7 × 2", "1 秒"):
         errors.append("冰霜击历史设定应为 12 魔、两轮各 7 点；现行齐射按 RULES 另验")
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
+    shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
@@ -1055,6 +1060,8 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     stats = re.findall(r"Map\.entry\(\s*Spell\.(\w+)", JAVA_NON_CODE.sub(" ", hover))
     if sorted(ids.get(key, key) for key in stats) != sorted(definitions):
         errors.append("中英文悬停样本必须一一覆盖正式术式")
+    if 'Map.entry(Spell.ICICLE_EDGE, "11 32 5 32")' not in hover:
+        errors.append("冰霜刃悬停样本应按显示顺序核对 11 伤害、32 射程、5 刃宽和每秒 32 格")
     # ModDevGradle's RunModel.systemProperty needs a String value, even for boolean switches.
     launch = dev / "textbooks/check.gradle"
     if not launch.is_file() or not re.search(
@@ -1109,6 +1116,10 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
             "hit(IcicleBreak.DAMAGE,IcicleBreak.RANGE)", 'value("icicles",IcicleBreak.SHARDS,DETAIL)',
             "speed(IcicleBreak.SPEED)", "power(IcicleBreak.POWER)")):
         errors.append("冰霜击悬停须显示一次伤害、射程、冰锥数、速度、爆炸威力")
+    edge = effects.partition("caseSpell.ICICLE_EDGE->")[2].partition(";")[0]
+    if not all(field in edge for field in ("pierce(IcicleEdge.DAMAGE,IcicleEdge.RANGE)",
+                                            'blocks("blade",IcicleEdge.WIDTH)', "speed(IcicleEdge.SPEED)")):
+        errors.append("冰霜刃悬停须显示伤害、射程、刃宽与速度")
     warmth = effects.partition("caseSpell.HEAT_HAND->")[2].partition(";")[0]
     if not all(field in warmth for field in (
             'blocks("melt_range",HeatHand.RANGE)', 'blocks("melt_radius",HeatHand.MELT_RADIUS)',
@@ -1265,6 +1276,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
             ("fire_flamethrower", "FLAMETHROWER", "FlamethrowerEntity::launch"),
             ("water_icicle_break", "ICICLE_BREAK", "IcicleBreakEntity::launch"),
+            ("water_icicle_edge", "ICICLE_EDGE", "IcicleEdgeEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
             ("barrier_confinement_barrier", "CONFINEMENT", "PlayerChants::activateConfinement")):
@@ -1275,7 +1287,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # Check the object actually spawned, before even the first aiming ray for a locked shot.
     runtime = source / "magic/runtime"
     first_query = {"WaterBall": ".nearestHit(", "IcicleBreak": ".trace(", "EarthPillar": ".firstBlock("}
-    for name in ("WaterBall", "IceSmash", "IcicleBreak", "Fireball", "FlameSlice", "Flamethrower",
+    for name in ("WaterBall", "IceSmash", "IcicleBreak", "IcicleEdge", "Fireball", "FlameSlice", "Flamethrower",
                  "ExFlame", "EarthHedgehog", "EarthPillar"):
         entity = name + "Entity"
         body = code(runtime / (entity + ".java"))
@@ -1315,7 +1327,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
 
     # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
-    for effect, owner in (("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"),
+    for effect, owner in (("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
                           ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
             errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
@@ -1751,6 +1763,25 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         hint = lang.get(f"ui.{MOD_ID}.flamethrower_hint", "")
         if lang.get(f"spell.{MOD_ID}.{spray}") != label or not all(word in hint for word in terms):
             errors.append(f"{loc} 火焰放射须用原名，并说明扇面单次伤害")
+    edge = "water_icicle_edge"
+    if resource(spell_dir / f"{edge}.json") != dict(
+            id=f"{MOD_ID}:{edge}", name=f"spell.{MOD_ID}.{edge}", school="water", rank="intermediate",
+            mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{edge}"):
+        errors.append("冰霜刃应为水中级，耗魔 12、咏唱 160、冷却 10 tick")
+    for loc, title, terms in (("zh_cn", "冰霜刃", ("平飞", "单层", "掉落")),
+                              ("en_us", "Icicle Edge", ("spinning", "one layer", "drops"))):
+        lang = resource(lang_dir / f"{loc}.json")
+        if (lang.get(f"spell.{MOD_ID}.{edge}") != title or lang.get(f"entity.{MOD_ID}.{edge}") != title
+                or not all(x in lang.get(f"ui.{MOD_ID}.edge_hint", "") for x in terms)):
+            errors.append(f"{loc} 冰霜刃名称、旋转、单层切割或掉落介绍缺失")
+    renderer = root / "src/main/java" / PKG / "client/vfx/IcicleEdgeRenderer.java"
+    render = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", renderer.read_text(encoding="utf-8"))) if renderer.is_file() else ""
+    if "doubleturn=rotation(edge,partial);" not in render or "returnIcicleEdge.spin(edge.tickCount+partial);" not in render:
+        errors.append("冰霜刃旋转须走客户端连续时钟，重复距离包不得倒转")
+    cuttable = resource(data / "tags/block/icicle_edge_cuttable.json").get("values", [])
+    if not {"#minecraft:dirt", "#minecraft:logs", "#minecraft:planks", "#minecraft:leaves",
+            "minecraft:gravel", "#minecraft:sand"}.issubset(cuttable):
+        errors.append("冰霜刃材料表漏列单层软材")
     ice = "water_icicle_break"
     if resource(spell_dir / f"{ice}.json") != dict(
             id=f"{MOD_ID}:{ice}", name=f"spell.{MOD_ID}.{ice}", school="water", rank="intermediate",
@@ -1806,7 +1837,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3),
-                                  ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
+                                  ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
         timings[f"{MOD_ID}:{name}"] = duration, count
@@ -1827,6 +1858,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 if (zh != "微火啊，聚于掌心。融去积雪，驱散寒意。灼热手！"
                         or en != "Little flame, gather in my palm. Melt the snow and banish the chill. Heat Hand!"):
                     errors.append("灼热手应使用项目补写的三句双语咒文")
+            if name == "water_icicle_edge":
+                en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
+                zh = "".join(row["zh"] for row in rows)
+                bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").replace(chr(160), " ")
+                if f'冰霜刃 Icicle Edge（截短）："{en}" →「{zh}」' not in bible:
+                    errors.append("冰霜刃双语咏文须与设定原文一致")
             if name == ice:
                 en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
                 zh = "".join(row["zh"] for row in rows)
@@ -2227,6 +2264,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/geo/fire_ex_flame.geo.json",
                      f"assets/{MOD_ID}/animations/fire_ex_flame.animation.json",
                      f"data/{MOD_ID}/tags/block/exodus_meltable.json",
+                     f"data/{MOD_ID}/tags/block/icicle_edge_cuttable.json",
                      f"assets/{MOD_ID}/chant/fire_exodus_flame.json",
                      f"data/{MOD_ID}/spell_threshold/barrier.json",
                      f"assets/{MOD_ID}/chant/barrier_confinement_barrier.json",
@@ -2234,6 +2272,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
+                     f"assets/{MOD_ID}/chant/water_icicle_edge.json",
                      f"assets/{MOD_ID}/chant/water_deep_mist.json",
                      f"assets/{MOD_ID}/chant/water_flood_flush.json",
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
@@ -2267,7 +2306,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
-                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break", "gui/magic/water_icicle_edge", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
                     "gui/magic/earth_hedgehog", "entity/earth_hedgehog",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
@@ -2285,10 +2324,11 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "magic/runtime/SpellUiPackets$EditBar", "magic/runtime/SpellUiPackets$Cooldown"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少书页或 K 面板实现 {cls}")
-        for cls in ("magic/core/IcicleBreak", "magic/runtime/IcicleBreakEntity",
+        for cls in ("magic/core/IcicleEdge", "magic/runtime/IcicleEdgeEntity", "client/vfx/IcicleEdgeRenderer",
+                    "magic/core/IcicleBreak", "magic/runtime/IcicleBreakEntity",
                     "client/vfx/IcicleBreakRenderer", "client/vfx/IceCrystal"):
             if f"{PKG}/{cls}.class" not in names:
-                errors.append(f"正式 JAR 缺少冰霜击实现 {cls}")
+                errors.append(f"正式 JAR 缺少冰霜刃或冰霜击实现 {cls}")
         for cls in ("magic/core/earth/HedgehogPlan", "magic/core/vfx/CrystalGrowth", "magic/core/SphereSweep",
                     "magic/runtime/EarthHedgehogEntity", "magic/runtime/HedgehogField",
                     "client/vfx/HedgehogRenderer", "client/vfx/HedgehogMesh"):
