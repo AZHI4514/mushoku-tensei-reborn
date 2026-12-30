@@ -477,12 +477,14 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
             errors.append(f"{locale} {key} 缺少该术专属介绍")
         else:
             hints.add(hint)
-    # On the 390-wide book the key ends the first line and 16 full-width glyphs fit next.
-    # Keep the client probe for actual font widths, rebinding and both screens.
+    # Measure the text after the key. For this hint the 390-wide book fits 16 full-width
+    # glyphs, the 320-wide K panel fits 17, the wide book 22, and the 390 K / 320 book 23.
     if locale == "zh_cn":
         suffix = translations.get(f"ui.{MOD_ID}.heat_hand_hint", "").partition("%s")[2].strip()
-        if re.fullmatch(r"[一-鿿，、。]+", suffix) and len(suffix) % 16 == 1:
-            errors.append("灼热手中文书页 390 宽可能遗留孤字或标点，请检查改键后的换行")
+        if re.fullmatch(r"[一-鿿，、。]+", suffix) and any(
+                len(suffix) % width in (1, 2) or any(c in "，、。" for c in suffix[width::width])
+                for width in (16, 17, 22, 23)):
+            errors.append("灼热手中文 K 面板或书页可能遗留孤字或标点，请检查改键后的换行")
         # Measured with R and F8 in the real client. Catch a lone last glyph and a comma at line start.
         rock = str(translations.get(f"ui.{MOD_ID}.rock_bullet_hint", "")).partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", rock):
@@ -1401,8 +1403,8 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     warmth = effects.partition("caseSpell.HEAT_HAND->")[2].partition(";")[0]
     if not all(field in warmth for field in (
             'blocks("melt_range",HeatHand.RANGE)', 'blocks("melt_radius",HeatHand.MELT_RADIUS)',
-            'blocks("warm_radius",HeatHand.RADIUS)', 'time("duration",HeatHand.DURATION)')):
-        errors.append("灼热手悬停须区分瞄准距离、融化半径、取暖半径和时长")
+            'blocks("warm_radius",HeatHand.RADIUS)', 'time("warm_duration",HeatHand.DURATION)')):
+        errors.append("灼热手悬停须区分瞄准距离、冰雪半径、取暖半径和防冻时长")
     # Shape 4 is the separate Flamethrower fan. A clean Java merge can still
     # route a warm hand through its spray shader if both branches claim that ID.
     volume = code("client/vfx/FireVolume.java").partition("staticvoidwarmth(")[2].partition("}")[0]
@@ -1647,6 +1649,16 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             or "if(Confinement.breakingAttack(spell))ConfinementCast.breakSeal(owner,attackTarget);"
             not in resolved.partition("finish(Phase.INTERRUPTED);return;}")[2]):
         errors.append("阵外破界必须在起手锁定并在成功发动后解除原目标")
+
+    # The 12-second timer is for freeze protection only. A merge can reintroduce either
+    # the old pose or the glow independently of the other, even if the spell still hits once.
+    heat = code(runtime / "HeatHandCast.java")
+    chant = code(source / "client/ClientChant.java")
+    glow = code(source / "client/vfx/ClientHeatHand.java")
+    if "if(state.is(BlockTags.SNOW))returnBlocks.AIR.defaultBlockState();" not in heat:
+        errors.append("灼热手须将整类雪直接汽化，不能让细雪或雪块产水")
+    if "HeatHand.hold(" in chant or "ClientHeatHand.age(" in chant or "HeatHand.DURATION" in glow:
+        errors.append("灼热手收手后不得用防冻计时维持手势或掌光")
 
     # Both shapes pass through the same sampler. Valid uniforms alone cannot catch a swapped dispatch.
     volume = code(source / "client/vfx/FireVolume.java").partition("staticvoidfan(")[2].partition("}")[0]
@@ -2266,9 +2278,10 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if labels.get(f"spell.{MOD_ID}.fire_heat_hand") != name:
             errors.append(f"{lang} 灼热手术名应为 {name}")
         heat_hint = labels.get(f"ui.{MOD_ID}.heat_hand_hint", "")
-        terms = ("驱寒", "一次融化", "冰雪") if lang == "zh_cn" else ("warm", "snow and ice", "at once")
+        terms = (("雪汽化", "冰融成水", "收手", "驱寒") if lang == "zh_cn"
+                 else ("vaporize snow", "melt ice", "one burst", "warm"))
         if not all(word in heat_hint for word in terms):
-            errors.append(f"{lang} 灼热手介绍应说明驱寒和一次融化大片冰雪")
+            errors.append(f"{lang} 灼热手介绍应区分雪汽化、融冰和持续驱寒")
     chants = {f"{MOD_ID}:{name}" for name, spell_data in definitions.items() if spell_data.get("activation") == "chant"}
     errors.extend(check_chant_reload(source, chants, timings))
     errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))

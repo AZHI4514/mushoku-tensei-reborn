@@ -152,8 +152,9 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             String stats = String.join(" ", rows.subList(3, header - 1));
             boolean zh = pending.startsWith("zh_cn-");
             require(stats.contains(zh ? "瞄准距离 4格" : "Reach 4m")
-                    && stats.contains(zh ? "融化半径 5格" : "Melt radius 5m")
-                    && stats.contains(zh ? "取暖半径 2格" : "Warmth 2m")
+                    && stats.contains(zh ? "冰雪半径 5格" : "Thaw radius 5m")
+                    && stats.contains(zh ? "取暖半径 2格" : "Heat radius 2m")
+                    && stats.contains(zh ? "防冻时长 12秒" : "Warmth 12s")
                     && !colors.contains(0xFF817B), "wrong warmth or melt range " + stats);
         }
         if (entry.id().equals(Spell.HEALING)) {
