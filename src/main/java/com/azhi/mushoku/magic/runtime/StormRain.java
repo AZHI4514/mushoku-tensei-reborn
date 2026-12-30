@@ -20,8 +20,9 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 /** A single unsaved multiplier shared by every storm, including the caster's own. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
 public final class StormRain {
+    public static final double SPEED_MODIFIER = -0.5;
     private static final AttributeModifier HALF_SPEED = new AttributeModifier(
-            ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "storm_rain"), -0.5,
+            ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "storm_rain"), SPEED_MODIFIER,
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     private StormRain() {}

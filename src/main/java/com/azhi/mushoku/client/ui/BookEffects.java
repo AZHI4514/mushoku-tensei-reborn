@@ -1,0 +1,156 @@
+package com.azhi.mushoku.client.ui;
+
+import com.azhi.mushoku.magic.core.Blizzard;
+import com.azhi.mushoku.magic.core.Confinement;
+import com.azhi.mushoku.magic.core.DeepMist;
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.core.WaterBallFlight;
+import com.azhi.mushoku.magic.core.earth.FortressPlan;
+import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
+import com.azhi.mushoku.magic.core.earth.LancePlan;
+import com.azhi.mushoku.magic.core.earth.PillarPlan;
+import com.azhi.mushoku.magic.core.fire.ExFlame;
+import com.azhi.mushoku.magic.core.fire.ExodusFlame;
+import com.azhi.mushoku.magic.core.fire.FireRing;
+import com.azhi.mushoku.magic.core.fire.Fireball;
+import com.azhi.mushoku.magic.core.fire.FireballBloom;
+import com.azhi.mushoku.magic.core.fire.FlameSlice;
+import com.azhi.mushoku.magic.core.storm.StormParams;
+import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
+import com.azhi.mushoku.magic.runtime.DeepMistField;
+import com.azhi.mushoku.magic.runtime.EarthRise;
+import com.azhi.mushoku.magic.runtime.StormRain;
+import java.math.BigDecimal;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+
+import static com.azhi.mushoku.client.ui.TextbookTooltip.*;
+
+/** Pairs follow each spell's actual hit model. No estimates of armour, vanilla fire or terrain damage. */
+record BookEffects(Component left, Component right) {
+    private static final int WALL_HEIGHT = height(FortressPlan.Mode.WALL);
+    private static final int DOME_HEIGHT = height(FortressPlan.Mode.FORTRESS);
+
+    private static int height(FortressPlan.Mode mode) {
+        return FortressPlan.columns(mode).stream().mapToInt(FortressPlan.Column::top).max().orElseThrow();
+    }
+
+    static List<BookEffects> rows(SpellView.Entry spell) {
+        return switch (spell.id()) {
+            case Spell.WATER -> List.of(
+                    hit(WaterBallFlight.DAMAGE, WaterBallFlight.RANGE),
+                    row(speed(WaterBallFlight.SPEED), time("lifetime", WaterBallFlight.MAX_AGE_TICKS)));
+            case Spell.DEEP_MIST -> List.of(
+                    row(blocks("radius", DeepMist.RADIUS), time("duration", DeepMist.LIFETIME)),
+                    row(blocks("above", DeepMistField.ABOVE), blocks("below", DeepMistField.BELOW)),
+                    row(time("spread", DeepMist.SPREAD), time("fade", DeepMist.DISSIPATE)),
+                    row(blocks("detection", DeepMistField.DETECTION_DISTANCE), Component.empty()));
+            case Spell.BLIZZARD -> List.of(
+                    area(Blizzard.DAMAGE, Blizzard.RANGE),
+                    row(time("flight", Blizzard.FLIGHT), time("duration", Blizzard.END)),
+                    row(value("shards", Blizzard.SHARDS, DETAIL), speed((double) Blizzard.RANGE / Blizzard.FLIGHT)));
+            case Spell.STORM -> storm(StormParams.DEFAULT, false);
+            case Spell.LIGHTNING -> storm(StormParams.LIGHTNING, true);
+            case Spell.BURNING_PLACE -> List.of(
+                    row(field("contacts", text("hits", number(FireRing.CONTACT_DAMAGE), FireRing.MAX_CONTACTS), DAMAGE),
+                            value("cap", FireRing.CONTACT_DAMAGE * FireRing.MAX_CONTACTS, DAMAGE)),
+                    row(blocks("radius", FireRing.RADIUS), time("duration", FireRing.DURATION)),
+                    row(burn(FireRing.BURN_SECONDS), time("pulse", FireRing.CONTACT_INTERVAL)));
+            case Spell.FIREBALL -> List.of(
+                    hit(Fireball.DAMAGE, Fireball.RANGE),
+                    projectile(Fireball.RADIUS, Fireball.SPEED),
+                    row(burn(Fireball.BURN_SECONDS), value("fireworks", 0, DAMAGE)),
+                    row(time("bloom", FireballBloom.TICKS), value("sparks", FireballBloom.SPARKS, DETAIL)));
+            case Spell.FLAME_SLICE -> List.of(
+                    pierce(FlameSlice.DAMAGE, FlameSlice.RANGE),
+                    row(blocks("blade", 2 * FlameSlice.HALF_SPAN), speed(FlameSlice.SPEED)));
+            case Spell.EX_FLAME -> List.of(
+                    area(ExFlame.DAMAGE, ExFlame.RANGE),
+                    projectile(ExFlame.RADIUS, ExFlame.SPEED),
+                    row(blocks("radius", ExFlame.AREA), burn(ExFlame.BURN_SECONDS)),
+                    row(power(ExFlame.EXPLOSION_POWER), Component.empty()));
+            case Spell.EXODUS -> List.of(
+                    pierce(ExodusFlame.DAMAGE, ExodusFlame.RANGE),
+                    projectile(ExodusFlame.RADIUS, ExodusFlame.SPEED),
+                    row(blocks("fire_radius", ExodusFlame.SEA_RADIUS), time("spread", ExodusFlame.SPREAD_TICKS)),
+                    row(power(ExodusFlame.EXPLOSION_POWER), Component.empty()));
+            case Spell.LANCE -> {
+                int side = (int) Math.sqrt(LancePlan.COLUMNS.size());
+                yield List.of(
+                        row(field("size", text("prism", side, side, LancePlan.HEIGHT), RANGE),
+                                value("blocks", LancePlan.COLUMNS.size() * LancePlan.HEIGHT, RANGE)),
+                        row(time("rise", LancePlan.TICKS), permanent()),
+                        row(value("refund", spell.mana(), MANA), Component.empty()));
+            }
+            case Spell.PILLAR -> List.of(
+                    area(PillarPlan.DAMAGE, PillarPlan.RANGE),
+                    row(blocks("diameter", 2 * PillarPlan.RADIUS), blocks("drop", PillarPlan.HEIGHT)),
+                    row(time("gather", PillarPlan.GATHER), time("fall", PillarPlan.LAST_FALL - PillarPlan.GATHER)));
+            case Spell.FORTRESS -> List.of(
+                    row(blocks("wall_width", 2 * FortressPlan.RADIUS + 1), blocks("wall_height", WALL_HEIGHT)),
+                    row(blocks("dome_radius", FortressPlan.RADIUS), blocks("dome_height", DOME_HEIGHT)),
+                    row(blocks("offset", FortressPlan.WALL_DISTANCE), time("rise_cap", EarthRise.MOTION_TICKS)),
+                    row(permanent(), Component.empty()));
+            case Spell.HEDGEHOG -> List.of(
+                    area(HedgehogPlan.DAMAGE, HedgehogPlan.RANGE),
+                    projectile(HedgehogPlan.STONE_RADIUS, HedgehogPlan.SPEED),
+                    row(blocks("thorn_radius", HedgehogPlan.AREA), time("rise", HedgehogPlan.RISE)),
+                    row(time("last_rise", HedgehogPlan.LAST_RISE), time("duration", HedgehogPlan.END)));
+            case Spell.CONFINEMENT -> {
+                long volume = Math.round(Math.PI * Confinement.RADIUS * Confinement.RADIUS * Confinement.HEIGHT);
+                yield List.of(
+                        row(blocks("range", Confinement.RANGE), permanent()),
+                        row(blocks("radius", Confinement.RADIUS), blocks("height", Confinement.HEIGHT)),
+                        row(blocks("diameter", 2 * Confinement.RADIUS), field("volume", text("cubic", volume), RANGE)));
+            }
+            default -> List.of();
+        };
+    }
+
+    private static List<BookEffects> storm(StormParams p, boolean lightning) {
+        return List.of(
+                row(field("bolt", text("hits", number(p.damage()), p.totalBolts()), DAMAGE), blocks("range", p.range())),
+                row(blocks("hit_radius", p.finaleRadius()), blocks("rain_radius", p.radius())),
+                row(time("strike", p.finale()), time("impact", p.finale() + CumulonimbusEntity.DAMAGE_DELAY)),
+                row(time("rain", p.rainStart()), time("clear", p.clearEnd())),
+                row(field("slow", text("percent", number(-100 * StormRain.SPEED_MODIFIER)), DETAIL),
+                        lightning ? power(p.explosionRadius()) : Component.empty()));
+    }
+
+    private static BookEffects row(Component left, Component right) { return new BookEffects(left, right); }
+
+    private static BookEffects hit(double damage, double range) {
+        return row(value("damage", damage, DAMAGE), blocks("range", range));
+    }
+
+    private static BookEffects area(double damage, double range) {
+        return row(value("area_damage", damage, DAMAGE), blocks("range", range));
+    }
+
+    private static BookEffects pierce(double damage, double range) {
+        return row(value("pierce", damage, DAMAGE), blocks("range", range));
+    }
+
+    private static BookEffects projectile(double radius, double speed) {
+        return row(blocks("diameter", 2 * radius), speed(speed));
+    }
+
+    private static String number(double value) {
+        return BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+    }
+
+    private static Component value(String key, double amount, int color) {
+        return field(key, Component.literal(number(amount)), color);
+    }
+
+    private static Component blocks(String key, double length) {
+        return field(key, text("distance", number(length)), RANGE);
+    }
+
+    private static Component speed(double perTick) { return field("speed", text("velocity", number(perTick * 20)), RANGE); }
+    private static Component time(String key, int ticks) { return field(key, seconds(ticks), TIME); }
+    private static Component burn(int seconds) { return time("burn", seconds * 20); }
+    private static Component power(double strength) { return value("power", strength, DAMAGE); }
+    private static Component permanent() { return field("duration", text("permanent"), TIME); }
+}

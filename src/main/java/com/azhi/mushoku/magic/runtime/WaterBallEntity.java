@@ -171,7 +171,7 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
     @Override
     protected void onHitEntity(EntityHitResult hit) {
         var holder = registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(WATER);
-        hit.getEntity().hurt(new DamageSource(holder, this, getOwner()), 6.0F);
+        hit.getEntity().hurt(new DamageSource(holder, this, getOwner()), WaterBallFlight.DAMAGE);
     }
 
     @Override
