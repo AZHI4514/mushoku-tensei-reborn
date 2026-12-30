@@ -1,5 +1,6 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
 import com.mojang.authlib.GameProfile;
@@ -9,6 +10,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.block.Blocks;
@@ -17,6 +19,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 import static com.azhi.mushoku.magic.runtime.ConfinementGameTests.*;
 
 @GameTestHolder("mushoku_tensei_reborn")
@@ -142,7 +145,7 @@ public class ConfinementOptimizationGameTests {
     }
 
     @GameTest(template = "gametest_empty", batch = "confinement_optimization")
-    public static void onlySuccessfulInsideKingAttackBreaksItsOwnSeal(GameTestHelper h) {
+    public static void missedAttackLeavesSealAndInsideAttackBreaksOnlyItsPrison(GameTestHelper h) {
         var origin = site(h, 125);
         var caster = player(h, origin, Spell.LIGHTNING, SILENT);
         var view = seal(h, origin, UUID.randomUUID());
@@ -150,10 +153,12 @@ public class ConfinementOptimizationGameTests {
         var data = ConfinementData.get(h.getLevel());
         var outside = player(h, origin.add(0, 0, -6), Spell.LIGHTNING, SILENT);
         try {
+            outside.setYRot(180);
             PlayerChants.start(outside);
+            outside.setYRot(0);
             advance(outside, 14);
             h.assertTrue(outside.getData(PlayerMana.MANA) == 20 && view.equals(data.find(view.id())),
-                    "An outside attack removed the seal or did not activate");
+                    "A missed cast retargeted after turning or did not activate");
             PlayerChants.interrupt(outside);
             PlayerChants.start(caster);
             h.assertTrue(PlayerChants.active(caster), "King attack rejected");
@@ -172,11 +177,156 @@ public class ConfinementOptimizationGameTests {
         } finally {
             remove(h, view);
             remove(h, nearby);
-            // Both attacks leave a minute of rain. Do not slow the next batch or explode its fixtures.
-            h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class, caster.getBoundingBox().inflate(256),
-                    cloud -> caster.getUUID().equals(cloud.owner()) || outside.getUUID().equals(cloud.owner()))
-                    .forEach(Entity::discard);
+            cleanup(caster, outside);
         }
         h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement_optimization")
+    public static void outsideLightningBreaksOnlyFirstSealOnSuccess(GameTestHelper h) {
+        var start = site(h, 182);
+        var caster = player(h, start, Spell.LIGHTNING, SILENT);
+        var data = ConfinementData.get(h.getLevel());
+        // Insert the farther seal first. Both are beyond the 24-block recast limit.
+        var far = seal(h, start.add(0, 0, 50), UUID.randomUUID());
+        var near = seal(h, start.add(0, 0, 32), UUID.randomUUID());
+        var before = PlayerSpells.current(caster);
+        try {
+            PlayerChants.start(caster);
+            advance(caster, 13);
+            PlayerChants.interrupt(caster, false);
+            h.assertTrue(near.equals(data.find(near.id())) && caster.getData(PlayerMana.MANA) == 100
+                    && before.equals(PlayerSpells.current(caster)), "Cancelled outside attack broke or charged");
+            PlayerChants.start(caster);
+            caster.setYRot(180);
+            advance(caster, 13);
+            h.assertTrue(near.equals(data.find(near.id())), "Aimed seal broke before activation");
+            advance(caster, 1);
+            h.assertTrue(caster.getData(PlayerMana.MANA) == 20
+                    && PlayerSpells.current(caster).mastery(Spell.School.WATER).silent() == THRESHOLD + 1,
+                    "Outside Lightning did not activate and pay once");
+            h.assertTrue(data.find(near.id()) == null, "Successful outside Lightning left the aimed seal intact");
+            h.assertTrue(far.equals(data.find(far.id())), "Broke more than the first seal on the ray");
+            PlayerChants.interrupt(caster);
+            PlayerMana.fill(caster);
+            PlayerChants.start(caster);
+            h.assertTrue(!PlayerChants.active(caster), "Breaking a seal skipped Lightning recovery");
+        } finally {
+            remove(h, near);
+            remove(h, far);
+            cleanup(caster);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement_optimization")
+    public static void aimedReleaseWindowUsesOriginalSealAndDoesNotRequireImpact(GameTestHelper h) {
+        var origin = site(h, 202);
+        var caster = player(h, origin.add(0, 8, 0), Spell.LIGHTNING, new ChantMastery(THRESHOLD, THRESHOLD, 0));
+        caster.setXRot(90);
+        var view = seal(h, origin, UUID.randomUUID());
+        var data = ConfinementData.get(h.getLevel());
+        try {
+            PlayerChants.start(caster);
+            advance(caster, 14);
+            h.assertTrue(view.equals(data.find(view.id())) && PlayerChants.active(caster),
+                    "A release window alone unsealed the prison");
+            PlayerChants.interrupt(caster);
+            h.assertTrue(caster.getData(PlayerMana.MANA) == 20 && data.find(view.id()) == null,
+                    "Successful release over the seal did not open it immediately");
+            h.assertTrue(h.getLevel().getEntitiesOfClass(CumulonimbusEntity.class,
+                    caster.getBoundingBox().inflate(384), cloud -> caster.getUUID().equals(cloud.owner())
+                    && cloud.active() && cloud.boltsSpawned() == 0).size() == 1, "Expected one active pre-strike cloud");
+        } finally {
+            remove(h, view);
+            cleanup(caster);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement_optimization")
+    public static void obstructionLowRankAndLostManaNeverOpenFromOutside(GameTestHelper h) {
+        var origin = site(h, 220);
+        var start = origin.add(0, 0, -8);
+        var caster = player(h, start, Spell.LIGHTNING, SILENT);
+        var saint = player(h, start, Spell.STORM, SILENT);
+        var blocked = player(h, start, Spell.LIGHTNING, SILENT);
+        var view = seal(h, origin, UUID.randomUUID());
+        var data = ConfinementData.get(h.getLevel());
+        var wall = BlockPos.containing(blocked.getEyePosition().add(0, 0, 2));
+        try {
+            h.getLevel().setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            PlayerChants.start(blocked);
+            h.getLevel().removeBlock(wall, false);
+            advance(blocked, 14);
+            h.assertTrue(blocked.getData(PlayerMana.MANA) == 20 && view.equals(data.find(view.id())),
+                    "Outside attack aimed through a wall or failed to cast");
+            PlayerChants.start(saint);
+            advance(saint, 10);
+            h.assertTrue(saint.getData(PlayerMana.MANA) == 100 - SpellData.catalog().find(Spell.STORM).mana()
+                    && view.equals(data.find(view.id())),
+                    "Saint attack broke a seal or did not activate");
+            PlayerChants.start(caster);
+            advance(caster, 13);
+            h.assertTrue(PlayerChants.active(caster), "Missing cast before mana loss");
+            PlayerMana.set(caster, 79);
+            advance(caster, 1);
+            h.assertTrue(!PlayerChants.active(caster) && view.equals(data.find(view.id()))
+                    && caster.getData(PlayerMana.MANA) == 79, "Failed outside attack broke the seal or charged");
+        } finally {
+            h.getLevel().removeBlock(wall, false);
+            remove(h, view);
+            cleanup(caster, saint, blocked);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement_optimization")
+    public static void vanishedSealDoesNotRedirectAttackToItsReplacement(GameTestHelper h) {
+        var origin = site(h, 242);
+        var caster = player(h, origin.add(0, 0, -8), Spell.LIGHTNING, SILENT);
+        var view = seal(h, origin, UUID.randomUUID());
+        var data = ConfinementData.get(h.getLevel());
+        PlayerChants.start(caster);
+        remove(h, view);
+        var replacement = seal(h, origin, view.owner());
+        try {
+            advance(caster, 14);
+            h.assertTrue(caster.getData(PlayerMana.MANA) == 20 && replacement.equals(data.find(replacement.id())),
+                    "Losing the seal cancelled Lightning or broke a replacement at the same point");
+        } finally {
+            remove(h, replacement);
+            cleanup(caster);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_empty", batch = "confinement_optimization")
+    public static void enteringAnotherSealDuringChantBreaksOnlyTheEnclosingOne(GameTestHelper h) {
+        var origin = site(h, 262);
+        var caster = player(h, origin.add(0, 0, -8), Spell.LIGHTNING, SILENT);
+        var aimed = seal(h, origin, UUID.randomUUID());
+        var prison = seal(h, origin.add(10, 0, -8), UUID.randomUUID());
+        var data = ConfinementData.get(h.getLevel());
+        try {
+            PlayerChants.start(caster);
+            caster.setPos(prison.origin());
+            advance(caster, 14);
+            h.assertTrue(caster.getData(PlayerMana.MANA) == 20 && data.find(prison.id()) == null
+                    && aimed.equals(data.find(aimed.id())), "Entry broke two seals or lost inside priority");
+        } finally {
+            remove(h, aimed);
+            remove(h, prison);
+            cleanup(caster);
+        }
+        h.succeed();
+    }
+
+    private static void cleanup(ServerPlayer... casters) {
+        for (var caster : casters) {
+            PlayerChants.interrupt(caster, false);
+            caster.serverLevel().getEntitiesOfClass(CumulonimbusEntity.class, caster.getBoundingBox().inflate(384),
+                    cloud -> caster.getUUID().equals(cloud.owner())).forEach(Entity::discard);
+        }
     }
 }

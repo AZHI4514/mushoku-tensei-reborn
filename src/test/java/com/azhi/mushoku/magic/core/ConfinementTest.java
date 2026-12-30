@@ -16,6 +16,22 @@ class ConfinementTest {
         }
     }
 
+    @Test void attacksUseTheirEffectRangeWithoutExtendingBarrierRecasts() {
+        var lightning = new Spell("test:bolt", "test", Spell.School.WATER, Spell.Rank.KING,
+                80, 600, 100, "chant", Spell.LIGHTNING_EFFECT);
+        var emperor = new Spell("test:flame", "test", Spell.School.FIRE, Spell.Rank.EMPEROR,
+                80, 600, 100, "chant", Spell.EXODUS);
+        var saint = new Spell("test:weaker", "test", Spell.School.WATER, Spell.Rank.SAINT,
+                50, 400, 60, "chant", Spell.LIGHTNING_EFFECT);
+        assertEquals(128, attackRange(lightning));
+        assertEquals(80, attackRange(emperor));
+        assertEquals(0, attackRange(saint));
+        assertEquals(128, contact(0, 2, -132, 0, 0, 1, attackRange(lightning)));
+        assertEquals(MISS, contact(0, 2, -132.001, 0, 0, 1, attackRange(lightning)));
+        assertEquals(MISS, contact(0, 2, -132, 0, 0, 1, attackRange(emperor)));
+        assertEquals(MISS, contact(0, 2, -132, 0, 0, 1));
+    }
+
     @Test void closedSidesButStandingOnTopIsOutside() {
         assertTrue(inside(4, 0, 0));
         assertTrue(inside(0, 3.999, -4));

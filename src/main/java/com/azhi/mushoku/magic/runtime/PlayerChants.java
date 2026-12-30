@@ -36,6 +36,7 @@ public final class PlayerChants {
     private EarthRise earth;
     private EarthCollision barrier;
     private ConfinementCast confinement;
+    private UUID attackTarget;
     private final Set<UUID> viewers = new HashSet<>();
     private boolean completedAwaitingRelease;
 
@@ -100,6 +101,7 @@ public final class PlayerChants {
             }
             session.barrier = new EarthCollision(player.serverLevel(), session.earth);
         }
+        session.attackTarget = ConfinementCast.attackTarget(player, spell);
         ACTIVE.put(player.getUUID(), session);
         session.broadcast(true);
     }
@@ -167,8 +169,7 @@ public final class PlayerChants {
             finish(Phase.INTERRUPTED);
             return;
         }
-        // A successful king-rank attack is the force that breaks the prison from inside.
-        if (Confinement.breakingAttack(spell)) ConfinementCast.breakInside(owner);
+        if (Confinement.breakingAttack(spell)) ConfinementCast.breakSeal(owner, attackTarget);
         if (lance != null) {
             // EarthLance takes the payment and awards practice only on landing.
             notifyViewers(Phase.COMPLETED);
