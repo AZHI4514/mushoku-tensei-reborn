@@ -8,6 +8,12 @@
 
 - 已补并验证｜保留火断穿阵与偏心 1×1 同场、七锥穿远壁并截于新增黑曜石、灼热手融水独立于水流三项 GameTest。[候选全服 282/282](runs/five-fixes-1230/joint-games.log)。[双语 756 组](runs/five-fixes-1230/c-descriptions.log)、[43 组悬停像素](runs/five-fixes-1230/c-hover-pixels.log)、[七锥 17 帧](runs/five-fixes-1230/c-icicle.log)与[冰击三档](runs/five-fixes-1230/c-ice.log)通过。已加九术起点和存档字段快检。仍需隔离撤修、重开与主树验收。
 
+- 953a1a3 已验撤修｜[源码和实服](runs/five-fixes-1230/proof.log)只将冰霜击 attackFrom 撤回 9e7357b 的 setOwner，旧契约漏报，新契约退出 1。[原样可编译的独立服](runs/five-fixes-1230/icicle-origin-games-red.log)仅阵内、远壁后两项锁定失败，退出 1。原样恢复 755 份文件，契约退出 0，[独立服恢复 282/282](runs/five-fixes-1230/icicle-origin-games-green.log)。九术及烟花、发动位置、同步、三个存档键共 15 组快检均先失败再通过。仅冰锥一类过期的包旧检查误放行，[新检查准确定位](runs/five-fixes-1230/archive-red.log)，[正式包通过](runs/five-fixes-1230/archive-green.log)。
+
+- 953a1a3 已验｜[候选 test build](runs/five-fixes-1230/candidate-package.log)，冰击旁观、火断 1×1（前方、侧翼、洞后各 15，实墙后 20）、灼热手、[水流](runs/five-fixes-1230/c-flood.log)双端 69 刻原位干燥随后主动入水，1100 源至零。[治愈](runs/five-fixes-1230/c-healing.log)生存一叶、创造一木 20→16→12，HUD 与施法像素通过。已扩充 ForestCheck 首刻开闸，对照临时水和天然水。保存自然白桦 60 格缺一叶，待重开验证。
+
+- 候选完成｜953a1a3 [九套实机及成品对账](runs/five-fixes-1230/candidate-product.log)的 338 类、177 资源一致，JUnit 212/212。[穿界](runs/five-fixes-1230/c-inbound.log)同一人 R/V 三术通过。[同盘撤修](runs/five-fixes-1230/restart.log)34 份输入完全相同，仅错读 Origins 时首处回水退出 1，复原退出 0，首刻 178 有归属，到期刻 275 后保留对照水，原位干燥，白桦恢复 60 格并可再砍。技能入口和清单已更新，[19 处链接和校验](runs/five-fixes-1230/skill-final.log)均通过，保留技能库既有工作。下一步快进 main 并刷新三套参数。
+
 ## 五支原始记录（下文仅代表各次交付时点）
 
 # NOTES · 修复治愈｜2026-12-30

@@ -1,3 +1,36 @@
+# HANDOFF · 五支修复与优化集成｜2026-12-30
+
+## 当前状态
+
+隔离候选 `953a1a3` 完成验证，基线 `765d1e6`。单支各自均可干净合入。组合涉及 79 条路径、10 条共改，冲突集中在三份账本和冰霜击 GameTest。[版本和来源](runs/five-fixes-1230/pin.json) · [逐次冲突](runs/five-fixes-1230/merges.json) · [合并重放](runs/five-fixes-1230/candidate-branches.log)
+
+| 分支 | tip | 双亲合并 | 核验结果 |
+| --- | --- | --- | --- |
+| fix/confinement-inbound-attacks | 44170ff | 5a14499 | 阵外攻击按发动位置逐阵穿过两侧，烟花和普通箭保留碰撞。土针鼠、土落弹、火焰放射实按 R/V 命中，保留封锁 |
+| feature/flame-slice-1x1 | 8302583 | 803193a | 火断刃心能偏心穿过 1×1，射程 24，实墙仍遮挡两翼 |
+| feature/ice-burst-thaw | 9e7357b | 4e1aae1 | 冰霜击七枚大冰锥一次齐射，40 格/秒，每目标一次 14。冰击掌前碎冰，灼热手瞄准 4 格、半径 5 格一次融冰，保暖 12 秒 |
+| fix/flood-flush-origin | f50a783 | ba2c839 | 水流从身前第 1 格开始，避开原站位，走进浪里正常入水，独立水源保留 |
+| fix/healing-tree | 15e22db | 71e8495 | 植物模式认可有来源的树首次失叶或失木，各种破坏来源均可，限 6000 游戏刻，生存和创造均能修复 |
+
+## 已改文件
+
+- 合并保留各支产品、测试、实机工具、指南和裁决。见 [RULES](RULES.md)、[玩法](README.md) 及 [NOTES](NOTES.md)。21 门魔术和 21 本书，起手协议 v5，因实体生成与冰锥快照变化，联机双方须使用同一版。
+- [快速契约](tests/contracts.py)校验九种攻击的发动位置、烟花分流、起点同步及存档字段。有当前树 Wrapper 编译输出时，`--jar` 比较正式类字节。加固冰霜击原冲突测试，增设远壁后新墙、火断穿阵与洞口、融水和回流共存三项 GameTest。[森林实机](dev/healing/java/ForestCheck.java)重开后同时验证原站位和独立流水。
+- 候选 [212 项单测和 9 套客户端输出对账](runs/five-fixes-1230/candidate-product.log)、[282 项独立服](runs/five-fixes-1230/joint-games.log)、[K 双语各五尺寸](runs/five-fixes-1230/panel.log)、[介绍 756 组](runs/five-fixes-1230/c-descriptions.log)和[悬停像素 43 组](runs/five-fixes-1230/c-hover-pixels.log)通过。
+- 实机日志含[穿界](runs/five-fixes-1230/c-inbound.log)、[火断](runs/five-fixes-1230/c-slice.log)、[齐射](runs/five-fixes-1230/c-icicle.log)、[冰击](runs/five-fixes-1230/c-ice.log)、[旁观](runs/five-fixes-1230/c-observer.log)、[灼热手](runs/five-fixes-1230/c-heat.log)、[水流](runs/five-fixes-1230/c-flood.log)、[治愈](runs/five-fixes-1230/c-healing.log)。在本机独立树 D:/Develop/mtr-five-fixes-1230 的 runs 下保存截图和临时世界。穿界驱动取自穿界支本地 runs/inbound，未进发行包。
+
+## 待办
+
+待将验过的候选合入本地 main，并从主树刷新三套参数及交付验收。未请求推送。未进个人存档，未验公网多人、第三方模组与外置光影。玩法均有现成裁决。
+
+## 踩过的坑
+
+- 冰霜击的一支仍断言近壁挡停，另一支仍用两轮计时。整合后改验七锥一次穿界，9 格样例第 5 刻命中，施术者发射后入阵不改结果。只撤回发动位置仍能编译、旧契约放行，新契约和两条实服断言均失败，恢复 755 份文件后通过。[15 组撤修与故障注入](runs/five-fixes-1230/proof.log) · [旧类定位](runs/five-fixes-1230/archive-red.log)
+- 临时源能按时清除仍可能回灌。使用 `-PforestLeaf` 生成未重开的存档，按 [34 个文件的摘要](runs/five-fixes-1230/restart-input.json)复制两份。单独改错 Origins 的读取后实机报回水，复原后初刻 178 有归属，到期 275 后仅对照水保留，树恢复 60 格并再次记录损伤。[重开红绿记录](runs/five-fixes-1230/restart.log)
+- 本机 merge-branch-runtime-repair 的旧大火球近壁示例已更正，补充穿界、时序、同盘对照和过期类验证。[技能检查](runs/five-fixes-1230/skill-final.log)通过。以下单支历史的交付边界与旧日志路径只适用于原工作树。
+
+---
+
 # HANDOFF · 修复治愈｜2026-12-30
 
 ## 当前状态
