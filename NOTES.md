@@ -1,3 +1,31 @@
+# NOTES · K 面板横向魔术快捷栏｜2026-12-30
+
+## 当前｜feature/k-panel-spell-bar
+
+- **已完成，保留独立分支**｜本地 main@0d1575f → D:/Develop/mtr-k-panel-bar，功能提交 bfbce10。K 目录和熟练度页上方显示实时十格，点已有术只看详情，另按「移出栏」。[实机图](docs/player-media/k-panel-spell-bar.png) · [交接](HANDOFF.md) · [成品](build/libs/mushoku_tensei_reborn-0.1.0.jar)
+- **已验证**｜源码与成品契约、187 单测、194 GameTest、主菜单面板、540 组双语介绍、新建本地世界实操、九帧图标与四组隔离撤修均通过。JAR SHA-256 为 `d9fc263aa058bc84259fcc8261558524ff76d7ef9728e2b23692d7734976e8e4`。未进个人存档，未测公网联机及第三方资源包。
+- **下一步**｜无需开发或重复测试。只报告，不合并、不推送。最终提交及同基线工作树快照以本机 [预检日志](runs/k-bar/preflight.log) 为准。若用户以后安排集成，先确认 main 和其他工作树是否前进。
+
+### 分项进度
+
+- 07/90｜从干净的本地 main@0d1575f 建立 D:/Develop/mtr-k-panel-bar。只预检，不合并、不推送。现有 SpellView.bar() 是 HUD 与 V 共用的有序列表，EditBar 回包触发 refresh。保留原有详情按钮。已发问横栏点击方式，先做布局和显示。
+- 09/90｜用户确认点击已有术跳到详情，另按移出，已记 [规则](RULES.md)、[规格](docs/specs/2026-12-30-k-panel-spell-bar.md) 和 [计划](docs/plans/2026-12-30-k-panel-spell-bar.md)。下一步十格布局与共享绘制。
+- 10/90｜已为固定十格和面板整体留高，缩放同步生效。提取 HUD 单格绘制，横栏当前术用上沿金色指示，保留竖栏左标、按 ID 冷却和缺图徽记。待接入与编译。
+- 11/90｜目录和熟练度都接入同一横栏，图标支持中英悬停和键盘聚焦。点击按系、阶和术 ID 定位，只在原按钮发 EditBar。空格不操作，横栏滚轮不翻详情。待接测试与实机。
+- 13/90｜布局单测增加十格宽度、居中、间距和新缩放下限。dev/panel 改用实际缩放点击，详情图检查排除横栏同图。准备首轮契约和布局。
+- 15/90｜[源码契约](runs/k-bar/contracts.log) 与 [布局单测](runs/k-bar/layout.log) 通过，JDK 21.0.13.1。先核对缩放改变后的全术介绍换行。
+- 18/90｜[实机介绍](runs/panelCheck/0d908198-ee6f-4000-aa0f-6b2a7e3be91f/descriptions.tsv) 中英、15 术、三尺寸、三档、书和面板 540/540 通过。布局单测 5/5。首次源码契约输出中文重定向乱码，退出 0，后续成品证据用 UTF-8。
+- 20/90｜新增 PanelCheckRow，记录实际提交的格子、图标、当前标记和冷却，按画出的中心点击，检查从熟练度进入结界、同阶第三术火断、移除请求、空位、追加及清空。可用 -ProwOnly 定向撤修。
+- 24/90｜[主菜单实机](runs/panelCheck/9290debb-800a-4eb3-aaad-a8256900ebc9/result.txt) 通过。原中英五尺寸、竖栏与新横栏五尺寸（中文）的绘制和编辑核对成功。接下来隔离撤修和临时世界真回包。
+- 27/90｜隔离副本只撤横栏留高后，指定布局测试 fitBothTabsAndTheLastSchoolUnderForcedUnicodeScaling 失败。恢复原字节后同项通过，见 [记录](runs/k-bar/proof.log)。
+- 32/90｜[撤修记录](runs/k-bar/proof.log) 去掉已占格控件命中应有十格实际零格，另一次只撤准确术页 ID 命中火断打开燃烧领域，两次独立退出 1，MagicPanel 原字节已还原。已保存布局 XML，构建时排除验证过的五项。
+- 36/90｜[三组撤修](runs/k-bar/proof.log) 均命中目标并还原，恢复后横栏两例共享同一轮定向客户端通过。[一次性平坦世界](runs/rowWorld/54c733e3-f57f-4562-846b-a1d79e171f95/steps.txt) K 空栏、授 15 术、逐格加满、满栏拦截、熟练度跳火断、点移出后收到九格、重新加入排末尾、GUI 4 倍点击末格、V 换火球弹、移出当前术后选土枪，实际回包全部通过。
+- 41/90｜[构建](runs/k-bar/build.log) 成功，5 + 182 共 187 项不同单测全过。[独立服](runs/k-bar/server.log) 194/194 并正常停服，初次缺 server.properties 后自动生成。单独调用 tests/contracts.py 的 check_jar 无缺口。正式 JAR 与两组客户端输出的 284 类、141 资源逐项相同，见 [对账](runs/k-bar/audit.log)。
+- 44/90｜九张临时世界帧按位置抽取图标内部不透明像素，对照 JAR 全部相符。核对了空格、金框、缩放、移出补位与追加次序，见 [逐帧结果](runs/k-bar/pixels.log)。[README](README.md) 已加操作和[火断实机图](docs/player-media/k-panel-spell-bar.png)。接下来做冲突预检。
+- 48/90｜功能提交 bfbce10。隔离包只去掉 MagicPanel$SpellSlot.class 后 [成品检查](runs/k-bar/jar-proof.log) 只报该类缺失，退出 1。恢复正式包字节后同项退出 0。四个同基线工作树[初检](runs/k-bar/overlap.log)的共用代码、语言与测试无冲突，进度账和规则账会冲突。待提交交接并核对最终 tip。
+
+---
+
 # NOTES · 数值设计与单术教科书已合入 main｜2026-12-30
 
 ## 当前｜本地 main
