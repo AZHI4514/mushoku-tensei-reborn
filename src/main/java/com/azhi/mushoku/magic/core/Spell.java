@@ -27,6 +27,7 @@ public record Spell(String id, String name, School school, Rank rank, int mana, 
     public static final String PILLAR = "mushoku_tensei_reborn:earth_pillar";
 
     public static final String FLAME_SLICE = "mushoku_tensei_reborn:fire_flame_slice";
+    public static final String FLAMETHROWER = "mushoku_tensei_reborn:fire_flamethrower";
     public static final String BURNING_PLACE = "mushoku_tensei_reborn:fire_burning_place";
     public static final String BURNING_PLACE_EFFECT = BURNING_PLACE;
 

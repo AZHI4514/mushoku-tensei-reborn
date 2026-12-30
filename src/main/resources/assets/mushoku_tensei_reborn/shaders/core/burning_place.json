@@ -8,6 +8,7 @@
         { "name": "Base", "type": "float", "count": 4, "values": [ 0, 0, 0, 3 ] },
         { "name": "Flame", "type": "float", "count": 4, "values": [ 0, 0, 0, 0 ] },
         { "name": "Trail", "type": "float", "count": 3, "values": [ 0, 0, 0 ] },
+        { "name": "Fan", "type": "float", "count": 4, "values": [ 0, 0, 1, 0 ] },
         { "name": "Motion", "type": "float", "count": 4, "values": [ 0, 0, 1, 0 ] }
     ]
 }

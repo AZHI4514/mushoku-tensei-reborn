@@ -2,6 +2,8 @@ package com.azhi.mushoku.client.vfx;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.fire.FireRing;
+import com.azhi.mushoku.magic.core.fire.Flamethrower;
+import com.azhi.mushoku.magic.runtime.FlamethrowerEntity;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -25,6 +27,7 @@ public final class FireVolume extends RenderType {
     private static ShaderInstance shader;
     private static TextureTarget target;
     private static DynamicTexture profile;
+    private static DynamicTexture fanProfile;
 
     private FireVolume() {
         super("fire_unused", DefaultVertexFormat.POSITION, VertexFormat.Mode.QUADS, 0, false, false, () -> {}, () -> {});
@@ -48,6 +51,8 @@ public final class FireVolume extends RenderType {
     static void release() {
         if (target != null) target.destroyBuffers();
         if (profile != null) profile.close();
+        if (fanProfile != null) fanProfile.close();
+        fanProfile = null;
         target = null;
         profile = null;
     }
@@ -70,6 +75,15 @@ public final class FireVolume extends RenderType {
         draw(mc, origin, radius, age, new FireRing.Flame(0, 0, opacity), false, seed, distances, 3, Vec3.ZERO);
     }
 
+    static void fan(Minecraft mc, Vec3 origin, double age, int seed, float[] distances, double opacity,
+                    FlamethrowerEntity.Aim axes, boolean first) {
+        var forward = axes.forward();
+        shader.safeGetUniform("Fan").set((float) forward.x, (float) forward.y, (float) forward.z,
+                (float) (Flamethrower.distance(age) / Flamethrower.RANGE));
+        var shape = new FireRing.Flame(Flamethrower.HALF_ANGLE, Flamethrower.RISE, opacity);
+        draw(mc, origin, Flamethrower.RANGE, age, shape, first, seed, distances, 4, axes.right());
+    }
+
     private static void draw(Minecraft mc, Vec3 origin, double radius, double age, FireRing.Flame fire, boolean first,
                              int seed, float[] distances, int shape, Vec3 trail) {
         var main = mc.getMainRenderTarget();
@@ -80,18 +94,28 @@ public final class FireVolume extends RenderType {
             target.setFilterMode(org.lwjgl.opengl.GL11.GL_LINEAR);
             target.setClearColor(0, 0, 0, 0);
         }
+        int profileId = main.getDepthTextureId();
         if (distances != null) {
-            if (profile == null) profile = new DynamicTexture(distances.length, 1, true);
-            var pixels = profile.getPixels();
+            // Radial fields use a single row. The spray samples both azimuth and elevation.
+            boolean fan = shape == 4;
+            int width = fan ? ClientFlamethrower.COLUMNS : distances.length;
+            var map = fan ? fanProfile : profile;
+            if (map == null) {
+                map = new DynamicTexture(width, distances.length / width, true);
+                if (fan) fanProfile = map;
+                else profile = map;
+            }
+            var pixels = map.getPixels();
             for (int i = 0; i < distances.length; ++i)
-                pixels.setPixelRGBA(i, 0, 0xff000000 | Math.round(255 * distances[i] / (float) radius));
-            profile.upload();
-            profile.setFilter(true, false);
+                pixels.setPixelRGBA(i % width, i / width, 0xff000000 | Math.round(255 * distances[i] / (float) radius));
+            map.upload();
+            map.setFilter(true, false);
+            profileId = map.getId();
         }
 
         var buffers = mc.renderBuffers().bufferSource();
         shader.setSampler("SceneDepth", main.getDepthTextureId());
-        shader.setSampler("Profile", distances == null ? main.getDepthTextureId() : profile.getId());
+        shader.setSampler("Profile", profileId);
         shader.safeGetUniform("Base").set((float) origin.x, (float) origin.y, (float) origin.z, (float) radius);
         shader.safeGetUniform("Flame").set((float) fire.burst(), (float) fire.swell(), (float) fire.strength(), (float) seed);
         shader.safeGetUniform("Motion").set((float) age / 20, (float) shape, first ? 1f : 0f, 0f);

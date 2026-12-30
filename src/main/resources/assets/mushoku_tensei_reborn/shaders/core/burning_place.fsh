@@ -5,8 +5,9 @@ uniform sampler2D SceneDepth;
 uniform sampler2D Profile;
 uniform vec4 Base;   // relative to camera, radius
 uniform vec4 Flame;  // opening flare / Fireball core, repeat swell, strength, seed
-uniform vec4 Motion; // seconds, shape (ring/palm/ball/plume), first person, composite
-uniform vec3 Trail;  // unit vector pointing back along the flight path, zero while held
+uniform vec4 Motion; // seconds, shape (ring/palm/ball/plume/fan), first person, composite
+uniform vec3 Trail;  // ball wake direction or fan right vector
+uniform vec4 Fan;    // launch direction and normalized front distance
 in vec2 uv;
 in vec4 nearPoint;
 in vec4 farPoint;
@@ -140,6 +141,40 @@ vec2 sampleFire(vec3 p) {
     return vec2(density, max(0.16, temperature));
 }
 
+// A single rolling head of fire and a torn wake, in the locked launch frame.
+// vc_heat (Orbital Laser, volcano.wgsl): advect nested hot pockets through a slower gate.
+// Flame.xy gives the half-angle and vertical reach. Every direction has its own wall depth.
+vec2 spray(vec3 p) {
+    float r = length(p);
+    if (p.z <= 0.0 || r > Fan.w || r < 0.001) return vec2(0.0);
+    vec2 delta = vec2(atan(p.x, p.z), p.y / r) / Flame.xy;
+    if (max(abs(delta.x), abs(delta.y)) > 1.0) return vec2(0.0);
+    vec2 size = vec2(textureSize(Profile, 0));
+    vec2 coord = 0.5 + 0.5 * delta * ((size - 1.0) / size);
+    float wall = texture(Profile, coord).r;
+    if (r >= wall) return vec2(0.0);
+
+    float t = Motion.x;
+    float behind = (Fan.w - r) / (0.085 + 0.44 * Fan.w);
+    float rim = length(vec2(delta.x * 0.85, delta.y));
+    vec3 q = p * vec3(8.5, 9.0, 7.0);
+    q.y -= 1.9 * t;
+    q.z -= 6.7 * t;
+    float billow = fireNoise(q + Flame.w);
+    float curl = fireNoise(2.74 * q + vec3(1.7 * billow, -1.7 * t, 2.8 * billow));
+    float gate = fireNoise(q * vec3(0.41, 0.205, 0.41) + vec3(0, -0.05 * t, 0.19 * t));
+    float heat = 0.6 * billow + 0.4 * curl + 0.42 * (gate - 0.5);
+    float core = length(vec2(rim, (behind - 0.39) * 1.52));
+    float body = 1.0 - smoothstep(0.69, 1.12, core - 0.65 * (heat - 0.5));
+    float tongue = (1.0 - smoothstep(0.45, 1.38, behind)) * smoothstep(0.52, 0.84, heat)
+                 * (1.0 - smoothstep(0.67, 1.12, rim));
+    float edge = smoothstep(0.0, 0.16, behind) * (1.0 - smoothstep(0.85, 1.0, abs(delta.x)))
+               * (1.0 - smoothstep(0.80, 1.0, abs(delta.y)));
+    float density = edge * (body + tongue) * (0.44 + 1.12 * heat);
+    float temperature = 1.07 - 0.59 * core + 1.14 * (heat - 0.46) + 0.25 * tongue;
+    return vec2(2.3 * density, max(0.19, temperature));
+}
+
 void main() {
     if (Motion.w > 0.5) {
         vec4 layer = texture(SceneDepth, uv);
@@ -152,6 +187,12 @@ void main() {
     vec3 origin = (start - Base.xyz) / Base.w;
     vec4 hit = mix(nearPoint, farPoint, texture(SceneDepth, uv).r);
     float limit = length(hit.xyz / hit.w - start) / Base.w;
+    bool fan = Motion.y == 4.0;
+    if (fan) {
+        mat3 axes = mat3(Trail, cross(Trail, Fan.xyz), Fan.xyz);
+        origin = origin * axes;
+        ray = ray * axes;
+    }
     vec3 inv = 1.0 / mix(ray, vec3(0.00001), lessThan(abs(ray), vec3(0.00001)));
     bool palm = Motion.y == 1.0;
     bool ball = Motion.y == 2.0;
@@ -161,6 +202,10 @@ void main() {
         lower = vec3(-1.55) + min(Trail * 1.8, vec3(0.0));
         upper = vec3(1.55) + max(Trail * 1.8, vec3(0.0));
     }
+    if (fan) {
+        upper = Fan.w * vec3(sin(Flame.x), Flame.y, 1.0);
+        lower = vec3(-upper.xy, max(0.0, Fan.w * 0.20 - 0.12));
+    }
     vec3 a = (lower - origin) * inv;
     vec3 b = (upper - origin) * inv;
     vec3 lo = min(a, b), hi = max(a, b);
@@ -168,7 +213,9 @@ void main() {
     float last = min(limit, min(min(hi.x, hi.y), hi.z));
     if (last <= first) discard;
     float visibility = Flame.z;
-    if (!palm && Motion.z > 0.5) {
+    if (fan && Motion.z > 0.5) {
+        visibility *= 0.26 + 0.70 * smoothstep(0.025, 0.15, length(uv - 0.5));
+    } else if (!palm && Motion.z > 0.5) {
         // Leave the aiming cone clear even during a swell or with a lowered camera.
         visibility *= (0.07 + 0.85 * smoothstep(0.12, 0.46, length(uv - 0.5)))
                     * (1.0 - 0.62 * smoothstep(0.35, 0.8, uv.y));
@@ -178,9 +225,10 @@ void main() {
     float t = first + stride * jitter;
     vec4 total = vec4(0.0);
     for (int i = 0; i < 28; ++i, t += stride) {
-        vec2 sampleValue = sampleFire(origin + t * ray);
+        vec2 sampleValue = fan ? spray(origin + t * ray) : sampleFire(origin + t * ray);
         float alpha = 1.0 - exp(-sampleValue.x * stride * (palm ? 4.7 : (Motion.y > 2.5 ? 8.0 : 3.8)));
         vec3 color = fireColor(sampleValue.y);
+        if (fan) color = mix(color, vec3(1.0, 0.97, 0.65), smoothstep(0.76, 1.20, sampleValue.y));
         if (ball && Flame.x > 0.5) {
             float heat = max(0.0, sampleValue.y);
             color = mix(fireColor(heat * heat), vec3(1.0, 0.99, 0.89), smoothstep(0.74, 0.96, heat));

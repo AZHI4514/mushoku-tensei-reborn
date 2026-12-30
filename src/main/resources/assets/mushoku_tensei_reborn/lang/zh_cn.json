@@ -1,4 +1,12 @@
 {
+  "tooltip.mushoku_tensei_reborn.end_height": "末端高度",
+  "tooltip.mushoku_tensei_reborn.angle": "扇角",
+  "tooltip.mushoku_tensei_reborn.degrees": "%s°",
+  "spell.mushoku_tensei_reborn.fire_flamethrower": "火焰放射",
+  "entity.mushoku_tensei_reborn.fire_flamethrower": "火焰放射",
+  "ui.mushoku_tensei_reborn.flamethrower_hint": "按住 %s 扇形喷火，每个目标受伤一次。",
+  "item.mushoku_tensei_reborn.spell_book_fire_flamethrower": "火魔术教科书 · 火焰放射",
+
   "tooltip.mushoku_tensei_reborn.rise_cap": "升起上限",
   "tooltip.mushoku_tensei_reborn.pierce": "贯穿伤害",
   "tooltip.mushoku_tensei_reborn.area_damage": "范围伤害",

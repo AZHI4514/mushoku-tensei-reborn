@@ -1,0 +1,48 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/sprayCheck -I dev/flamethrower/check.gradle runClient
+// Add -PrecordSpray to save one image per sampled game tick.
+// python dev/flamethrower/verify_flames.py runs/sprayCheck/<run>
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/sprayCheck'))
+    def run = file("runs/sprayCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/flamethrower/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Spray check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.spray.report', report.absolutePath
+            systemProperty 'mushoku.spray.record', project.hasProperty('recordSpray').toString()
+            programArguments.addAll '--username', 'SprayCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:6
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No spray sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Spray failed. See $report")
+                if (project.hasProperty('recordSpray')) {
+                    def frames = run.listFiles().findAll { it.name ==~ /tick-[0-9]+[.]png/ }
+                    if (frames.size() < 260) throw new GradleException("Incomplete Flamethrower recording: ${frames.size()} samples in $run")
+                    println "Recorded ${frames.size()} frames in $run"
+                }
+            }
+        }
+    }
+}

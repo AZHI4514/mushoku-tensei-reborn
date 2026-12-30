@@ -57,7 +57,8 @@ public final class PanelCheck {
             if (Boolean.getBoolean("mushoku.panel.descriptions")) {
                 outcome = PanelCheckDescriptions.check(mc, spells, report.resolveSibling("descriptions.tsv"));
                 checkFirePaging(mc, PanelCheckDescriptions.load(spells));
-                if (PanelCheckDescriptions.chapter() == null || Boolean.getBoolean("mushoku.panel.zhOnly")) {
+                if (PanelCheckDescriptions.chapter() == null || Boolean.getBoolean("mushoku.panel.zhOnly")
+                        && !Boolean.getBoolean("mushoku.panel.pages")) {
                     Files.writeString(report, outcome);
                     return;
                 }
@@ -103,7 +104,8 @@ public final class PanelCheck {
 
     private static void checkFirePaging(Minecraft mc, SpellCatalog catalog) {
         var progress = SpellProgress.EMPTY.grant(catalog.find(Spell.BURNING_PLACE), catalog)
-                .grant(catalog.find(Spell.FIREBALL), catalog).grant(catalog.find(Spell.FLAME_SLICE), catalog);
+                .grant(catalog.find(Spell.FIREBALL), catalog).grant(catalog.find(Spell.FLAME_SLICE), catalog)
+                .grant(catalog.find(Spell.EX_FLAME), catalog).grant(catalog.find(Spell.FLAMETHROWER), catalog);
         MagicUi.view = SpellView.of(catalog, progress);
         var edits = new ArrayList<SpellUiPackets.EditBar>();
         var panel = new MagicPanel(edits::add);
@@ -119,6 +121,15 @@ public final class PanelCheck {
                 new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.FLAME_SLICE), true),
                 new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.BURNING_PLACE), false))))
             throw new AssertionError("Wrong fire beginner page " + edits);
+        edits.clear();
+        click(panel, MagicUi.label(Spell.Rank.INTERMEDIATE));
+        click(panel, Component.literal("›"));
+        click(panel, MagicUi.text("bar_add"));
+        click(panel, Component.literal("‹"));
+        click(panel, MagicUi.text("bar_add"));
+        if (!edits.equals(List.of(new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.FLAMETHROWER), true),
+                new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.EX_FLAME), true))))
+            throw new AssertionError("Wrong fire intermediate page " + edits);
     }
 
     // Real screens need a presented frame each. A draw trace alone leaves the old menu in the main target.

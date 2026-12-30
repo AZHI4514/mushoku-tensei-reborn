@@ -43,6 +43,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.LANCE, "lance_hint"),
             Map.entry(Spell.FORTRESS, "earth_hint"),
             Map.entry(Spell.BURNING_PLACE, "burning_hint"),
+            Map.entry(Spell.FLAMETHROWER, "flamethrower_hint"),
             Map.entry(Spell.EX_FLAME, "ex_flame_hint"),
             Map.entry(Spell.HEDGEHOG, "hedgehog_hint"));
 
@@ -70,6 +71,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "" -> null;
             case "lightning" -> Spell.LIGHTNING;
             case "exodus" -> Spell.EXODUS;
+            case "flamethrower" -> Spell.FLAMETHROWER;
             case "exFlame" -> Spell.EX_FLAME;
             case "flameSlice" -> Spell.FLAME_SLICE;
             case "fireball" -> Spell.FIREBALL;
@@ -123,6 +125,8 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             trace.assertRows(expected);
                             if (lang.equals("zh_cn")) {
                                 var introRows = trace.lines.subList(0, trace.lines.size() - 3);
+                                if (spell.id().equals(Spell.FLAMETHROWER) && introRows.size() > 2)
+                                    orphans.add("Flamethrower intro exceeds two lines: " + id + " " + introRows);
                                 if (introRows.stream().anyMatch(row -> row.matches("^[，、。].*|^.$|^.。$")))
                                     orphans.add(id + " " + introRows);
                             }

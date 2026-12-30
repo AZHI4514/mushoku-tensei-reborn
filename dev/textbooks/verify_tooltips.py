@@ -15,7 +15,7 @@ def ink(image, rgb):
 def verify(directory: Path) -> None:
     if not (directory / "result.txt").read_text(encoding="utf-8").startswith("PASS "):
         raise SystemExit("No successful tooltip probe")
-    expected = {f"{lang}-{i}" for i in range(15) for lang in ("zh_cn", "en_us")} | {"survival"}
+    expected = {f"{lang}-{i}" for i in range(16) for lang in ("zh_cn", "en_us")} | {"survival"}
     missing = expected.copy()
     rows = []
     for line in (directory / "hover.txt").read_text(encoding="utf-8").splitlines():

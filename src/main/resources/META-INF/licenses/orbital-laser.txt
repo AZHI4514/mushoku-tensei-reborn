@@ -13,6 +13,9 @@ mod/shaders/crystalbloom.wgsl at the same revision.
 
 Burning Place adapts the fire temperature ramp and rising heat from volcano.wgsl at the same revision.
 
+Flamethrower adapts the same vc_fire_c and vc_heat for a moving fan of fire,
+with directional occlusion, in burning_place.fsh.
+
 Ex-Flame adapts vc_fire_c and vc_heat from mod/shaders/volcano.wgsl
 at the same revision for the hot core, moving pockets of heat and rising tongues.
 
