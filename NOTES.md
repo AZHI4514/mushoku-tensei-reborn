@@ -2,6 +2,13 @@
 
 ## 当前
 
+- **八支已合入本地 main，未推送。** [主树快进](runs/eight-1230/fast-forward.log) b9383744 → 34dc8aaa，游戏代码为 68f9cf7b，实机镜头检查为 12bfb23f。[八支与双亲](runs/eight-1230/candidate-tips.log)均已对齐，26 个冲突文件已解决。28 门术、28 本书，双端同版。无待裁决项。[交接](HANDOFF.md) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)
+- 主树已验｜[重新生成三套运行参数](runs/eight-1230/main-prepare.log)，六份文件与实测输入相同。[构建和资源](runs/eight-1230/main-build.log)、[源码](runs/eight-1230/main-contracts.log)、[JAR 契约](runs/eight-1230/main-jar.log)、[JUnit 232/232](runs/eight-1230/main-audit.log)、[独立服 352/352](runs/eight-1230/main-games.log)通过。仅加载发行包的[本机专用服](runs/eight-1230/main-jar-server.log)完成启动，三组命令可用，正常停服。
+- 成品已核对｜386 类、229 份资源均与主树构建输出逐字节一致。对比候选包[仅 15 份文本换行不同](runs/eight-1230/main-vs-candidate.log)，核对到同一 Git 内容。JAR SHA-256 为 `42bbc736e1f313a4be0e91e0783d3d06355c7b588dcd1948fbdd3a47aa1a7df1`。真实客户端取自候选树，未进入个人世界，未验公网多人、其他第三方模组或外置光影。
+- 本机技能已更新｜merge-branch-runtime-repair 与清单补充同名术、混合冰水、射程、镜头和子进程退出码，保留原有工作。[格式与 21 个内部链接](runs/eight-1230/final-skill.log)通过。下面各项按执行先后记录当时状态。
+
+### 本次集成过程
+
 - 已试合｜本地 main@b9383744 与八支工作区干净，单支预览全清。C:/Users/AZHI/mtr-eight-1230@e0afaa23 隔离树完成八次双亲合并。185 路径、28 共改、26 有冲突（产品 14）。已拆开两种风术的手势和插图，合并三种短咒、七术目录、悬停、语言、许可与冰雪处理。待验组合、撤修和交付。main 尚未移动。
 
 - 首验通过｜e0afaa23 源码契约、布局 5 项、独立服 349/349、真实面板中英各五尺寸与十格 HUD。首启生成 server.properties。发现两风术开发驱动共用相同输出、缓存名、报告属性和 Java 类，已为真空波分配 sonicBoomCheck，待补快检及撤修。

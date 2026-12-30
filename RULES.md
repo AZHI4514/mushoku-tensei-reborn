@@ -508,10 +508,9 @@
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
 | 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
-| 风系法术 → 同名效果 | `wind_sonic_boom` 同名临时实体，伤害类型 `wind` 属 is_projectile 与 no_knockback，单独结算定向击退 |
 | 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
-| 风系法术 → 同名效果 | `wind_sonic_blast` 与同名临时实体，破墙标签 `sonic_breakable` |
+| 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波用破墙标签 `sonic_breakable` |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog`。石弹同名法术、效果与临时实体 `earth_rock_bullet`，岩炮弹同理为 `earth_stone_cannon`。沙暴同名法术和效果 `earth_sandstorm`，临时场地不存档 |
 | 治愈系法术 → 同名效果 | `healing_healing`，三种模式共用治愈系练习 |
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |

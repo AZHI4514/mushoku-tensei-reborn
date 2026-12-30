@@ -1,3 +1,41 @@
+# HANDOFF · 七门新术与灼热手集成｜2026-12-30
+
+## 当前状态
+
+**已合入本地 main，未推送。** 八支均以 b9383744 为基线，单独预览无冲突。隔离候选逐支合入，共改 28 条路径，26 个文件发生冲突，其中 14 个在 src/main 下。合并至 e0afaa23，68f9cf7b 修复沙暴射程并加固检查，12bfb23f 修复石弹取帧，主树[快进至 34dc8aaa](runs/eight-1230/fast-forward.log)。后续仅更新交接、进度和注册表。见[分支版本](runs/eight-1230/pin.json)、[逐次冲突](runs/eight-1230/merges.json)、[合并双亲、文件与双语核对](runs/eight-1230/candidate-tips.log)。
+
+[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 含 28 门术、28 本只读教材。双端同版，按指令授术，快捷栏十格。主树已通过[三套运行参数](runs/eight-1230/main-prepare.log)、[构建](runs/eight-1230/main-build.log)、[源码](runs/eight-1230/main-contracts.log)、[包契约](runs/eight-1230/main-jar.log)、[JUnit 232/232 与成品对账](runs/eight-1230/main-audit.log)、[独立 GameTest 352/352](runs/eight-1230/main-games.log)。[专用服](runs/eight-1230/main-jar-server.log)使用本机回环地址和临时世界，不加载开发类目录，发行包启动、命令注册和停服通过。
+
+| 来源 | 分支提交 | 双亲合并 | 代表性验收 |
+| --- | --- | --- | --- |
+| feature/sandstorm | d8fa4560 | 56b774c0 | 48 格瞄准，露天伤害、屋顶遮蔽、退场清理，[14 帧](runs/eight-1230/c-sand-pixels.log) |
+| feature/stone-cannon | 096e1b2c | 80af7934 | 48 格常规高速贯穿，[两目标各减 14、墙体保留](runs/eight-1230/c-cannon.log) |
+| feature/sonic-blast | f811d7bc | 540043cc | 最多三层普通墙、强击退，[破墙和清理](runs/eight-1230/c-blast-pixels.log) |
+| feature/sonic-boom | e4fd7e24 | 9f21ec1e | 不破块，偏心 1×1、墙后遮挡，[击退约 3.985 格](runs/eight-1230/c-boom.log) |
+| feature/icicle-field | 7478449d | 15bd97fc | [施放与救援](runs/eight-1230/c-field.log)、[霜边](runs/eight-1230/c-frost-pixels.log)、[同盘重开至消融](runs/eight-1230/c-reopen.log) |
+| feature/rock-bullet | 7e5a6402 | eff1f037 | 24 格首碰即碎，[取消、三档、横穿、HUD](runs/eight-1230/rock-camera.log)及[旁观重连追踪](runs/eight-1230/c-rock-view.log) |
+| feature/icicle-edge | 5e56b00b | fa00942d | 腰高平飞、薄软材掉落、遇阻碎裂，[正侧 22/21 帧](runs/eight-1230/c-edge-pixels.log) |
+| fix/heat-hand-snow-stop | 1013978b | e0afaa23 | 雪汽化、普通冰融水、按来源融领域冰，[命中及落空立即收手](runs/eight-1230/c-heat-pixels.log)，[后台防冻至到期](runs/eight-1230/c-heat.log) |
+
+## 已改文件
+
+- [玩法](README.md)、[裁决与注册](RULES.md)、[进度](NOTES.md)已整合。注册、咒文、施法、动画、语言、图标、教材和许可保留各支内容。两套风术独立选取效果和插画。领域冰保留原水源标志，雪类汽化，普通四冰按维度处理。
+- [源码契约](tests/contracts.py)检查射程、短咒、存档、动作与插画、驱动目录及取帧。[合并 GameTest](src/gameTest/java/com/azhi/mushoku/magic/runtime/MergedSpellBookGameTests.java)含同人切换两风术，另有[破界端点](src/gameTest/java/com/azhi/mushoku/magic/runtime/ConfinementBoundaryGameTests.java)与[混合冰水同场](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcicleFieldGameTests.java)。
+- 实机证据来自 C:/Users/AZHI/mtr-eight-1230 的独立临时世界，主树 runs/eight-1230 留有日志及运行目录索引。[双语面板各五尺寸](runs/eight-1230/c-panel.log)、[1008 组介绍](runs/eight-1230/c-descriptions.log)、[57 组悬停](runs/eight-1230/c-hover-pixels.log)、[28 本只读与排序](runs/eight-1230/c-covers.log)、[逐本封面](runs/eight-1230/c-covers-pixels.log)通过。主树 386 类与候选逐字节一致，229 份资源中仅 [15 份文本换行不同](runs/eight-1230/main-vs-candidate.log)，二进制一致。
+- [开工入口](AGENTS.md)与本机 merge-branch-runtime-repair 已补充合并与取证经验，[技能和 21 处链接](runs/eight-1230/final-skill.log)通过，原有技能库工作保留。
+
+## 待办
+
+本批无待办或待裁决玩法。保留八支、隔离候选和 C:/Users/AZHI/mtr-eight-proof。未进个人世界，未测公网多人、其他第三方模组及外置光影。岩炮弹越级注魔按原裁决另立任务。下文“未合并”等字样仅为各支交付时点记录。
+
+## 踩过的坑
+
+- 旧检查通过时，王级数据绑定沙暴效果的破界射程仍是 0。保留圣级不能破界的对照，王级按 48 格可达、48.001 格不可达验收。只撤射程后源码、JUnit、实服分别退出 1。另一次仅撤临时水排除，同场检查捕获永久留水。两次都恢复 898 份文件，实服均恢复 352/352。见[实服撤修](runs/eight-1230/proof-server.log)和[18 组逐项撤修或注错](runs/eight-1230/proof-fast.log)。
+- 真空波和爆音冲击波曾共用开发输出，真空波现用 sonicBoomCheck。核对改名需追踪 [SonicCheck → SonicBoomCheck](runs/eight-1230/candidate-tips.log)。书架移开指针后单测悬停，真空波对同一刻多帧取证，[原阈值下可见 819 像素弧刃](runs/eight-1230/c-boom-pixels.log)。
+- 石弹侧视按画面插值定位。截短截图只写首帧，旧驱动在第 319 刻仍为背面，第 320 刻才切镜，游戏内显示 PASS 但像素脚本失败。保留原门槛，按蓄力留帧切镜。[旧记录](runs/eight-1230/rock-trace-red.log)报错，[单撤驱动](runs/eight-1230/rock-proof.log)仅镜头快检失败，恢复 898 份文件后退出 0。查看外层任务和像素脚本的退出结果。
+
+## 各支历史交接
+
 # HANDOFF · 灼热手汽化与收手｜2026-12-30
 
 ## 当前状态
