@@ -1,3 +1,29 @@
+# HANDOFF · 封锁结界地面圆阵｜2026-12-30
+
+## 当前状态
+
+独立工作树 `D:/Develop/mtr-confinement-ground-sigil`，分支 `feature/confinement-ground-sigil`，基线为本地 `main@0d1575f`，功能和回归提交 `775d20c`。**已完成，不合并、不推送。** 用户确认保留向上 4 格的隐形封锁和上下边界，布阵只检查圆面上方 1 格，瞄空、水下仍可用。
+
+[实机图](docs/player-media/confinement-barrier.png) · [参考帧与俯视图，本机](runs/capture/sigil/reference-and-client.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [验收进度](NOTES.md) · [最终冲突预检](runs/capture/sigil/preflight.log)
+
+## 已改文件
+
+- `ConfinementCast.spaceAvailable` 起手和结算按实际碰撞形状核验一格净空。半砖、外切、瞄空、固定落点都已覆盖。未改 `Confinement`、`ConfinementShell`、`ConfinementData`、施法周期、存档和网络。
+- `ClientConfinement` 只画一张水平四边形和原有掌光。外圈由共用半径控制，绘制与破界都在平面内完成。参考开场俯视图重绘 [SVG](dev/confinement/sigil.svg)，运行 `python dev/confinement/draw_sigil.py` 可用 PyMuPDF 和 Pillow 重新生成两份 PNG。游戏无需 Python，未打包动画原片。双语共用介绍、缩略图与 [玩家说明](README.md) 已同步。
+- [build](runs/capture/sigil/build.log) 186/186，[独立服新增 2 项](runs/capture/sigil/clearance-green.log) 和 [其余 20 项](runs/capture/sigil/server.log) 均通过，含大火球与狱炎组合。后者按注册注解筛选，测试体与源码相同。源码与 [正式包契约](runs/capture/sigil/jar.log) 通过，[成品核对](runs/capture/sigil/audit.log) 282 个类、142 份资源逐字节一致。
+- [双语专章](runs/panelCheck/9ce660b2-8307-4f87-81c1-6c5fd3e131e5/descriptions.tsv) 36/36，包含窄屏和改键。实机在独立平坦世界，见 [成阵](runs/confinementCheck/sigil01/result.txt)、[重进、禁魔和解界](runs/confinementCheck/sigil01/reopened.txt)、[水下和遮挡](runs/capture/sigil/pool01.log)。未进个人存档，未测公网多人或第三方光影。
+
+## 待办
+
+本支无剩余实现项。保留分支，等用户另行安排。最终提交与本地 main 的只读预检以 [preflight.log](runs/capture/sigil/preflight.log) 为准。若以后同时集成 `feature/textbook-tooltips@536056a`，需同步其 `BookEffects.java` 的封锁结界悬停提示。该支仍用半径和封锁高度算出 201 立方格，容易被误读为布阵所需空间。应分别标净空 1 格和封锁高度 4 格。该文件不在本支基线内，本次未修改其他工作树。
+
+## 踩过的坑
+
+- 不能把 `Confinement.HEIGHT` 改成 1。净空与生物进出、禁魔、弹体、解界瞄准共用高度会改变玩法。测试中 `238 - getEyeHeight()` 发生单精度舍入，导致误触顶板。改用 `238.0` 并校验样本对齐。[仅撤净空修复](runs/capture/sigil/proof.log) 后整格和半砖两处均命中原断言，恢复同一文件后通过。
+- [撤修记录](runs/capture/sigil/visual.log) 中，旧中英介绍被契约拦截。基线渲染类与着色器回退后仍完成付费施法，契约和实机侧视像素检查均报立壁或顶盖。恢复原字节后，俯视圆周和主纹采样全部命中，外溢为零。新驱动自动调用 [像素检查](dev/confinement/check_pixels.py)，依赖固定镜头与默认视野。首次独立服启动自行生成 server.properties，Gradle 仍有弃用提示。
+
+---
+
 # HANDOFF · 两支已合入本地 main｜2026-12-30
 
 ## 当前状态

@@ -64,14 +64,14 @@ public final class ConfinementCheck {
         var level = p.serverLevel();
         var floor = BlockPos.containing(center);
         level.setDayTime(6000);
-        // Six source layers keep even the top of the four-block cylinder submerged.
+        // Look through six layers of water at the ground drawing.
         for (var pos : BlockPos.betweenClosed(floor.offset(-9, 0, -9), floor.offset(9, 5, 9))) {
             boolean rim = Math.max(Math.abs(pos.getX() - floor.getX()), Math.abs(pos.getZ() - floor.getZ())) == 9;
             level.setBlock(pos, (rim ? Blocks.STONE : Blocks.WATER).defaultBlockState(), 2);
         }
         level.setBlockAndUpdate(floor.offset(0, 9, -10), Blocks.STONE.defaultBlockState());
         // Block placement off the aim ray for one attempt, then restore the water.
-        level.setBlockAndUpdate(floor.offset(2, 1, 0), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(floor.offset(2, 0, 0), Blocks.STONE.defaultBlockState());
         pitch = (float) Math.toDegrees(Math.atan2(10 + p.getEyeHeight(), 10));
     }
 
@@ -165,7 +165,7 @@ public final class ConfinementCheck {
             if (world == 55) {
                 if (!denied) ERROR.set(new AssertionError("Wrong or missing placement message"));
                 server.execute(() -> server.getPlayerList().getPlayer(id).serverLevel()
-                        .setBlockAndUpdate(floor.offset(2, 1, 0), Blocks.WATER.defaultBlockState()));
+                        .setBlockAndUpdate(floor.offset(2, 0, 0), Blocks.WATER.defaultBlockState()));
             }
             if (world == 360) server.execute(() -> {
                 var p = server.getPlayerList().getPlayer(id);
@@ -178,7 +178,7 @@ public final class ConfinementCheck {
                     level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
             });
             if (world >= 405) {
-                boolean ok = verified && CAPTURES.containsAll(Set.of("before", "drawing", "rising", "closing", "sealed", "covered"));
+                boolean ok = verified && CAPTURES.containsAll(Set.of("before", "drawing", "tracing", "closing", "sealed", "covered"));
                 finish(mc, ok ? "PASS paid seal at pool floor, camera above water" : "FAIL pool samples, position or payment");
             }
         } else if (!REOPEN) {
@@ -196,7 +196,7 @@ public final class ConfinementCheck {
                 pitch = -2;
             }
             if (world == 388) {
-                pitch = 42;
+                pitch = 49;
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
                     var data = ConfinementData.get(p.serverLevel());
@@ -207,19 +207,21 @@ public final class ConfinementCheck {
                     var view = data.all().iterator().next();
                     try { Files.writeString(REPORT.resolveSibling("sealed.txt"), view.toString()); }
                     catch (Exception e) { ERROR.set(e); }
-                    p.serverLevel().setBlockAndUpdate(BlockPos.containing(center.add(0, 8, -8)), Blocks.STONE.defaultBlockState());
-                    p.connection.teleport(center.x, center.y + 9, center.z - 8, 0, 42);
+                    p.serverLevel().setBlockAndUpdate(BlockPos.containing(center.add(0, 5, -6)), Blocks.STONE.defaultBlockState());
+                    p.connection.teleport(center.x, center.y + 6, center.z - 6, 0, 49);
                     verified = view.origin().distanceTo(center) < .01 && view.owner().equals(id);
                 });
             }
             if (world == 443) {
-                pitch = 88;
+                pitch = 90;
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
+                    var sheep = p.serverLevel().getEntity(sheepId);
+                    if (sheep != null) sheep.discard(); // unobscured overhead reference
                     p.setGameMode(GameType.CREATIVE);
                     p.getAbilities().flying = true;
                     p.onUpdateAbilities();
-                    p.connection.teleport(center.x, center.y + 10, center.z - .3, 0, 88);
+                    p.connection.teleport(center.x, center.y + 6, center.z, 0, 90);
                 });
             }
             if (world == 499) {
@@ -252,7 +254,9 @@ public final class ConfinementCheck {
                 });
             }
             if (world == 90) mc.options.keyUp.setDown(true);
+            if (world == 104) pitch = 55;
             if (world == 110) mc.options.keyUp.setDown(false);
+            if (world == 150) pitch = AIM;
             if (world == 115) press(true);
             if (world >= 115 && world <= 132 && ClientChant.duration(mc.player) != 0)
                 ERROR.set(new AssertionError("Client began a forbidden chant"));
@@ -312,7 +316,7 @@ public final class ConfinementCheck {
         if (UNDERWATER) {
             if (world >= 72 && world < 82) label = "before";
             if (progress > .29 && progress < .32) label = "drawing";
-            if (progress > .65 && progress < .72) label = "rising";
+            if (progress > .65 && progress < .72) label = "tracing";
             if (progress > .92 && progress < .98) label = "closing";
             if (world >= 345 && world < 358) label = "sealed";
             if (world >= 390 && world < 404) label = "covered";
