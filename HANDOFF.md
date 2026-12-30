@@ -1,3 +1,34 @@
+# HANDOFF · 修复治愈｜2026-12-30
+
+## 当前状态
+
+本地独立工作树 `D:/Develop/mtr-healing-tree`，分支 `fix/healing-tree`，从本地干净的 `main@765d1e6` 新建。功能和测试提交 `7f86824`。交付时取本支完整 tip，含规则、计划和交接。**未合并，未推送。**
+
+- [玩家说明](README.md) · [本次实机拼图](runs/heal/tree-repair.jpg) · [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [逐步记录](NOTES.md) · [最终冲突预检](runs/heal/preflight.log)
+- 选中治愈，左 Alt 选「植物」。树首次损伤后 5 分钟内，瞄准 5 格内的残叶、残干或原树根正下方的地面，按住 R。一次接回整树，成功消耗 4 魔，允许再采。不能瞄空或隔墙。原来的自己、他人、三档、书、快捷栏和协议 v5 沿用。
+- 有来源的自然树和栽种树都可用。保留严格来源，启用治愈前未登记的旧树和手搭木料不补认。缺少来源时有专门提示。周围仍会燃烧，只替换树木缺口里的火。详见 [RULES](RULES.md) 和 [验收规格](docs/specs/2026-12-30-healing-tree.md)。
+
+## 已改文件
+
+- [GrownTrees](src/main/java/com/azhi/mushoku/magic/runtime/GrownTrees.java) 去掉玩家 BreakEvent 和木头前提，沿用 TreeBlockMixin 在实际方块替换时取原状态。首次损伤包含被破坏的那一格，连续损伤不续期。整树未加载、建筑占位、实体阻挡或权限拒绝不强放。沿用 grown_trees 和 tree_cuts，未新增存档或协议。
+- 双语语言资源更新 K 与只读书共用介绍、失败提示。[玩家指南三模式图](docs/player-media/guide/healing-modes.png) 的前两格来自同基线主树实机 2aa5aade，植物来自本支 9917848e，三处均与本次游戏字体核对。[图片检查](dev/healing/verify.py) 和 [客户端驱动](dev/healing/check.gradle) 已保留。
+- [源码契约](runs/heal/contracts.log)、[JAR 契约](runs/heal/jar.log)、[定向单测和构建](runs/heal/build.log)通过。Wrapper 用 `test --tests "*HealingTest" --tests "*ModeHudTest" --tests "*PanelLayoutTest" build`，12/12。独立 `runGameTestServer` 先跑 [17 项](runs/heal/server-1.log)，再单跑新增 [2 项](runs/heal/source-server.log)，合计 19/19。检查放在 [HealingDamageGameTests](src/gameTest/java/com/azhi/mushoku/magic/runtime/HealingDamageGameTests.java)、[HealingSourceGameTests](src/gameTest/java/com/azhi/mushoku/magic/runtime/HealingSourceGameTests.java) 和原治愈测试。测试样本共用 HealingTestSupport 与 SpellTestContent。
+- [双语书页及 K 实机](runs/heal/pages.log) 36/36，含改键和窄屏。[实按攻击、Alt 和 R](runs/healingCheck/9917848e-4550-4f21-a4cd-ebef468da643/result.txt) 14 帧，生存损一叶、创造损一木，同一棵橡树魔力 20→16→12，练习 2 次。[HUD 和施法像素](runs/heal/pixels.log)通过。[天然白桦保存](runs/heal/forest.log)和[重开](runs/heal/reopen.log)只缺一叶，重开后瞄准残干成功，核对 60 个方块和再次砍伐。
+- [撤修证据](runs/heal/proof.log)仅在隔离副本恢复原版登记条件。[原症状](runs/heal/red-server.log)有 7 条精确失败，[恢复后](runs/heal/green-server.log)同组 8/8。首损、火焰、中文与英文介绍分别撤修，源码契约先失败再通过。逐次核对当时 741 份输入。另有[指南旧图验证](runs/heal/guide-proof.log)。
+- [成品对账](runs/heal/audit.log) 336 个类与测试运行版本相同，176 份资源里仅中英 tree_aim 在实机后补上了未找到修复记录提示。最后改的两句已核对成品，未重启客户端。JAR SHA-256 `26E83D62C32505D6BEB8CF0503FC23948B0E457D636A5A8774346A2B6D41D541`。
+
+## 待办
+
+本轮无剩余开发和玩法裁决。按用户要求只预检，不合入 main。本支与 main 的预测结果和本支文件树相同，无代码冲突。同期火断、冰霜击与冰击及灼热手、攻击入界、水流起点四个工作树按当时磁盘内容预览，只有 NOTES、RULES 或 HANDOFF 冲突。各支仍可能变化，未来集成前按实际 tip 核对。[预检日志](runs/heal/preflight.log)注明哪些工作树包含未提交修改。未在其他分支执行合并或改写文件。
+
+## 踩过的坑
+
+- 旧实机先砍原木再接回整树，漏掉「只有一片叶受损」。手搭替代木的老断言也曾假定非玩家移除不留记录。本支先确认原树损伤有记录，再清掉该记录，验证手搭木不能另开窗口。
+- 本地实机用 `dev/healing/check.gradle` 加 `-PtreeDamage`，再用 `python dev/healing/verify.py runs/healingCheck/<该次目录>`。天然单叶样本用 `-PforestLeaf`，然后 `-PreopenForest=<该次 UUID>` 仅重开一次。本机保留重开前的样本 runs/heal/forest-input。不进入个人档。
+- 当前仅针对治愈范围验证，未重跑无关整套，未验公网多人、第三方自定义树、领地或光影。严格来源依赖原版 TreeFeature，离线独立服公钥请求超时未影响本次断言。首次新测试编译失败已修复，不计撤修证据。build 和 runs 为本机忽略目录。
+
+## 原主线交接
+
 # HANDOFF · 八支集成｜2026-12-30
 
 ## 当前状态
