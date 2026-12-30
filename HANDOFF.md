@@ -1,3 +1,38 @@
+# HANDOFF · 灼热手汽化与收手｜2026-12-30
+
+## 当前状态
+
+**已完成，未合并、未推送。** 工作树 `D:/Develop/mtr-heat-hand-snow-stop`，本地 `fix/heat-hand-snow-stop` 从干净的 `main@b938374` 新建。功能提交 `c9fc47d`，交接取整支。只读[功能预检](runs/heat/product-preflight.log)与[完整分支预检](runs/heat/preflight.log)。[规格](docs/specs/2026-12-30-heat-hand-snow-stop.md) · [计划](docs/plans/2026-12-30-heat-hand-snow-stop.md) · [裁决](RULES.md) · [进度](NOTES.md)
+
+准星 4 格，命中处半径 5 格。积雪层、细雪和雪块直接汽化，四种冰照旧化水，超热维度蒸发。命中与落空均在完成当帧停止施法、熄灭掌光。每次 4 魔力，自己及 2 格内玩家仍有 12 秒解冻防冻。
+
+## 已改文件
+
+- 服务端 `HeatHandCast` 识别 `BlockTags.SNOW`，只在实际变块时广播一次蒸汽，保留逐格保护。客户端 `ClientChant` 收到完成消息后立即结束本术动作，`ClientHeatHand` 只在咏唱期画掌光。`HeatHand` 去掉旧持续动作。`HeatHandView` 保留原 v1 编解码，不改注册、存档或其他魔术。联机双方一起更新。
+- 中英语言、`BookEffects`、[指南](README.md)与[三联图](docs/player-media/guide/heat-hand.png)同步。K 和单术书共用可改键介绍，教科书悬停标明防冻时长。保留 HUD、三档、快捷栏和练习规则。
+- [快速检查](tests/contracts.py)、[单测](src/test/java/com/azhi/mushoku/magic/core/fire/HeatHandTest.java)、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/HeatHandGameTests.java)、[实机驱动](dev/heat-hand/java/HeatCheck.java)、[截图检查](dev/heat-hand/verify_heat.py)、[悬停检查](dev/textbooks/java/TooltipCheck.java)进仓。下列日志与临时驱动只在本工作树。
+
+| 验收 | 本轮证据 |
+| --- | --- |
+| 构建及成品 | [定向 test build](runs/heat/build.log) 25/25，全部 GameTest 编译。悬停更新后[增量构建](runs/heat/final-build.log)、[包契约](runs/heat/jar.log)和[对账](runs/heat/audit.log)通过。正式包 [JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 共 338 类、177 资源，SHA-256 为 `dcc58d69e975e49839e7397ea37e77ad9c1b02646a2e48c7efae57dbfedeceaa` |
+| 隔离服 | 雪产物单撤[水源报错](runs/heat/snow-red.log)后[恢复 1/1](runs/heat/snow-restored.log)。单撤追踪修复[迟到重放报错并恢复 1/1](runs/heat/tracking-proof.log)。其余[定向 10/10](runs/heat/server-rest.log)含水流共存，累计 12 个不同场景 |
+| 游戏实机 | [旧动作与恢复](runs/heat/client-proof.log)分别退出 1 和 0。命中和打空[同帧抬手量为零](runs/heat/proof/runs/heatCheck/b799a5ce-c355-4d87-80cb-7573ce2a03e4/samples.txt)，取消不耗魔，按住不重发。截图[旧版 7 帧残留](runs/heat/pixels-red.log)，[新版 13 帧通过](runs/heat/pixels-restored.log)。[模拟旁观](runs/heatObserver/953a9e0c-6cdb-48c5-b208-63a4049c2391/trace.txt)截短和无咏唱收手，重入后注入旧快照也不复燃 |
+| 介绍和悬停 | [首轮](runs/panelCheck/17306857-2b1f-4c0b-9fee-0d0ca67cec2d/descriptions.tsv)英文 18 组完整，中文有孤行。只缩短中文后[18 组和 HUD 通过](runs/heat/compact-pages.log)。[悬停两种语言](runs/textbookCheck/f90f284f-57ac-445d-a5f0-a781a20132ae/hover.txt)和[像素](runs/heat/hover-pixels.log)通过。源码[六组撤修](runs/heat/fast-proof.log)及[悬停撤修](runs/heat/hover-proof.log)均命中目标，逐次恢复 580 份输入后通过 |
+
+## 待办
+
+无阻塞或玩法裁决。保留分支和工作树，不做合并。未验公网多人、第三方模组、外置光影和个人存档。旁观采用集成服 FakePlayer 和客户端 RemotePlayer，额外重放旧协议快照。未重复跑无关全套测试。
+
+## 踩过的坑
+
+- [同期工作树快照](runs/heat/other-worktrees.log)独立于 main 预检，包含未提交工作。冰结领域 `feature/icicle-field` 也改了 `HeatHandCast.product`，将来需同时保留其领域冰坐标与解冻分支、本支雪标签直接变空气和四冰维度逻辑。冰霜刃 `feature/icicle-edge` 紧邻修改 `tests/contracts.py`，需分别保留两术换行检查。进度与裁决文件也在多支同改。其他工作树未写入，未测试组合。
+- 只看服务端施法是否结束会漏掉客户端旧保暖手势。检查完成包同帧、继续按键、移动、转向和重新入视野。冰水会流入原雪格，故先在当刻检查产物，另设纯雪场。首次旁观撤修缺导入的编译失败已作废，最终只放回追踪方法，命中实际重放断言。
+- 旧版中文在 390 宽 K 和 320 宽书页留下单独句号。使用真实字体改键验证。最后一次悬停调整只影响 `BookEffects` 和本术悬停标签，成品与最后一次悬停实机的全部正式类、资源一致。与主树旧包另有 13 项仅差换行。
+
+以下保留原主线交接存档，仅供追溯。
+
+---
+
 # HANDOFF · 五支修复与优化集成｜2026-12-30
 
 ## 当前状态
