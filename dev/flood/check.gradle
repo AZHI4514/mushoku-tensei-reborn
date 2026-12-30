@@ -1,0 +1,41 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/floodCheck -I dev/flood/check.gradle runClient
+// python dev/flood/verify.py runs/floodCheck/<run>
+// Disposable creative world. Keep the probe and its client resources out of the production jar.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/floodCheck'))
+    def run = file("runs/floodCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/flood/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Flood check is development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.flood.report', report.absolutePath
+            programArguments.addAll '--username', 'FloodCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+guiScale:2
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:60
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No client evidence in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Flood failure in $report")
+            }
+        }
+    }
+}

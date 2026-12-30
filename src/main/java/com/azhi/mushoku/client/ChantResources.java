@@ -30,7 +30,8 @@ public final class ChantResources {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
-            for (String id : List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD,
+            for (String id : List.of(Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
+                    Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING, Spell.FORTRESS, Spell.LANCE, Spell.PILLAR, Spell.HEDGEHOG,
                     Spell.BURNING_PLACE, Spell.HEAT_HAND, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
                     Spell.EXODUS,
@@ -45,7 +46,7 @@ public final class ChantResources {
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
-                        case Spell.DEEP_MIST -> 160;
+                        case Spell.DEEP_MIST, Spell.FLOOD -> 160;
                         default -> 100;
                     };
                     int expectedLines = switch (id) {
@@ -57,7 +58,8 @@ public final class ChantResources {
                     };
                     if (text.lines().size() != expectedLines || text.lines().getLast().end() != duration)
                         throw new IllegalArgumentException("Incomplete chant");
-                    loaded.put(spell, ChantWords.of(text));
+                    // The only attested Flood Flush verse is already shortened. Scale it to either clock.
+                    loaded.put(spell, id.equals(Spell.FLOOD) ? new ChantWords(text, text) : ChantWords.of(text));
                 } catch (Exception error) {
                     LogUtils.getLogger().error("Cannot display chant {}", path, error);
                 }

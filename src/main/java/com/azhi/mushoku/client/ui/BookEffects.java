@@ -4,6 +4,7 @@ import com.azhi.mushoku.magic.core.Blizzard;
 import com.azhi.mushoku.magic.core.Confinement;
 import com.azhi.mushoku.magic.core.Healing;
 import com.azhi.mushoku.magic.core.DeepMist;
+import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
@@ -44,6 +45,9 @@ record BookEffects(Component left, Component right) {
             case Spell.WATER -> List.of(
                     hit(WaterBallFlight.DAMAGE, WaterBallFlight.RANGE),
                     row(speed(WaterBallFlight.SPEED), time("lifetime", WaterBallFlight.MAX_AGE_TICKS)));
+            case Spell.FLOOD -> List.of(
+                    row(blocks("range", Flood.RANGE), blocks("max_width", Flood.WIDTH)),
+                    row(blocks("depth", Flood.DEPTH), time("hold", Flood.HOLD)));
             case Spell.DEEP_MIST -> List.of(
                     row(blocks("radius", DeepMist.RADIUS), time("duration", DeepMist.LIFETIME)),
                     row(blocks("above", DeepMistField.ABOVE), blocks("below", DeepMistField.BELOW)),
