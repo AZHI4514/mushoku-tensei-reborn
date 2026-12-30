@@ -16,6 +16,7 @@ import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.fire.Fireball;
 import com.azhi.mushoku.magic.core.fire.FireballBloom;
 import com.azhi.mushoku.magic.core.fire.FlameSlice;
+import com.azhi.mushoku.magic.core.fire.Flamethrower;
 import com.azhi.mushoku.magic.core.storm.StormParams;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
 import com.azhi.mushoku.magic.runtime.DeepMistField;
@@ -65,6 +66,10 @@ record BookEffects(Component left, Component right) {
             case Spell.FLAME_SLICE -> List.of(
                     pierce(FlameSlice.DAMAGE, FlameSlice.RANGE),
                     row(blocks("blade", 2 * FlameSlice.HALF_SPAN), speed(FlameSlice.SPEED)));
+            case Spell.FLAMETHROWER -> List.of(
+                    area(Flamethrower.DAMAGE, Flamethrower.RANGE),
+                    row(field("angle", text("degrees", Flamethrower.ANGLE), RANGE), time("flight", Flamethrower.FLIGHT)),
+                    row(blocks("end_height", Flamethrower.HEIGHT), Component.empty()));
             case Spell.EX_FLAME -> List.of(
                     area(ExFlame.DAMAGE, ExFlame.RANGE),
                     projectile(ExFlame.RADIUS, ExFlame.SPEED),

@@ -39,6 +39,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.BURNING_PLACE, "2 3 6 3 9 3 0.2"),
             Map.entry(Spell.FIREBALL, "5 24 0.5 20 3 0 2.4 144"),
             Map.entry(Spell.FLAME_SLICE, "5 10 4 25"),
+            Map.entry(Spell.FLAMETHROWER, "11 16 60 1.2 10"),
             Map.entry(Spell.EX_FLAME, "11 48 2 30 6 6 2"),
             Map.entry(Spell.EXODUS, "20 80 5 25 10 0.6 5"),
             Map.entry(Spell.LANCE, "3 3 4 36 1 15"),
@@ -177,7 +178,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
 
     static void verify(Path report) throws IOException {
         Files.write(report.resolveSibling("hover.txt"), log);
-        require(samples == 31, "drawn " + samples + " of 31");
+        require(samples == 33, "drawn " + samples + " of 33");
         if (!errors.isEmpty()) {
             Files.write(report.resolveSibling("errors.txt"), errors);
             throw new AssertionError(errors.size() + " issues, first " + errors.getFirst());

@@ -20,6 +20,7 @@ public final class SpellEffects {
         register(Spell.FORTRESS_EFFECT, PlayerChants::activateFortress);
         register(Spell.LANCE_EFFECT, PlayerChants::activateLance);
         register(Spell.FLAME_SLICE, FlameSliceEntity::launch);
+        register(Spell.FLAMETHROWER, FlamethrowerEntity::launch);
         register(Spell.PILLAR, EarthPillarEntity::launch);
         register(Spell.BURNING_PLACE_EFFECT, BurningPlace::ignite);
         register(Spell.FIREBALL_EFFECT, FireballEntity::launch);

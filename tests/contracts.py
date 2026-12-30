@@ -349,7 +349,7 @@ DESCRIPTION_HINTS = {
     "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
-    "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint",
+    "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "FLAMETHROWER": "flamethrower_hint",
     "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
 }
 
@@ -484,12 +484,14 @@ FULL_RANK_NAMES = {
     "初级": "BEGINNER", "中级": "INTERMEDIATE", "上级": "ADVANCED",
     "圣级": "SAINT", "王级": "KING", "帝级": "EMPEROR", "神级": "GOD",
 }
-FORMAL_DESCRIPTION_SPELLS = (
+# Only spells that existed before the balance migration have a before/after row.
+BALANCE_MIGRATIONS = (
     "water_waterball", "water_deep_mist", "water_blizzard_storm",
     "water_cumulonimbus", "water_lightning", "fire_burning_place", "fire_ex_flame",
     "fire_exodus_flame", "fire_flame_slice", "fire_fireball", "barrier_confinement_barrier",
     "earth_lance", "earth_pillar", "earth_fortress", "earth_hedgehog",
 )
+FORMAL_DESCRIPTION_SPELLS = BALANCE_MIGRATIONS + ("fire_flamethrower",)
 
 
 def check_fireball(root: Path) -> list[str]:
@@ -737,7 +739,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     published = dict(re.findall(r"^\| `(\w+)` [^|]+ \| [^|]+ \| (\d+) \|", rules, re.M))
     migration = details.partition("## 现有法术对照")[2]
     shipped = re.findall(r"^\| ([^|]+) \| `(\w+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$", migration, re.M)
-    if sorted(row[1] for row in shipped) != sorted(FORMAL_DESCRIPTION_SPELLS):
+    if sorted(row[1] for row in shipped) != sorted(BALANCE_MIGRATIONS):
         errors.append("魔术数值对照应逐一列出正式法术 ID")
     for name, spell_id, cost, damage, duration in shipped:
         final = (cost.split(" → ")[-1], damage.split(" → ")[-1], re.sub(r"\d+ → ", "", duration))
@@ -841,6 +843,29 @@ def check_chant_reload(source: Path, expected: set[str]) -> list[str]:
     return [f"客户端咏文载入清单缺少 {name}" for name in sorted(expected - loaded)]
 
 
+def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]:
+    """Catch an outdated shelf in the registration notes or player guide before launching Minecraft."""
+    try:
+        rules = (root / "RULES.md").read_text(encoding="utf-8")
+        guide = (root / "README.md").read_text(encoding="utf-8")
+    except OSError as exc:
+        return [f"无法核对教科书数量 {exc}"]
+    entry = next((line for line in rules.splitlines() if line.startswith("| 物品 / 物品标签 / 创造页 |")), "")
+    counts = {}
+    for spell in definitions.values():
+        school = spell.get("school")
+        label = chinese.get(f"magic.{MOD_ID}.school.{school}", school)
+        counts[label] = counts.get(label, 0) + 1
+    errors = []
+    for label, total in counts.items():
+        if not re.search(rf"{re.escape(str(label))}\s*{total}\b", entry):
+            errors.append(f"RULES 注册清单与正式教科书数量不符，应为{label} {total}")
+    for unit in ("本教科书", "门魔术"):
+        if not re.search(rf"\b{len(definitions)}\s*{unit}", guide):
+            errors.append(f"README 与正式清单不符，应为 {len(definitions)} {unit}")
+    return errors
+
+
 def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     """Dev clients run outside the ordinary build. Catch stale book/character setup before launch."""
     errors = []
@@ -889,6 +914,11 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     cases = {ids.get(key, key) for key in re.findall(r"caseSpell\.(\w+)->", effects)}
     if cases != set(definitions):
         errors.append(f"悬停效果与正式术式不符 {sorted(cases ^ set(definitions))}")
+    spray = effects.partition("caseSpell.FLAMETHROWER->")[2].partition("caseSpell.")[0]
+    if not (spray.endswith(");") and all(term in spray for term in (
+            "area(Flamethrower.DAMAGE,Flamethrower.RANGE)", 'field("angle",text("degrees",Flamethrower.ANGLE)',
+            'time("flight",Flamethrower.FLIGHT)', 'blocks("end_height",Flamethrower.HEIGHT)'))):
+        errors.append("火焰放射悬停分支须完整结束并绑定范围伤害、射程、扇角、飞行时间和末端高度")
     # Placement clearance and the invisible barrier height are independent. A valid translation
     # and a complete catalog alone let the old volume-only tooltip survive a clean merge.
     seal = effects.partition("caseSpell.CONFINEMENT->")[2]
@@ -909,7 +939,7 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     keys = set(re.findall(r'(?<!\.)(?:text|field|value|blocks|time)\("([a-z_]+)"', tip + effects))
     keys.update(("on_release", "read"))
     formats = {"seconds": 1, "distance": 1, "velocity": 1, "percent": 1,
-               "prism": 3, "hits": 2}
+               "prism": 3, "hits": 2, "degrees": 1}
     prefix = f"tooltip.{MOD_ID}."
     for loc in ("zh_cn", "en_us"):
         lang = resource(assets / "lang" / f"{loc}.json")
@@ -1022,6 +1052,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     for name, key, action in (
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
             ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
+            ("fire_flamethrower", "FLAMETHROWER", "FlamethrowerEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
             ("barrier_confinement_barrier", "CONFINEMENT", "PlayerChants::activateConfinement")):
@@ -1069,7 +1100,7 @@ def check_entity_names(source: Path, languages: dict[str, dict]) -> list[str]:
             errors.append(f"无法解析实体注册 ID {token}")
         else:
             ids.add(name)
-    fire_shots = {"fire_fireball", "fire_ex_flame", "fire_exodus_flame", "fire_flame_slice"}
+    fire_shots = {"fire_fireball", "fire_ex_flame", "fire_exodus_flame", "fire_flame_slice", "fire_flamethrower"}
     for name in sorted(fire_shots - ids):
         errors.append(f"火术缺少注册实体 {name}")
     for locale, translations in languages.items():
@@ -1360,6 +1391,16 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"{path.relative_to(root)}: {exc}")
             return {}
 
+    spray = "fire_flamethrower"
+    if resource(spell_dir / f"{spray}.json") != dict(
+            id=f"{MOD_ID}:{spray}", name=f"spell.{MOD_ID}.{spray}", school="fire", rank="intermediate",
+            mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{spray}"):
+        errors.append("火焰放射应为火中级、耗魔 12、咏唱 160、冷却 10 tick，效果须与术同名")
+    for loc, label, terms in (("zh_cn", "火焰放射", ("扇形", "一次")), ("en_us", "Flamethrower", ("cone", "once"))):
+        lang = resource(lang_dir / f"{loc}.json")
+        hint = lang.get(f"ui.{MOD_ID}.flamethrower_hint", "")
+        if lang.get(f"spell.{MOD_ID}.{spray}") != label or not all(word in hint for word in terms):
+            errors.append(f"{loc} 火焰放射须用原名，并说明扇面单次伤害")
     barrier = "barrier_confinement_barrier"
     if resource(spell_dir / f"{barrier}.json") != dict(
             id=f"{MOD_ID}:{barrier}", name=f"spell.{MOD_ID}.{barrier}", school="barrier", rank="king",
@@ -1388,12 +1429,19 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
-                                  ("earth_hedgehog", 240, 5),
+                                  ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
         try:
             rows = json.loads(chant.read_text(encoding="utf-8"))
             validate_chant(rows, duration, count)
+            if name == spray:
+                en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
+                zh = "".join(row["zh"] for row in rows)
+                if (en != "May this small, smoldering fire call forth a great and searing blessing! Flamethrower!"
+                        or zh != "愿这微小的残火，唤来盛大灼热的祝福。火焰放射！"
+                        or rows[-1]["stress"] != "Flamethrower!" or rows[-1]["zh"] != "火焰放射！"):
+                    errors.append("火焰放射双语原文或截短术名错误")
             if name == barrier and (rows[-1]["stress"], rows[-1]["zh"]) != ("Confinement Barrier!", "封锁结界！"):
                 errors.append("封锁结界的双语咏文应以设定原名收尾")
         except (OSError, ValueError) as exc:
@@ -1572,6 +1620,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             errors.append(f"{loc} 缺少魔术或书的语言键 {sorted(missing)}")
 
     errors.extend(check_textbooks(source, assets, data, definitions, resource))
+    errors.extend(check_book_counts(root, definitions, resource(lang_dir / "zh_cn.json")))
     errors.extend(check_textbook_probes(root, definitions))
 
     # 8c. K 面板研习册控件必须使用独立样式，不能把教科书按钮一并染色。
@@ -1747,6 +1796,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
                      f"data/{MOD_ID}/spell_threshold/fire.json",
                      f"assets/{MOD_ID}/chant/fire_flame_slice.json",
+                     f"assets/{MOD_ID}/chant/fire_flamethrower.json",
                      f"assets/{MOD_ID}/chant/fire_fireball.json",
                      f"assets/{MOD_ID}/geo/fire_fireball.geo.json",
                      f"assets/{MOD_ID}/animations/fire_fireball.animation.json",
@@ -1775,7 +1825,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
         for art in ("gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
-                    "gui/magic/fire_flame_slice",
+                    "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
@@ -1865,6 +1915,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/EarthPillarRenderer", "client/vfx/PillarMesh", "client/vfx/PillarMesh$Facet"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少土落弹实现 {cls}")
+        for cls in ("magic/core/fire/Flamethrower", "magic/runtime/FlamethrowerEntity", "client/vfx/ClientFlamethrower"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少火焰放射实现 {cls}")
         for cls in ("magic/core/fire/ExFlame", "magic/runtime/ExFlameEntity", "magic/runtime/ExFlameImpact",
                     "magic/runtime/BlockPlacement", "client/ExFlameRenderer", "client/ExFlameRenderer$Model",
                     "client/vfx/ClientExFlame", "client/vfx/FlameProjection"):
