@@ -7,6 +7,7 @@ import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.IceSmash;
 import com.azhi.mushoku.magic.core.IcicleBreak;
+import com.azhi.mushoku.magic.core.SonicBoom;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
@@ -82,6 +83,10 @@ record BookEffects(Component left, Component right) {
             case Spell.HEAT_HAND -> List.of(
                     row(blocks("melt_range", HeatHand.RANGE), blocks("melt_radius", HeatHand.MELT_RADIUS)),
                     row(blocks("warm_radius", HeatHand.RADIUS), time("duration", HeatHand.DURATION)));
+            case Spell.SONIC_BOOM -> List.of(
+                    pierce(SonicBoom.DAMAGE, SonicBoom.RANGE),
+                    row(blocks("blade", 2 * SonicBoom.HALF_SPAN), speed(SonicBoom.SPEED)),
+                    row(blocks("wind_push", SonicBoom.PUSH_BLOCKS), Component.empty()));
             case Spell.FLAME_SLICE -> List.of(
                     pierce(FlameSlice.DAMAGE, FlameSlice.RANGE),
                     row(blocks("blade", 2 * FlameSlice.HALF_SPAN), speed(FlameSlice.SPEED)));

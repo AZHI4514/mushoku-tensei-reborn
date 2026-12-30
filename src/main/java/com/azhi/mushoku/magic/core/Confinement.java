@@ -40,6 +40,7 @@ public final class Confinement {
             case Spell.ICICLE_BREAK -> IcicleBreak.RANGE;
             case Spell.BLIZZARD_EFFECT -> Blizzard.RANGE;
             case Spell.FIREBALL_EFFECT -> Fireball.RANGE;
+            case Spell.SONIC_BOOM -> SonicBoom.RANGE;
             case Spell.FLAME_SLICE -> FlameSlice.RANGE;
             case Spell.FLAMETHROWER -> Flamethrower.RANGE;
             case Spell.EX_FLAME_EFFECT -> ExFlame.RANGE;

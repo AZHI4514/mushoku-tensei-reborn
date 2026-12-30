@@ -1,0 +1,41 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/sonicCheck -I dev/sonic-boom/check.gradle runClient
+// python dev/sonic-boom/verify.py runs/sonicCheck/<run>
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/sonicCheck'))
+    def run = file("runs/sonicCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/sonic-boom/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Wind check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.sonic.report', report.absolutePath
+            programArguments.addAll '--username', 'SonicCheck', '--width', '960', '--height', '540'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No wind sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Wind check failed. See $report")
+            }
+        }
+    }
+}
