@@ -12,6 +12,7 @@ public final class PanelChants {
     public static void checkSpells() {
         check(Spell.WATER, null, 3, 100);
         check(Spell.DEEP_MIST, null, 4, 160);
+        check(Spell.ICICLE_BREAK, ModEntities.ICICLE_BREAK.get().getDescriptionId(), 4, 160);
         check(Spell.BLIZZARD, null, 8, 240);
         check(Spell.STORM, null, 8, 400);
         check(Spell.LIGHTNING, null, 8, 600);

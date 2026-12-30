@@ -32,6 +32,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
     private static final Map<String, String> EFFECTS = Map.ofEntries(
             Map.entry(Spell.WATER, "6 24 18 2"),
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
+            Map.entry(Spell.ICICLE_BREAK, "7 2 32 7 0.5 1 3"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
             Map.entry(Spell.STORM, "38 1 128 6 256 28 28.1 4 48 50"),
             // Independent of the production profile. The strike is at 4 s and clearing ends at 7 s.
@@ -177,7 +178,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
 
     static void verify(Path report) throws IOException {
         Files.write(report.resolveSibling("hover.txt"), log);
-        require(samples == 31, "drawn " + samples + " of 31");
+        require(samples == 2 * EFFECTS.size() + 1, "incomplete hover samples " + samples);
         if (!errors.isEmpty()) {
             Files.write(report.resolveSibling("errors.txt"), errors);
             throw new AssertionError(errors.size() + " issues, first " + errors.getFirst());

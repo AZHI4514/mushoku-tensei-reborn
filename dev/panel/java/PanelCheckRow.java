@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceLocation;
 /** Use the centers of the rendered squares, independently of the panel's layout and hit boxes. */
 final class PanelCheckRow extends GuiGraphics {
     private static final List<String> ORDER = List.of(Spell.WATER, Spell.LIGHTNING, Spell.LANCE,
-            Spell.FIREBALL, Spell.FLAME_SLICE, Spell.STORM, Spell.PILLAR, Spell.DEEP_MIST,
+            Spell.FIREBALL, Spell.FLAME_SLICE, Spell.STORM, Spell.PILLAR, Spell.ICICLE_BREAK,
             Spell.EXODUS, Spell.CONFINEMENT);
     private final MagicPanel panel;
     private final TreeMap<Integer, Integer> centers = new TreeMap<>();
@@ -48,7 +48,7 @@ final class PanelCheckRow extends GuiGraphics {
                 var row = new PanelCheckRow(mc, panel);
                 // Start on the practice tab. Visit both storms and both kinds of ground spell
                 // before reopening the third fire beginner page. None of these clicks edits a slot.
-                for (var id : List.of(Spell.CONFINEMENT, Spell.LANCE, Spell.STORM, Spell.LIGHTNING, Spell.FLAME_SLICE)) {
+                for (var id : List.of(Spell.CONFINEMENT, Spell.LANCE, Spell.STORM, Spell.ICICLE_BREAK, Spell.LIGHTNING, Spell.FLAME_SLICE)) {
                     row.click(ORDER.indexOf(id), true);
                     row = new PanelCheckRow(mc, panel);
                     row.expectDetail(id);

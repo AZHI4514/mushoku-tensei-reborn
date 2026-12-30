@@ -35,9 +35,6 @@ public final class ClientBlizzard {
     private static final ResourceLocation POWDER = ResourceLocation.fromNamespaceAndPath(
             Mushoku.MOD_ID, "textures/blizzard/powder.png");
     private static final int DRIFT = 23;
-    private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final Vec3 LIGHT = new Vec3(-.47, .82, .32).normalize();
-
     private ClientBlizzard() {}
 
     @SubscribeEvent public static void receive(BlizzardBurst.Received event) {
@@ -98,7 +95,7 @@ public final class ClientBlizzard {
             double a = turn + i * Math.PI / 3;
             Vec3 dir = new Vec3(Math.cos(a), i == 0 ? 3 : 1.1, Math.sin(a)).normalize();
             double length = scale * (i == 0 ? 1 : .67) * gather;
-            crystal(c, palm.add(dir.scale(length)), dir, length, a, .96);
+            IceCrystal.draw(c, palm.add(dir.scale(length)), dir, length, a, .96);
         }
         var center = player.getPosition(partial).add(0, player.getBbHeight() * .49, 0);
         double unfurl = smooth((progress - .93) / .07);
@@ -111,7 +108,7 @@ public final class ClientBlizzard {
             Vec3 tip = center.add(outward.scale(.68 + .21 * f + .21 * unfurl)).add(0, .28 * height, 0);
             Vec3 axis = outward.add(0, .82 * (1 - unfurl), 0).normalize();
             double length = f * gather * (.36 + .13 * Math.cos(i * 1.7));
-            crystal(c, tip, axis, length, a + turn, f * (local ? .58 : .94));
+            IceCrystal.draw(c, tip, axis, length, a + turn, f * (local ? .58 : .94));
         }
     }
 
@@ -154,7 +151,7 @@ public final class ClientBlizzard {
                     double clearance = tip.subtract(ray.axis.scale(along)).distanceTo(c.camera) - .22 * length;
                     double visible = smooth((clearance - .05) / .2);
                     if (visible < .01) continue;
-                    crystal(c, tip, ray.axis, length, shape.roll() + t * .115, .98 * visible);
+                    IceCrystal.draw(c, tip, ray.axis, length, shape.roll() + t * .115, .98 * visible);
                     Vec3 rear = tip.subtract(ray.axis.scale(length));
                     c.line(rear, rear.subtract(ray.axis.scale(Math.min(.62, distance * .24))), .015, 0xb6e9f9, .33 * visible);
                 } else {
@@ -228,34 +225,4 @@ public final class ClientBlizzard {
     }
 
     /** An off-centre point, broad shoulder and short fractured base. Adapted from Crystal Bloom's cb_frame. */
-    private static void crystal(WaterCanvas c, Vec3 tip, Vec3 axis, double length, double roll, double opacity) {
-        if (length < .004) return;
-        double width = length * (.18 + .04 * Math.sin(roll * .23));
-        var side = axis.cross(Math.abs(axis.y) > .95 ? new Vec3(1, 0, 0) : UP).normalize();
-        var across = side.cross(axis);
-        var shoulder = tip.subtract(axis.scale(.69 * length));
-        var butt = tip.subtract(axis.scale(length)).add(across.scale(width * .29));
-        Vec3 previous = null;
-        for (int i = 0; i <= 6; i++) {
-            double angle = roll + i * Math.PI / 3;
-            var ridge = shoulder.add(side.scale(Math.cos(angle) * width)).add(across.scale(Math.sin(angle) * width * .83));
-            if (previous != null) {
-                facet(c, tip, previous, ridge, opacity, false);
-                facet(c, butt, ridge, previous, opacity, true);
-            }
-            previous = ridge;
-        }
-    }
-
-    private static void facet(WaterCanvas c, Vec3 peak, Vec3 a, Vec3 b, double alpha, boolean root) {
-        Vec3 n = b.subtract(peak).cross(a.subtract(peak)).normalize();
-        if (n.dot(c.camera.subtract(peak)) <= 0) return;
-        double light = n.dot(LIGHT);
-        int rgb = light > .67 ? 0xf2ffff : light > .28 ? 0xbcebf9 : light > -.15 ? 0x79bdd8
-                : light > -.58 ? 0x548daf : 0x355879;
-        c.quad(peak, b, a, peak, rgb, alpha);
-        if (!root && light > -.18) {
-            c.quad(peak, b, b.lerp(a, .105), peak, 0xf6ffff, alpha);
-        }
-    }
 }
