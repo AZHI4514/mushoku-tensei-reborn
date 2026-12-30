@@ -77,7 +77,7 @@ public class HeatHandGameTests {
         chant(p, 100);
         h.assertTrue(!PlayerChants.active(p) && p.getTicksFrozen() == 0 && p.getData(PlayerMana.MANA) == 6
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 1
-                && h.getBlockState(TARGET).isAir(), "Full chant must spend four, thaw and melt once");
+                && h.getBlockState(TARGET).is(Blocks.WATER), "Full chant must spend four, thaw and melt once");
         chant(p, 100);
         h.assertTrue(p.getData(PlayerMana.MANA) == 2 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 2,
                 "Dry cast must warm, with no full recovery");
@@ -116,18 +116,28 @@ public class HeatHandGameTests {
     }
 
     @GameTest(template = "gametest_fortress", timeoutTicks = 270)
-    public static void heatHandTracksAimOneBlockPerSecond(GameTestHelper h) {
+    public static void heatHandMeltsOneSphereWithoutRetargeting(GameTestHelper h) {
         var p = caster(h);
         h.setBlock(TARGET.below(), Blocks.STONE);
         h.setBlock(TARGET, Blocks.SNOW);
-        h.setBlock(TARGET.south(), Blocks.POWDER_SNOW);
-        var turn = EYE.east(3);
-        h.setBlock(turn, Blocks.POWDER_SNOW);
+        var water = List.of(Blocks.POWDER_SNOW, Blocks.SNOW_BLOCK, Blocks.ICE,
+                Blocks.FROSTED_ICE, Blocks.PACKED_ICE, Blocks.BLUE_ICE);
+        var positions = List.of(TARGET.south(), TARGET.east(5), TARGET.west(3).above(4),
+                TARGET.west(), TARGET.east(2).below(3), TARGET.north(5));
+        for (int i = 0; i < water.size(); i++) h.setBlock(positions.get(i), water.get(i));
+        var outside = TARGET.east(5).above();
+        h.setBlock(outside, Blocks.BLUE_ICE);
         chant(p, 100);
-        HeatHandCast.tick(new PlayerTickEvent.Post(p));
-        h.assertTrue(h.getBlockState(TARGET).isAir() && h.getBlockState(TARGET.south()).is(Blocks.POWDER_SNOW)
-                && h.getBlockState(turn).is(Blocks.POWDER_SNOW), "Opening pulse must melt exactly one thin layer");
-        // A turn may arrive while the head animation is still facing the old block.
+        h.assertTrue(h.getBlockState(TARGET).isAir() && h.getBlockState(TARGET.below()).is(Blocks.STONE),
+                "Snow layer should disappear without changing stone");
+        for (int i = 0; i < water.size(); i++) {
+            var state = h.getBlockState(positions.get(i));
+            h.assertTrue(state.is(Blocks.WATER) && state.getFluidState().isSource(),
+                    "Missing water source for " + water.get(i) + " at " + positions.get(i) + " got " + state);
+        }
+        h.assertTrue(h.getBlockState(outside).is(Blocks.BLUE_ICE), "Melt reached outside five-block sphere");
+        var turn = EYE.east(3);
+        h.setBlock(turn, Blocks.PACKED_ICE);
         p.setYHeadRot(0);
         p.setYRot(-90);
         for (int t = 1; t <= 240; t++) {
@@ -135,21 +145,65 @@ public class HeatHandGameTests {
             h.runAfterDelay(age, () -> {
                 p.setTicksFrozen(40);
                 HeatHandCast.tick(new PlayerTickEvent.Post(p));
-                boolean pulse = age < 240 && age % 20 == 0;
-                h.assertTrue(h.getBlockState(turn).isAir() == pulse, "Wrong retarget pulse at " + age);
-                h.assertTrue(h.getBlockState(TARGET.south()).is(Blocks.POWDER_SNOW), "Kept the original aim");
+                h.assertTrue(h.getBlockState(turn).is(Blocks.PACKED_ICE), "Heat Hand melted again at tick " + age);
                 h.assertTrue(p.getTicksFrozen() == (age < 240 ? 0 : 40), "Wrong warmth lifetime at " + age);
-                if (pulse) h.setBlock(turn, Blocks.POWDER_SNOW);
                 if (age == 240) h.succeed();
             });
         }
+    }
+
+    @GameTest(template = "gametest_empty", batch = "heat_nether")
+    public static void heatHandEvaporatesIceAndSnowInTheNether(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        var p = new FakePlayer(nether, new GameProfile(UUID.randomUUID(), "HeatNether"));
+        var target = new BlockPos(8, nether.getMaxBuildHeight() - 8, 8);
+        p.setPos(Vec3.atCenterOf(target).add(0, -p.getEyeHeight(), -2));
+        p.setYRot(0);
+        p.setXRot(0);
+        var samples = List.of(Blocks.POWDER_SNOW, Blocks.SNOW_BLOCK, Blocks.ICE, Blocks.FROSTED_ICE,
+                Blocks.PACKED_ICE, Blocks.BLUE_ICE);
+        var positions = List.of(target, target.west(), target.east(), target.east(2), target.west(3), target.east(5));
+        var originals = positions.stream().map(nether::getBlockState).toList();
+        try {
+            for (int i = 0; i < samples.size(); i++)
+                nether.setBlockAndUpdate(positions.get(i), samples.get(i).defaultBlockState());
+            h.assertTrue(HeatHandCast.melt(p).equals(Optional.of(target)), "Nether melt missed the ice field");
+            for (var pos : positions)
+                h.assertTrue(nether.getBlockState(pos).isAir(), "Nether melt left water or ice at " + pos);
+        } finally {
+            for (int i = 0; i < originals.size(); i++) nether.setBlockAndUpdate(positions.get(i), originals.get(i));
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void heatHandChecksEveryBlock(GameTestHelper h) {
+        var p = caster(h);
+        h.setBlock(TARGET, Blocks.BLUE_ICE);
+        h.setBlock(TARGET.west(), Blocks.PACKED_ICE);
+        h.setBlock(TARGET.east(), Blocks.SNOW_BLOCK);
+        h.setBlock(TARGET.above(), Blocks.CHEST);
+        Consumer<BlockEvent.BreakEvent> protect = event -> {
+            if (event.getPlayer() != p) return;
+            if (event.getPos().equals(h.absolutePos(TARGET.west()))) event.setCanceled(true);
+            if (event.getPos().equals(h.absolutePos(TARGET.east()))) h.setBlock(TARGET.east(), Blocks.STONE);
+        };
+        NeoForge.EVENT_BUS.addListener(protect);
+        try {
+            h.assertTrue(HeatHandCast.melt(p).equals(Optional.of(h.absolutePos(TARGET)))
+                    && h.getBlockState(TARGET).is(Blocks.WATER), "Could not target blue ice");
+            h.assertTrue(h.getBlockState(TARGET.west()).is(Blocks.PACKED_ICE)
+                    && h.getBlockState(TARGET.east()).is(Blocks.STONE)
+                    && h.getBlockState(TARGET.above()).is(Blocks.CHEST), "Range melt bypassed per-block protection");
+        } finally { NeoForge.EVENT_BUS.unregister(protect); }
+        h.succeed();
     }
 
     @GameTest(template = "gametest_fortress")
     public static void heatHandHonorsProtectionObstructionsAndReach(GameTestHelper h) {
         var p = caster(h);
         h.setBlock(TARGET, Blocks.POWDER_SNOW);
-        for (var wall : List.of(Blocks.STONE, Blocks.SNOW_BLOCK, Blocks.ICE, Blocks.PACKED_ICE, Blocks.GLASS)) {
+        for (var wall : List.of(Blocks.STONE, Blocks.GLASS)) {
             h.setBlock(EYE.south(), wall);
             h.assertTrue(HeatHandCast.melt(p).isEmpty() && h.getBlockState(EYE.south()).is(wall)
                     && h.getBlockState(TARGET).is(Blocks.POWDER_SNOW), "Melted through " + wall);
@@ -225,14 +279,14 @@ public class HeatHandGameTests {
             HeatHandCast.tracking(new PlayerEvent.StartTracking(viewer, p));
             h.assertTrue(received.size() == 1 && received.getFirst().started() == start + 7
                     && !received.getFirst().stopped() && received.getFirst().melted().isEmpty()
-                    && h.getBlockState(TARGET).isAir(), "Late tracking replayed melt or missed new warmth");
+                    && h.getBlockState(TARGET).is(Blocks.WATER), "Late tracking replayed melt or missed new warmth");
         });
         for (int t : List.of(20, 27, 227, 240, 246, 247)) {
             h.runAfterDelay(t, () -> {
                 h.setBlock(TARGET, Blocks.POWDER_SNOW);
                 p.setTicksFrozen(55);
                 HeatHandCast.tick(new PlayerTickEvent.Post(p));
-                h.assertTrue(h.getBlockState(TARGET).isAir() == (t < 240), "Wrong independent pulse at " + t);
+                h.assertTrue(h.getBlockState(TARGET).is(Blocks.POWDER_SNOW), "Old or new cast melted again at " + t);
                 h.assertTrue((p.getTicksFrozen() == 0) == (t < 247), "Wrong overlap expiry at " + t);
                 if (t == 247) h.succeed();
             });
@@ -246,8 +300,9 @@ public class HeatHandGameTests {
         p.setYRot(90);
         h.setBlock(TARGET, Blocks.POWDER_SNOW);
         h.setBlock(EYE.west(2), Blocks.POWDER_SNOW);
+        h.setBlock(EYE.west(6), Blocks.ICE);
         chant(p, 100);
-        h.assertTrue(h.getBlockState(TARGET).is(Blocks.POWDER_SNOW) && h.getBlockState(EYE.west(2)).isAir(),
+        h.assertTrue(h.getBlockState(EYE.west(6)).is(Blocks.WATER) && h.getBlockState(EYE.west(2)).is(Blocks.WATER),
                 "Heat Hand followed stale head yaw instead of current aim");
         end(p);
         h.succeed();

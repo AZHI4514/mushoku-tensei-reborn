@@ -53,7 +53,7 @@ public class IcicleBreakGameTests {
         advance(p, 1);
         h.assertTrue(shots(p).size() == 1 && p.getData(PlayerMana.MANA) == 88, "Expected one 12-mana cast");
         var shot = shots(p).getFirst();
-        h.assertTrue(shot.volley().paths().size() == 7 && !shot.volley().last(), "Missing first seven icicles");
+        h.assertTrue(shot.volley().paths().size() == 7 && shot.volley().finished() < 0, "Missing seven airborne icicles");
         PlayerChants.interrupt(p);
         return shot;
     }
@@ -76,32 +76,36 @@ public class IcicleBreakGameTests {
     }
 
     @GameTest(template = "gametest_fortress", batch = "ice_hits")
-    public static void iceTwoPaidHitsKeepFocusAndDoNotSplash(GameTestHelper h) {
+    public static void iceOneFlyingVolleyKeepsFocusWithoutRepeatOrSplash(GameTestHelper h) {
         var p = caster(h, ChantMastery.EMPTY);
         var mob = dummy(h, START.south(9));
         var neighbour = dummy(h, START.south(9).east(2));
         var shot = fire(h, p, 160);
-        var first = shot.volley();
-        h.assertTrue(first.paths().stream().allMatch(IcicleBreakEntity.Path::hit) && mob.getHealth() == 13,
-                "First seven icicles must do exactly 7 damage, got health " + mob.getHealth());
+        var launch = shot.volley();
+        h.assertTrue(launch.impact() == null && mob.getHealth() == 20, "Ice hit before flight");
+        var tips = launch.paths().stream().map(path -> path.point(shot.position(), launch.focus(), 2)).toList();
+        h.assertTrue(tips.stream().distinct().count() == 7 && tips.stream()
+                .allMatch(tip -> Math.abs(tip.z - shot.getZ() - 4) < .001), "Expected seven tips at four blocks");
         p.setYRot(110);
         p.setXRot(-37);
         PlayerChants.start(p);
         h.assertTrue(!PlayerChants.active(p), "Missing full recovery");
-        h.runAfterDelay(9, () -> h.assertTrue(shot.volley() == first && mob.getHealth() == 13, "Early second volley"));
-        h.runAfterDelay(11, () -> {
-            var second = shot.volley();
-            h.assertTrue(second.last() && second.fired() == first.fired() + 10 && second.paths().size() == 7,
-                    "Second volley must fire at S+10");
-            h.assertTrue(second.impact() != null && second.impact().closerThan(first.impact(), .0001)
-                    && mob.getHealth() == 6, "Lost fixed aim or wrong damage after release, health " + mob.getHealth());
+        h.runAfterDelay(3, () -> h.assertTrue(shot.volley() == launch && mob.getHealth() == 20, "Hit faster than 40 m/s"));
+        h.runAfterDelay(6, () -> {
+            var hit = shot.volley();
+            h.assertTrue(hit.finished() - launch.fired() == 5 && hit.paths().stream().allMatch(IcicleBreakEntity.Path::hit),
+                    "Expected one seven-icicle hit on tick five after turning");
+            h.assertTrue(hit.impact().closerThan(launch.focus(), .0001) && mob.getHealth() == 6,
+                    "Seven icicles must do exactly 14 damage, got health " + mob.getHealth());
             h.assertTrue(neighbour.getHealth() == 20 && !neighbour.isOnFire() && !mob.isOnFire(),
                     "Blast added damage or fire");
             h.assertTrue(PlayerSpells.current(p).practice(Spell.School.WATER) == 1
                     && p.getData(PlayerMana.MANA) == 88, "Volley charged twice");
         });
-        h.runAfterDelay(21, () -> {
-            h.assertTrue(shot.isRemoved() && mob.getHealth() == 6, "Burst did not stop at one second");
+        h.runAfterDelay(12, () -> h.assertTrue(shot.volley().fired() == launch.fired() && mob.getHealth() == 6,
+                "Second volley after ten ticks"));
+        h.runAfterDelay(17, () -> {
+            h.assertTrue(shot.isRemoved() && mob.getHealth() == 6 && shots(p).isEmpty(), "Lingering or repeated burst");
             h.succeed();
         });
     }
@@ -130,7 +134,7 @@ public class IcicleBreakGameTests {
             NeoForge.EVENT_BUS.unregister(protect);
         });
         var shot = fire(h, p, 6);
-        h.assertTrue(blasts.isEmpty() && h.getBlockState(wall).is(Blocks.GLASS), "First ice volley exploded");
+        h.assertTrue(blasts.isEmpty() && h.getBlockState(wall).is(Blocks.GLASS), "Ice exploded before arriving");
         h.runAfterDelay(13, () -> {
             h.assertTrue(blasts.size() == 1, "Expected exactly one terminal ice blast, got " + blasts.size());
             var blast = blasts.getFirst();
@@ -146,20 +150,20 @@ public class IcicleBreakGameTests {
     }
 
     @GameTest(template = "gametest_fortress", batch = "ice_miss")
-    public static void iceMissingLastVolleyCannotBlastOldHitOrChase(GameTestHelper h) {
+    public static void iceDoesNotChaseOrBlastVanishedCover(GameTestHelper h) {
         var p = caster(h, new ChantMastery(ChantMastery.THRESHOLD, ChantMastery.THRESHOLD, 0));
         var block = START.south(6).above();
         h.setBlock(block, Blocks.GLASS);
         var shot = fire(h, p, 60);
-        h.assertTrue(shot.volley().impact() != null, "No initial contact");
+        h.assertTrue(shot.volley().focus().distanceTo(shot.position()) == 5.5, "Did not lock initial cover");
         h.setBlock(block, Blocks.AIR);
         var beyond = dummy(h, START.south(9));
         var mark = block.below();
         h.setBlock(mark, Blocks.GLASS);
         h.runAfterDelay(12, () -> {
-            h.assertTrue(shot.volley().last() && shot.volley().impact() == null
+            h.assertTrue(shot.isRemoved() && shot.volley().impact() == null
                     && beyond.getHealth() == 20 && h.getBlockState(mark).is(Blocks.GLASS),
-                    "Missing last volley exploded or passed the original aim point");
+                    "Miss exploded or passed the original aim point");
             h.succeed();
         });
     }
@@ -169,12 +173,12 @@ public class IcicleBreakGameTests {
         var p = caster(h, SILENT);
         var mob = dummy(h, START.south(10));
         var shot = fire(h, p, 6);
-        h.assertTrue(mob.getHealth() == 13, "No initial hit");
+        h.assertTrue(mob.getHealth() == 20 && shot.volley().focus().distanceTo(shot.position()) > 9, "Invalid launch");
         var near = START.south().above();
         h.setBlock(near, Blocks.OBSIDIAN);
         h.runAfterDelay(12, () -> {
-            h.assertTrue(shot.volley().last() && shot.volley().paths().stream().allMatch(path ->
-                    path.hit() && path.end().distanceTo(shot.position()) < 1) && mob.getHealth() == 13,
+            h.assertTrue(shot.volley().finished() - shot.volley().fired() == 1 && shot.volley().paths().stream().allMatch(path ->
+                    path.hit() && path.end().distanceTo(shot.position()) < 1) && mob.getHealth() == 20,
                     "A side icicle skipped cover at the hand");
             h.succeed();
         });
@@ -194,18 +198,61 @@ public class IcicleBreakGameTests {
         for (int i = 1; i <= 32; i++)
             h.assertTrue(level.getBlockState(wall.below(i)).isAir(), "Ice range lane blocked " + i + " below mark");
         var on = fire(h, p, 6);
-        h.assertTrue(on.volley().impact() != null && Math.abs(on.volley().impact().distanceTo(on.position()) - 32) < 1e-5,
-                "Exact 32-block contact missed, path " + on.volley().paths().getFirst() + " from " + on.position());
-        on.discard();
-        p = player(h, p.position().add(0, -.001, 0), Spell.ICICLE_BREAK, SILENT);
-        p.setXRot(-90);
-        var off = fire(h, p, 6);
-        h.assertTrue(off.volley().impact() == null, "Accepted a hit beyond 32 blocks");
-        h.runAfterDelay(12, () -> {
-            boolean untouched = level.getBlockState(wall).is(Blocks.GLASS);
-            level.removeBlock(wall, false);
-            h.assertTrue(off.volley().last() && off.volley().impact() == null && untouched,
-                    "Empty-air ice burst destroyed the range marker");
+        h.assertTrue(on.volley().focus().distanceTo(on.position()) == 32, "Failed to lock range marker");
+        h.runAfterDelay(14, () -> h.assertTrue(level.getBlockState(wall).is(Blocks.GLASS)
+                && on.volley().impact() == null, "Reached marker before tick 16"));
+        h.runAfterDelay(17, () -> {
+            h.assertTrue(on.volley().impact() != null && on.volley().finished() - on.volley().fired() == 16
+                    && Math.abs(on.volley().impact().distanceTo(on.position()) - 32) < 1e-5,
+                    "Exact 32-block contact missed or wrong flight time");
+            level.setBlockAndUpdate(wall, Blocks.GLASS.defaultBlockState());
+            var other = player(h, p.position().add(0, -.001, 0), Spell.ICICLE_BREAK, SILENT);
+            other.setXRot(-90);
+            var off = fire(h, other, 6);
+            h.runAfterDelay(18, () -> {
+                boolean untouched = level.getBlockState(wall).is(Blocks.GLASS);
+                level.removeBlock(wall, false);
+                h.assertTrue(off.isRemoved() && off.volley().impact() == null && untouched,
+                        "Empty-air ice burst destroyed the range marker");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "ice_ground")
+    public static void iceAllSevenReachAWallOverFlatGround(GameTestHelper h) {
+        var p = caster(h, SILENT);
+        var level = h.getLevel();
+        var start = p.blockPosition();
+        for (int z = 0; z <= 16; z++) for (int x = -2; x <= 2; x++)
+            level.setBlockAndUpdate(start.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+        var wall = start.south(16).above();
+        level.setBlockAndUpdate(wall, Blocks.OBSIDIAN.defaultBlockState());
+        var shot = fire(h, p, 6);
+        h.assertTrue(Math.abs(shot.volley().focus().distanceTo(shot.position()) - 15.5) < .001,
+                "Flat trajectory must be clear to the wall");
+        h.runAfterDelay(9, () -> {
+            var hit = shot.volley();
+            h.assertTrue(hit.finished() - hit.fired() == 8 && hit.paths().size() == 7
+                    && hit.paths().stream().allMatch(path -> path.hit() && path.end().closerThan(hit.focus(), .001)),
+                    "Lower icicles clipped the flat ground before reaching the wall");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_fortress", batch = "ice_intercept")
+    public static void iceReadsMovingTargetsInFlight(GameTestHelper h) {
+        var p = caster(h, SILENT);
+        var original = dummy(h, START.south(10));
+        var crossing = dummy(h, START.south(7).east(4));
+        var shot = fire(h, p, 6);
+        h.runAfterDelay(2, () -> {
+            original.setPos(original.position().add(3, 0, 0));
+            crossing.setPos(crossing.position().add(-4, 0, 0));
+        });
+        h.runAfterDelay(7, () -> {
+            h.assertTrue(shot.volley().impact() != null && crossing.getHealth() == 6 && original.getHealth() == 20,
+                    "Flight ignored a new target or hit the departed one");
             h.succeed();
         });
     }
@@ -220,7 +267,7 @@ public class IcicleBreakGameTests {
         h.runAfterDelay(12, () -> {
             var intact = ConfinementData.get(h.getLevel()).at(at) != null;
             remove(h, seal);
-            h.assertTrue(intact && shot.volley().last() && mob.getHealth() == 20
+            h.assertTrue(intact && shot.volley().finished() >= 0 && mob.getHealth() == 20
                     && shot.volley().paths().stream().allMatch(path -> path.hit()
                     && path.end().z < at.z - 3.8), "Ice bypassed or broke confinement");
             h.succeed();

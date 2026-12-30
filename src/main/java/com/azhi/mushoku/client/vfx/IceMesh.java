@@ -15,6 +15,41 @@ final class IceMesh {
                 : sun > -.42 ? 0x3c92c7 : 0x295a8e;
     }
 
+    /** A broken chunk with a sloping cut, an uneven footprint and a bright chipped edge. */
+    static void chip(WaterCanvas c, Vec3 centre, double r, double spin, double alpha) {
+        if (r < .001 || alpha < .01) return;
+        var x = X.yRot((float) spin).scale(r);
+        var y = UP.xRot((float) (spin * .73)).yRot((float) spin).scale(r);
+        var z = x.cross(y).normalize().scale(r);
+        var a = centre.subtract(x).subtract(z.scale(.53));
+        var b = centre.add(x.scale(.57)).subtract(z.scale(.8));
+        var d = centre.add(x.scale(.95)).add(z.scale(.51));
+        var e = centre.subtract(x.scale(.67)).add(z.scale(.88));
+        var topA = a.add(y.scale(.42));
+        var topB = b.add(y.scale(1.12));
+        var topD = d.add(y.scale(.56));
+        var topE = e.add(y.scale(.32));
+        var bottom = centre.subtract(y.scale(.91)).add(z.scale(.23));
+        facet(c, topA, topD, topB, topB, alpha);
+        facet(c, topA, topE, topD, topD, alpha);
+        facet(c, a, topA, topB, b, alpha);
+        facet(c, b, topB, topD, d, alpha);
+        facet(c, d, topD, topE, e, alpha);
+        facet(c, e, topE, topA, a, alpha);
+        facet(c, a, b, bottom, bottom, alpha);
+        facet(c, b, d, bottom, bottom, alpha);
+        facet(c, d, e, bottom, bottom, alpha);
+        facet(c, e, a, bottom, bottom, alpha);
+    }
+
+    private static void facet(WaterCanvas c, Vec3 a, Vec3 b, Vec3 d, Vec3 e, double alpha) {
+        var n = b.subtract(a).cross(d.subtract(a)).normalize();
+        if (n.dot(c.camera.subtract(a)) <= 0) return;
+        double sun = n.dot(LIGHT);
+        c.quad(a, b, d, e, ice(sun), alpha);
+        if (sun > .1) c.quad(a, b, b.lerp(d, .16), a.lerp(e, .16), 0xeaffff, alpha);
+    }
+
     // Flat faces inset from the corners. Bridge adjacent edges with bright bevels.
     static void block(WaterCanvas c, Vec3 centre, double radius, double turn, double opacity) {
         if (radius < .005 || opacity <= 0) return;

@@ -15,6 +15,19 @@ def count(directory, name, area):
                    if b >= 170 and b - r >= 49 and g - r >= 28 and g >= 125)
 
 
+def check_chips(directory):
+    # Before the central block freezes, its five opaque facet tones should be
+    # present on separate ice chips. The former blue ribbons also passed a cyan count.
+    with Image.open(directory / "gather.png") as frame:
+        patch = frame.convert("RGB").crop((670, 260, 1160, 560))
+        colors = {rgb: n for n, rgb in patch.getcolors(patch.width * patch.height)}
+    facets = [colors.get(tuple(bytes.fromhex(rgb)), 0)
+              for rgb in ("295a8e", "3c92c7", "65c4eb", "9ce9fc", "d4faff")]
+    print("Early palm facets", facets)
+    if sum(n >= 40 for n in facets) < 3 or sum(facets) < 500:
+        raise SystemExit("Missing solid ice chips during palm gathering")
+
+
 def check(directory):
     if not (directory / "result.txt").read_text(encoding="utf-8").startswith("PASS "):
         raise SystemExit("No successful ice cast trace")
@@ -32,6 +45,7 @@ def check(directory):
             raise SystemExit("Overlapping impacts did not stop independently")
         print("PASS cover, remote pair, tracking loss and return, independent removal")
         return
+    check_chips(directory)
     centre = (490, 218, 790, 494)
     palm = (680, 246, 1190, 620)
     fields = {name: count(directory, name, centre) for name in (

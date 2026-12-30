@@ -17,7 +17,7 @@ def verify(path):
     if len(opaque) < 200:
         raise SystemExit("Blank ice icon")
 
-    for name in ("cancel", "hand", "first", "after", "side-first", "side-last", "clear"):
+    for name in ("cancel", "hand", "flight", "after", "side-flight", "side-shatter", "clear"):
         frame = Image.open(path / (name + ".png")).convert("RGB")
         if frame.size != (1280, 720):
             raise SystemExit("Expected 1280x720, GUI scale 2")
@@ -27,7 +27,7 @@ def verify(path):
             if colors.get((255, 214, 119), 0) < 300:
                 raise SystemExit(f"{name} missing selected slot")
             cooling = colors.get((110, 232, 245), 0) > 0
-            if cooling != (name == "first"):
+            if cooling != (name == "flight"):
                 raise SystemExit(f"{name} incorrect ice cooldown")
             if not cooling:
                 matches = sum(max(abs(a - b) for a, b in zip(rgb, bar.getpixel((14 + x, 4 + y)))) <= 3
@@ -37,17 +37,23 @@ def verify(path):
                 print(f"{name} icon {matches}/{len(opaque)}")
         # Ignore HUD, hands and the ground. Only count the cold highlights against the dusk wall.
         if name.startswith("side-") or name == "clear":
-            lane = frame.crop((270, 270, 1000, 455))
+            lane = frame.crop((100, 175, 1170, 540))
             highlights = [(x, y) for y in range(lane.height) for x in range(lane.width)
                           for r, g, b in [lane.getpixel((x, y))] if b > 166 and g > 149 and b - r > 36 and g - r > 25]
             width = max((x for x, _ in highlights), default=0) - min((x for x, _ in highlights), default=0)
-            print(f"{name} highlights {len(highlights)} span {width}")
+            height = max((y for _, y in highlights), default=0) - min((y for _, y in highlights), default=0)
+            print(f"{name} highlights {len(highlights)} span {width}x{height}")
             if name == "clear":
                 if len(highlights) > 100:
                     raise SystemExit("Ice lingered after the burst")
-            elif len(highlights) < 500 or width < 350:
-                raise SystemExit(f"{name} missing ice tracks")
-    print("PASS ice icon, cooldown and both visible volleys")
+            elif name == "side-flight":
+                # At 11 blocks from the camera, a compact fan of large spikes fills
+                # several thousand pixels. The old continuous beams crossed most of the screen.
+                if not 115 <= width <= 365 or height < 110 or len(highlights) < 3000:
+                    raise SystemExit("Expected a tight group of large icicles without connecting beams")
+            elif len(highlights) < 100 or not 25 <= width < 260:
+                raise SystemExit("Missing local ice shatter at the wall")
+    print("PASS ice icon, cooldown, one large volley, local shatter and cleanup")
 
 
 if __name__ == "__main__":

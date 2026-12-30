@@ -46,7 +46,7 @@ public final class HeatCheck {
     private static volatile boolean ready;
     private static BlockPos base;
     private static int ticks, world;
-    private static boolean started, done, cancelled, thawed, expired;
+    private static boolean started, done, cancelled, thawed, expired, area;
     private static double distance;
 
     private static void setup(ServerPlayer p) {
@@ -57,7 +57,9 @@ public final class HeatCheck {
         level.getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(0, level.getServer());
         for (int x = -15; x <= 15; x++) for (int z = -15; z <= 15; z++) {
             var ground = base.offset(x, -1, z);
-            level.setBlockAndUpdate(ground, Blocks.SNOW_BLOCK.defaultBlockState());
+            var floor = z < 2 && Math.abs(x) < 5 ? Blocks.SMOOTH_QUARTZ
+                    : (x + z) % 3 == 0 ? Blocks.PACKED_ICE : Blocks.SNOW_BLOCK;
+            level.setBlockAndUpdate(ground, floor.defaultBlockState());
             if (x*x + z*z > 20) level.setBlockAndUpdate(ground.above(), Blocks.SNOW.defaultBlockState());
         }
         for (int[] tree : new int[][] {{-6,7}, {0,11}, {6,8}, {11,3}, {9,-4}, {4,-8}, {-1,-10}, {-7,-6}, {-9,1}}) {
@@ -77,6 +79,10 @@ public final class HeatCheck {
         level.setBlockAndUpdate(base.south(3), Blocks.SNOW_BLOCK.defaultBlockState());
         level.setBlockAndUpdate(base.south(3).above(), Blocks.POWDER_SNOW.defaultBlockState());
         level.setBlockAndUpdate(base.south(3).east().above(), Blocks.POWDER_SNOW.defaultBlockState());
+        for (int x = -4; x <= 4; x++) {
+            level.setBlockAndUpdate(base.offset(x, 0, 4), Blocks.BLUE_ICE.defaultBlockState());
+            level.setBlockAndUpdate(base.offset(x, 0, 5), Blocks.ICE.defaultBlockState());
+        }
         level.setBlockAndUpdate(base.east(3), Blocks.SNOW.defaultBlockState());
         SpellCommands.grant(p, SpellData.catalog().find(Spell.HEAT_HAND));
         ready = true;
@@ -114,9 +120,13 @@ public final class HeatCheck {
         if (!ready || !Spell.HEAT_HAND.equals(MagicUi.selectedSpell())) return;
         mc.setWindowActive(true);
         ++world;
-        boolean turn = world >= 217 && world < 280;
+        boolean turn = world >= 217 && world < 265;
+        // The melt creates real water at eye height. Raise the front camera above
+        // the new pool so the third-person check can actually see the hand.
+        boolean front = world >= 280 && world < 306;
+        boolean overview = world >= 265 && world < 280;
         mc.player.setYRot(turn ? -90 : 0);
-        mc.player.setXRot(turn ? 27 : 0);
+        mc.player.setXRot(front ? -23 : turn || overview ? 27 : 0);
         switch (world) {
             case 28, 103 -> {
                 KeyMapping.set(KEY, true);
@@ -125,6 +135,15 @@ public final class HeatCheck {
             case 77, 212 -> KeyMapping.set(KEY, false);
             case 98 -> cancelled = HITS.isEmpty() && ClientHeatHand.age(mc.player, 0) < 0
                     && ClientMana.current().orElse(-1) == 10 && mc.level.getBlockState(base.south(3).above()).is(Blocks.POWDER_SNOW);
+            case 215 -> area = mc.level.getBlockState(base.south(3).above()).is(Blocks.WATER)
+                    && mc.level.getBlockState(base.south(3).east().above()).is(Blocks.WATER)
+                    && mc.level.getBlockState(base.south(3)).is(Blocks.WATER)
+                    && mc.level.getBlockState(base.east(3)).isAir()
+                    && mc.level.getBlockState(base.offset(4, 0, 4)).is(Blocks.WATER)
+                    && mc.level.getBlockState(base.offset(-4, 0, 5)).is(Blocks.WATER)
+                    && mc.level.getBlockState(base.offset(0, -1, 8)).is(Blocks.SNOW_BLOCK);
+            case 216 -> server.execute(() -> server.overworld().setBlockAndUpdate(
+                    base.east(3), Blocks.SNOW.defaultBlockState()));
             case 282 -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             case 308 -> mc.options.keyRight.setDown(true);
             case 320 -> mc.options.keyRight.setDown(false);
@@ -139,12 +158,9 @@ public final class HeatCheck {
             case 470 -> expired = ClientHeatHand.age(mc.player, 0) < 0 && mc.player.getTicksFrozen() > 0;
             case 478 -> {
                 boolean pass = cancelled && thawed && expired && distance > 1 && ClientMana.current().orElse(-1) == 6
-                        && HITS.equals(java.util.List.of(base.south(3).above(), base.east(3)))
-                        && mc.level.getBlockState(base.south(3).above()).isAir()
-                        && mc.level.getBlockState(base.south(3).east().above()).is(Blocks.POWDER_SNOW)
-                        && mc.level.getBlockState(base.south(3)).is(Blocks.SNOW_BLOCK)
-                        && mc.level.getBlockState(base.east(3)).isAir()
-                        && SHOTS.containsAll(Set.of("before", "cancel", "chant", "melt", "steam", "turn", "third", "moving", "warm", "end"));
+                        && HITS.equals(java.util.List.of(base.south(3).above())) && area
+                        && mc.level.getBlockState(base.east(3)).is(Blocks.SNOW)
+                        && SHOTS.containsAll(Set.of("before", "cancel", "chant", "melt", "steam", "turn", "overview", "third", "moving", "warm", "end"));
                 finish(mc, pass ? "PASS" : "FAIL");
             }
         }
@@ -161,9 +177,16 @@ public final class HeatCheck {
         if (world > 90 && world < 102 && progress < 0 && age < 0) picture = "cancel";
         if (world > 104 && progress > .72 && progress < .94) picture = "chant";
         if (HITS.size() == 1 && age >= 2 && world < 217) picture = "melt";
-        if (HITS.size() == 2 && age >= 22 && age < 27) picture = "steam";
-        if (HITS.size() == 2 && age >= 32 && age < 39) picture = "turn";
-        if (world > 290 && world < 308 && age > 0) picture = "third";
+        if (HITS.size() == 1 && age >= 7 && age < 12) picture = "steam";
+        if (HITS.size() == 1 && age >= 32 && age < 39) picture = "turn";
+        if (world > 268 && world < 278 && age > 0) picture = "overview";
+        if (world > 290 && world < 305 && age > 0) {
+            if (mc.gameRenderer.getMainCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.NONE) {
+                finish(mc, "FAIL front camera submerged");
+                return;
+            }
+            picture = "third";
+        }
         if (world > 314 && world < 324 && age > 0) picture = "moving";
         if (world > 375 && world < 419 && age > 0) picture = "warm";
         if (world > 461 && age < 0) picture = "end";
@@ -179,7 +202,7 @@ public final class HeatCheck {
     private static void finish(Minecraft mc, String status) throws Exception {
         done = true;
         Files.write(REPORT.resolveSibling("samples.txt"), LOG);
-        Files.writeString(REPORT, status + " cancelled=" + cancelled + " thawed=" + thawed + " expired=" + expired
+        Files.writeString(REPORT, status + " area=" + area + " cancelled=" + cancelled + " thawed=" + thawed + " expired=" + expired
                 + " moved=" + distance + " hits=" + HITS + " frames=" + SHOTS);
         mc.stop();
     }

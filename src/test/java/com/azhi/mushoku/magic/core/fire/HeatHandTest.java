@@ -1,14 +1,19 @@
 package com.azhi.mushoku.magic.core.fire;
 
-import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HeatHandTest {
-    @Test void twelvePulsesNeverAThirteenth() {
+    @Test void fiveBlockSphereIsIndependentOfTwelveSecondWarmth() {
         assertEquals(4, HeatHand.RANGE);
-        assertArrayEquals(LongStream.range(0, 12).map(t -> 20 * t).toArray(),
-                LongStream.rangeClosed(-20, 280).filter(HeatHand::pulse).toArray(), "melt pulse timestamps");
+        assertEquals(5, HeatHand.MELT_RADIUS);
+        int count = 0;
+        for (int x = -6; x <= 6; x++) for (int y = -6; y <= 6; y++) for (int z = -6; z <= 6; z++) {
+            boolean inside = HeatHand.melts(x, y, z);
+            assertEquals(x * x + y * y + z * z <= 25, inside);
+            if (inside) count++;
+        }
+        assertEquals(515, count);
         for (int t = -1; t <= 241; t++)
             assertEquals(t >= 0 && t < 240, HeatHand.active(t), "warmth at tick " + t);
     }

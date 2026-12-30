@@ -5,7 +5,8 @@ import static com.azhi.mushoku.magic.core.CastingPose.smooth;
 
 public final class HeatHand {
     public static final int DURATION = 240;
-    public static final int INTERVAL = 20;
+    public static final int MELT_RADIUS = 5;
+    private static final int GLOW_PERIOD = 20;
     public static final int RANGE = 4;
     public static final int RADIUS = 2;
 
@@ -13,7 +14,9 @@ public final class HeatHand {
 
     public static boolean active(long age) { return age >= 0 && age < DURATION; }
 
-    public static boolean pulse(long age) { return active(age) && age % INTERVAL == 0; }
+    public static boolean melts(int x, int y, int z) {
+        return x * x + y * y + z * z <= MELT_RADIUS * MELT_RADIUS;
+    }
 
     public static boolean warms(double distanceSquared) { return distanceSquared <= RADIUS * RADIUS; }
 
@@ -28,7 +31,7 @@ public final class HeatHand {
 
     public static double strength(double age) {
         if (age < 0 || age >= DURATION) return 0;
-        double beat = 1 - smooth((age % INTERVAL) / 8);
+        double beat = 1 - smooth((age % GLOW_PERIOD) / 8);
         return (.69 + .31 * beat) * smooth((DURATION - age) / 9);
     }
 

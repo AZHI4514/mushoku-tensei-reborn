@@ -61,18 +61,18 @@ public final class ClientHeatHand {
     private static void steam(ClientLevel level, BlockPos pos) {
         if (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(pos.getCenter()) > 32 * 32)
             return;
-        int count = ClientWater.budget(15);
+        int count = ClientWater.budget(42);
         double offset = level.random.nextDouble() * Math.PI * 2;
         for (int i = 0; i < count; i++) {
             double angle = offset + 2.4 * i;
-            double radius = .09 + .33 * level.random.nextDouble();
+            double radius = HeatHand.MELT_RADIUS * .9 * Math.sqrt((i + .5) / count);
             double x = Math.cos(angle), z = Math.sin(angle);
             var kind = switch (i % 3) {
                 case 0 -> ParticleTypes.CLOUD;
                 case 1 -> ParticleTypes.SNOWFLAKE;
                 default -> ParticleTypes.SPLASH;
             };
-            level.addParticle(kind, pos.getX() + .5 + x * radius, pos.getY() + .12 + radius * .35,
+            level.addParticle(kind, pos.getX() + .5 + x * radius, pos.getY() + .35 + .5 * level.random.nextDouble(),
                     pos.getZ() + .5 + z * radius, .024 * x, .04 + .054 * level.random.nextDouble(), .024 * z);
         }
     }
