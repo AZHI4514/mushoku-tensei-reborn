@@ -1,3 +1,46 @@
+# HANDOFF · 冰霜击（Icicle Break）｜2026-12-30
+
+## 当前状态
+
+独立工作树 D:/Develop/mtr-icicle-break，分支 feature/icicle-break，基线 main@55d8dd9。功能提交 0372f46，交接提交含正式数值表登记，后续集成请取完整分支。**本轮不合并、不推送**。规则和用户裁决见 [RULES](RULES.md)，分步进度见 [NOTES](NOTES.md)。
+
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `88515ee0feba990a7ea391b82612d4c0f2e40ae0bc5c4270ea3d27a9685eafb0`。297 类、147 资源与本轮 K、书籍和施法实机的产品输出逐字节一致。[对账](runs/ice/audit.log)
+- [构建](runs/ice/build.log) JDK 21.0.13.1，定向 test 26/26（含面板 5 项），[源码与成品契约](runs/ice/jar.log)通过。独立 runGameTestServer 按[清单](runs/ice/selection.txt)仅启用 12 项。[首轮](runs/ice/server.log) 11 项通过，修正场地后[单验端点](runs/ice/range.log)通过。合计 12 项，未重跑无关套件。
+- [K 及书页双语 36 组](runs/panelCheck/2e7415a6-4fb1-4017-a08c-65a279df664c/descriptions.tsv)、[界面截图](runs/panelCheck/2e7415a6-4fb1-4017-a08c-65a279df664c/MagicPanel.png)、[十格点选](runs/ice/row.log)、[右键 16 本与封面](runs/ice/cover-pixels.log)、[悬停 33 组](runs/ice/tooltip-pixels.log)通过。K 点选含冰霜击与两门雷术间切换。
+- [临时世界实机](runs/icicleCheck/f689a4b5-c861-4838-9339-5fac05f981f4/frames.txt)按 R 取消、再完整施法，魔力 100→88，有选中金框、冷却、第一及第三人称结晶、两轮弹道、破块及清场。[八帧拼图](runs/ice/icicle-break.png)为真实帧缩放裁切，最后四格为旁观首轮、末轮和两场退场。[像素](runs/ice/pixels.log)证实横向两轮均绘制，退场冰色清零。旁观为同一客户端看测试施法者，未测公网联机或第三方光影和领地模组。未进个人存档。日志和成品由 Git 忽略，保留在本机。
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-30-icicle-break.md)与[计划](docs/plans/2026-12-30-icicle-break.md)。[玩家入口](README.md)列水中级冰霜击、16 门已实现和 100 项未来。设定档案未改。管理员执行 `/mushoku spell learn @s water_icicle_break`，初始 10 点不足，先提高上限并回满。K 加入，V 选中，按住 R。
+- [IcicleBreak](src/main/java/com/azhi/mushoku/magic/core/IcicleBreak.java)与[弹幕实体](src/main/java/com/azhi/mushoku/magic/runtime/IcicleBreakEntity.java)使用发动时的准星和起点，最多 32 格。生效、10 tick 各一次即时射线判定，每轮 7 枚，独立检查扇形展开和会聚两段。每目标每轮至多 7 点水系直击，随准星转向不会改目标。只扣一次 12 魔力，20 tick 退场。末轮以中心弹优先的第一个实际碰撞点引爆一次，打空不炸。复用 FlameExplosion 的方块权限、容器保护与无火、零追加伤害和击退。界壁挡停，不解界。
+- [渲染](src/main/java/com/azhi/mushoku/client/vfx/IcicleBreakRenderer.java)按实际裁剪后的同步弹道画聚冰、拖痕和碎片。手部与吹雪共用 IceCrystal，增长与碎片改编自 orbital-laser@bd5351c，见[许可](src/main/resources/META-INF/licenses/orbital-laser.txt)。只用原动图做节奏参考，按帧亮度与轮廓核对，未复制画面。双语浮字取设定原句四段，截短取末两段。K、HUD、书页和悬停共用登记与像素图，沿用命令学习和水系练习。
+- 检查保留在 [contracts.py](tests/contracts.py)、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcicleBreakGameTests.java)、[单测](src/test/java/com/azhi/mushoku/magic/core/IcicleBreakTest.java)、dev/panel、dev/textbooks 和 [dev/icicle](dev/icicle/check.gradle)。新实机入口为 `.\gradlew.bat --offline --project-cache-dir .gradle/icicleCheck -I dev/icicle/check.gradle runClient`，随后 `python dev/icicle/verify_frames.py runs/icicleCheck/<运行目录>`。
+
+## 待办
+
+本支无待裁决玩法，按要求停在独立分支。主线 55d8dd9 无冲突。[功能预检](runs/ice/product-preflight.log)保留首次快照，[最终预检](runs/ice/preflight.log)按含文档的提交逐一列出冲突路径，包括测试和账本。以下为与各分支的单独比较，未做组合合并。
+
+| 同期分支及提交 | 需留意的正式代码或资源 |
+| --- | --- |
+| 火焰放射 f26572e | ClientChant |
+| 水流（Flood Flush） f74a806 | ChantResources、BookEffects、ModItems |
+| 治愈 4c902c4 | ChantResources |
+| 灼热手 cc8884e | orbital-laser 许可说明 |
+| 冰击 f4582e4 | ChantResources、ClientChant、BookEffects、PaperScreen、ModEntities |
+| 封锁结界外部破界 da43df4、火断平飞 49b9b0d | 正式代码无冲突，前者 README 有冲突 |
+
+若以后获准集成，先查看[各支 ID 和耗魔汇总](runs/ice/resume-audit.log)。水流是 water_flood_flush，设定另有水瀑。六支新增术的 ID 各异，冰霜击未与另七支共同改写语言键。按这些提交推算，六术齐备后书架应为 21 本，初始 10 魔力可施放其中 7 门，双语创造栏与生存背包悬停共 43 组。仍要逐项核对 README、三份账本、注册顺序、完整测试清单和面板参数。
+
+[满栏换术用例](src/gameTest/java/com/azhi/mushoku/magic/runtime/MergedSpellBookGameTests.java#L143)当前为原有十格加六门，已通过。若以后把六支的 additions 直接汇成 11 门，original.get(10) 会越界，末段 subList 的起点也会变成 -1。集成时应逐次移出当前首格，按最后十门检查顺序，并独立核对全部已学术同步。这是测试代码的静态预警，未在本支增加术式或改变十格上限。
+
+## 踩过的坑
+
+- 旧实机雷光脚本按第五格取书，加入水中级后错拿豪雷，改为按术式 ID 查。原 32 格测试打到小模板屋顶，撤修实测标记下方 24 格有阻挡。换高模板并断言整条通道净空、恰好 32 格命中与 32.001 格落空。游戏射程未改。
+- [七组撤修](runs/ice/proof.log)固定其余输入，依次恢复旧书下标、错接效果、改咏文、删无火说明、换回小模板、改为威力 2、打空仍炸。另有[打开点火](runs/ice/fire-flag-red.log)和[缺少末轮冰色的截图样本](runs/ice/lost-wave-red.log)两组。共九组均命中对应断言退出 1，恢复后同命令为 0，见[汇总](runs/ice/audit.log)。最后一组检验像素脚本识别漏绘的能力。火焰还检查调用开关，避免随机火焰没出现造成假通过。
+- 首次独立服缺 server.properties，自动生成后正常运行。初版源码契约日志重定向乱码，正式 UTF-8 的 [包契约](runs/ice/jar.log)包含完整源码检查。没有因日志编码重复跑测试。Gradle 仍有旧 API 弃用提示。
+
+---
+
 # HANDOFF · 水系初级冰击｜2026-12-30
 
 ## 当前状态

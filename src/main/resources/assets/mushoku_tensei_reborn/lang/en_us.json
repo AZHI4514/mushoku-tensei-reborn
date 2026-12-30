@@ -38,6 +38,12 @@
   "spell.mushoku_tensei_reborn.water_ice_smash": "Ice Smash",
   "entity.mushoku_tensei_reborn.water_ice_smash": "Ice Smash",
   "ui.mushoku_tensei_reborn.ice_smash_hint": "Hold %s to form and hurl a block of ice.",
+  "tooltip.mushoku_tensei_reborn.per_volley": "Per volley",
+  "tooltip.mushoku_tensei_reborn.interval": "Interval",
+  "item.mushoku_tensei_reborn.spell_book_water_icicle_break": "Water Magic Textbook · Icicle Break",
+  "spell.mushoku_tensei_reborn.water_icicle_break": "Icicle Break",
+  "entity.mushoku_tensei_reborn.water_icicle_break": "Icicle Break",
+  "ui.mushoku_tensei_reborn.icicle_hint": "Hold %s for two ice volleys whose final hit blasts blocks without fire.",
 
   "tooltip.mushoku_tensei_reborn.rise_cap": "Rise cap",
   "tooltip.mushoku_tensei_reborn.pierce": "Pierce",

@@ -347,7 +347,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 DESCRIPTION_HINTS = {
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
-    "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
+    "ICICLE_BREAK": "icicle_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
     "HEALING": "healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
@@ -509,6 +509,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "healing_healing",
     "water_flood_flush",
     "water_ice_smash",
+    "water_icicle_break",
 )
 
 
@@ -734,6 +735,14 @@ def check_flame_explosions(source: Path) -> list[str]:
     blast = java("runtime/FlameExplosion")
     if ".explode(" not in blast or "Level.ExplosionInteraction.BLOCK" not in blast:
         errors.append("两门火弹缺少原版方块爆炸")
+    # A fire-free sample on one random surface cannot prove that ignition is disabled.
+    ice = java("runtime/IcicleBreakEntity")
+    if ("point,power,false,Level.ExplosionInteraction.BLOCK" not in blast
+            or "super(true,false,Optional.of(0f),Optional.empty())" not in blast
+            or "if(last)FlameExplosion.detonate(caster,this,point,IcicleBreak.POWER);" not in ice
+            or ice.count("FlameExplosion.detonate(") != 1 or ".explode(" in ice
+            or any(token in ice for token in ("igniteFor", "setRemainingFireTicks", "Blocks.FIRE", "BaseFireBlock"))):
+        errors.append("冰霜击必须仅末轮命中触发无火方块爆炸，禁用额外伤害与击退")
     return errors
 
 
@@ -846,6 +855,9 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
         errors.append("魔术数值对照应保留原迁移清单")
     if rows.get("冰击") != ("4", "6", "—") or published.get("water_ice_smash") != "4":
         errors.append("冰击须遵循初级表和登记数值")
+    if rows.get("冰霜击") != ("12", "7 × 2", "1 秒"):
+        errors.append("冰霜击应为耗魔 12、每轮 7 点、两轮共 1 秒")
+    shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
@@ -996,6 +1008,10 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     for path in dev.rglob("*"):
         if path.suffix in (".java", ".txt") and stale.search(path.read_text(encoding="utf-8")):
             errors.append(f"开发检查仍引用旧教材或学习协议 {path.relative_to(root)}")
+    # Inserting a water spell moved the survival sample from Lightning to Cumulonimbus.
+    probe = (dev / "textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
+    if re.search(r"\b(?:ModItems\.TEXTBOOKS|shelf)\.get\(\s*\d+\s*\)", JAVA_NON_CODE.sub("", probe)):
+        errors.append("雷光生存背包样本不能写死教材格号，应按术式 ID 取书")
     # The barrier check uses the same setup for a fresh pool and a reopened one.
     path = dev / "confinement/java/ConfinementCheck.java"
     setup = path.read_text(encoding="utf-8") if path.is_file() else ""
@@ -1188,6 +1204,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("healing_healing", "HEALING", "PlayerChants::activateHealing"),
             ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
             ("fire_flamethrower", "FLAMETHROWER", "FlamethrowerEntity::launch"),
+            ("water_icicle_break", "ICICLE_BREAK", "IcicleBreakEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
             ("barrier_confinement_barrier", "CONFINEMENT", "PlayerChants::activateConfinement")):
@@ -1589,6 +1606,21 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         hint = lang.get(f"ui.{MOD_ID}.flamethrower_hint", "")
         if lang.get(f"spell.{MOD_ID}.{spray}") != label or not all(word in hint for word in terms):
             errors.append(f"{loc} 火焰放射须用原名，并说明扇面单次伤害")
+    ice = "water_icicle_break"
+    if resource(spell_dir / f"{ice}.json") != dict(
+            id=f"{MOD_ID}:{ice}", name=f"spell.{MOD_ID}.{ice}", school="water", rank="intermediate",
+            mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{ice}"):
+        errors.append("冰霜击应为水中级，耗魔 12、咏唱 160、冷却 10 tick")
+    for loc, title, detail in (("zh_cn", "冰霜击", ("两轮", "破块", "不生火")),
+                               ("en_us", "Icicle Break", ("two", "blocks", "without fire"))):
+        lang = resource(lang_dir / f"{loc}.json")
+        if any(lang.get(f"{kind}.{MOD_ID}.{ice}") != title for kind in ("spell", "entity")):
+            errors.append(f"{loc} 冰霜击名称须与设定一致")
+        if not all(word in lang.get(f"ui.{MOD_ID}.icicle_hint", "") for word in detail):
+            errors.append(f"{loc} 冰霜击介绍缺少两轮、破块或无火说明")
+    art = tex / f"gui/magic/{ice}.png"
+    if not art.is_file() or art.read_bytes()[16:24] != (96).to_bytes(4, "big") * 2:
+        errors.append("缺少冰霜击 96×96 插图")
     barrier = "barrier_confinement_barrier"
     if resource(spell_dir / f"{barrier}.json") != dict(
             id=f"{MOD_ID}:{barrier}", name=f"spell.{MOD_ID}.{barrier}", school="barrier", rank="king",
@@ -1621,7 +1653,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3),
-                                  ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
+                                  ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
         chant = assets / "chant" / f"{name}.json"
@@ -1641,6 +1673,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 if (zh != "微火啊，聚于掌心。融去积雪，驱散寒意。灼热手！"
                         or en != "Little flame, gather in my palm. Melt the snow and banish the chill. Heat Hand!"):
                     errors.append("灼热手应使用项目补写的三句双语咒文")
+            if name == ice:
+                en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
+                zh = "".join(row["zh"] for row in rows)
+                bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").replace(chr(160), " ")
+                if f'冰霜击 Icicle Break："{en}" →「{zh}」' not in bible:
+                    errors.append("冰霜击中英咒文与设定存档不符")
+                if rows[2]["start"] != 100 or not rows[2]["lead"].startswith("Strike down") or rows[3]["zh"] != "冰霜击！":
+                    errors.append("冰霜击截短须保留最后 60 tick 的命令与术名")
             if name == barrier and (rows[-1]["stress"], rows[-1]["zh"]) != ("Confinement Barrier!", "封锁结界！"):
                 errors.append("封锁结界的双语咏文应以设定原名收尾")
         except (OSError, ValueError) as exc:
@@ -2027,6 +2067,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      *textbook_resources,
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
+                     f"assets/{MOD_ID}/chant/water_icicle_break.json",
                      f"assets/{MOD_ID}/chant/water_deep_mist.json",
                      f"assets/{MOD_ID}/chant/water_flood_flush.json",
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
@@ -2060,7 +2101,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
-                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
                     "gui/magic/earth_hedgehog", "entity/earth_hedgehog",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
@@ -2078,6 +2119,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "magic/runtime/SpellUiPackets$EditBar", "magic/runtime/SpellUiPackets$Cooldown"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少书页或 K 面板实现 {cls}")
+        for cls in ("magic/core/IcicleBreak", "magic/runtime/IcicleBreakEntity",
+                    "client/vfx/IcicleBreakRenderer", "client/vfx/IceCrystal"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少冰霜击实现 {cls}")
         for cls in ("magic/core/earth/HedgehogPlan", "magic/core/vfx/CrystalGrowth", "magic/core/SphereSweep",
                     "magic/runtime/EarthHedgehogEntity", "magic/runtime/HedgehogField",
                     "client/vfx/HedgehogRenderer", "client/vfx/HedgehogMesh"):

@@ -6,6 +6,7 @@ import com.azhi.mushoku.magic.core.Healing;
 import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.IceSmash;
+import com.azhi.mushoku.magic.core.IcicleBreak;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
@@ -58,6 +59,11 @@ record BookEffects(Component left, Component right) {
                     row(blocks("above", DeepMistField.ABOVE), blocks("below", DeepMistField.BELOW)),
                     row(time("spread", DeepMist.SPREAD), time("fade", DeepMist.DISSIPATE)),
                     row(blocks("detection", DeepMistField.DETECTION_DISTANCE), Component.empty()));
+            case Spell.ICICLE_BREAK -> List.of(
+                    row(field("damage", text("hits", number(IcicleBreak.DAMAGE), IcicleBreak.ROUNDS), DAMAGE),
+                            blocks("range", IcicleBreak.RANGE)),
+                    row(value("per_volley", IcicleBreak.SHARDS, DETAIL), time("interval", IcicleBreak.INTERVAL)),
+                    row(time("duration", IcicleBreak.END), power(IcicleBreak.POWER)));
             case Spell.BLIZZARD -> List.of(
                     area(Blizzard.DAMAGE, Blizzard.RANGE),
                     row(time("flight", Blizzard.FLIGHT), time("duration", Blizzard.END)),

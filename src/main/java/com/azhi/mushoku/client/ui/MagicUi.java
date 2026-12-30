@@ -53,6 +53,7 @@ public final class MagicUi {
             case Spell.HEDGEHOG -> text("hedgehog_hint", chant);
             case Spell.CONFINEMENT -> text("confinement_hint", chant);
             case Spell.EXODUS -> text("exodus_hint", chant);
+            case Spell.ICICLE_BREAK -> text("icicle_hint", chant);
             case Spell.BLIZZARD -> text("blizzard_hint", chant);
             case Spell.STORM -> text("storm_hint", chant);
             case Spell.LIGHTNING -> text("lightning_hint", chant);

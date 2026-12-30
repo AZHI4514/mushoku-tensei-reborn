@@ -17,6 +17,7 @@ public final class ModItems {
             book(Spell.School.WATER, Spell.WATER),
             book(Spell.School.WATER, Spell.DEEP_MIST),
             book(Spell.School.WATER, Spell.FLOOD),
+            book(Spell.School.WATER, Spell.ICICLE_BREAK),
             book(Spell.School.WATER, Spell.BLIZZARD),
             book(Spell.School.WATER, Spell.STORM),
             book(Spell.School.WATER, Spell.LIGHTNING),

@@ -1,3 +1,13 @@
+# RULES · 冰霜击｜2026-12-30
+
+- 本轮用户指定新做水系中级冰霜击（Icicle Break），冰弹幕连射，最后爆炸、破坏方块、不生成火焰。取代旧未实装条目。遵循《魔术设定.md》原文与三档时长、共用介绍、一术一书、仅命令学习、十格快捷栏和 HUD。对照 D:/BlockbenchAssets/magic_animate_effect/Icicle_Break.webp，复用 orbital-laser 适用实现并保留许可。
+- 本支从本地 main 独立建树建支，90 轮内记进度。复用未变项，保留回归检查，隔离单撤修复看目标断言失败，恢复再验。只查完整性和冲突，不合并不推送，以往合并授权不适用。
+- 登记｜术式及效果 water_icicle_break，书 spell_book_water_icicle_break。设定给定耗魔 12，生效和半秒后各一轮，每目标每轮 7，合计 14，1 秒结束。完整/截短/无咏唱分别 160/60/6 tick，冷却 10/10/20 tick。
+
+- 用户本轮选定集火型，32 格，每轮 7 枚，发动时锁定准星点，松键后打完两轮。仅末轮命中时炸一次，威力 3，打空不炸，不追加第三段伤害。取代扫射、48 格及威力 2 和射程末端自爆备选。
+
+- 接线｜以 water_icicle_break 注册一枚无存档的整组弹幕实体，复用水系伤害、原有 projectile 界壁碰撞、FlameExplosion 的权限和无火方块结算、既有客户端实体追踪。无新存档或按键。
+
 # RULES · 冰击｜2026-12-30
 
 - 用户指定在本地 main@55d8dd9 上独立工作树和分支实现水系初级冰击（Ice Smash）。仅预检，不合并、不推送。旧合并授权不适用。90 轮内随做随记，不重复验证未变项，新增回归在隔离副本单撤、确认目标断言失败再恢复复验。
@@ -372,8 +382,8 @@
 | 类别 | 已在本分支核实的 ID |
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 7、火 7、土 4、治愈 1、结界 1，按系别、等级、ID 排列 |
-| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_deep_mist`、`water_blizzard_storm`。冰击使用同名实体。豪雷与雷光共用积雨云实体 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 8、火 7、土 4、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_deep_mist`、`water_blizzard_storm`。冰击和冰霜击使用同名实体。豪雷与雷光共用积雨云实体 |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog` |
 | 治愈系法术 → 同名效果 | `healing_healing`，三种模式共用治愈系练习 |
@@ -396,7 +406,7 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。20 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 新玩家未学任何术。21 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
 - 初始上限可施放已获授的水弹、冰击、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
@@ -414,6 +424,7 @@
 | `healing_healing` 治愈 | 初级 | 4 | 100 / 0 | 5 格，恢复 6 点生命或接回首次砍伐后 5 分钟内的原树 |
 | `water_ice_smash` 冰击 | 初级 | 4 | 100 / 0 | 直击 6 点一次，直径 1 格，每秒 20 格，最远 24 格，冰晶仅表现 2 秒 |
 | `water_waterball` 水弹 | 初级 | 4 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |
+| `water_icicle_break` 冰霜击 | 中级 | 12 | 160 / 10 | 32 格锁点，两轮各 7 枚，每目标 7×2，末轮命中威力 3 破块无火 |
 | `water_deep_mist` 浓雾 | 中级 | 15 | 160 / 10 | 原地扩散到半径 16 格，持续 24 秒 |
 | `water_flood_flush` 水流 | 中级 | 12 | 160 / 10 | 朝前 20 格、最宽 17 格、深 5 格，每排临时水源保留 100 tick，首触推一次，无直接伤害 |
 | `water_blizzard_storm` 吹雪 | 上级 | 25 | 240 / 20 | 全向冰砾，最远 12 格，1 秒判定，每目标最多 20 点 |

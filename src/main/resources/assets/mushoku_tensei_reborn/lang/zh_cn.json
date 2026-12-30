@@ -38,6 +38,12 @@
   "spell.mushoku_tensei_reborn.water_ice_smash": "冰击",
   "entity.mushoku_tensei_reborn.water_ice_smash": "冰击",
   "ui.mushoku_tensei_reborn.ice_smash_hint": "按住 %s 凝水成冰，掷出冰块砸击目标。",
+  "tooltip.mushoku_tensei_reborn.per_volley": "每轮冰弹",
+  "tooltip.mushoku_tensei_reborn.interval": "间隔",
+  "item.mushoku_tensei_reborn.spell_book_water_icicle_break": "水魔术教科书 · 冰霜击",
+  "spell.mushoku_tensei_reborn.water_icicle_break": "冰霜击",
+  "entity.mushoku_tensei_reborn.water_icicle_break": "冰霜击",
+  "ui.mushoku_tensei_reborn.icicle_hint": "按住 %s 向一点连射两轮冰弹，末轮命中破块不生火。",
 
   "tooltip.mushoku_tensei_reborn.rise_cap": "升起上限",
   "tooltip.mushoku_tensei_reborn.pierce": "贯穿伤害",

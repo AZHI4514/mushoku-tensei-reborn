@@ -10,6 +10,7 @@ import com.azhi.mushoku.magic.runtime.FlameSliceEntity;
 import com.azhi.mushoku.magic.runtime.FlamethrowerEntity;
 import com.azhi.mushoku.magic.runtime.FireballEntity;
 import com.azhi.mushoku.magic.runtime.IceSmashEntity;
+import com.azhi.mushoku.magic.runtime.IcicleBreakEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -90,6 +91,12 @@ public final class ModEntities {
                     .<IceSmashEntity>of(IceSmashEntity::new, MobCategory.MISC)
                     .clientTrackingRange(4).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(1, 1).build(Mushoku.MOD_ID + ":water_ice_smash"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<IcicleBreakEntity>> ICICLE_BREAK =
+            TYPES.register("water_icicle_break", () -> EntityType.Builder
+                    .<IcicleBreakEntity>of(IcicleBreakEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.2F, .2F).build(Mushoku.MOD_ID + ":water_icicle_break"));
 
     private ModEntities() {}
 }
