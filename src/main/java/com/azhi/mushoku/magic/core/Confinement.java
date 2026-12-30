@@ -3,6 +3,8 @@ package com.azhi.mushoku.magic.core;
 /** Closed circular prison. Input coordinates are relative to the centre of its floor. */
 public final class Confinement {
     public static final int RADIUS = 4;
+    /** Empty space needed above the drawing. The invisible barrier extends to HEIGHT. */
+    public static final int CLEARANCE = 1;
     public static final int HEIGHT = 4;
     public static final int RANGE = 24;
     public static final double MISS = Double.POSITIVE_INFINITY;

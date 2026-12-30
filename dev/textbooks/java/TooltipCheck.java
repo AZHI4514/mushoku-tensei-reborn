@@ -3,7 +3,6 @@ package com.azhi.mushoku.client.ui;
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.Spell;
-import com.azhi.mushoku.magic.core.storm.StormParams;
 import com.azhi.mushoku.magic.runtime.SpellBook;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -35,8 +34,8 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
             Map.entry(Spell.STORM, "38 1 128 6 256 28 28.1 4 48 50"),
-            // The weather schedule can change independently of the strike. Compare against the running profile.
-            Map.entry(Spell.LIGHTNING, "60 1 128 12 96 4 4.1 1.2 " + PaperScreen.seconds(StormParams.LIGHTNING.clearEnd()) + " 50 24"),
+            // Independent of the production profile. The strike is at 4 s and clearing ends at 7 s.
+            Map.entry(Spell.LIGHTNING, "60 1 128 12 96 4 4.1 1.2 7 50 24"),
             Map.entry(Spell.BURNING_PLACE, "2 3 6 3 9 3 0.2"),
             Map.entry(Spell.FIREBALL, "5 24 0.5 20 3 0 2.4 144"),
             Map.entry(Spell.FLAME_SLICE, "5 10 4 25"),
@@ -46,7 +45,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.PILLAR, "11 48 4 10 1.1 1"),
             Map.entry(Spell.FORTRESS, "11 5 5 7 4 4"),
             Map.entry(Spell.HEDGEHOG, "20 48 0.5 30 5 0.3 0.55 1.8"),
-            Map.entry(Spell.CONFINEMENT, "24 4 4 8 201"));
+            Map.entry(Spell.CONFINEMENT, "24 4 8 1 4"));
     private static final List<String> log = new ArrayList<>(), errors = new ArrayList<>();
     private static String pending;
     private static SpellBook expected;
@@ -134,6 +133,13 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                 .matcher(String.join(" ", rows.subList(3, header - 1))).results()
                 .map(java.util.regex.MatchResult::group).toList();
         require(String.join(" ", values).equals(EFFECTS.get(entry.id())), "wrong effect values " + values);
+        // Numeric order alone cannot detect swapped labels, especially when radius and height both equal 4.
+        if (entry.id().equals(Spell.CONFINEMENT)) {
+            String sizes = String.join(" ", rows.subList(3, header - 1));
+            boolean zh = pending.startsWith("zh_cn-");
+            require(sizes.contains(zh ? "布阵净空 1格" : "Clearance 1m")
+                    && sizes.contains(zh ? "封锁高度 4格" : "Seal height 4m"), "wrong seal dimensions " + sizes);
+        }
         require(rows.get(1).contains(MagicUi.label(entry.rank()).getString()), "rank");
         if (Set.of(Spell.FORTRESS, Spell.LANCE, Spell.CONFINEMENT).contains(entry.id()))
             require(rows.stream().anyMatch(row -> row.contains(TextbookTooltip.text("permanent").getString())), "permanent");

@@ -97,13 +97,10 @@ record BookEffects(Component left, Component right) {
                     projectile(HedgehogPlan.STONE_RADIUS, HedgehogPlan.SPEED),
                     row(blocks("thorn_radius", HedgehogPlan.AREA), time("rise", HedgehogPlan.RISE)),
                     row(time("last_rise", HedgehogPlan.LAST_RISE), time("duration", HedgehogPlan.END)));
-            case Spell.CONFINEMENT -> {
-                long volume = Math.round(Math.PI * Confinement.RADIUS * Confinement.RADIUS * Confinement.HEIGHT);
-                yield List.of(
-                        row(blocks("range", Confinement.RANGE), permanent()),
-                        row(blocks("radius", Confinement.RADIUS), blocks("height", Confinement.HEIGHT)),
-                        row(blocks("diameter", 2 * Confinement.RADIUS), field("volume", text("cubic", volume), RANGE)));
-            }
+            case Spell.CONFINEMENT -> List.of(
+                    row(blocks("range", Confinement.RANGE), permanent()),
+                    row(blocks("radius", Confinement.RADIUS), blocks("diameter", 2 * Confinement.RADIUS)),
+                    row(blocks("clearance", Confinement.CLEARANCE), blocks("seal_height", Confinement.HEIGHT)));
             default -> List.of();
         };
     }

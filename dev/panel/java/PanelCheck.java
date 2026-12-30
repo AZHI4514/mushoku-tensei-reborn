@@ -88,9 +88,9 @@ public final class PanelCheck {
                 check(mc, 320, 240);
                 check(mc, 150, 240);
                 check(mc, 320, 120);
+                PanelCheckRow.check(mc, PanelCheckDescriptions.load(spells));
             }
             PanelCheckBar.check(mc);
-            PanelCheckRow.check(mc, PanelCheckDescriptions.load(spells));
         } catch (Throwable failure) {
             failure.printStackTrace();
             failures.add(failure.toString());

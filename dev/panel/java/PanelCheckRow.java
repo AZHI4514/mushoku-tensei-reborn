@@ -46,12 +46,13 @@ final class PanelCheckRow extends GuiGraphics {
                 var panel = new MagicPanel(edits::add);
                 panel.init(mc, size[0], size[1]);
                 var row = new PanelCheckRow(mc, panel);
-                row.click(9, true);
-                row = new PanelCheckRow(mc, panel);
-                row.expectDetail(Spell.CONFINEMENT);
-                row.click(4, true); // Third fire beginner page, not the first of that rank.
-                row = new PanelCheckRow(mc, panel);
-                row.expectDetail(Spell.FLAME_SLICE);
+                // Start on the practice tab. Visit both storms and both kinds of ground spell
+                // before reopening the third fire beginner page. None of these clicks edits a slot.
+                for (var id : List.of(Spell.CONFINEMENT, Spell.LANCE, Spell.STORM, Spell.LIGHTNING, Spell.FLAME_SLICE)) {
+                    row.click(ORDER.indexOf(id), true);
+                    row = new PanelCheckRow(mc, panel);
+                    row.expectDetail(id);
+                }
                 require(edits.isEmpty() && MagicUi.view.bar().equals(ORDER)
                         && Spell.PILLAR.equals(MagicUi.selectedSpell()), "Browsing edited the bar or changed spell");
 

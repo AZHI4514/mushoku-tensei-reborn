@@ -372,6 +372,18 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
             errors.append(f"{locale} {key} 缺少该术专属介绍")
         else:
             hints.add(hint)
+    # These descriptions are shared by the catalog and the book. Older versions
+    # have valid key slots but omit what happens on partial support or obstruction.
+    if locale == "zh_cn":
+        support = r"(?:一|1)格.*坚固顶面"
+        skip = r"(?:跳过|绕过|避开).*(?:占用|已有)"
+    else:
+        support = r"\b(?:one|1) sturdy top face\b"
+        skip = r"\b(?:around|skip\w*) (?:existing blocks|occupied spaces)\b"
+    if not re.search(support, str(translations.get(f"ui.{MOD_ID}.lance_hint", "")), re.I):
+        errors.append(f"{locale} 土枪的书页与 K 面板须说明一格坚固顶面即可支撑")
+    if not re.search(skip, str(translations.get(f"ui.{MOD_ID}.earth_hint", "")), re.I):
+        errors.append(f"{locale} 土砦的书页与 K 面板须说明跳过占用格")
     # Lightning has its own post-strike fade. The archived king-rank timer is not a player hint.
     fade = r"(?<![\d.])(?:3|三)\s*秒" if locale == "zh_cn" else r"(?<![\d.])3\s*s(?:econds?)?\b"
     if not re.search(fade, str(translations.get(f"ui.{MOD_ID}.lightning_hint", "")), re.I):
@@ -877,14 +889,34 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     cases = {ids.get(key, key) for key in re.findall(r"caseSpell\.(\w+)->", effects)}
     if cases != set(definitions):
         errors.append(f"悬停效果与正式术式不符 {sorted(cases ^ set(definitions))}")
+    # Placement clearance and the invisible barrier height are independent. A valid translation
+    # and a complete catalog alone let the old volume-only tooltip survive a clean merge.
+    seal = effects.partition("caseSpell.CONFINEMENT->")[2]
+    seal = re.split(r"caseSpell\.|default->", seal, maxsplit=1)[0]
+    geometry = code("magic/core/Confinement.java")
+    cast = code("magic/runtime/ConfinementCast.java")
+    if ("intCLEARANCE=1;" not in geometry or "intHEIGHT=4;" not in geometry
+            or "origin.y+Confinement.CLEARANCE" not in cast or "y<HEIGHT" not in geometry):
+        errors.append("封锁结界应以 1 格净空布阵，保留 4 格封锁高度")
+    if ('blocks("clearance",Confinement.CLEARANCE)' not in seal
+            or 'blocks("seal_height",Confinement.HEIGHT)' not in seal or '"volume"' in seal):
+        errors.append("封锁结界悬停须分别显示布阵净空 1 格和封锁高度 4 格，不能沿用旧体积")
+    if ("caseSpell.LIGHTNING->storm(StormParams.LIGHTNING,true)" not in effects
+            or "caseSpell.STORM->storm(StormParams.DEFAULT,false)" not in effects
+            or 'time("clear",p.clearEnd())' not in effects):
+        errors.append("雷光与豪雷的书籍悬停应分别使用各自的云散时刻")
     # Resolve field identifiers at their call sites. Compound values need their format arguments too.
     keys = set(re.findall(r'(?<!\.)(?:text|field|value|blocks|time)\("([a-z_]+)"', tip + effects))
     keys.update(("on_release", "read"))
     formats = {"seconds": 1, "distance": 1, "velocity": 1, "percent": 1,
-               "cubic": 1, "prism": 3, "hits": 2}
+               "prism": 3, "hits": 2}
     prefix = f"tooltip.{MOD_ID}."
     for loc in ("zh_cn", "en_us"):
         lang = resource(assets / "lang" / f"{loc}.json")
+        clearance, height = ("净空", "封锁") if loc == "zh_cn" else ("clearance", "seal")
+        if (clearance not in str(lang.get(prefix + "clearance", "")).lower()
+                or height not in str(lang.get(prefix + "seal_height", "")).lower()):
+            errors.append(f"{loc} 结界书需区分净空和封锁高度两项标签")
         for key in sorted(keys):
             label = lang.get(prefix + key, "")
             if (not label.strip() or "\n" in label or "§" in label
