@@ -2,10 +2,16 @@
 
 ## 当前｜feature/sonic-boom
 
-独立树 D:/Develop/mtr-sonic-boom，基于本地 main@b938374。用户要求只预检，不合并。规格和计划见 docs 下 sonic-boom 同名文件。
+**完成，未合并，未推送。** D:/Develop/mtr-sonic-boom，main@b938374 → 实装 518d41f5 → 交接。四项玩法裁决已记 [RULES](RULES.md)，无待裁决项。请保留独立分支。
+
+- 已实现｜中级风术、专书、中英原创咏文、悬停、K 与 HUD、弧刃、穿洞与遮挡、击退、穿阵和取证。见[四栏交接](HANDOFF.md)、[规格](docs/specs/2026-12-30-sonic-boom.md)、[计划](docs/plans/2026-12-30-sonic-boom.md)及[实机图](docs/player-media/guide/sonic-boom.jpg)。
+- 已验｜[215 项单测](runs/sonic/product.log)、[调力前 290/290 独立服](runs/sonic/travel.log)，后续定向复验并新增[落地样本](runs/sonic/ground-proof.log)，合计覆盖 291 个不同场景。[实机](runs/sonic/release-world.log)退 3.985 格，[书页](runs/sonic/zh.log)、[悬停](runs/sonic/hover.log)、[风刃像素](runs/sonic/visual.log)、[包契约](runs/sonic/jar.log)、[成品对账](runs/sonic/audit-final.log)通过。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)。
+- 已修｜窄版孤字、地面残余速度、正视风刃轮廓与 NoAI 无效样本。失败和撤修见下方及交接。最终调整后只验受影响部分。未进入个人世界，未验公网多人、外部光影或第三方模组。
+- 下一步｜只报告，无合并授权。对本地 main 无冲突。同期六树存在交叉冲突，见[预检快照](runs/sonic/preflight.json)。有新提交时仅复查变动和集成风险。
 
 ### 分步记录
 
+- 74/90｜功能提交 518d41f5 对 main@b938374 预测树等于功能树。已核对六个同期工作树的本地改动，未改动任何来源分支。完成四栏交接，最终分支预检保存在 runs/sonic/preflight.json。
 - 68/90｜成品 e50a9dd2 的源码与 --jar 契约通过，JAR 343 类和 187 资源与最终实机、还原后测试服逐字节相同。界面与书悬停仅早于推力/弧面调整，所有 UI 类和资源相同。撤旧平面版时弧面两端检查报错、还原通过，旧图弧高占比 0.008，成品 0.032。
 - 66/90｜隔离只撤地面重力修正，独立服命中 Settled target lost ground travel 3.363，488 份输入还原，同检查 3.985 格通过。定向穿界、斜射和单次推力 3/3。成品初核发现旧界面取证与成品相差四个风刃类，正在区分画面变更和界面代码。
 - 64/90｜实机 745f061f 最终三档 100→85→70→55，取消无消耗。近处、侧翼、洞后及实墙后为 9/9/9/20，两个落地目标实退 3.985 格。1832 帧记录与 15 处截图。像素检验捕获旧平刃失败，现正视跨度 719 像素，实墙后、消散后均 0。已附 README 实机图。
