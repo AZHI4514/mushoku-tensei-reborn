@@ -12,6 +12,9 @@ Rock Bullet adapts debris_angle, bh_fall and the seven-ray meteor_storm ejecta
 from mod/shaders/strike.wgsl at the same revision for gathering and scattering
 chips in a local frame around the casting hand and the impact normal.
 
+Stone Cannon adapts the pl_chunk debris motion in mod/shaders/rod.wgsl at
+the same revision, with drag and gravity in game ticks.
+
 Earth Hedgehog adapts cb_place and cb_form from mod/src/strike/crystal.rs and
 cb_ease and cb_grow from mod/shaders/crystalbloom.wgsl at the same revision.
 

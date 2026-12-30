@@ -299,6 +299,53 @@ def check_storm_formation(source: Path) -> list[str]:
     return errors
 
 
+def check_stone_cannon(source: Path, assets: Path, data: Path) -> list[str]:
+    errors = []
+    name = "earth_stone_cannon"
+    spell_id = f"{MOD_ID}:{name}"
+    try:
+        if json.loads((data / f"spell/{name}.json").read_text(encoding="utf-8")) != dict(
+                id=spell_id, name=f"spell.{MOD_ID}.{name}", school="earth", rank="intermediate", mana=12,
+                chant_ticks=160, recovery_ticks=10, activation="chant", effect=spell_id):
+            errors.append("岩炮弹须绑定同名效果，中级土术 12 魔力、160 刻咏唱、10 刻冷却")
+        lines = json.loads((assets / f"chant/{name}.json").read_text(encoding="utf-8"))
+        en = " ".join(line[k] for line in lines for k in ("lead", "stress", "tail") if line[k])
+        if (en != "Answer my call, God of Obscurities, and shatter my enemy! Stone Cannon!"
+                or "".join(line["zh"] for line in lines) != "回应我的呼唤，幽冥之神，粉碎我的敌人。岩炮弹！"):
+            errors.append("岩炮弹双语咒文须逐字匹配《魔术设定》")
+        for locale, title, pierce, stop in (("zh_cn", "岩炮弹", "穿", "墙"),
+                                             ("en_us", "Stone Cannon", "pierce", "wall")):
+            lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
+            hint = lang.get(f"ui.{MOD_ID}.stone_cannon_hint", "")
+            if (any(lang.get(f"{kind}.{MOD_ID}.{name}") != title for kind in ("spell", "entity"))
+                    or pierce not in hint or stop not in hint):
+                errors.append(f"{locale} 岩炮弹名称或贯穿、遇墙说明有误")
+        for folder, size in (("gui/magic", 96), ("entity", 32)):
+            image = (assets / f"textures/{folder}/{name}.png").read_bytes()
+            if image[16:24] != size.to_bytes(4, "big") * 2:
+                errors.append(f"岩炮弹 {folder} 尺寸应为 {size}×{size}")
+        routes = {
+            "client/ui/BookEffects": ["caseSpell.STONE_CANNON->List.of(pierce(StoneCannon.DAMAGE,StoneCannon.RANGE),"
+                                      "projectile(StoneCannon.RADIUS,StoneCannon.SPEED))"],
+            "client/ui/PaperScreen": ['CANNON_ART=art("earth_stone_cannon")', "caseSpell.STONE_CANNON->CANNON_ART;"],
+            "client/vfx/StoneCannonRenderer": [
+                "registerEntityRenderer(ModEntities.STONE_CANNON.get(),StoneCannonRenderer::new)",
+                "ClientChant.stoneCannon(player)", "FirstPersonCastEffects.projectedWorldPalm(event,partial)",
+                "CastAnchor.hand(", "ClientWater.budget("],
+            "magic/runtime/StoneCannonEntity": [
+                "super.writeSpawnData(buf)", "super.readSpawnData(buf)", "buf.writeVec3(direction)",
+                "direction=buf.readVec3()", "t<stop&&struck.add(target.getUUID())"],
+        }
+        for path, tokens in routes.items():
+            body = re.sub(r"\s+", "", (source / f"{path}.java").read_text(encoding="utf-8"))
+            for token in tokens:
+                if token not in body:
+                    errors.append(f"岩炮弹 {path} 缺少 {token}")
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        errors.append(f"岩炮弹资源或接线缺失 {exc}")
+    return errors
+
+
 def check_pillar(source: Path, assets: Path, data: Path) -> list[str]:
     errors = []
     spell_id = f"{MOD_ID}:earth_pillar"
@@ -402,6 +449,7 @@ DESCRIPTION_HINTS = {
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
     "ICICLE_BREAK": "icicle_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
+    "STONE_CANNON": "stone_cannon_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
@@ -569,6 +617,7 @@ MIGRATION_SPELLS = (
     "earth_lance", "earth_pillar", "earth_fortress", "earth_hedgehog",
 )
 FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
+    "earth_stone_cannon",
     "fire_flamethrower",
     "fire_heat_hand",
     "healing_healing",
@@ -1112,9 +1161,22 @@ def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]
     for label, total in counts.items():
         if not re.search(rf"{re.escape(str(label))}\s*{total}\b", entry):
             errors.append(f"RULES 注册清单与正式教科书数量不符，应为{label} {total}")
+    earth = next((row for row in rules.splitlines() if row.startswith("| 土系法术 → 效果 |")), "")
+    for key, spell in definitions.items():
+        if spell.get("school") == "earth" and f"`{key}`" not in earth:
+            errors.append(f"RULES 土系注册清单缺少 {key}")
+    if not re.search(rf"新玩家未学任何术。{len(definitions)} 本教科书", rules):
+        errors.append("RULES 新玩家说明中的教科书数量已过期")
     for unit in ("本教科书", "门魔术"):
         if not re.search(rf"(?<!\d){len(definitions)}\s*{unit}", guide):
             errors.append(f"README 与正式清单不符，应为 {len(definitions)} {unit}")
+    # The server probe used to pin the previous shelf and affordable count. Flag a
+    # reintroduced literal before starting a server, even when the guide is current.
+    test = root / "src/gameTest/java" / PKG / "magic/runtime/MergedSpellBookGameTests.java"
+    body = test.read_text(encoding="utf-8") if test.is_file() else ""
+    prices = body.partition("void bookPricesSurviveOwnerSyncAndMatchCastingAtEveryMastery(")[2].partition("@GameTest")[0]
+    if not prices or re.search(r"(?:TEXTBOOKS\.size\(\)|affordable)\s*==\s*\d+", prices):
+        errors.append("教材价格 GameTest 应按正式目录比较书架和可用术式，不能写死旧数量")
     # A surviving row from just one sister branch may still display a correct headline count.
     live = guide.partition("## 已实装的 ")[2].partition("## 未来的魔术")[0]
     visible = {}
@@ -1132,13 +1194,18 @@ def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]
                 (chinese.get(f"magic.{MOD_ID}.school.{data.get('school')}"), data.get("rank"))
                 for data in definitions.values()}
     future = guide.partition("## 未来的魔术")[2].partition("</details>")[0]
-    entries = [name.strip() for cell in re.findall(r"^\| [^|]+ \| ([^|]+) \|$", future, re.M)
-               if cell not in ("魔术", "---") for name in cell.split("、")]
-    if not entries or f"尚未实装的 {len(entries)} 项" not in future:
-        errors.append(f"README 尚未实装的项目数应为 {len(entries)}")
-    overlap = set(entries).intersection(expected)
+    pending = [name.strip() for row in future.splitlines() if row.startswith("| ")
+               and not row.startswith(("| 系别 ", "| ---")) for name in row.split("|")[2].split("、")]
+    overlap = set(pending).intersection(expected)
     if overlap:
-        errors.append(f"README 已实装的术不应保留在未来清单 {sorted(overlap)}")
+        errors.append(f"README 未来清单重复列出已实装魔术 {sorted(overlap)}")
+    if f"尚未实装的 {len(pending)} 项" not in future:
+        errors.append(f"README 尚未实装的数量应为 {len(pending)}")
+    if "岩炮弹" in future.partition("<details>")[0]:
+        errors.append("README 展望仍把岩炮弹列为未来魔术")
+    cannon = live.partition("**岩炮弹（Stone Cannon）**")[2].partition("\n")[0]
+    if not all(part in cannon for part in ("earth_stone_cannon", "`K`", "加入栏", "`V`", "`R`")):
+        errors.append("README 岩炮弹应区分 K 装栏、V 换术和 R 施法")
     if visible != expected:
         errors.append(f"README 实装表的术名、系别或等级与正式数据不同 {set(visible.items()) ^ set(expected.items())}")
     return errors
@@ -1386,6 +1453,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("wind_sonic_blast", "SONIC_BLAST", "SonicBlastEntity::launch"),
             ("water_icicle_break", "ICICLE_BREAK", "IcicleBreakEntity::launch"),
             ("earth_rock_bullet", "ROCK_BULLET", "RockBulletEntity::launch"),
+            ("earth_stone_cannon", "STONE_CANNON", "StoneCannonEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
             ("barrier_confinement_barrier", "CONFINEMENT", "PlayerChants::activateConfinement")):
@@ -1397,7 +1465,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     runtime = source / "magic/runtime"
     first_query = {"WaterBall": ".nearestHit(", "IcicleBreak": ".trace(", "EarthPillar": ".firstBlock("}
     for name in ("WaterBall", "IceSmash", "IcicleBreak", "Fireball", "FlameSlice", "SonicBoom", "Flamethrower",
-                 "ExFlame", "EarthHedgehog", "EarthPillar", "SonicBlast", "RockBullet"):
+                 "ExFlame", "EarthHedgehog", "EarthPillar", "SonicBlast", "RockBullet", "StoneCannon"):
         entity = name + "Entity"
         body = code(runtime / (entity + ".java"))
         launch = body.partition("booleanlaunch(ServerPlayercaster){")[2]
@@ -1963,7 +2031,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
                                   ("earth_rock_bullet", 100, 3), ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
-                                  ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
+                                  ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3),
+                                  ("earth_stone_cannon", 160, 3)):
         timings[f"{MOD_ID}:{name}"] = duration, count
         chant = assets / "chant" / f"{name}.json"
         try:
@@ -2036,6 +2105,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_lance_geometry(source))
     errors.extend(check_earth_placement(source))
     errors.extend(check_pillar(source, assets, data))
+    errors.extend(check_stone_cannon(source, assets, data))
     errors.extend(check_merged_feature_wiring(root, source))
     errors.extend(check_optimization_merge(root, source, data, assets))
     errors.extend(check_spell_modes(root, source, assets))
@@ -2410,6 +2480,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/earth_rock_bullet.json",
+                     f"assets/{MOD_ID}/chant/earth_stone_cannon.json",
                      f"assets/{MOD_ID}/chant/earth_pillar.json",
                      f"assets/{MOD_ID}/chant/earth_hedgehog.json",
                      f"assets/{MOD_ID}/chant/water_ice_smash.json",
@@ -2442,6 +2513,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "effect/confinement",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
+                    "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
                     "gui/magic/earth_hedgehog", "entity/earth_hedgehog",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):

@@ -34,6 +34,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.SONIC_BOOM, "sonic_boom_hint"),
             Map.entry(Spell.FLAME_SLICE, "flame_slice_hint"),
             Map.entry(Spell.FIREBALL, "fireball_hint"),
+            Map.entry(Spell.STONE_CANNON, "stone_cannon_hint"),
             Map.entry(Spell.PILLAR, "pillar_hint"),
             Map.entry(Spell.HEALING, "healing_hint"),
             Map.entry(Spell.CONFINEMENT, "confinement_hint"),
@@ -89,6 +90,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "sonicBoom" -> Spell.SONIC_BOOM;
             case "flameSlice" -> Spell.FLAME_SLICE;
             case "fireball" -> Spell.FIREBALL;
+            case "stoneCannon" -> Spell.STONE_CANNON;
             case "pillar" -> Spell.PILLAR;
             case "rockBullet" -> Spell.ROCK_BULLET;
             case "hedgehog" -> Spell.HEDGEHOG;

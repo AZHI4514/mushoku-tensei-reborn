@@ -1,3 +1,31 @@
+# HANDOFF · 岩炮弹 Stone Cannon｜2026-12-30
+
+## 当前状态
+
+**本支已完成，仅做预检，不合并、不推送。** 工作树 `D:/Develop/mtr-stone-cannon`，分支 `feature/stone-cannon`，自本地 `main@b9383744` 派生。功能提交 `17717634`，后续仅更新账本与计划。[全部进度](NOTES.md) · [用户裁决](RULES.md) · [实机图](runs/cannon/stone-cannon-preview.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)
+
+- 土系中级，常规发射 12 魔力。完整、截短、无咏唱依次 8、3、0.3 秒，冷却 0.5、0.5、1 秒。只做用户选定的常规射击，越级注魔另立任务。
+- 试玩用 `/mushoku spell learn @s earth_stone_cannon`。新角色先用 `/mushoku mana max @s 100` 和 `/mushoku mana fill @s`。首次授术自动入栏，其余用 K 装栏、V 换术、按住 R 发射。教科书只读。
+- 发射时锁定准星方向，直径半格，每刻 4 格，前缘最远 48 格。穿过生物，每个有效目标最多受一次 14 点。不破块，遇阻碎裂。能穿过对准的 1×1 洞口、阵外起手能穿整座封锁结界。沿用土术对同队、创造、盔甲架和禁用 PvP 的保护。
+
+## 已改文件
+
+- [设定依据](docs/setting-bible/魔术设定.md)未改。[规格](docs/specs/2026-12-30-stone-cannon.md) · [计划](docs/plans/2026-12-30-stone-cannon.md) · [玩家说明与四图](README.md) · [术式](src/main/resources/data/mushoku_tensei_reborn/spell/earth_stone_cannon.json) · [三段原咏文](src/main/resources/assets/mushoku_tensei_reborn/chant/earth_stone_cannon.json)。
+- [参数和碎石运动](src/main/java/com/azhi/mushoku/magic/core/earth/StoneCannon.java) · [逐刻扫掠与同步](src/main/java/com/azhi/mushoku/magic/runtime/StoneCannonEntity.java) · [掌前、飞行、撞击](src/main/java/com/azhi/mushoku/client/vfx/StoneCannonRenderer.java) · [弹体和气流](src/main/java/com/azhi/mushoku/client/vfx/StoneCannonMesh.java)。四段本地 WebP 共 405 帧，动效参考，未将动画素材编入成品。碎石阻力和下坠适配 orbital-laser@bd5351c 的 rod.wgsl，沿用[MIT 许可](src/main/resources/META-INF/licenses/orbital-laser.txt)。
+- 接入教材 `spell_book_earth_stone_cannon`、独立封面、K 与书页共享的双语介绍和像素图、悬停、HUD、练习与选术。正式目录本支共 22 术、22 本，土系 5 门。无新存档字段，起手协议 v5，联机两端需同版。
+- [契约](tests/contracts.py) · [九项服务端场景](src/gameTest/java/com/azhi/mushoku/magic/runtime/StoneCannonGameTests.java) · [教材价格测试](src/gameTest/java/com/azhi/mushoku/magic/runtime/MergedSpellBookGameTests.java) · [临时世界客户端](dev/stone-cannon/java/StoneCannonCheck.java) · [截图检查](dev/stone-cannon/verify.py)。
+
+## 待办
+
+本轮无待裁决玩法。按用户要求保留分支，先报告。分支指针和逐对冲突路径见[最终报告](runs/cannon/conflicts.md)及[机器记录](runs/cannon/preflight.json)。主线仍是本支基线。七条同期分支分别预检，未尝试组合合并。若之后收到集成授权，应区分初级石弹 `earth_rock_bullet` 与本术，保留各自接线，按合并后的真实目录重算总数、各系数目、README 未来清单和书架排序。勿用各单支的固定数量覆盖本支教材价格测试。
+
+## 踩过的坑与验证
+
+- [首轮独立服](runs/cannon/build-server.log) 287/288，唯一失败为旧测试固定 21 本。改为在正式术式目录中排除两门测试术，再按 ID 比对书架与 10 魔力可用术式。隔离撤回该修复和贯穿去重，分别命中[旧书架断言](runs/cannon/price-red-server.log)和[边界重复伤害](runs/cannon/pierce-red-server.log)，后者 100→72。逐次还原 772 份输入，恢复后[定向 2/2](runs/cannon/restored-tests.log)。另[补测 3/3](runs/cannon/extra.log)贴墙、在途升起土枪、队友保护、斜射与空射，累计 291 个不同场景，未重复跑全服。
+- [布局单测 5 项](runs/cannon/layout.log)和新增单测 2 项通过。[增量构建](runs/cannon/release.log)及[最终测试编译](runs/cannon/test-compile.log)成功。[防回退记录](runs/cannon/proof.log)另含术式清单和书数，清理未来清单、K 装栏和 V 换术后[四项撤修](runs/cannon/readme-proof.log)命中并还原。[成品契约](runs/cannon/jar.log)和[对账](runs/cannon/audit.log)确认 342 个产品类、183 份资源与三套实机及恢复副本一致。JAR SHA-256 `6ca6779a4b11ba4f11286ac350ef3467fd27522196c587c0f57badef6894a047`。
+- [K 与书页](runs/cannon/pages.log) 36 组，中英、三档、改键与 640/390/320 宽，十格、冷却、图标通过。[悬停像素](runs/cannon/hover-pixels.log) 45 组。第 18 格封面匹配 604 像素。[世界实机](runs/cannon/world.log)取消未扣，实按 R 一发两人各 20→6，红玻璃完好，魔力 100→88。[17 帧目录](runs/stoneCannonCheck/32f40903-0bae-407f-b2e5-76d7bea2a92f/frames.txt)含第一人称、第三人称和侧面来弹。[空场对照](runs/cannon/world-pixels.log)散场差异为零。真实公网多人、个人世界、第三方光影与其他模组未验。
+- 原版速度包单轴上限 3.9，故同步原始方向和起点。使用 `tickNonPassenger` 推进测试实体，不能只调实体的 tick。验图命令见 [check.gradle](dev/stone-cannon/check.gradle)，对应截图目录运行 `python dev/stone-cannon/verify.py runs/stoneCannonCheck/<运行目录>`。证据和参考仓库仅在本地被忽略的 runs/cannon 下，不随源码提交。
+
 # HANDOFF · 石弹 Rock Bullet｜2026-12-30
 
 ## 当前状态

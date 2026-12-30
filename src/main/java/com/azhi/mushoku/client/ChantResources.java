@@ -32,7 +32,9 @@ public final class ChantResources {
             var gson = new Gson();
             for (String id : List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
                     Spell.ICICLE_BREAK, Spell.BLIZZARD,
-                    Spell.STORM, Spell.LIGHTNING, Spell.ROCK_BULLET, Spell.FORTRESS, Spell.LANCE, Spell.PILLAR, Spell.HEDGEHOG,
+                    Spell.STORM, Spell.LIGHTNING,
+                    Spell.ROCK_BULLET, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
+                    Spell.FORTRESS, Spell.HEDGEHOG,
                     Spell.BURNING_PLACE, Spell.HEAT_HAND, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
                     Spell.EXODUS, Spell.SONIC_BOOM, Spell.SONIC_BLAST,
                     Spell.HEALING, Spell.CONFINEMENT)) {
@@ -42,7 +44,8 @@ public final class ChantResources {
                     var text = new ChantText(List.of(gson.fromJson(reader, ChantText.Line[].class)));
                     int duration = switch (id) {
                         case Spell.FORTRESS, Spell.HEDGEHOG, Spell.EXODUS, Spell.SONIC_BLAST -> 240;
-                        case Spell.SONIC_BOOM, Spell.LANCE, Spell.PILLAR, Spell.EX_FLAME, Spell.FLAMETHROWER -> 160;
+                        case Spell.SONIC_BOOM, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
+                                Spell.EX_FLAME, Spell.FLAMETHROWER -> 160;
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;

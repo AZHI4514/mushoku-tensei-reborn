@@ -52,6 +52,12 @@ public class MergedSpellBookGameTests {
         int cap = PlayerMana.cap(reader);
         h.assertTrue(cap == 10 && reader.getData(PlayerMana.MANA) == cap && fresh.known().isEmpty(),
                 "Expected a fresh reader with 10/10 and no grants");
+        // A test-only chapter and test wind pulse have no entry on the production shelf.
+        var shipped = catalog.all().stream().filter(spell -> !spell.id().equals(SpellTestContent.WIND)
+                && !spell.id().equals("mushoku_tensei_reborn:waterball_test_chapter")).toList();
+        var shelf = ModItems.TEXTBOOKS.stream().map(item -> item.get().spellId()).toList();
+        h.assertTrue(shelf.equals(shipped.stream().map(Spell::id).toList()), "Creative shelf differs from the catalog");
+        var expectedAffordable = shipped.stream().filter(spell -> spell.mana() <= cap).map(Spell::id).toList();
         long goal = ChantMastery.THRESHOLD;
         for (var mastery : List.of(ChantMastery.EMPTY, new ChantMastery(goal, goal, 0),
                 new ChantMastery(goal, goal, goal))) {
@@ -61,7 +67,7 @@ public class MergedSpellBookGameTests {
             try {
                 SpellUiPackets.View.CODEC.encode(buffer, new SpellUiPackets.View(SpellView.of(catalog, progress)));
                 var view = SpellUiPackets.View.CODEC.decode(buffer).data();
-                int affordable = 0;
+                var affordable = new java.util.ArrayList<String>();
                 for (var item : ModItems.TEXTBOOKS) {
                     var book = item.get();
                     var spell = catalog.find(book.spellId());
@@ -73,9 +79,9 @@ public class MergedSpellBookGameTests {
                     h.assertTrue(chant.start(page.mana() - 1, false, true) == Chant.Result.INSUFFICIENT_MANA
                             && chant.start(page.mana(), false, true) == Chant.Result.STARTED,
                             "Book price does not match the chant threshold: " + spell.id());
-                    if (page.mana() <= cap) affordable++;
+                    if (page.mana() <= cap) affordable.add(page.id());
                 }
-                h.assertTrue(ModItems.TEXTBOOKS.size() == 24 && affordable == 8 && !buffer.isReadable(),
+                h.assertTrue(affordable.equals(expectedAffordable) && !buffer.isReadable(),
                         "Wrong creative shelf or affordable spells at 10 mana");
             } finally {
                 buffer.release();
