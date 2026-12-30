@@ -1,3 +1,34 @@
+# NOTES · 封锁结界地面圆阵｜2026-12-30
+
+## 当前｜feature/confinement-ground-sigil
+
+- **已完成，未合并、未推送**｜本地 main@0d1575f → 独立分支，功能与回归提交 775d20c。按用户确认，只画地面圆阵，半径 4 格、只需 1 格净空，隐形封锁向上 4 格。保留瞄空、水下、出入、禁魔与破界。双语介绍和缩略图已同步。[交接](HANDOFF.md) · [参考图与实机](runs/capture/sigil/reference-and-client.png) · [俯视和斜视图](docs/player-media/confinement-barrier.png)
+- **已验证**｜186 单测、22 个不同独立服场景、36 组中英专章、临时世界重进与水下、三组隔离撤修、源码和正式包契约均通过。JDK 21.0.13，[JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 b62e2675e85c01918085a3d0bd04110ab4ddac8a715cd9cedb1b69e7b9382259。
+- **下一步**｜仅报告，保留独立工作树。未测公网多人、第三方光影或个人存档。四个同基线并行分支与功能提交逐支预览未见代码冲突。后续若集成教科书悬停数值分支，需同步其 BookEffects 的旧体积描述，详见交接。[含文档的最终冲突预检](runs/capture/sigil/preflight.log)
+
+### 进度与证据
+
+- 08/90｜干净 main@0d1575f 新建独立工作树 D:/Develop/mtr-confinement-ground-sigil。禁止合并。参考 D:/BlockbenchAssets/magic_animate_effect/Confinement_Barrier.webp 为 512×288、228 帧，供重绘取样。已定位绘制、双重空间检查、隐形碰撞和双语共用介绍。下一步核对边界及支撑裁决、重画图案。
+
+- 09/90｜已获裁决，地面一格净空，保留原有四格隐形边界、瞄空及水下成阵。前约 60 帧为可用圆阵画面。
+
+- 18/90｜[规格](docs/specs/2026-12-30-confinement-ground-sigil.md) 和 [计划](docs/plans/2026-12-30-confinement-ground-sigil.md) 已写。ConfinementCast 起手和结算改为按真实落点测一格净空，沿用原来的隐形高度和半径。新增整格、半砖与高处禁魔通行场景。修正受阻样本、水下驱动及双语共用介绍，待测试和撤修。
+
+- 26/90｜初次整格样本用 float 减眼高，比整数面高 0.00000489，恢复后仍受顶板阻挡。已改 double 并断言眼高精确。保留检查仅退回基线 ConfinementCast 时两处分别报起手和半砖净空不足，恢复原字节后独立服 2/2 通过。[撤修](runs/capture/sigil/proof.log)
+- 26/90｜重绘 SVG 五尖角、四组主符、卷线和中心纹，烘焙 512×512 纹理及 96×96 共用缩略图。Java 已改为单平面四顶点，着色器与实机结果见下。
+
+- 40/90｜起初英文多句被原有契约拦下，改为一句，双语均说明半径、净空、封锁高度与解界。[源码契约](runs/capture/sigil/source-final.log)、[Wrapper build 和 186 单测](runs/capture/sigil/build.log) 通过，含 4 项布局。
+- 40/90｜临时世界 [sigil01](runs/confinementCheck/sigil01/result.txt) 1016 帧，一次扣费、取消、第一人称、第三人称、侧面、俯视均有图。[重启](runs/confinementCheck/sigil01/reopened.txt) 556 帧，同一存档与 UUID，双端入阵、退回受阻、禁魔、内解后走出通过。并行教科书提示工作树 BookEffects 仍含体积，未改对方文件。
+
+- 45/90｜[独立服](runs/capture/sigil/server.log) 其余 20/20 通过，加已恢复的净空测试 2 项共 22 个不同场景。只筛选注册注解，覆盖本术全套和大火球、狱炎组合。首次启动自动补建 server.properties，正常关服。[实机专章](runs/panelCheck/9ce660b2-8307-4f87-81c1-6c5fd3e131e5/descriptions.tsv) 36/36，三档、三宽、中英和两个屏幕，含 F8 改绑。已将俯视图案、侧视无立壁和重进像素核对接入开发驱动。
+
+- 52/90｜[水下](runs/capture/sigil/pool01.log) 792 帧，正确收到受阻回执。六层水下早、中、末、成阵与遮挡的可见像素 609 / 6171 / 7382 / 8240 / 0，始终没有上层纹样。重启后阵内可见，解界后 0。旧中英文触发契约，恢复通过。仅换回基线渲染类及片元程序，契约和实机均命中立壁，复原实机进行中。
+
+- 56/90｜[画面和介绍撤修](runs/capture/sigil/visual.log) 已完成。旧绘制实机 1014 帧，成功成阵后报立壁或顶盖，退出 1。恢复同一组原字节再跑同命令，1013 帧通过，半径 202.83 像素，圆周 1908/1908、主纹 25960/25960，外侧 0。隔离树的 src、tests、dev 已整组还原。
+- 56/90｜[正式包契约](runs/capture/sigil/jar.log) 和 [对账](runs/capture/sigil/audit.log) 通过。282 个产品类和 142 项资源与最终实机输入相同。对比 main 历史成品，仅结界绘制、净空、双语与图案有变，新增 1 项纹理，无删除。README 并排使用原生俯视和斜视截图裁切。
+
+## 以下为主线历史
+
 # NOTES · 数值设计与单术教科书已合入 main｜2026-12-30
 
 ## 当前｜本地 main
