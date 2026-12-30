@@ -5,6 +5,9 @@ uniform sampler2D SceneDepth;
 uniform sampler2D Profile;
 uniform vec4 Base;   // relative to camera, radius
 uniform vec4 Flame;  // opening flare / Fireball core, repeat swell, strength, seed
+uniform vec4 Motion; // seconds, shape (0 ring, 1 palm, 2 ball, 3 plume, 4 fan, 5 warmth), first person, composite
+uniform vec3 Trail;  // ball wake direction or fan right vector
+uniform vec4 Fan;    // launch direction and normalized front distance
 in vec2 uv;
 in vec4 nearPoint;
 in vec4 farPoint;

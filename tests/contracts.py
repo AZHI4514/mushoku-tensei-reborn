@@ -546,15 +546,9 @@ def check_flood(root: Path) -> list[str]:
             code = re.sub(r"\s+", "", (src / path).read_text(encoding="utf-8"))
             if token not in code:
                 errors.append(f"水流接线缺失或悬停行未正确结束 {path}")
-        probe = (root / "dev/textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
-        if "Spell.LIGHTNING.equals(book.spellId())" not in probe or "shelf.get(4)" in probe:
-            errors.append("第 5 本现为豪雷，生存悬停样本必须按雷光的术式 ID 定位")
     except (OSError, KeyError, ValueError, TypeError) as exc:
         errors.append(f"水流资源不完整 {exc}")
     return errors
-
-
-# The original migration table is a historical snapshot. Later spells use the rank table above it.
 
 
 def check_ice_smash(root: Path) -> list[str]:
@@ -945,7 +939,7 @@ def check_full_timing_sources(root: Path, spell_dir: Path) -> list[str]:
     return errors
 
 
-def check_chant_reload(source: Path, expected: set[str]) -> list[str]:
+def check_chant_reload(source: Path, expected: set[str], timings: dict) -> list[str]:
     """Only the reload loop reads the files. The timing switches also mention the spell IDs."""
     try:
         spell = (source / "magic/core/Spell.java").read_text(encoding="utf-8")
@@ -959,7 +953,23 @@ def check_chant_reload(source: Path, expected: set[str]) -> list[str]:
     if not loop:
         return ["无法解析 ChantResources 的客户端咏文载入清单"]
     loaded = {ids.get(key) for key in re.findall(r"\bSpell\s*\.\s*(\w+)", loop[1])}
-    return [f"客户端咏文载入清单缺少 {name}" for name in sorted(expected - loaded)]
+    errors = [f"客户端咏文载入清单缺少 {name}" for name in sorted(expected - loaded)]
+    # A listed spell can still be skipped at reload if its line count or clock fell back to default.
+    for field, index in (("duration", 0), ("expectedLines", 1)):
+        switch = re.search(rf"int\s+{field}\s*=\s*switch\s*\(id\)\s*\{{([^}}]+)\}}", JAVA_NON_CODE.sub(" ", loader))
+        fallback = switch and re.search(r"default\s*->\s*(\d+)", switch[1])
+        if not fallback:
+            errors.append(f"无法核对客户端咏文 {field}")
+            continue
+        cases = {ids.get(key): int(value)
+                 for keys, value in re.findall(r"case\s+([\w\s.,]+)->\s*(\d+)", switch[1])
+                 for key in re.findall(r"Spell\.(\w+)", keys)}
+        for name in sorted(expected):
+            actual = cases.get(name, int(fallback[1]))
+            target = timings.get(name, (None, None))[index]
+            if actual != target:
+                errors.append(f"客户端咏文 {name} {field} 应为 {target}，实际 {actual}")
+    return errors
 
 
 def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]:
@@ -980,8 +990,26 @@ def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]
         if not re.search(rf"{re.escape(str(label))}\s*{total}\b", entry):
             errors.append(f"RULES 注册清单与正式教科书数量不符，应为{label} {total}")
     for unit in ("本教科书", "门魔术"):
-        if not re.search(rf"\b{len(definitions)}\s*{unit}", guide):
+        if not re.search(rf"(?<!\d){len(definitions)}\s*{unit}", guide):
             errors.append(f"README 与正式清单不符，应为 {len(definitions)} {unit}")
+    # A surviving row from just one sister branch may still display a correct headline count.
+    live = guide.partition("## 已实装的 ")[2].partition("## 未来的魔术")[0]
+    visible = {}
+    for school, *cells in (row.strip("|").split("|") for row in live.splitlines() if row.startswith("| ")):
+        if school.strip() not in counts:
+            continue
+        for rank, cell in zip(FULL_RANK_NAMES, cells):
+            for title in cell.strip().split("、"):
+                if title != "—":
+                    name = title.partition("（")[0]
+                    if name in visible:
+                        errors.append(f"README 实装表重复列出 {name}")
+                    visible[name] = school.strip(), FULL_RANK_NAMES[rank].lower()
+    expected = {chinese.get(data.get("name")):
+                (chinese.get(f"magic.{MOD_ID}.school.{data.get('school')}"), data.get("rank"))
+                for data in definitions.values()}
+    if visible != expected:
+        errors.append(f"README 实装表的术名、系别或等级与正式数据不同 {set(visible.items()) ^ set(expected.items())}")
     return errors
 
 
@@ -994,9 +1022,18 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
             or "require(samples == expectedSamples," not in hover):
         errors.append("悬停样本数须随书目变化，双语各一次加生存背包一次")
     shelf = (dev / "textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
-    if ("ModItems.TEXTBOOKS.get(4)" in shelf or "shelf.get(4)" in shelf
-            or "item.get().spellId().equals(Spell.LIGHTNING)" not in shelf):
-        errors.append("悬停验收须按雷光 ID 查找样本，新增冰击已改变水书顺序")
+    # Check the actual inventory command and the received item, independently of shelf order.
+    probe = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", shelf))
+    if (re.search(r"(?:ModItems\.TEXTBOOKS|shelf)\.get\(\d+\)", probe)
+            or "item.get().spellId().equals(Spell.LIGHTNING)" not in probe
+            or "!book.spellId().equals(Spell.LIGHTNING)" not in probe):
+        errors.append("生存悬停取书和到手校验都须按雷光 ID 定位，不能写死教材格号")
+    # Check exact identities, since dropping a case and adding a duplicate can preserve the total.
+    constants = (root / "src/main/java" / PKG / "magic/core/Spell.java").read_text(encoding="utf-8")
+    ids = dict(re.findall(r'\bString\s+(\w+)\s*=\s*"' + MOD_ID + r':(\w+)"', constants))
+    stats = re.findall(r"Map\.entry\(\s*Spell\.(\w+)", JAVA_NON_CODE.sub(" ", hover))
+    if sorted(ids.get(key, key) for key in stats) != sorted(definitions):
+        errors.append("中英文悬停样本必须一一覆盖正式术式")
     # ModDevGradle's RunModel.systemProperty needs a String value, even for boolean switches.
     launch = dev / "textbooks/check.gradle"
     if not launch.is_file() or not re.search(
@@ -1008,10 +1045,6 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     for path in dev.rglob("*"):
         if path.suffix in (".java", ".txt") and stale.search(path.read_text(encoding="utf-8")):
             errors.append(f"开发检查仍引用旧教材或学习协议 {path.relative_to(root)}")
-    # Inserting a water spell moved the survival sample from Lightning to Cumulonimbus.
-    probe = (dev / "textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
-    if re.search(r"\b(?:ModItems\.TEXTBOOKS|shelf)\.get\(\s*\d+\s*\)", JAVA_NON_CODE.sub("", probe)):
-        errors.append("雷光生存背包样本不能写死教材格号，应按术式 ID 取书")
     # The barrier check uses the same setup for a fresh pool and a reopened one.
     path = dev / "confinement/java/ConfinementCheck.java"
     setup = path.read_text(encoding="utf-8") if path.is_file() else ""
@@ -1199,6 +1232,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
+            ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
             ("fire_heat_hand", "HEAT_HAND", "HeatHandCast::activate"),
             ("healing_healing", "HEALING", "PlayerChants::activateHealing"),
@@ -1210,6 +1244,30 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("barrier_confinement_barrier", "CONFINEMENT", "PlayerChants::activateConfinement")):
         if registry.count(f"register(Spell.{key},") != 1 or f"register(Spell.{key},{action});" not in registry:
             errors.append(f"组合施法注册错误 {name} 应唯一指向 {action}")
+
+    # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
+    seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
+    for effect, owner in (("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"),
+                          ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
+        if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
+            errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
+
+    # Key-down targeting, followed by successful activation. Neither key-up nor a turn can retarget.
+    session = code(source / "magic/runtime/PlayerChants.java")
+    resolved = session.partition("privatevoidresolve(")[2].partition("privateChantPackets.State")[0]
+    if ("session.attackTarget=ConfinementCast.attackTarget(player,spell);" not in session
+            or "result!=Chant.Result.COMPLETED||!SpellEffects.cast(spell,owner)" not in resolved
+            or "if(Confinement.breakingAttack(spell))ConfinementCast.breakSeal(owner,attackTarget);"
+            not in resolved.partition("finish(Phase.INTERRUPTED);return;}")[2]):
+        errors.append("阵外破界必须在起手锁定并在成功发动后解除原目标")
+
+    # Both shapes pass through the same sampler. Valid uniforms alone cannot catch a swapped dispatch.
+    volume = code(source / "client/vfx/FireVolume.java").partition("staticvoidfan(")[2].partition("}")[0]
+    fragment = root / "src/main/resources/assets" / MOD_ID / "shaders/core/burning_place.fsh"
+    shader = code(fragment)
+    if (",distances,4,axes.right())" not in volume or "boolfan=Motion.y==4.0;" not in shader
+            or "fan?spray(origin+t*ray):sampleFire(origin+t*ray)" not in shader):
+        errors.append("火焰放射必须用形态 4 进入扇形采样，不能与灼热手共用形态")
 
     # Keep legacy progression data intact while grants are command-only.
     catalog = code(source / "magic/core/SpellCatalog.java")
@@ -1647,6 +1705,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             if not translations.get(f"magic.{MOD_ID}.{key}"):
                 errors.append(f"{loc} 缺少封锁结界提示 {key}")
     spell = resource(spell_dir / "water_waterball.json")
+    timings = {}
     for name, duration, count in (("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
@@ -1656,6 +1715,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
+        timings[f"{MOD_ID}:{name}"] = duration, count
         chant = assets / "chant" / f"{name}.json"
         try:
             rows = json.loads(chant.read_text(encoding="utf-8"))
@@ -1739,7 +1799,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if labels.get(f"spell.{MOD_ID}.fire_heat_hand") != name:
             errors.append(f"{lang} 灼热手术名应为 {name}")
     chants = {f"{MOD_ID}:{name}" for name, spell_data in definitions.items() if spell_data.get("activation") == "chant"}
-    errors.extend(check_chant_reload(source, chants))
+    errors.extend(check_chant_reload(source, chants, timings))
     errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))
     for path, references in [
         (source / "magic/core/Spell.java", [f'WATER = "{spell_id}"', f'WATER_EFFECT = "{effect}"']),

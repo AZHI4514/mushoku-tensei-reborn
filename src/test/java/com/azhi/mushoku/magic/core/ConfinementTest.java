@@ -32,6 +32,22 @@ class ConfinementTest {
         assertEquals(MISS, contact(0, 2, -132, 0, 0, 1));
     }
 
+    @Test void newAimedAttacksUseTheirOwnRangeOnlyWhenEligible() {
+        // A data pack may bind an existing effect at a different rank.
+        checkEffect(Spell.ICE_SMASH, Spell.School.WATER, 24);
+        checkEffect(Spell.ICICLE_BREAK, Spell.School.WATER, 32);
+        checkEffect(Spell.FLAMETHROWER, Spell.School.FIRE, 16);
+        checkEffect(Spell.FLAME_SLICE, Spell.School.FIRE, 24);
+    }
+
+    private static void checkEffect(String effect, Spell.School school, int range) {
+        for (var rank : Spell.Rank.values()) {
+            var spell = new Spell("test:attack", "test", school, rank, 1, 1, 1, "chant", effect);
+            assertEquals(rank.compareTo(Spell.Rank.KING) >= 0 ? range : 0, attackRange(spell),
+                    "Outside seal reach for " + effect + " at " + rank);
+        }
+    }
+
     @Test void closedSidesButStandingOnTopIsOutside() {
         assertTrue(inside(4, 0, 0));
         assertTrue(inside(0, 3.999, -4));

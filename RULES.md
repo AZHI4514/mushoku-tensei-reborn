@@ -1,3 +1,9 @@
+# RULES · 八支集成｜2026-12-30
+
+- 用户本轮授权检查、修错、保留回归检查、隔离撤修见原错再恢复复验，更新本机 merge-branch-runtime-repair 技能，确认后合入本地 main。仅适用于截图所列冰霜击、冰击、灼热手、初级治愈、火断平飞、封锁结界阵外破界、水流、火焰放射，取代这八支各自暂不合并的交付边界。未要求推送。新增玩法取舍先请用户裁决。
+- 现行正式目录为 21 门，水 8、火 7、土 4、治愈 1、结界 1。同级按术式 ID 排列。21 本教科书右键只读，授术限指令。首次授术自动入栏，满栏仍为十格。15 门旧数值对照仅用于原迁移，新增六术按各支最新裁决，原设定存档保持不变。
+- 起手协议 v5 包含治愈三模式，联机两端一起更新。火焰放射用体积形态 4，灼热手用 5。以本节及以下八支有效玩法为准，历史交付状态和单支统计只适用于当时版本。
+
 # RULES · 冰霜击｜2026-12-30
 
 - 本轮用户指定新做水系中级冰霜击（Icicle Break），冰弹幕连射，最后爆炸、破坏方块、不生成火焰。取代旧未实装条目。遵循《魔术设定.md》原文与三档时长、共用介绍、一术一书、仅命令学习、十格快捷栏和 HUD。对照 D:/BlockbenchAssets/magic_animate_effect/Icicle_Break.webp，复用 orbital-laser 适用实现并保留许可。
@@ -20,7 +26,7 @@
 
 - 本支用户指定水系中级水流 Flood Flush，地面大面积灌水、冲散、灭火、熔岩转黑曜石。使用完整格原版水，实体入水遵循原版。对照用户的 Flood_Flush.webp、魔术设定、当前 K 面板、单术书、HUD 与首页。取代旧的水流未开放状态。
 - 本地 main 独立树、独立分支，90 轮内随做随记，沿用未变验证，隔离单撤修复、命中断言再恢复。仅查冲突和完整性，不合并、不推送。
-- 水流登记｜法术和效果 water_flood_flush，创造栏第 3 本 spell_book_water_flood_flush，服务端向附近玩家发送 flood_front 浪头表现。沿用授术指令、水系练习、十格栏、原版水方块，不改玩家存档或教学入口。用户选临时水后，维度单存待退水的位置与时间，供重开恢复。
+- 水流登记｜法术和效果 water_flood_flush，按系别、等级和 ID 排序的教材 spell_book_water_flood_flush，服务端向附近玩家发送 flood_front 浪头表现。沿用授术指令、水系练习、十格栏、原版水方块，不改玩家存档或教学入口。用户选临时水后，维度单存待退水的位置与时间，供重开恢复。
 - 2026-12-30｜用户裁决水流从脚前沿朝向铺开，向前 20 格，最宽 17 格，水深 5 格。约 5 秒后撤掉本术放置的水源，保留原有水与黑曜石。浪头只推一次，岩浆完全按原版反应，只有源头变黑曜石。取代一格水深、永久留水及强制把流动岩浆转为黑曜石的候选。
 
 ## 初级 Healing｜2026-12-30
@@ -382,6 +388,7 @@
 | 类别 | 已在本分支核实的 ID |
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
+| 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
 | 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 8、火 7、土 4、治愈 1、结界 1，按系别、等级、ID 排列 |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_deep_mist`、`water_blizzard_storm`。冰击和冰霜击使用同名实体。豪雷与雷光共用积雨云实体 |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
@@ -392,10 +399,10 @@
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`vfx_sample` |
 | S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`flood_front`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
-- `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。起手模式请求为第 4 版，不接受土枪作为土砦模式。
+- `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。起手模式请求为第 5 版，不接受土枪作为土砦模式。
 - `spell_view` 第 4 版同步本人的九系三段进度、所选术与最多 10 格快捷栏，保留面板所需的硬直时长。冷却按术 ID 分别同步。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
 - `chant_state` 第 3 版同步起手锁定的术阶、自动档及可用窗口。`interrupt_chant` 第 3 版区分主动松键与系统中断，施法档位、扣魔与计次由服务端判定。
-- `start_chant` 附带所选火球弹或土砦模式，服务端核对所选术式和已学状态。`earth_rise` 传递服务端锁定的结构、朝向、地面和咏唱阶段。
+- `start_chant` 附带所选火球弹、土砦或治愈模式，服务端核对所选术式和已学状态。`earth_rise` 传递服务端锁定的结构、朝向、地面和咏唱阶段。
 
 - `deep_mist_view`、`burning_place_view` 第 2 版在原 ID 下传递每次施法的独立 UUID，同一玩家的多次施法可以并存，联机两端一起更新。存档格式不变。
 - `storm_view`：同维度豪雷云雨快照，依赖锁定列、云形种子、服务端时钟和已确认的末雷记录；独立于云心实体的 16 区块追踪，不加载区块、不触发落雷或伤害。
@@ -420,7 +427,7 @@
 
 | 法术 | 等级 | 耗魔 | 咏唱 / 硬直（tick） | 命中 |
 | --- | --- | ---: | --- | --- |
-| `barrier_confinement_barrier` 封锁结界 | 王级 | 100 | 600 / 100 | 射程 24 格，半径 4 格，永久，沿用原破界判定 |
+| `barrier_confinement_barrier` 封锁结界 | 王级 | 100 | 600 / 100 | 射程 24 格，半径 4 格，永久，阵内外可用王级及以上攻击魔术破界 |
 | `healing_healing` 治愈 | 初级 | 4 | 100 / 0 | 5 格，恢复 6 点生命或接回首次砍伐后 5 分钟内的原树 |
 | `water_ice_smash` 冰击 | 初级 | 4 | 100 / 0 | 直击 6 点一次，直径 1 格，每秒 20 格，最远 24 格，冰晶仅表现 2 秒 |
 | `water_waterball` 水弹 | 初级 | 4 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |

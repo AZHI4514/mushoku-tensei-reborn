@@ -6,6 +6,7 @@ import com.azhi.mushoku.magic.core.fire.ExFlame;
 import com.azhi.mushoku.magic.core.fire.ExodusFlame;
 import com.azhi.mushoku.magic.core.fire.Fireball;
 import com.azhi.mushoku.magic.core.fire.FlameSlice;
+import com.azhi.mushoku.magic.core.fire.Flamethrower;
 import com.azhi.mushoku.magic.core.storm.StormParams;
 
 /** Closed circular prison. Input coordinates are relative to the centre of its floor. */
@@ -35,9 +36,12 @@ public final class Confinement {
             case Spell.LIGHTNING_EFFECT -> StormParams.LIGHTNING.range();
             case Spell.STORM_EFFECT -> StormParams.DEFAULT.range();
             case Spell.WATER_EFFECT -> WaterBallFlight.RANGE;
+            case Spell.ICE_SMASH -> IceSmash.RANGE;
+            case Spell.ICICLE_BREAK -> IcicleBreak.RANGE;
             case Spell.BLIZZARD_EFFECT -> Blizzard.RANGE;
             case Spell.FIREBALL_EFFECT -> Fireball.RANGE;
             case Spell.FLAME_SLICE -> FlameSlice.RANGE;
+            case Spell.FLAMETHROWER -> Flamethrower.RANGE;
             case Spell.EX_FLAME_EFFECT -> ExFlame.RANGE;
             case Spell.EXODUS -> ExodusFlame.RANGE;
             case Spell.PILLAR -> PillarPlan.RANGE;

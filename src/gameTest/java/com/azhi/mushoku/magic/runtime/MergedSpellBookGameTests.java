@@ -75,8 +75,8 @@ public class MergedSpellBookGameTests {
                             "Book price does not match the chant threshold: " + spell.id());
                     if (page.mana() <= cap) affordable++;
                 }
-            h.assertTrue(ModItems.TEXTBOOKS.size() == 21 && affordable == 7 && !buffer.isReadable(),
-                    "Wrong creative shelf or affordable spells at 10 mana");
+                h.assertTrue(ModItems.TEXTBOOKS.size() == 21 && affordable == 7 && !buffer.isReadable(),
+                        "Wrong creative shelf or affordable spells at 10 mana");
             } finally {
                 buffer.release();
             }
@@ -139,6 +139,37 @@ public class MergedSpellBookGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "gametest_fortress")
+    public static void bothIceSpellsSharePracticeButNotRecovery(GameTestHelper h) {
+        var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(7, 4, 3)));
+        var p = ConfinementGameTests.player(h, pos, Spell.ICICLE_BREAK, ChantMastery.EMPTY);
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.ICE_SMASH));
+        PlayerSpells.editBar(p, ResourceLocation.parse(Spell.ICE_SMASH), true);
+        var nearby = p.getBoundingBox().inflate(4);
+        // Only advance the chant. World time stays fixed, so the ten-tick recovery cannot have elapsed.
+        PlayerChants.start(p);
+        ConfinementGameTests.advance(p, 160);
+        var volleys = h.getLevel().getEntitiesOfClass(IcicleBreakEntity.class, nearby, e -> e.getOwner() == p);
+        h.assertTrue(volleys.size() == 1 && volleys.getFirst().volley().paths().size() == 7
+                && p.getData(PlayerMana.MANA) == 88, "Expected one paid Icicle Break before V");
+        PlayerSpells.select(p, Optional.empty());
+        h.assertTrue(Spell.ICE_SMASH.equals(PlayerSpells.current(p).selected()), "V skipped Ice Smash");
+        PlayerChants.start(p);
+        ConfinementGameTests.advance(p, 100);
+        var shots = h.getLevel().getEntitiesOfClass(IceSmashEntity.class, nearby, e -> e.getOwner() == p);
+        h.assertTrue(shots.size() == 1 && !volleys.getFirst().isRemoved() && p.getData(PlayerMana.MANA) == 84
+                && PlayerSpells.current(p).mastery(Spell.School.WATER).full() == 2,
+                "Ice Smash must launch during Icicle Break recovery and share water practice");
+        PlayerSpells.select(p, Optional.empty());
+        PlayerChants.start(p);
+        h.assertTrue(Spell.ICICLE_BREAK.equals(PlayerSpells.current(p).selected()) && !PlayerChants.active(p),
+                "V lost the first spell's recovery");
+        shots.getFirst().discard();
+        volleys.getFirst().discard();
+        PlayerChants.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+        h.succeed();
+    }
+
     @GameTest(template = "gametest_empty")
     public static void fullSavedBarSurvivesAdditionsAndSync(GameTestHelper h) {
         var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Collector"));
@@ -147,6 +178,8 @@ public class MergedSpellBookGameTests {
                 Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.EXODUS, Spell.LANCE, Spell.FORTRESS);
         var additions = ModItems.TEXTBOOKS.stream().map(item -> item.get().spellId())
                 .filter(id -> !original.contains(id)).toList();
+        h.assertTrue(original.size() == 10 && additions.size() > original.size(),
+                "Exercise at least one replacement after the original bar has been exhausted");
         for (var id : original) {
             SpellCommands.grant(player, catalog.find(id));
             PlayerSpells.editBar(player, ResourceLocation.parse(id), true);
