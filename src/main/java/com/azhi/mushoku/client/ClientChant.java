@@ -6,7 +6,6 @@ import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.fire.HeatHand;
-import com.azhi.mushoku.client.vfx.ClientHeatHand;
 import com.azhi.mushoku.magic.core.fire.FlameSlice;
 import com.azhi.mushoku.magic.core.SpellMode;
 import com.azhi.mushoku.client.ui.MagicUi;
@@ -141,7 +140,11 @@ public final class ClientChant {
         long tick = animationTick;
         double now = tick + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         if (state.phase() != ChantPackets.Phase.CHANTING) {
-            CASTERS.computeIfPresent(state.casterId(), (id, old) -> old.finish(now, state.phase()));
+            // Heat Hand has no follow-through, even on a dry cast with no steam packet.
+            if (state.phase() == ChantPackets.Phase.COMPLETED && HEAT_EFFECT.equals(state.effect()))
+                CASTERS.remove(state.casterId());
+            else
+                CASTERS.computeIfPresent(state.casterId(), (id, old) -> old.finish(now, state.phase()));
             return;
         }
         var self = Minecraft.getInstance().player;
@@ -168,13 +171,8 @@ public final class ClientChant {
 
     public static Pose pose(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
-        if (!player.isAlive()) return Pose.REST;
-        Pose casting = motion == null || player.level() != level ? Pose.REST
+        return motion == null || !player.isAlive() || player.level() != level ? Pose.REST
                 : motion.pose(animationTick + (double) partial);
-        double age = ClientHeatHand.age(player, partial);
-        if (age < 0 || player.isUsingItem() || player.swinging) return casting;
-        // Leave the hands available for the next cast and blend back when it finishes.
-        return casting.add(HeatHand.hold(age), 1 - casting.lift());
     }
 
     public static float weight(Player player, float partial) {

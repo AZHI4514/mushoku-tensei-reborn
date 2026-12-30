@@ -14,7 +14,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-/** Only the most recent warmth needs drawing. A melt is an instantaneous, non-replayed event. */
+/** One burst of steam on a successful melt. Keep the v1 wire layout for existing clients.
+ * Warmth is server-only and no longer sends tracking or expiration updates. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
 public record HeatHandView(ResourceLocation dimension, UUID caster, long started, boolean stopped,
                            Optional<BlockPos> melted) implements CustomPacketPayload {

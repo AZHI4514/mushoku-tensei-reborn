@@ -21,6 +21,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -77,7 +78,7 @@ public class HeatHandGameTests {
         chant(p, 100);
         h.assertTrue(!PlayerChants.active(p) && p.getTicksFrozen() == 0 && p.getData(PlayerMana.MANA) == 6
                 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 1
-                && h.getBlockState(TARGET).is(Blocks.WATER), "Full chant must spend four, thaw and melt once");
+                && h.getBlockState(TARGET).isAir(), "Full chant must spend four, thaw and vaporize powder snow");
         chant(p, 100);
         h.assertTrue(p.getData(PlayerMana.MANA) == 2 && PlayerSpells.current(p).practice(Spell.School.FIRE) == 2,
                 "Dry cast must warm, with no full recovery");
@@ -120,9 +121,10 @@ public class HeatHandGameTests {
         var p = caster(h);
         h.setBlock(TARGET.below(), Blocks.STONE);
         h.setBlock(TARGET, Blocks.SNOW);
-        var water = List.of(Blocks.POWDER_SNOW, Blocks.SNOW_BLOCK, Blocks.ICE,
-                Blocks.FROSTED_ICE, Blocks.PACKED_ICE, Blocks.BLUE_ICE);
-        var positions = List.of(TARGET.south(), TARGET.east(5), TARGET.west(3).above(4),
+        h.setBlock(TARGET.south(), Blocks.POWDER_SNOW);
+        h.setBlock(TARGET.east(5), Blocks.SNOW_BLOCK);
+        var water = List.of(Blocks.ICE, Blocks.FROSTED_ICE, Blocks.PACKED_ICE, Blocks.BLUE_ICE);
+        var positions = List.of(TARGET.west(3).above(4),
                 TARGET.west(), TARGET.east(2).below(3), TARGET.north(5));
         for (int i = 0; i < water.size(); i++) h.setBlock(positions.get(i), water.get(i));
         var outside = TARGET.east(5).above();
@@ -130,6 +132,8 @@ public class HeatHandGameTests {
         chant(p, 100);
         h.assertTrue(h.getBlockState(TARGET).isAir() && h.getBlockState(TARGET.below()).is(Blocks.STONE),
                 "Snow layer should disappear without changing stone");
+        h.assertTrue(h.getBlockState(TARGET.south()).isAir() && h.getBlockState(TARGET.east(5)).isAir(),
+                "Powder snow and boundary snow block must vaporize even beside melting ice");
         for (int i = 0; i < water.size(); i++) {
             var state = h.getBlockState(positions.get(i));
             h.assertTrue(state.is(Blocks.WATER) && state.getFluidState().isSource(),
@@ -150,6 +154,30 @@ public class HeatHandGameTests {
                 if (age == 240) h.succeed();
             });
         }
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void heatHandSnowFieldLeavesNoWater(GameTestHelper h) {
+        var p = caster(h);
+        h.setBlock(TARGET, Blocks.SNOW_BLOCK);
+        h.setBlock(TARGET.above(), Blocks.POWDER_SNOW);
+        var snow = new ArrayList<>(List.of(TARGET, TARGET.above()));
+        for (int layers = 1; layers <= 8; layers++) {
+            var pos = TARGET.south().east(layers - 4);
+            h.setBlock(pos.below(), Blocks.STONE);
+            h.setBlock(pos, Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, layers));
+            snow.add(pos);
+        }
+        var outside = TARGET.east(5).above();
+        h.setBlock(outside, Blocks.SNOW_BLOCK);
+        chant(p, 100);
+        for (var pos : snow) {
+            var state = h.getBlockState(pos);
+            h.assertTrue(state.isAir(), "Snow must vaporize without leaving water at " + pos + ", got " + state);
+        }
+        h.assertTrue(h.getBlockState(outside).is(Blocks.SNOW_BLOCK), "Snow outside the sphere was removed");
+        end(p);
+        h.succeed();
     }
 
     @GameTest(template = "gametest_empty", batch = "heat_nether")
@@ -271,15 +299,13 @@ public class HeatHandGameTests {
                         && custom.payload() instanceof HeatHandView view) received.add(view);
             }
         };
-        long start = level.getGameTime();
         chant(p, 100);
         h.runAfterDelay(7, () -> {
             h.setBlock(TARGET, Blocks.POWDER_SNOW);
             chant(p, 100);
-            HeatHandCast.tracking(new PlayerEvent.StartTracking(viewer, p));
-            h.assertTrue(received.size() == 1 && received.getFirst().started() == start + 7
-                    && !received.getFirst().stopped() && received.getFirst().melted().isEmpty()
-                    && h.getBlockState(TARGET).is(Blocks.WATER), "Late tracking replayed melt or missed new warmth");
+            NeoForge.EVENT_BUS.post(new PlayerEvent.StartTracking(viewer, p));
+            h.assertTrue(received.isEmpty(), "Late tracking replayed the hand or steam");
+            h.assertTrue(h.getBlockState(TARGET).isAir(), "Second cast left powder snow or water");
         });
         for (int t : List.of(20, 27, 227, 240, 246, 247)) {
             h.runAfterDelay(t, () -> {
@@ -302,7 +328,7 @@ public class HeatHandGameTests {
         h.setBlock(EYE.west(2), Blocks.POWDER_SNOW);
         h.setBlock(EYE.west(6), Blocks.ICE);
         chant(p, 100);
-        h.assertTrue(h.getBlockState(EYE.west(6)).is(Blocks.WATER) && h.getBlockState(EYE.west(2)).is(Blocks.WATER),
+        h.assertTrue(h.getBlockState(EYE.west(6)).is(Blocks.WATER) && h.getBlockState(EYE.west(2)).isAir(),
                 "Heat Hand followed stale head yaw instead of current aim");
         end(p);
         h.succeed();

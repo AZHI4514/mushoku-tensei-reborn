@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,7 +47,10 @@ public final class HeatHandCast {
         ACTIVE.put(caster.getUUID(), hand);
         caster.setTicksFrozen(0);
         for (var other : hand.level.players()) hand.warm(other);
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(caster, hand.view(false, melt(caster)));
+        var melted = melt(caster);
+        if (melted.isPresent())
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(caster,
+                    new HeatHandView(hand.level.dimension().location(), caster.getUUID(), hand.started, false, melted));
         return true;
     }
 
@@ -79,10 +83,6 @@ public final class HeatHandCast {
         var hand = ACTIVE.get(player.getUUID());
         if (hand == null || !player.serverLevel().tickRateManager().runsNormally()) return;
         if (!hand.current()) end(player);
-    }
-
-    private HeatHandView view(boolean stopped, Optional<BlockPos> melted) {
-        return new HeatHandView(level.dimension().location(), caster.getUUID(), started, stopped, melted);
     }
 
     static Optional<BlockPos> melt(ServerPlayer player) {
@@ -123,26 +123,15 @@ public final class HeatHandCast {
     }
 
     private static BlockState product(BlockState state, boolean evaporates) {
-        if (state.is(Blocks.SNOW)) return Blocks.AIR.defaultBlockState();
-        if (state.is(Blocks.POWDER_SNOW) || state.is(Blocks.SNOW_BLOCK)
-                || state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)
+        if (state.is(BlockTags.SNOW)) return Blocks.AIR.defaultBlockState();
+        if (state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)
                 || state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE))
             return (evaporates ? Blocks.AIR : Blocks.WATER).defaultBlockState();
         return null;
     }
 
-    @SubscribeEvent public static void tracking(PlayerEvent.StartTracking event) {
-        if (!(event.getEntity() instanceof ServerPlayer viewer) || !(event.getTarget() instanceof ServerPlayer owner))
-            return;
-        var hand = ACTIVE.get(owner.getUUID());
-        if (hand != null && hand.level == viewer.level() && hand.current())
-            PacketDistributor.sendToPlayer(viewer, hand.view(false, Optional.empty()));
-    }
-
     private static void end(ServerPlayer player) {
-        var hand = ACTIVE.remove(player.getUUID());
-        if (hand != null)
-            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, hand.view(true, Optional.empty()));
+        ACTIVE.remove(player.getUUID());
     }
 
     @SubscribeEvent public static void death(LivingDeathEvent event) {
