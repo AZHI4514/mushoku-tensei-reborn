@@ -16,7 +16,7 @@ allprojects { project ->
             systemProperty 'mushoku.panel.report', report.absolutePath
             systemProperty 'mushoku.panel.catalog', file('src/main/resources/data/mushoku_tensei_reborn/spell').absolutePath
             if (project.hasProperty('rowOnly')) systemProperty 'mushoku.panel.rowOnly', 'true'
-            def pages = ['exodusPages', 'fireballPages', 'hedgehogPages', 'flameSliceOnly', 'pillarOnly', 'barrierPages']
+            def pages = ['iceSmashPages', 'exodusPages', 'fireballPages', 'hedgehogPages', 'flameSliceOnly', 'pillarOnly', 'barrierPages']
             def chapters = ['exFlameOnly', 'exodusOnly', 'fireballOnly', 'hedgehogOnly', 'lightningOnly'] + pages
             def selected = chapters.findAll { project.hasProperty(it) }
             if (selected.size() > 1) throw new GradleException("Pick one panel chapter: $selected")

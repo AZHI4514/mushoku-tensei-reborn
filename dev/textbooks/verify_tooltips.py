@@ -15,7 +15,8 @@ def ink(image, rgb):
 def verify(directory: Path) -> None:
     if not (directory / "result.txt").read_text(encoding="utf-8").startswith("PASS "):
         raise SystemExit("No successful tooltip probe")
-    expected = {f"{lang}-{i}" for i in range(15) for lang in ("zh_cn", "en_us")} | {"survival"}
+    shelf = Path(__file__).resolve().parents[2] / "src/main/resources/data/mushoku_tensei_reborn/spell"
+    expected = {f"{lang}-{i}" for i in range(len(list(shelf.glob("*.json")))) for lang in ("zh_cn", "en_us")} | {"survival"}
     missing = expected.copy()
     rows = []
     for line in (directory / "hover.txt").read_text(encoding="utf-8").splitlines():

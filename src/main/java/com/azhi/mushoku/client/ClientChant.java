@@ -35,6 +35,7 @@ import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
+    private static final ResourceLocation ICE_SMASH = ResourceLocation.parse(Spell.ICE_SMASH);
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
     private static final ResourceLocation HEDGEHOG_EFFECT = ResourceLocation.parse(Spell.HEDGEHOG);
@@ -77,7 +78,8 @@ public final class ClientChant {
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
             return CastingPose.chant(age, clock.duration(),
-                    WATER_EFFECT.equals(effect) || FIREBALL_EFFECT.equals(effect) || EX_FLAME_EFFECT.equals(effect)
+                    WATER_EFFECT.equals(effect) || ICE_SMASH.equals(effect) || FIREBALL_EFFECT.equals(effect)
+                            || EX_FLAME_EFFECT.equals(effect)
                             || EXODUS_EFFECT.equals(effect) || HEDGEHOG_EFFECT.equals(effect));
         }
         Pose pose(double now) {
@@ -221,6 +223,11 @@ public final class ClientChant {
     public static double waterProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && WATER_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double iceSmashProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && ICE_SMASH.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double blizzardProgress(Player player, float partial) {

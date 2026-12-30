@@ -1,0 +1,44 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/iceCheck -I dev/ice-smash/check.gradle runClient
+// -PiceObserver checks two remote impacts, occlusion and restarting entity tracking.
+// A disposable flat world, independent of all other client runs.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/iceCheck'))
+    def run = file("runs/iceCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/ice-smash/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('IceSmash check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.iceSmash.observer', project.hasProperty('iceObserver').toString()
+            systemProperty 'mushoku.iceSmash.report', report.absolutePath
+            programArguments.addAll '--username', 'IceCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:6
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Ice Smash failed. See $report")
+                def pixels = project.providers.exec { commandLine 'python', 'dev/ice-smash/pixels.py', run.absolutePath }
+                println pixels.standardOutput.asText.get()
+            }
+        }
+    }
+}

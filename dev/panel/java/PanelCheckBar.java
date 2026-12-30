@@ -81,7 +81,8 @@ final class PanelCheckBar extends GuiGraphics {
         trace.sample(view, height, 110, icons, 2, List.of());
         // Swap one slot at a time. Compare with every previous icon, including the other new spells.
         var seen = new java.util.HashSet<>(icons);
-        var replacements = Map.of(Spell.FLAME_SLICE, 4,
+        var replacements = Map.of(Spell.ICE_SMASH, 10,
+                Spell.FLAME_SLICE, 4,
                 Spell.FIREBALL, 10,
                 Spell.PILLAR, 10,
                 Spell.HEDGEHOG, 20,

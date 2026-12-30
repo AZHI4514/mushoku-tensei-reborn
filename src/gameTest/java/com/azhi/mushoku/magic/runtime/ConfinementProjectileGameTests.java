@@ -18,6 +18,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class ConfinementProjectileGameTests {
     @GameTest(template = "gametest_exodus")
+    public static void iceSmashHitsOnlyTheActiveShell(GameTestHelper h) {
+        checkShell(h, Spell.ICE_SMASH, IceSmashEntity.class, ice -> ice.impactTime() >= 0);
+    }
+
+    @GameTest(template = "gametest_exodus")
     public static void fireballHitsOnlyTheActiveShell(GameTestHelper h) {
         checkShell(h, Spell.FIREBALL, FireballEntity.class, ball -> ball.impactTime() >= 0);
     }
@@ -53,7 +58,7 @@ public class ConfinementProjectileGameTests {
         h.succeed();
     }
 
-    // From ten blocks away the near wall is six blocks ahead. All three projectiles
+    // From ten blocks away the near wall is six blocks ahead. All these projectiles
     // can pass it in seven steps without reaching their range limit. Only test the
     // stone's contact here, independently of where secondary spikes can grow.
     private static <T extends Projectile> void shoot(GameTestHelper h, ServerPlayer caster, String id,

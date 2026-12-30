@@ -30,6 +30,7 @@ import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 public final class TooltipCheck extends CreativeModeInventoryScreen {
     // Check the visible values independently of the production stat selector. Use display units.
     private static final Map<String, String> EFFECTS = Map.ofEntries(
+            Map.entry(Spell.ICE_SMASH, "6 24 1 20 2"),
             Map.entry(Spell.WATER, "6 24 18 2"),
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
@@ -177,7 +178,8 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
 
     static void verify(Path report) throws IOException {
         Files.write(report.resolveSibling("hover.txt"), log);
-        require(samples == 31, "drawn " + samples + " of 31");
+        int expected = EFFECTS.size() * 2 + 1;
+        require(samples == expected, "drawn " + samples + " of " + expected);
         if (!errors.isEmpty()) {
             Files.write(report.resolveSibling("errors.txt"), errors);
             throw new AssertionError(errors.size() + " issues, first " + errors.getFirst());

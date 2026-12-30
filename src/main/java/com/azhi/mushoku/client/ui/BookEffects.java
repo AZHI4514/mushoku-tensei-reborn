@@ -3,6 +3,7 @@ package com.azhi.mushoku.client.ui;
 import com.azhi.mushoku.magic.core.Blizzard;
 import com.azhi.mushoku.magic.core.Confinement;
 import com.azhi.mushoku.magic.core.DeepMist;
+import com.azhi.mushoku.magic.core.IceSmash;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
@@ -38,6 +39,10 @@ record BookEffects(Component left, Component right) {
 
     static List<BookEffects> rows(SpellView.Entry spell) {
         return switch (spell.id()) {
+            case Spell.ICE_SMASH -> List.of(
+                    hit(IceSmash.DAMAGE, IceSmash.RANGE),
+                    projectile(IceSmash.RADIUS, IceSmash.SPEED),
+                    row(time("ice_fade", IceSmash.BLOOM_TICKS), Component.empty()));
             case Spell.WATER -> List.of(
                     hit(WaterBallFlight.DAMAGE, WaterBallFlight.RANGE),
                     row(speed(WaterBallFlight.SPEED), time("lifetime", WaterBallFlight.MAX_AGE_TICKS)));
