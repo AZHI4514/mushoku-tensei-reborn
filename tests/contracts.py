@@ -349,6 +349,10 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
             errors.append(f"{locale} {key} 缺少该术专属介绍")
         else:
             hints.add(hint)
+    # Lightning has its own post-strike fade. The archived king-rank timer is not a player hint.
+    fade = r"(?<![\d.])(?:3|三)\s*秒" if locale == "zh_cn" else r"(?<![\d.])3\s*s(?:econds?)?\b"
+    if not re.search(fade, str(translations.get(f"ui.{MOD_ID}.lightning_hint", "")), re.I):
+        errors.append(f"{locale} 雷光的书页与 K 面板须注明雷后 3 秒退场")
     return errors
 
 
@@ -681,6 +685,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
                 rows[key] = (cost, damage, duration)
     for name in sorted(names.keys() - rows.keys()):
         errors.append(f"数值表漏列 {name}")
+    # This checks the archived balance table. Lightning now clears at S+140 (see StormPlanTest).
     for name, expected in {"雷光": ("80", "60", "60 秒"), "电击": ("100", "40", "5 秒"),
                            "豪雷积雨云": ("63", "38", "48 秒"), "浓雾": ("15", "—", "24 秒"),
                            "土枪": ("15", "—", "无限"), "土砦": ("32", "—", "无限"),

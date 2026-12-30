@@ -31,10 +31,13 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 public final class StormTimingCheck {
     private record Pair(UUID storm, UUID lightning, long start) {}
     private record Window(int tick, int clouds, int remnants, int decals, int strikes) {}
-    // Lightning's decal ends before its rain. The larger storm's decal outlives both clouds.
-    private static final List<Window> WINDOWS = List.of(new Window(180, 2, 0, 1, 1),
-            new Window(390, 2, 0, 0, 1), new Window(760, 2, 0, 1, 2),
-            new Window(1050, 1, 1, 1, 2), new Window(1210, 0, 1, 1, 2),
+    // Lightning fades from S+80 to S+140. Only its decal remains until S+300.
+    // The larger storm keeps raining until S+960 and its own decal ends at S+1280.
+    private static final List<Window> WINDOWS = List.of(
+            new Window(80, 2, 0, 1, 1), new Window(93, 2, 0, 1, 1),
+            new Window(106, 2, 0, 1, 1), new Window(121, 2, 0, 1, 1),
+            new Window(142, 1, 1, 1, 1), new Window(310, 1, 0, 0, 1),
+            new Window(760, 1, 0, 1, 2), new Window(1050, 0, 1, 1, 2),
             new Window(1300, 0, 0, 0, 2));
     private static final Path REPORT = Path.of(System.getProperty("mushoku.storm-timing.report"));
     private static final List<String> LOG = new ArrayList<>();
@@ -75,12 +78,15 @@ public final class StormTimingCheck {
         if (!started || requested || mc.player == null || mc.screen != null || !mc.player.onGround()) return;
         requested = true;
         mc.setWindowActive(true);
-        mc.player.setYRot(0);
-        mc.player.setXRot(-28);
+        mc.options.hideGui = true;
         var server = mc.getSingleplayerServer();
         var id = mc.player.getUUID();
         server.execute(() -> {
             var player = server.getPlayerList().getPlayer(id);
+            // A flat world's ground is far below the deck. Frame the actual Lightning core.
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.connection.teleport(player.getX(), 158, player.getZ(), -18, -13);
             var point = player.position().add(0, 0, 42);
             var storm = CumulonimbusEntity.summon(player, point.add(-14, 0, 0), 4513);
             var lightning = CumulonimbusEntity.summonLightning(player, point.add(14, 0, 0), 4514);
@@ -105,7 +111,7 @@ public final class StormTimingCheck {
         try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             image.writeToFile(REPORT.resolveSibling("storm-" + age + ".png"));
         }
-        if (age > w.tick() + 24 || HITS.size() != w.strikes()
+        if (age > w.tick() + (w.tick() < 140 ? 10 : 24) || HITS.size() != w.strikes()
                 || !metrics.startsWith("storms=" + w.clouds() + " remnants=" + w.remnants()
                     + " volumePassPeak=" + w.clouds() + " weatherPassPeak=" + w.clouds()
                     + " gustPassPeak=" + w.clouds() + " scorchPassPeak=" + w.decals() + " ")) {

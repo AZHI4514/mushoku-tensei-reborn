@@ -10,7 +10,7 @@ class StormPlanTest {
         for (var profile : new StormParams[]{StormParams.DEFAULT, StormParams.LIGHTNING}) {
             var plan = new StormPlan(4514, profile);
             int first = profile.rainStart() + 1;
-            int end = profile == StormParams.DEFAULT ? 960 : 1200;
+            int end = profile.clearEnd();
             double radius = profile.radius();
             assertFalse(plan.rainsAt(-1, -1, 0, 0));
             assertFalse(plan.rainsAt(first - 1, -1, 0, 0));
@@ -25,10 +25,10 @@ class StormPlanTest {
         }
     }
 
-    @Test void rainAndFullDeckReturnAfterOneStrikeAndLastUntilClearance() {
+    @Test void eachStormHasOneStrikeAndUninterruptedRainUntilClearance() {
         for (var profile : new StormParams[]{StormParams.DEFAULT, StormParams.LIGHTNING}) {
             var plan = new StormPlan(42, profile);
-            int end = profile == StormParams.DEFAULT ? 960 : 1200;
+            int end = profile.clearEnd();
             int strike = profile == StormParams.DEFAULT ? 560 : 80;
             int hits = 0;
             for (int t = 0; t <= end; t++) {
@@ -40,7 +40,7 @@ class StormPlanTest {
             }
             assertEquals(1, hits);
             assertEquals(1, plan.at(strike).size());
-            assertEquals(0, plan.convergence(strike + 20));
+            if (profile == StormParams.DEFAULT) assertEquals(0, plan.convergence(strike + 20));
             assertEquals(1, plan.spread(end - profile.fadeTicks()));
             assertEquals(1, plan.rain(end - profile.fadeTicks()));
             assertEquals(0, plan.rain(end));
@@ -200,7 +200,8 @@ class StormPlanTest {
         assertEquals(24, lightning.rainStart());
         assertEquals(60, lightning.convergeEnd());
         assertEquals(80, lightning.finale());
-        assertEquals(1200, lightning.clearEnd());
+        assertEquals(60, lightning.fadeTicks());
+        assertEquals(140, lightning.clearEnd());
         assertEquals(60f, lightning.damage());
         assertEquals(12, lightning.finaleRadius());
         assertEquals(24, lightning.explosionRadius());
@@ -209,6 +210,31 @@ class StormPlanTest {
         assertTrue(plan.at(lightning.finale() - 1).isEmpty());
         assertTrue(plan.rain(lightning.rainStart() + 1) > 0);
         assertEquals(0, plan.rain(lightning.clearEnd()));
+    }
+
+    @Test void lightningFadesImmediatelyAfterTheBoltAndClearsInThreeSeconds() {
+        var plan = new StormPlan(4514, StormParams.LIGHTNING);
+        assertEquals(1, plan.spread(80));
+        assertEquals(1, plan.rain(80));
+        double previous = 1;
+        for (int tick = 81; tick < 140; tick++) {
+            var cloud = plan.active(tick, -1);
+            assertTrue(cloud.spread() > 0 && cloud.spread() < previous,
+                    "Lightning must fade on every tick after impact, failed at S+" + tick);
+            assertEquals(cloud.spread(), cloud.opacity());
+            assertEquals(cloud.spread(), plan.rain(tick));
+            assertEquals(cloud.spread(), plan.gust(tick));
+            assertEquals(0.7 * cloud.spread(), cloud.darkness(), 1e-9);
+            assertTrue(plan.rainsAt(tick, -1, 0, 0));
+            previous = cloud.spread();
+        }
+        assertEquals(0.5, plan.rain(110));
+        assertEquals(new StormPlan.Cloud(0, 0, 0, 0), plan.active(140, -1));
+        assertEquals(0, plan.rain(140));
+        assertFalse(plan.rainsAt(140, -1, 0, 0));
+        assertEquals(1, plan.scorch(60, 140));
+        assertEquals(0.5, plan.scorch(140, 220));
+        assertEquals(0, plan.scorch(220, 300));
     }
 
     @Test void onlyTheFinaleLightningIsScheduled() {

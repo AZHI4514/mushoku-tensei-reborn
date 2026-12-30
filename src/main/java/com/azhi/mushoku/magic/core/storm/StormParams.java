@@ -7,8 +7,12 @@ public record StormParams(double radius, int cancelTicks, int rainStart, int con
                           double baseHeight, double wallDrop, double thickness, double clearance, double range) {
     public static final StormParams DEFAULT = new StormParams(256, 120, 80, 540, 560, 960, 120, 1280,
             38f, 6, 6, 11, 20, 20, 40, 6, 128);
-    /** Compact storm profile used by the king-rank Lightning finale. */
-    public static final StormParams LIGHTNING = new StormParams(96, 100, 24, 60, 80, 1200, 60, 300,
+
+    // Lightning starts clearing at the strike, independently of the king-rank field duration.
+    private static final int LIGHTNING_STRIKE = 80;
+    private static final int LIGHTNING_FADE = 60;
+    public static final StormParams LIGHTNING = new StormParams(96, 100, 24, 60,
+            LIGHTNING_STRIKE, LIGHTNING_STRIKE + LIGHTNING_FADE, LIGHTNING_FADE, 300,
             60f, 12, 24, 18, 20, 12, 24, 4, 128);
 
     public StormParams {

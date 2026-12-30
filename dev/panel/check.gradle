@@ -1,6 +1,6 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient
 // -PdescriptionsOnly checks all chapters. Filter with -PfireballOnly, -PhedgehogOnly,
-// -PexFlameOnly or -PexodusOnly. Capture actual pages with -PexodusPages, -PfireballPages,
+// -PexFlameOnly, -PlightningOnly or -PexodusOnly. Capture actual pages with -PexodusPages, -PfireballPages,
 // -PflameSliceOnly, -PpillarOnly, -PhedgehogPages or -PbarrierPages.
 // Dedicated game and class directories. The production jar never sees the probe.
 allprojects { project ->
@@ -14,7 +14,7 @@ allprojects { project ->
             gameDirectory = run
             systemProperty 'mushoku.panel.report', report.absolutePath
             def pages = ['exodusPages', 'fireballPages', 'hedgehogPages', 'flameSliceOnly', 'pillarOnly', 'barrierPages']
-            def chapters = ['exFlameOnly', 'exodusOnly', 'fireballOnly', 'hedgehogOnly'] + pages
+            def chapters = ['exFlameOnly', 'exodusOnly', 'fireballOnly', 'hedgehogOnly', 'lightningOnly'] + pages
             def selected = chapters.findAll { project.hasProperty(it) }
             if (selected.size() > 1) throw new GradleException("Pick one panel chapter: $selected")
             if (selected) {

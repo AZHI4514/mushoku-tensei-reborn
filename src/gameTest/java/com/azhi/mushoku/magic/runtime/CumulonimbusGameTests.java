@@ -699,6 +699,15 @@ public class CumulonimbusGameTests {
 
     @GameTest(template = "gametest_empty", batch = "lightning_chant", timeoutTicks = 760)
     public static void lightningChantWaitsForReleaseBeforeRecovery(GameTestHelper h) {
+        checkLightningRelease(h, 0);
+    }
+
+    @GameTest(template = "gametest_empty", batch = "lightning_held", timeoutTicks = 270)
+    public static void holdingLightningPastClearanceStillRequiresKeyUp(GameTestHelper h) {
+        checkLightningRelease(h, 142);
+    }
+
+    private static void checkLightningRelease(GameTestHelper h, int holdTicks) {
         var level = h.getLevel();
         var center = site(h, 8);
         var release = forceLoad(level, center);
@@ -711,27 +720,47 @@ public class CumulonimbusGameTests {
         PlayerMana.set(caster, 100);
         level.addNewPlayer(caster);
         PlayerChants.start(caster);
-        var cloud = level.getEntitiesOfClass(CumulonimbusEntity.class, cloudColumn(caster)).stream().findFirst().orElse(null);
-        h.assertTrue(PlayerChants.active(caster) && cloud != null && !cloud.active(), "Lightning chant did not start");
+        var clouds = level.getEntitiesOfClass(CumulonimbusEntity.class, cloudColumn(caster),
+                c -> caster.getUUID().equals(c.owner()));
+        h.assertTrue(PlayerChants.active(caster) && clouds.size() == 1 && !clouds.getFirst().active(),
+                "Expected one forming Lightning cloud for this caster, found " + clouds.size());
+        var cloud = clouds.getFirst();
         for (int tick = 0; tick < SpellData.catalog().find(Spell.LIGHTNING).chantTicks(); tick++)
             PlayerChants.tick(new PlayerTickEvent.Post(caster));
         h.assertTrue(PlayerChants.active(caster) && cloud.active(), "Lightning did not activate at 600 ticks");
         h.assertTrue(caster.getData(PlayerMana.MANA) == 20
                 && PlayerSpells.current(caster).practice(Spell.School.WATER) == 1, "Lightning settlement was not charged once");
-        PlayerChants.interrupt(caster);
-        h.assertTrue(!PlayerChants.active(caster) && !cloud.cancelled(), "Release cancelled the completed Lightning storm");
-        PlayerChants.start(caster);
-        h.assertTrue(!PlayerChants.active(caster), "Lightning recovery started before its release cooldown elapsed");
-        int start = (int) h.getTick();
-        h.runAtTickTime(start + SpellData.catalog().find(Spell.LIGHTNING).recoveryTicks() + 1, () -> {
+        Runnable keyUp = () -> {
+            if (holdTicks > 0) {
+                PlayerChants.tick(new PlayerTickEvent.Post(caster));
+                h.assertTrue(cloud.isRemoved() && PlayerChants.active(caster),
+                        "Cloud expiry must not release the held cast, nor may holding prolong the cloud");
+            }
+            PlayerChants.interrupt(caster);
+            h.assertTrue(!PlayerChants.active(caster) && !cloud.cancelled(), "Release cancelled the completed Lightning storm");
+            // Enough mana for another cast, so only recovery can block it.
+            PlayerMana.fill(caster);
+            PlayerChants.start(caster);
+            h.assertTrue(!PlayerChants.active(caster), "Lightning recast before its release cooldown elapsed");
+        };
+        if (holdTicks == 0) keyUp.run();
+        else h.runAfterDelay(holdTicks, keyUp);
+        int recovery = SpellData.catalog().find(Spell.LIGHTNING).recoveryTicks();
+        h.runAfterDelay(holdTicks + recovery - 1, () -> {
+            PlayerChants.start(caster);
+            h.assertTrue(!PlayerChants.active(caster), "Lightning recovered before the last tick");
+        });
+        h.runAfterDelay(holdTicks + recovery, () -> {
             try {
-                PlayerMana.set(caster, 100);
                 PlayerChants.start(caster);
                 h.assertTrue(PlayerChants.active(caster), "Lightning did not become castable after recovery");
                 PlayerChants.interrupt(caster);
-                level.getEntitiesOfClass(CumulonimbusEntity.class,
-                        new AABB(center.x - 8, center.y - 8, center.z - 8, center.x + 8, center.y + 8, center.z + 8))
-                        .forEach(Entity::discard);
+                // The first cloud may still be raining. Both clouds sit far above the player's Y.
+                level.getEntitiesOfClass(CumulonimbusEntity.class, cloudColumn(caster),
+                        c -> caster.getUUID().equals(c.owner())).forEach(Entity::discard);
+                h.assertTrue(level.getEntitiesOfClass(CumulonimbusEntity.class, cloudColumn(caster),
+                        c -> caster.getUUID().equals(c.owner()) && !c.isRemoved()).isEmpty(),
+                        "Lightning release fixture left its clouds in the next test");
                 h.succeed();
             } finally {
                 release.run();
