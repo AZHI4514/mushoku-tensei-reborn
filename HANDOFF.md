@@ -1,3 +1,40 @@
+# HANDOFF · 八支集成｜2026-12-30
+
+## 当前状态
+
+从本地 `main@55d8dd9` 开始，在 `D:/Develop/mtr-eight-20261230` 保留八次双亲合并。八支逐一对主线均无冲突。组合时 177 个变更路径中有 34 个共改，28 个出现冲突，涉及玩法、客户端、注册、资源、验证与文档。[版本清单](runs/eight/pin.json) · [冲突路径](runs/eight/merges.json) · [重放与对账](runs/eight/check-branches.log)
+
+| 分支 | 来源 | 合并 | 现行行为 |
+| --- | --- | --- | --- |
+| feature/confinement-external-break | `da43df4` | `d3e0036` | 阵外按攻击术射程起手锁定首阵，王级及以上发动成功才破阵 |
+| feature/flame-slice-level | `49b9b0d` | `62c89c1` | 水平飞行 24 格，居中穿高 1 宽 3 的洞口，实墙遮挡 |
+| feature/flamethrower | `f26572e` | `921bbd1` | 16 格、60° 扇形一次火伤 11，墙、水、结界能局部拦截 |
+| feature/heat-hand | `cc8884e` | `baba082` | 12 秒保暖，每秒重新取准星，融一格积雪层或细雪 |
+| feature/healing | `4c902c4` | `19f8fc9` | 左 Alt 切换自疗、治疗他人、接树。砍伐记录保留 6000 游戏刻 |
+| feature/flood-flush | `f74a806` | `55bef95` | 20 排，最宽 17、深 5，临时水源逐排到期，保留原水 |
+| feature/ice-smash | `f4582e4` | `18c169e` | 24 格直射，伤害 6，冰刺仅作表现 |
+| feature/icicle-break | `b37b0b7` | `8031eab` | 锁点 32 格，两轮各 7 枚，末轮命中一次无火破块爆炸 |
+
+## 已改文件
+
+- 运行时与注册、咏文、特效、教科书、双语资源和 [README](README.md) 已统一为 21 门和 21 本。保留旧存档的已学、所选、十格与练习，新人初始 10/10。整套授术时第一门是冰击。起手协议 v5，联机双方须使用同一新版。项目与原设定的差异见 [RULES](RULES.md)。
+- 修复 `5ac7b21` 补全火焰着色器参数、阵外射程与合并检查。`aad2474` 把树木来源、砍伐及待退水的存档兼容检查保留在 [契约](tests/contracts.py) 和 [森林实机](dev/healing/java/ForestCheck.java)。[三种读取故障](runs/eight/restart-proof.log)均用同一份未重开存档复验。
+- [九项快速撤修](runs/eight/current-proof.log) · [三个射程单测](runs/eight/proof-unit.log) · [双冰冷却故障](runs/eight/proof-game.log) · [本机技能校验](runs/eight/skill-final.log)。只改已有 merge-branch-runtime-repair 入口和清单，保留技能库原有工作。
+
+## 待办
+
+待核对来源及主线未变，快进后重新生成主树运行参数、构建、验证正式包、独立服和 K 面板。不推送。
+
+## 踩过的坑
+
+- 结界的资格按等级，射程按效果。三门新增攻击的正式等级都低于王级，用高阶测试定义才暴露映射遗漏。未放宽破界资格。火焰形态 4 和 5 需同时检查 Java 参数与着色器采样。十格满栏换入第 11 门时会移除第一门替换术。
+- 临时水在玩家进场前可能已过期。用 `dev/healing/check.gradle` 的 `-Pforest` 和 `-PreopenForest=<UUID>` 检查首刻归属、到期与对照水，再逐格还原树。每次重开会改写存档。撤修复验须从同一停服副本分别复制。
+- 初轮 K 面板和书籍在补全射程之前运行。最终采用重测的 [面板](runs/eight/current-panel.log)、[介绍](runs/eight/current-descriptions.log)、[悬停](runs/eight/current-hover-pixels.log)和[封面](runs/eight/current-cover-pixels.log)。旧版独立分支数据只反映各自的交付时点。
+
+---
+
+以下是八支合入前的原始交接。
+
 # HANDOFF · 冰霜击（Icicle Break）｜2026-12-30
 
 ## 当前状态

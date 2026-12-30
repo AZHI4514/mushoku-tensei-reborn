@@ -1,6 +1,10 @@
 # NOTES · 八支集成｜2026-12-30
 
-## 当前｜隔离候选 D:/Develop/mtr-eight-20261230
+## 当前｜八支候选验收完成，待主树合入
+
+- 当前产品与实机检查版本 aad2474，详见 [交接](HANDOFF.md)。下一步复核来源、快进主线并在主树重新验收。
+
+## 隔离候选 D:/Develop/mtr-eight-20261230 的过程记录
 
 - 已预检｜截图八项均与 main@55d8dd9 同基线，九树干净，单支无冲突。合并至 8031eab 共 177 路径，34 条共改，28 条发生冲突。见 [版本](runs/eight/pin.json)、[冲突](runs/eight/merges.json)。
 - 已整合｜六术与两项优化，21 术和书，十格满栏依次替换 11 门，双语术名、介绍、施法、书目与协议 v5。初次契约发现火焰着色器缺 uniform 和水流旧验证写死另一种雷光查找写法。待修复并实测。
@@ -20,6 +24,12 @@
 - 已补检查｜tests/contracts.py 固定 grown_trees、tree_cuts、退水 SavedData 及三个读写字段。[森林驱动](dev/healing/java/ForestCheck.java)同盘放入一个临时和一个对照水源，服务端首刻取样，重开后查到期清理、整树各格与再次砍伐。保存成功 c1668b7d，待重开与独立破坏读取复验。
 
 - 已验｜[同盘重开](runs/eight/joint-reopen.log)服务端首刻 180 持有临时水，到期刻 278 后只有对照水保留。核实白桦全部 60 个位置的方块类型，首次记录已清，第二次砍伐另有记录。已将保存完毕且尚未重开的输入复制到 runs/eight/joint-input。
+
+- 已验｜[三组同盘故障注入](runs/eight/restart-proof.log)各只错读一处 Sources、cuts 或 trees，固定检查分别定位临时水归属、砍伐快照和树木来源。契约与真实重开分别退出 1，恢复后同命令均退出 0。每轮校验 736 个跟踪文件和同一份未重开样本的 23 个输入文件。技能补充重启和防误用结果，入口及链接[校验通过](runs/eight/skill-final.log)。
+- 已验｜[重放合并](runs/eight/check-branches.log)八个 tip 和各合并父提交都相符。139 条单支路径原样保留，4 条新增射程修复和检查，34 条共改。两种语言各 263 键完整。首轮面板、教科书实机早于两份结界类，正在重验，当前 K 主菜单五尺寸双语已过。
+
+- 候选验收｜aad2474 的 [K](runs/eight/current-panel.log) 两种语言各五尺寸、[双语介绍](runs/eight/current-descriptions.log) 756 组、[悬停](runs/eight/current-hover-pixels.log) 43 组、[书封](runs/eight/current-cover-pixels.log) 21 本、[治愈像素](runs/eight/current-healing-pixels.log)与[模式](runs/eight/mana.log) 20 帧、[浮字](runs/eight/chant-world.log) 141 句通过。最终契约的[九组撤修](runs/eight/current-proof.log)再次全部先红后绿。
+- 候选对账｜[成品审计](runs/eight/product.log)检查 23 次实机所用的 15 种构建输出，336 类及 176 资源逐字节相同。单测 211/211、[独立服](runs/eight/games-combined.log) 255/255、[源码](runs/eight/candidate-source.log)和[包](runs/eight/candidate-package.log)契约通过。只读设定无改动，README 有 20 个本地链接、95 个后续项目。待合入与主树复核。
 
 ## 以下为各支原交接
 
