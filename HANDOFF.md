@@ -1,3 +1,24 @@
+# HANDOFF · K 面板横向魔术快捷栏｜2026-12-30
+
+## 当前状态
+
+基于本地 `main@0d1575f` 新建 `D:/Develop/mtr-k-panel-bar`，分支 `feature/k-panel-spell-bar`。功能提交 `bfbce10`。两页均显示十格，按 V 顺序排列。用户选定点格只看详情，另按「移出栏」，原有按键、服务端和存档不变。已完成，禁止自行合并或推送。
+
+## 已改文件
+
+- [MagicPanel](src/main/java/com/azhi/mushoku/client/ui/MagicPanel.java) 用同一份同步视图构建按钮，点术按系、阶和 ID 定位。[PanelLayout](src/main/java/com/azhi/mushoku/client/ui/PanelLayout.java) 将两部分一起缩放。[SpellBarHud](src/main/java/com/azhi/mushoku/client/ui/SpellBarHud.java) 共用图标、属性徽记、当前标记与按术计时。配套中英文提示、[玩家说明](README.md) 和[实机截图](docs/player-media/k-panel-spell-bar.png)。
+- [PanelCheckRow](dev/panel/java/PanelCheckRow.java) 已接入原有 dev/panel，单独复现可用 `.\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle -ProwOnly runClient`。另有 [布局检查](src/test/java/com/azhi/mushoku/client/ui/PanelLayoutTest.java)、[契约](tests/contracts.py)、[规格](docs/specs/2026-12-30-k-panel-spell-bar.md) 和[计划](docs/plans/2026-12-30-k-panel-spell-bar.md)。
+- [验证](NOTES.md) 包含按项结论。布局 5 项和其余 182 项分开跑，独立服 194/194。正式包与两组客户端的 284 类和 141 份资源[完全一致](runs/k-bar/audit.log)。[临时世界](runs/rowWorld/54c733e3-f57f-4562-846b-a1d79e171f95/result.txt) 真正发送请求，验证了满栏、回包、替换、切页、窄屏和 V。主菜单用固定冷却样本，世界里未专门施法测冷却。
+
+## 待办
+
+本轮只向用户报告，无剩余开发项。对 main 做 `git merge-tree --write-tree main HEAD`，不移动引用。[最终预检](runs/k-bar/preflight.log) 还逐对检查了同时在做的结界、土术、雷光和教科书工作区，包含当时未提交的重叠文件。代码无冲突，文档开头可能需要手工合并，保留各支裁决和验收记录。未测公网多人、第三方资源包或个人存档。runs 和 build 是本机证据目录。
+
+## 踩过的坑
+
+- 横栏和详情会画同一张图。旧检查只认贴图会误判详情存在，现按位置分别检查。点击坐标要跟实际缩放，默认页不能代替同系同阶第三门术。
+- [三组隔离撤修](runs/k-bar/proof.log) 分别命中旧缩放挤掉横栏、十格缺失、点火断打开燃烧领域。两种客户端错误恢复到同一字节后共用一次通过。[第四组](runs/k-bar/jar-proof.log) 单独从隔离包抽掉 SpellSlot，命中缺类，复原后通过。
+- 新建测试服首次缺少 server.properties，由游戏生成，随后正常完成。[九帧核对](runs/k-bar/pixels.log) 共 84,770 个图标不透明采样点与成品相同。
 # HANDOFF · 土枪支撑与土砦落块｜2026-12-30
 
 ## 当前状态

@@ -48,7 +48,7 @@ final class PanelCheckBar extends GuiGraphics {
         MagicUi.view = new SpellView(original.entries(), original.schools(), Optional.of(Spell.BURNING_PLACE), bar);
         var panel = new MagicPanel(request -> { throw new AssertionError("Full bar accepted edit"); });
         panel.init(mc, 320, 240);
-        PanelCheck.click(panel, MagicUi.label(Spell.School.WATER), 1);
+        PanelCheck.click(panel, MagicUi.label(Spell.School.WATER));
         var full = panel.children().stream().filter(PaperScreen.PaperButton.class::isInstance)
                 .map(PaperScreen.PaperButton.class::cast)
                 .filter(b -> b.getMessage().equals(MagicUi.text("bar_full"))).findFirst().orElseThrow();
