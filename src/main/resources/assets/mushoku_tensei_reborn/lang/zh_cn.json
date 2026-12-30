@@ -247,7 +247,7 @@
   "commands.mushoku_tensei_reborn.mastery.report": "%1$s · %2$s属性　合计 %3$s　完整 %4$s　截短 %5$s　无咏唱 %6$s　每段目标 %7$s　默认 %8$s　练习 %9$s",
   "spell.mushoku_tensei_reborn.fire_flame_slice": "火断",
   "entity.mushoku_tensei_reborn.fire_flame_slice": "火断",
-  "ui.mushoku_tensei_reborn.flame_slice_hint": "按住 %s 挥出火刃，平飞 24 格，可穿过非整块和高 1 宽 3 的洞口。",
+  "ui.mushoku_tensei_reborn.flame_slice_hint": "按住 %s 挥出火刃，平飞 24 格，可穿过非整块和 1×1 洞口。",
   "spell.mushoku_tensei_reborn.fire_fireball": "火球弹",
   "entity.mushoku_tensei_reborn.fire_fireball": "火球弹",
   "ui.mushoku_tensei_reborn.fireball_hint": "按 %s 切换攻击或烟花，按住 %s 发射。",

@@ -48,6 +48,10 @@ public final class SliceCheck {
     private static final Path REPORT = Path.of(System.getProperty("mushoku.slice.report"));
     private static final Set<String> CAPTURES = new HashSet<>();
     private static final ArrayList<String> SAMPLES = new ArrayList<>();
+    private static final int CLEAR_BY = 428;
+    // Vanilla small flames (RisingParticle) live up to 44 ticks after emission.
+    private static final int AFTER = CLEAR_BY + 44;
+    private static final int HIDDEN_SHOT = AFTER + 10;
     private static boolean started, done;
     private static volatile boolean ready;
     private static int ticks, world, frames;
@@ -88,12 +92,12 @@ public final class SliceCheck {
                 level.setDayTime(13400);
                 level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, server);
                 level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
-                player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 0);
+                player.connection.teleport(base.getX() + .75, base.getY(), base.getZ() + .5, 0, 0);
                 PlayerMana.setCap(player, 100);
                 PlayerMana.fill(player);
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.FLAME_SLICE));
                 for (int x = -6; x <= 6; x++) for (int y = 0; y < 5; y++) {
-                    if (Math.abs(x) <= 1 && y == 1) continue;
+                    if (x == 0 && y == 1) continue;
                     level.setBlockAndUpdate(base.offset(x, y, 9),
                             (x % 3 == 0 ? Blocks.DEEPSLATE_TILES : Blocks.STONE_BRICKS).defaultBlockState());
                 }
@@ -101,7 +105,7 @@ public final class SliceCheck {
                 flank = dummy(level, 1.85, 6.4);
                 level.setBlockAndUpdate(base.offset(0, 1, 12), Blocks.GLASS_PANE.defaultBlockState());
                 distant = dummy(level, 0, 18);
-                covered = dummy(level, 2, 18);
+                covered = dummy(level, 1, 18);
                 ready = true;
             });
         }
@@ -135,8 +139,7 @@ public final class SliceCheck {
                     distant.discard();
                     covered.discard();
                     // Close the same window for the next two shots.
-                    for (int x = -1; x <= 1; x++) p.serverLevel().setBlockAndUpdate(
-                            base.offset(x, 1, 9), Blocks.DEEPSLATE_TILES.defaultBlockState());
+                    p.serverLevel().setBlockAndUpdate(base.offset(0, 1, 9), Blocks.DEEPSLATE_TILES.defaultBlockState());
                     p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
                             .withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, 0)));
                     PlayerSpells.sync(p);
@@ -144,7 +147,7 @@ public final class SliceCheck {
             }
             case 341 -> {
                 shortMana = mc.player.getData(PlayerMana.MANA);
-                displacement = Math.abs(mc.player.getX() - base.getX() - .5);
+                displacement = Math.abs(mc.player.getX() - base.getX() - .75);
                 mc.options.setCameraType(CameraType.FIRST_PERSON);
                 var id = mc.player.getUUID();
                 server.execute(() -> {
@@ -156,8 +159,8 @@ public final class SliceCheck {
                 });
             }
             case 386 -> mc.options.hideGui = true;
-            case 395, 438 -> {
-                boolean hidden = world == 438;
+            case 395, HIDDEN_SHOT -> {
+                boolean hidden = world == HIDDEN_SHOT;
                 server.execute(() -> {
                     var level = server.overworld();
                     var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Crossing"));
@@ -171,13 +174,13 @@ public final class SliceCheck {
                     FlameSliceEntity.launch(other);
                 });
             }
-            case 466 -> {
+            case HIDDEN_SHOT + 28 -> {
                 boolean pass = CAPTURES.containsAll(Set.of("first", "third", "flight", "impact", "side", "silent",
                         "cancelled", "after", "covered", "third-flight", "through", "range")) && damage && displacement > 2
                         && cancelMana == 100 && fullMana == 96 && shortMana == 92 && mc.player.getData(PlayerMana.MANA) == 88
                         && mc.level.getBlockState(base.offset(0, 1, 9)).is(Blocks.DEEPSLATE_TILES)
                         && mc.level.getEntitiesOfClass(FlameSliceEntity.class, mc.player.getBoundingBox().inflate(32)).isEmpty();
-                finish(mc, (pass ? "PASS" : "FAIL") + " key, cancel, first, third, silent, 3x1, pane, 24m, hit, side, obstruction, cleanup");
+                finish(mc, (pass ? "PASS" : "FAIL") + " key, cancel, first, third, silent, off-centre 1x1, pane, 24m, hit, side, obstruction, cleanup");
             }
         }
     }
@@ -204,7 +207,10 @@ public final class SliceCheck {
         if (world > 110 && world < 120 && progress < 0 && shot == null) picture = "cancelled";
         if (world > 120 && world < 230 && progress > .84 && progress < .95) picture = "first";
         if (world > 276 && world < 324 && progress > .81 && progress < .95) picture = "third";
-        if (world > 427 && world < 436 && shot == null) picture = "after";
+        if (world >= CLEAR_BY && world < HIDDEN_SHOT) {
+            if (shot != null) throw new AssertionError("Crossing blade still present at tick " + world);
+            if (world >= AFTER) picture = "after";
+        }
         if (shot != null) {
             if (shot.stopped() < 0 && shot.distance() >= 3.75 && shot.distance() <= 6.25) {
                 if (world < 245) picture = "flight";
@@ -220,7 +226,7 @@ public final class SliceCheck {
             }
         }
         boolean still = picture != null && CAPTURES.add(picture);
-        boolean record = Boolean.getBoolean("mushoku.slice.record") && world > recorded && world >= 15 && world <= 462;
+        boolean record = Boolean.getBoolean("mushoku.slice.record") && world > recorded && world >= 15 && world <= HIDDEN_SHOT + 24;
         if (still || record) {
             var frame = Screenshot.takeScreenshot(mc.getMainRenderTarget());
             int at = world;

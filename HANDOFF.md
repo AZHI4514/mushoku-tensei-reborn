@@ -1,3 +1,30 @@
+# HANDOFF · 火断穿过 1×1 洞｜2026-12-30
+
+## 当前状态
+
+本地 main@765d1e6 → D:/Develop/mtr-flame-slice-1x1，分支 `feature/flame-slice-1x1`，功能提交 `3ffffe8`。已完成并保留分支，未合并、未推送。用户裁决允许偏心，刃心从 1×1 洞内通过即可。[规则](RULES.md) · [进度](NOTES.md) · [规格](docs/specs/2026-12-30-flame-slice-1x1.md) · [计划](docs/plans/2026-12-30-flame-slice-1x1.md)
+
+- [构建](runs/flame-slice-1x1/build.log)含火断 10、面板布局 5 项定向单测和全量 GameTest 联编。[源码和 JAR 契约](runs/flame-slice-1x1/contracts.log)用一次 --jar 检查。独立服共 11 项火断相关场景，[恢复后的两项](runs/flame-slice-1x1/restored.log)和[其余九项](runs/flame-slice-1x1/games.log)分开执行。未重跑无关套件。
+- [实机施法](runs/flame-slice-1x1/client-cleanup.log)偏心 0.25 格，从洞口与玻璃片穿过，飞至 24 格。前方、侧翼和洞后的目标各剩 15 血，墙后仍有 20 血。封洞后停在 8.41 格。取消与三档耗魔记录 100→96→92→88。[原始采样](runs/sliceCheck/a7cb4182-778b-4f6c-a107-78452d49f7ff/samples.txt)
+- [36 组书页与 K 介绍](runs/panelCheck/0d85dc2c-e132-489f-826e-4850ea7210de/descriptions.tsv)含中英文、三种宽度、三档咏唱与 R/F8。[十格实机](runs/flame-slice-1x1/guide.log)先授水弹再授全 21 门，预览火断仍选水弹。[指南图](docs/player-media/guide/spell-bar.png)来自同一临时世界的竖栏和 K 横栏。
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `ac2a9f1821e7c4e20d49b6fe6e4c6d8c0e27e683249239d5cf68103294289451`。[对账](runs/flame-slice-1x1/audit.log)六套输出中 336 类与 176 资源均同包。与基线包相比 13 份文本只差换行，其余差异限于火断实现与两种语言的 flame_slice_hint。日志、原始截图和包仅本机留存。
+
+## 已改文件
+
+- [FlameSlice](src/main/java/com/azhi/mushoku/magic/core/fire/FlameSlice.java)按完整方块在刃宽方向的投影是否覆盖刃心判断通行。贴着两块实墙的接缝仍受阻。[FlameSliceEntity](src/main/java/com/azhi/mushoku/magic/runtime/FlameSliceEntity.java)对近侧目标同样回查实墙。开阔处 4 格刃宽、速度 1.25 格每刻、伤害 5、耗魔 4、平飞方向、结界、土术与客户端表现不改。
+- 两份语言只更新火断共用介绍，沿用当前 HUD、快捷栏和 K 面板布局。同步 [README](README.md)、[契约](tests/contracts.py)、[单测](src/test/java/com/azhi/mushoku/magic/core/fire/FlameSliceTest.java)、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/FlameSliceGameTests.java)和[实机驱动](dev/flame-slice/java/SliceCheck.java)。
+
+## 待办
+
+本轮无待开发或待裁决项。[主线预检](runs/flame-slice-1x1/preflight.log)仅比较，不合并。四个同期工作树的[逐文件快照](runs/flame-slice-1x1/peers.log)在代码、语言和 README 上未见文本冲突，账本 NOTES、RULES 和部分 HANDOFF 需整合。冰术分支还改了火断相邻的灼热手表行。结界分支同改 FlameSliceEntity 的基类与发射归属，文本可共存。若以后获授权一起集成，按届时版本复核入界行为与实墙遮挡。此次未联合运行，未验公网多人或第三方模组，未进入个人存档。
+
+## 踩过的坑
+
+- [隔离撤修](runs/flame-slice-1x1/proof.log)保留新断言，仅复原基线两份生产类后，偏心洞口在 4.4104 格被误拦、目标血量 20，两格宽和两项投影测试也失败。单独恢复旧的近侧免查条件会让两侧墙后都掉至 15。只恢复旧介绍时中英文检查各报错。每次还原并核对 575 项输入，恢复测试通过。勿只调通行宽度而保留旧免查条件。
+- [首轮画面](runs/flame-slice-1x1/client.log)在第 428 刻仍有 1 白 104 橙的零散火星，刃实体已离场。原版 RisingParticle 最长 44 刻。仅调整开发驱动，从 428 刻起查实体已消失，第 472 刻再截残留，保持原像素阈值。最终消散和遮挡样本均为 0 白 0 橙。
+
+---
+
 # HANDOFF · 封锁结界允许阵外攻击穿过｜2026-12-30
 
 ## 当前状态

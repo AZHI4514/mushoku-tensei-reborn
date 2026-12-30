@@ -392,10 +392,10 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
         errors.append(f"{locale} 土砦的书页与 K 面板须说明跳过占用格")
     # Both pages use the rebindable hint. Catch the former close-range text even when the key is valid.
     blade = str(translations.get(f"ui.{MOD_ID}.flame_slice_hint", ""))
-    passage = (r"平飞\s*24\s*格.*非整块.*高\s*1\s*宽\s*3" if locale == "zh_cn"
-               else r"\blevel\b.*\b24 blocks\b.*\bpartial blocks\b.*\b3 wide by 1 high\b")
+    passage = (r"平飞\s*24\s*格.*非整块.*(?<!\d)1×1\s*洞口" if locale == "zh_cn"
+               else r"\blevel\b.*\b24 blocks\b.*\bpartial blocks\b.*\b1×1 openings\b")
     if not re.search(passage, blade, re.I):
-        errors.append(f"{locale} 火断介绍须保留平飞 24 格、非整块和高 1 宽 3 的洞口")
+        errors.append(f"{locale} 火断介绍须保留平飞 24 格、非整块和 1×1 洞口")
     # Lightning has its own post-strike fade. The archived king-rank timer is not a player hint.
     fade = r"(?<![\d.])(?:3|三)\s*秒" if locale == "zh_cn" else r"(?<![\d.])3\s*s(?:econds?)?\b"
     if not re.search(fade, str(translations.get(f"ui.{MOD_ID}.lightning_hint", "")), re.I):

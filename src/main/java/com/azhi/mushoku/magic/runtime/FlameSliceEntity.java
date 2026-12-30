@@ -92,12 +92,10 @@ public final class FlameSliceEntity extends SpellProjectile {
         return 1 << (int) Math.round((hit.u() + 1) * .5 * FlameSlice.SECTIONS);
     }
 
-    // The two tips may cross a jamb. Check the target's lane back to the launch plane
-    // so a wing cannot hit through a solid side wall, even several ticks past it.
+    // Even a target close to the centre line can be behind the edge of a one-block opening.
+    // Trace its lane back to the launch plane, including walls passed on earlier ticks.
     private boolean covered(ServerLevel level, Edge edge, LivingEntity target) {
         double x = target.getX() - getX(), z = target.getZ() - getZ();
-        double side = x * edge.span().x() + z * edge.span().z();
-        if (Math.abs(side) < FlameSlice.HALF_PASSAGE) return false;
         var f = edge.forward();
         double along = distance() + x * f.x() + z * f.z();
         var end = new Vec3(target.getX(), getY(), target.getZ());

@@ -32,16 +32,27 @@ class FlameSliceTest {
         }
     }
 
-    @Test void centredJambsAreClearButMovingEitherOneInwardBlocks() {
+    @Test void centreLineCanPassEitherSideOfAOneBlockOpening() {
         for (int yaw = 0; yaw < 360; yaw += 90) {
             var edge = FlameSlice.horizontal(yaw);
             for (int sign : new int[]{-1, 1}) {
-                var jamb = edge.forward().times(18).plus(edge.span().times(2 * sign));
-                assertFalse(edge.blocksPassage(jamb.x(), jamb.z()));
-                var inside = jamb.plus(edge.span().times(-.01 * sign));
-                assertTrue(edge.blocksPassage(inside.x(), inside.z()));
+                var seam = edge.forward().times(18).plus(edge.span().times(.5 * sign));
+                var clear = seam.plus(edge.span().times(.01 * sign));
+                var blocked = seam.plus(edge.span().times(-.01 * sign));
+                assertFalse(edge.blocksPassage(clear.x(), clear.z()), "Centre line inside 1x1 gap");
+                assertTrue(edge.blocksPassage(seam.x(), seam.z()), "Seam between solid blocks");
+                assertTrue(edge.blocksPassage(blocked.x(), blocked.z()), "Centre line inside wall");
             }
         }
+    }
+
+    @Test void obliqueShotMustClearBothCornersOfTheOpening() {
+        var edge = FlameSlice.horizontal(-45);
+        // The centre moves along x = z. A unit block reaches that line when |x - z| <= 1.
+        assertFalse(edge.blocksPassage(5.01, 4));
+        assertFalse(edge.blocksPassage(4, 5.01));
+        assertTrue(edge.blocksPassage(4.99, 4));
+        assertTrue(edge.blocksPassage(4, 4.99));
     }
 
     @Test void finalQuarterBlockClipsBothMotionAndDamage() {

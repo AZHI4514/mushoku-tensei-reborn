@@ -5,13 +5,12 @@ import com.azhi.mushoku.magic.core.CastingPose;
 
 import static com.azhi.mushoku.magic.core.CastingPose.smooth;
 
-/** Level slash with swept-back tips. The outer half-blocks cut enemies but can skim a doorway. */
+/** Level slash with swept-back tips. Only the centre line needs to clear an opening. */
 public final class FlameSlice {
     public static final int RANGE = 24;
     public static final float DAMAGE = 5;
     public static final double SPEED = 1.25;
     public static final double HALF_SPAN = 2;
-    public static final double HALF_PASSAGE = 1.5;
     public static final double LAG = .62;
     public static final double THICKNESS = .09;
     public static final int FADE_TICKS = 6;
@@ -58,11 +57,12 @@ public final class FlameSlice {
             return span.times(HALF_SPAN * u).plus(forward.times(-LAG * u * u));
         }
 
-        /** Project a unit block's centre and half-width onto the blade. Touching a jamb is allowed. */
+        /** A block obstructs the centre line if its projection onto the span contains zero. */
         public boolean blocksPassage(double centreX, double centreZ) {
             double side = Math.abs(centreX * span.x() + centreZ * span.z());
             double radius = .5 * (Math.abs(span.x()) + Math.abs(span.z()));
-            return side - radius < HALF_PASSAGE - 1e-7;
+            // Include the boundary so a shot along the seam of two blocks cannot cross a wall.
+            return side <= radius + 1e-7;
         }
 
         public Sweep sweep(double distance) {
