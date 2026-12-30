@@ -1,3 +1,52 @@
+# NOTES · 封锁结界阵外破界｜2026-12-30
+
+## 当前｜feature/confinement-external-break
+
+- **已完成，未合并、未推送**｜独立工作树 `D:/Develop/mtr-confinement-external`，从本地 `main@55d8dd9` 建立。功能与检查 `11b76b9`。只新增阵外瞄准破界，见 [规则](RULES.md)、[交接](HANDOFF.md)、[玩法](README.md)。
+- **玩法**｜阵外起手对准第一座无遮挡的封锁结界，王级及以上攻击魔术成功发动时解界。距离取攻击射程，雷光 128 格。转头不换阵，原阵消失不误解新阵。阵内和 24 格同术解界不变。
+- **已验证**｜定向单测 6/6，独立服按不同用例汇总 11/11，构建、源码与成品契约、双语书页与 K 面板 36 组、实机按 R 及 HUD 像素通过。隔离撤修分别命中外部未解界、双语提示缺失和测试水源残留，恢复后通过。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [同机位前后对照](runs/external-break/before-after.png) · [核对明细](runs/external-break/audit.log)
+- **下一步**｜本任务仅报告，不执行合并。含交接文档的最后一次 [冲突预检](runs/external-break/preflight.log) 留在本地。未进入个人存档，未测公网多人和第三方光影。沿用圆阵从相机距阵心 80 格开始淡出、96 格完全消失的显示规则，服务端仍按攻击射程判断。
+
+### 本支进度与证据
+
+- 08/90｜本地 main@55d8dd9 干净，已独立建树 D:/Develop/mtr-confinement-external。用户只要阵外瞄准成功破界，禁止合并。定位 PlayerChants.resolve 仅调用 breakInside，旧 ConfinementOptimizationGameTests 明确禁止阵外破界。当前正式王级攻击术为雷光，起手锁点 128 格，同术解界为 24 格。已发瞄准时机与射程裁决，下一步补规格、实现、定向检查和撤修。
+
+- 11/90｜用户已选起手锁定第一座、跟随攻击射程。已更 RULES、[规格](docs/specs/2026-12-30-confinement-external-break.md) 和[计划](docs/plans/2026-12-30-confinement-external-break.md)。雷光 128 格，原同术 24 格，下一步接入成功结算。
+
+- 15/90｜已实现未验。沿用破界资格，按效果射程与原同术解界共用视线求交。起手记录 UUID，成功时优先所在阵，否则按 UUID 查原目标，经既有 REMOVE 同步。雷光落点与破界距离同读 StormParams.LIGHTNING，数值未动。下一步实服回归、共用说明与验收。
+
+- 20/90｜已写 README 实装矩阵下的破界指引、K 面板和书页共用封锁结界双语说明与文字检查。原 HUD 和界面布局不变。运行参数已由本树生成，待验窄屏和正式包。
+
+- 26/90｜首次客户端 a9c8fa1f 生成双语 36 组，中文 640 宽书页三档句号落在行首，未通过。共用约束要求单句，已合为一句、调整断行和英文阵外提示。待复测变化的双语说明。
+
+- 28/90｜已补王级和帝级按效果取射程、128 格边界及圣级门槛单测。实服旧断言改为起手瞄偏后转向不破界，新增阵外成功、松键、挡墙与魔力不足、原位换阵及中途入阵等检查。下一步固定用例隔离撤修。
+
+- 30/90｜新版中英共用介绍 [36/36](runs/panelCheck/7edc5052-146c-4045-a293-758575bb6074/descriptions.tsv) 实机通过，覆盖三档、三尺寸、K 与单术书、R 和 F8。含分页与 HUD 图标、容量、冷却，见 [Wrapper](runs/external-break/panel-2.log)。豪雷测试预期改读正式目录 63 点耗魔。
+
+- 40/90｜隔离副本仅撤掉阵外按 UUID 查找这一行，保留同一实服检查 877123f9，雷光扣魔和练习断言先通过，随后命中 Successful outside Lightning left the aimed seal intact，退出 1。还原 394 份输入逐字节一致，同一检查 1/1 通过，退出 0。见[撤修摘要](runs/external-break/proof.log)、[红](runs/external-break/red.log)、[绿](runs/external-break/green.log)。其余 [8 项](runs/external-break/selection.txt)不含此用例，待验。
+
+- 44/90｜已通过 [build](runs/external-break/build.log)、完整 GameTest 源编译、定向 [ConfinementTest 6/6](build/test-results/test/TEST-com.azhi.mushoku.magic.core.ConfinementTest.xml) 和一次合查的[源码及成品契约](runs/external-break/contracts.log)。正式 JAR SHA-256 e91c029031d927f5aa3720cd88b05a6dc9966f2a1e83c9c7e2ab70f0729036e3。下一步实服结果、临时世界客户端收发及对账。
+
+- 47/90｜其余[实服 8/8](runs/external-break/server.log) 通过并正常关闭。与隔离恢复的 1 项去重共 9/9。首次运行生成 server.properties，Yggdrasil 公钥获取失败，不影响离线断言。待临时客户端。
+
+- 54/90｜[临时世界 4760e394](runs/externalLive/4760e394-564c-4a8c-ab82-1b7f1c47c1fb/check.log) 由开发驱动实按 R。近阵 10 格、远阵 22 格，客户端第 77 刻收近阵 REMOVE 与雷光 COMPLETED，82 刻松键才收 200 tick 冷却。双方魔力 100→20，服务端练习 +1、只剩远阵且雷尚未落。未进个人世界。
+
+- 54/90｜双语提示隔离副本首次只复制未跟踪文件，缺资源未执行断言。改用 git ls-files -zco 后仅撤两条介绍中阵外破界文字，中英分别命中缺少阵外瞄准提示，退出 1。复原 622 份输入，同一[契约退出 0](runs/external-break/hints.log)。
+
+- 58/90｜[成品对账](runs/external-break/audit.log) 确认正式包 289 类、142 资源与面板、临时世界和撤修后实服一致。与基线成品对比，忽略 13 份文本换行后只涉及四个产品源及各语言 confinement_hint。三帧近阵紫色像素 5485→4688→0、远阵 405→372→333，魔力槽 118→24 像素，松键后出现冷却条。见[对照图](runs/external-break/before-after.png)。
+
+- 58/90｜补独立服隔水瞄准 128 格界壁、超出 0.001 格不锁定，另核对共用视线改造后的 24 格原边界，均未在前述 9 项实服中执行。待验。
+
+- 63/90｜查 Minecraft 1.21.1 的 Level.removeBlock 会保留原处流体，隔水边界用例的清场需恢复原方块。已改为回写 previous 并新增清场后原状态断言，仅对这条新检查另做隔离撤修。未改产品。
+
+- 65/90｜两项[独立服边界](runs/external-break/boundary.log) 2/2。射线穿水，界壁正好 128 格可破，128.001 格不锁定。同术仅 24 格。首轮覆盖玩法，新增清场断言另记，不重复计数。
+
+- 71/90｜仅在隔离副本换回 removeBlock，实服退出 1，命中 Lightning range fixture left water behind。恢复后同检查退出 0。见[清场撤修](runs/external-break/water-proof.log)。已用默认 [gameTestClasses](runs/external-break/full-game-test-classes.log) 恢复完整测试编译输出。11 个不同实服用例均通过。
+
+- 71/90｜功能与检查提交 11b76b9。[代码预检](runs/external-break/code-preflight.log) 对 main@55d8dd9 无冲突，预测树 12f43ad7 与功能提交相同。下一步交接并检查含文档的最后提交，结果写本地 preflight.log，不合并。
+
+## 以下为基线记录
+
 # NOTES · 五支已合入本地 main｜2026-12-30
 
 ## 当前｜main

@@ -1,3 +1,34 @@
+# HANDOFF · 封锁结界阵外破界｜2026-12-30
+
+## 当前状态
+
+本地 `main@55d8dd9` → 独立树 `D:/Develop/mtr-confinement-external`，分支 `feature/confinement-external-break`。功能与回归检查提交 `11b76b9`。用户明确只检查完整性和冲突，**不合并、不推送**。[代码预检](runs/external-break/code-preflight.log) 无冲突，含文档的最终结果见 [本地预检](runs/external-break/preflight.log)。
+
+用户已选起手锁定、按攻击魔术射程。阵外按下施法键时取准星射线上第一座无遮挡的封锁结界。雷光最远 128 格，水不挡，转头不换目标。成功发动立即解界，无需等落雷。中途进入另一座时优先处理所在阵，最多解一座。原目标被移除时攻击仍正常发动，不改选同位置的新阵。见 [规格](docs/specs/2026-12-30-confinement-external-break.md)、[计划](docs/plans/2026-12-30-confinement-external-break.md) 和 [规则](RULES.md)。
+
+## 已改文件
+
+- [Confinement](src/main/java/com/azhi/mushoku/magic/core/Confinement.java) 复用四系攻击术阶和各效果已有射程。[ConfinementCast](src/main/java/com/azhi/mushoku/magic/runtime/ConfinementCast.java) 共用视线与遮挡，保留本术 24 格。[PlayerChants](src/main/java/com/azhi/mushoku/magic/runtime/PlayerChants.java) 记录起手 UUID，仅成功后走原 REMOVE 同步。[CumulonimbusEntity](src/main/java/com/azhi/mushoku/magic/runtime/CumulonimbusEntity.java) 让雷光瞄准取自身射程，落点、伤害和时序不变。
+- [首页](README.md) 在实装表下补玩法。中英语言各只动 `confinement_hint`，服务于 K 与结界教科书。未改 UI 控件、HUD 布局、悬停数值、协议、存档、定价和其他术式。
+- [单测](src/test/java/com/azhi/mushoku/magic/core/ConfinementTest.java)、[实服破界](src/gameTest/java/com/azhi/mushoku/magic/runtime/ConfinementOptimizationGameTests.java)、[射程边界](src/gameTest/java/com/azhi/mushoku/magic/runtime/ConfinementBoundaryGameTests.java) 和 [双语契约](tests/contracts.py) 已保留。验证版本 Java 21.0.13.1、Minecraft 1.21.1、NeoForge 21.1.267。
+- [进度与原始日志入口](NOTES.md) 记录 6 项定向单测、11 项不同独立服用例和 36 组中英实机说明。临时世界 [收发](runs/externalLive/4760e394-564c-4a8c-ab82-1b7f1c47c1fb/check.log) 与 [前后截图](runs/external-break/before-after.png) 证实近阵解除、远阵保留、练习 +1、魔力 100→20、松键开始冷却。
+- [构建](runs/external-break/build.log) 和 [源码及 JAR 契约](runs/external-break/contracts.log) 通过。[成品](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 `e91c029031d927f5aa3720cd88b05a6dc9966f2a1e83c9c7e2ab70f0729036e3`，[对账](runs/external-break/audit.log) 确认实机与包内 289 类、142 资源逐字节一致。
+
+## 待办
+
+没有待裁决或待开发项。保留本树与本地分支，等待用户另行指示。若 main 继续变化，以新版本重新预检。日志与临时驱动在本机 runs 目录，正式包在 build 目录。未进入个人存档，未验公网多人、第三方光影、第三方术式，未重跑无关的全量用例。
+
+## 踩过的坑
+
+- 旧实服用例断言阵外一律不破，已改为起手瞄偏后转向不破。新增正例先验扣魔、练习，避免用施法没成功代替破界失败。隔离单撤外部查找后命中 [目标断言](runs/external-break/proof.log)，复原再验通过。
+- 首版中文书页在 640 宽时有句号行首，已修并通过 [36 组实际绘制](runs/panelCheck/7edc5052-146c-4045-a293-758575bb6074/descriptions.tsv)。[双语提示撤修](runs/external-break/hints.log) 同样有失败和恢复记录。
+- `Level.removeBlock` 会保留水源。新用例回写原状态并断言已清场，见 [撤修](runs/external-break/water-proof.log)。首启出现 server.properties 与离线公钥请求提示，仍正常停服。Gradle 和旧 API 有弃用提示。
+- 128 格以视线首次碰到界壁为准。原客户端地面圆阵距相机 80 格开始淡出、96 格消失，按「其他不变」保留。当前正式目录只有雷光符合攻击条件。同术解界另走原流程。未来新增有射程的高阶攻击效果时需接入 `Confinement.attackRange`。
+
+---
+
+以下为主线历史交接。
+
 # HANDOFF · 五支已合入本地 main｜2026-12-30
 
 ## 当前状态
