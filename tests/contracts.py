@@ -1119,6 +1119,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     if rows.get("冰霜击") != ("12", "7 × 2", "1 秒"):
         errors.append("冰霜击历史设定应为 12 魔、两轮各 7 点；现行齐射按 RULES 另验")
     shipped.append(("真空波", "wind_sonic_boom", "15", "11", "—"))
+    # This table checks the archived design. The current 15-point override is tested in SonicBlastTest.
     shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
@@ -1453,8 +1454,9 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
         errors.append("火焰放射悬停分支须完整结束并绑定范围伤害、射程、扇角、飞行时间和末端高度")
     sonic = effects.partition("caseSpell.SONIC_BLAST->")[2].partition(";")[0]
     if not all(field in sonic for field in ("area(SonicBlast.DAMAGE,SonicBlast.RANGE)",
-            'blocks("max_width",SonicBlast.WIDTH)', 'speed(SonicBlast.SPEED)', 'value("wall_layers",SonicBlast.LAYERS,DETAIL)')):
-        errors.append("爆音冲击波悬停须与实际伤害、射程、宽度、速度及穿透一致")
+            'blocks("max_width",SonicBlast.WIDTH)', 'speed(SonicBlast.SPEED)',
+            'value("wall_layers",SonicBlast.LAYERS,DETAIL)', 'blocks("blast_lift",SonicBlast.LIFT_BLOCKS)')):
+        errors.append("爆音冲击波悬停须绑定伤害、射程、宽度、速度、层数和平射高度")
     burst = effects.partition("caseSpell.ICICLE_BREAK->")[2].partition(";")[0]
     if not all(field in burst for field in (
             "hit(IcicleBreak.DAMAGE,IcicleBreak.RANGE)", 'value("icicles",IcicleBreak.SHARDS,DETAIL)',
@@ -1661,8 +1663,11 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     if ("row==destination||row==last" not in breach or "last=row;" not in breach
             or "++count>=SonicBlast.LAYERS" not in breach or "spent(wave.position(),center)" not in breach):
         errors.append("爆音冲击波斜射须按已破墙层去重，不能一排两格消耗两层")
-    if ("!cell.state.requiresCorrectToolForDrops()" not in breach
-            or "Block.dropResources(cell.state,level,pos,null,owner,ItemStack.EMPTY)" not in breach
+    candidates = breach.partition("cells.add(")[0]
+    if ("state.requiresCorrectToolForDrops()" not in candidates or "state.getDestroySpeed(level,pos)<0" not in candidates
+            or "BREAKABLE" in breach or (data / "tags/block/sonic_breakable.json").exists()):
+        errors.append("爆音冲击波须在破坏前按徒手采收判定，禁止旧白名单或仅在掉落时排除工具方块")
+    if ("Block.dropResources(cell.state,level,pos,null,owner,ItemStack.EMPTY)" not in breach
             or "isCreative()" in breach or "getMainHandItem()" in breach):
         errors.append("爆音冲击波生存和创造均按空手战利品表掉落")
     if ("BlockEvent.BreakEvent(" not in breach or "level.getBlockState(pos)!=cell.state)continue;" not in breach
@@ -2149,11 +2154,11 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             id=f"{MOD_ID}:{sonic}", name=f"spell.{MOD_ID}.{sonic}", school="wind", rank="advanced",
             mana=32, chant_ticks=240, recovery_ticks=20, activation="chant", effect=f"{MOD_ID}:{sonic}"):
         errors.append("爆音冲击波须为风上级，耗魔 32，完整咏唱 240、冷却 20，效果与术同名")
-    for loc, label, terms in (("zh_cn", "爆音冲击波", ("破墙", "击退")), ("en_us", "Sonic Blast", ("walls", "repel"))):
+    for loc, label, terms in (("zh_cn", "爆音冲击波", ("徒手", "掀飞")), ("en_us", "Sonic Blast", ("by hand", "launch"))):
         lang = resource(lang_dir / f"{loc}.json")
         if (lang.get(f"spell.{MOD_ID}.{sonic}") != label or lang.get(f"entity.{MOD_ID}.{sonic}") != label
                 or not all(term in lang.get(f"ui.{MOD_ID}.sonic_hint", "") for term in terms)):
-            errors.append(f"{loc} 爆音冲击波须保留双语术名、破墙、击退")
+            errors.append(f"{loc} 爆音冲击波须保留双语术名、徒手采收和击飞说明")
     art = assets / "textures/gui/magic/wind_sonic_blast.png"
     if not art.is_file() or art.read_bytes()[16:24] != (96).to_bytes(4, "big") * 2:
         errors.append("缺少爆音冲击波 96×96 插图")
@@ -2649,6 +2654,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
     errors = []
     with ZipFile(jar) as archive:
         names = set(archive.namelist())
+        if f"data/{MOD_ID}/tags/block/sonic_breakable.json" in names:
+            errors.append("正式 JAR 残留爆音冲击波旧破墙白名单")
         # A pre-merge class can keep its name and all resources yet lose the attack origin.
         # Compare the Wrapper output when available, retaining standalone archive checks.
         classes = root / "build/classes/java/main"
@@ -2697,7 +2704,6 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
                      f"assets/{MOD_ID}/chant/wind_sonic_blast.json",
-                     f"data/{MOD_ID}/tags/block/sonic_breakable.json",
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
                      f"assets/{MOD_ID}/chant/water_icicle_edge.json",
                      f"assets/{MOD_ID}/chant/water_icicle_field.json",

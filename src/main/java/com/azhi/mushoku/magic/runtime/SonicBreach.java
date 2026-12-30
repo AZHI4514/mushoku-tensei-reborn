@@ -1,16 +1,12 @@
 package com.azhi.mushoku.magic.runtime;
 
-import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.SonicBlast;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
 import java.util.Comparator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
@@ -23,8 +19,6 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** The broken cells still consume penetration on every ray through their former positions. */
 final class SonicBreach {
-    private static final TagKey<Block> BREAKABLE = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "sonic_breakable"));
     private final LongOpenHashSet broken = new LongOpenHashSet();
     record Cell(BlockPos pos, BlockState state, double distance) {}
 
@@ -41,9 +35,11 @@ final class SonicBreach {
             if (!wave.inside(axis, center) || level.isOutsideBuildHeight(pos)
                     || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos)) continue;
             BlockState state = level.getBlockState(pos);
-            if (!state.is(BREAKABLE) || state.hasBlockEntity() || !state.getFluidState().isEmpty()) continue;
-            float hardness = state.getDestroySpeed(level, pos);
-            if (hardness >= 0 && hardness <= 4 && EarthCollision.at(level, pos, Shapes.empty()).isEmpty())
+            // Empty-hand harvest eligibility is independent of the caster's mode and held tool.
+            // A waterlogged block can break, but the fluid itself must never spend a layer.
+            if (state.isAir() || state.hasBlockEntity() || state.requiresCorrectToolForDrops()
+                    || state.getDestroySpeed(level, pos) < 0 || state == state.getFluidState().createLegacyBlock()) continue;
+            if (EarthCollision.at(level, pos, Shapes.empty()).isEmpty())
                 cells.add(new Cell(pos.immutable(), state, center.distanceToSqr(wave.position())));
         }
         cells.sort(Comparator.comparingDouble(Cell::distance));
@@ -57,9 +53,8 @@ final class SonicBreach {
                     || level.getBlockState(pos) != cell.state) continue;
             if (!level.removeBlock(pos, false)) continue;
             broken.add(pos.asLong());
-            // Both modes use an empty hand, even if the player is holding an enchanted pick.
-            if (!cell.state.requiresCorrectToolForDrops())
-                Block.dropResources(cell.state, level, pos, null, owner, ItemStack.EMPTY);
+            // Harvestable does not guarantee a drop (e.g. glass).
+            Block.dropResources(cell.state, level, pos, null, owner, ItemStack.EMPTY);
             if (impact == null) impact = cell;
         }
         // A level event per block would play dozens of overlapping sounds and bypass the debris budget.

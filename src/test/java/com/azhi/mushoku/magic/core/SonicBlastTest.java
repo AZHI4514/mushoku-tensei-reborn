@@ -4,10 +4,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SonicBlastTest {
+    @Test void directHitAndLiftMatchTheBookOnLevelGround() {
+        assertEquals(15, SonicBlast.DAMAGE);
+        assertEquals(1.6, SonicBlast.PUSH);
+        assertEquals(7, SonicBlast.LIFT_BLOCKS);
+        double height = 0;
+        for (double dy = SonicBlast.LIFT - .08 * .98; dy > 0; dy = (dy - .08) * .98) height += dy;
+        assertEquals(SonicBlast.LIFT_BLOCKS, height, .25);
+    }
+
     @Test void sweepHasNoGapsAndStopsExactlyAtTheLastPlane() {
         assertEquals(16, SonicBlast.FLIGHT);
         assertEquals(40, SonicBlast.SPEED * 20);
-        assertEquals(20, SonicBlast.DAMAGE);
         for (int i = -1; i <= 1025; ++i) {
             double d = i / 32.0;
             int hits = 0;

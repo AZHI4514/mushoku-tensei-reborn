@@ -2,7 +2,7 @@ package com.azhi.mushoku.magic.core;
 
 /** Axial sweep of a circular pressure front. Distances are in blocks, time in ticks. */
 public final class SonicBlast {
-    public static final int DAMAGE = 20;
+    public static final int DAMAGE = 15;
     public static final int RANGE = 32;
     public static final int WIDTH = 15;
     public static final int SPEED = 2;
@@ -10,7 +10,10 @@ public final class SonicBlast {
     public static final int FADE = 9;
     public static final int LAYERS = 3;
     public static final double PUSH = 1.6;
-    public static final double LIFT = .35;
+    public static final int LIFT_BLOCKS = 7;
+    // A grounded mob starts at about -0.078 vertical speed. Adding 1.18 gives
+    // about seven blocks of rise under normal gravity for a level shot.
+    public static final double LIFT = 1.18;
 
     private SonicBlast() {}
 

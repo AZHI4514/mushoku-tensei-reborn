@@ -17,7 +17,7 @@ def verify(path):
     if len(opaque) < 200:
         raise SystemExit("Blank wind icon")
 
-    for name in ("cancel", "hand", "flight", "breach", "after", "side-flight", "side-breach", "clear"):
+    for name in ("cancel", "hand", "flight", "breach", "lift", "after", "side-flight", "side-breach", "clear"):
         frame = Image.open(path / (name + ".png")).convert("RGB")
         if frame.size != (1280, 720):
             raise SystemExit("Expected 1280x720, GUI scale 2")
@@ -54,12 +54,15 @@ def verify(path):
             elif name == "side-breach" and start - mid < 130:
                 raise SystemExit("Stationary or reversed front")
     samples = (path / "frames.txt").read_text(encoding="utf-8").splitlines()
-    # Report the first broken material of each tick. Both brick and glass
-    # break at tick nine. Brick is the nearer of those layers.
+    if not any(line.startswith("lift ") and 6.6 <= float(line.split()[2]) <= 7.25
+               and line.endswith("health=45.0") for line in samples):
+        raise SystemExit("Missing seven-block lift with 15 direct damage")
+    # Report the first broken material of each tick. Both acacia and glass
+    # break at tick nine. Acacia is the nearer of those layers.
     if not any(line.startswith("material 9 read at age ") and int(line.split()[5]) >= 14
-               and "minecraft:bricks" in line for line in samples):
-        raise SystemExit("Missing late snapshot of tick-nine bricks")
-    print("PASS icon, cooldown, wave, side view, brick contact and cleanup")
+               and "minecraft:acacia_planks" in line for line in samples):
+        raise SystemExit("Missing late snapshot of tick-nine acacia")
+    print("PASS icon, cooldown, wave, lift, side view, acacia contact and cleanup")
 
 
 if __name__ == "__main__":
