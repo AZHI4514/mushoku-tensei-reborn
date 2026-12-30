@@ -1,3 +1,12 @@
+# RULES · 爆音冲击波优化｜2026-12-30
+
+- 本次仅改风上级 wind_sonic_blast。用户指定每个目标一次 15 点直接伤害，取代原表 20 点。破坏范围改按生存徒手，抬高生物，替换原破墙白名单与额外上抬 0.35。其余规则沿用。真空波 wind_sonic_boom 不动。
+- 仅在本地 main@7db6736b 派生的独立树和分支完成，90 轮内记进度。适配当前介绍、玩法、UI 与 HUD。沿用未变验证，新增回归在隔离副本单撤对应修改，确认目标断言失败再恢复通过。只预检冲突和完整性，禁止合并、推送。以前的集成授权只限当次。
+
+- 用户裁决｜按生存徒手可直接采收判断，木头、泥土、沙砾和玻璃等能破，石头、矿石、黑曜石等需工具的方块挡住，保留容器。取代旧白名单、硬度上限 4 和可穿砖石的决定。生存与创造均不借手持工具或附魔，掉落仍按空手，玻璃可碎而不掉。保留每路径三层、平射护地和逐格保护。
+
+- 用户裁决｜平射命中平地站立、无击退抗性的普通生物时高抛约 7 格，落地可受原版摔伤。替代低抬升。保留沿施法方向 1.6 格/刻推力、抗性、已有动量和碰撞。每目标 15 点仅指本术直接伤害。
+
 # RULES · 七门新术与灼热手集成｜2026-12-30
 
 - 用户授权将本地 main@b9383744 同基线的沙暴、岩炮弹、爆音冲击波、真空波、冰结领域、石弹、冰霜刃和灼热手优化八支试合，检查、修错、保留回归、隔离撤修命中目标后恢复复验、更新本机 merge-branch-runtime-repair，确认后合入本地 main。取代这八支各自只预检的限制。未要求推送，新的玩法取舍由用户裁决。
@@ -510,7 +519,7 @@
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
 | 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
-| 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波用破墙标签 `sonic_breakable` |
+| 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波按生存徒手采收判定，不再使用 `sonic_breakable` 标签 |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog`。石弹同名法术、效果与临时实体 `earth_rock_bullet`，岩炮弹同理为 `earth_stone_cannon`。沙暴同名法术和效果 `earth_sandstorm`，临时场地不存档 |
 | 治愈系法术 → 同名效果 | `healing_healing`，三种模式共用治愈系练习 |
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
@@ -566,7 +575,7 @@
 | `fire_flamethrower` 火焰放射 | 中级 | 12 | 160 / 10 | 16 格、水平 60°、1.2 秒、末端高 10 格，每目标一次 11 点范围火伤，不爆炸、不点燃 |
 | `fire_exodus_flame` 狱炎火弹 | 上级 | 32 | 240 / 20 | 直径 5、射程 80 格，沿途每目标 20 点火伤一次，终点火海半径 10 格 |
 | `wind_sonic_boom` 真空波 | 中级 | 15 | 160 / 10 | 沿准星宽 4 格风刃，40 格/秒、射程 32 格。沿途各 11 点一次，击退约 4 格。刃心可过 1×1，实墙遮挡两翼 |
-| `wind_sonic_blast` 爆音冲击波 | 上级 | 32 | 240 / 20 | 沿准星前进 32 格、最宽 15 格、每秒 40 格，最多破三层普通墙，每目标一次 20 点并强击退 |
+| `wind_sonic_blast` 爆音冲击波 | 上级 | 32 | 240 / 20 | 沿准星前进 32 格、最宽 15 格、每秒 40 格，每路径最多破三层徒手可采收方块，单次 15 点，平射前推并高抛约 7 格 |
 | `earth_rock_bullet` 石弹 | 初级 | 4 | 100 / 0 | 直径 1/8 格，射程 24 格，每秒 60 格，首碰碎裂，直击 6 点 |
 | `earth_lance` 土枪 | 中级 | 15 | 160 / 松键起 10 | 脚下单段 3×3×4 长方体柱，向上顶起实体，永久土块，失败退还 |
 | `earth_stone_cannon` 岩炮弹 | 中级 | 12 | 160 / 10 | 直径 0.5 格，每秒 80 格，最远 48 格，贯穿生物每目标一次 14 点，遇墙停不破块 |
