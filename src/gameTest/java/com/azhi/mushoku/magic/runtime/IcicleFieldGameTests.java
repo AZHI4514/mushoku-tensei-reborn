@@ -11,7 +11,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -102,7 +105,23 @@ public class IcicleFieldGameTests {
         item.setDeltaMovement(Vec3.ZERO);
         level.addFreshEntity(item);
         h.assertTrue(IcicleFieldCast.activate(p) && ice(h, CENTER), "Did not lock on a mob");
-        h.runAfterDelay(16, () -> {
+        // This cast runs after the level tick. The first Post is at delay 1, then +20 and +40.
+        float full = mob.getMaxHealth();
+        h.runAfterDelay(1, () -> {
+            h.assertTrue(mob.getHealth() == full - 1 && mob.getLastDamageSource() != null
+                    && mob.getLastDamageSource().is(DamageTypes.FREEZE),
+                    "Missing immediate 1-point freeze hit: " + mob.getHealth());
+        });
+        h.runAfterDelay(20, () -> h.assertTrue(mob.getHealth() == full - 1,
+                "Second freeze hit before tick 20: " + mob.getHealth()));
+        h.runAfterDelay(21, () -> {
+            h.assertTrue(mob.getHealth() == full - 2,
+                    "Missing second freeze hit at tick 20: " + mob.getHealth());
+            level.destroyBlock(h.absolutePos(CENTER.above()), false);
+            h.assertTrue(FieldFreeze.trapped(mob), "Clearing only head ice released a trapped mob");
+        });
+        h.runAfterDelay(41, () -> {
+            h.assertTrue(mob.getHealth() == full - 3, "Lost tick 40 while feet remained in ice");
             for (var e : java.util.List.of(mob, arrow, item)) {
                 var start = e.position();
                 h.assertTrue(FieldFreeze.trapped(e), "Not encased: " + e);
@@ -110,14 +129,129 @@ public class IcicleFieldGameTests {
                 level.tickNonPassenger(e);
                 h.assertTrue(start.equals(e.position()), "Frozen entity moved: " + e);
             }
-            h.assertTrue(mob.getHealth() == mob.getMaxHealth() && !mob.isInWall(), "Freeze caused suffocation");
+            h.assertTrue(!mob.isInWall(), "Freeze caused suffocation");
             for (int x = -1; x <= 1; x++) for (int y = 0; y < 3; y++)
                 level.destroyBlock(h.absolutePos(CENTER.offset(x, y, 0)), false);
             h.assertTrue(!FieldFreeze.trapped(mob) && !FieldFreeze.trapped(arrow) && !FieldFreeze.trapped(item),
                     "Mining left a hidden restraint");
+            h.assertTrue(arrow.isAlive() && item.isAlive() && item.getItem().is(Items.DIAMOND),
+                    "Frozen arrow or item was destroyed");
+            float rescuedHealth = mob.getHealth();
             var at = arrow.position();
             level.tickNonPassenger(arrow);
             h.assertTrue(arrow.getY() > at.y, "Freed arrow did not resume");
+            h.runAfterDelay(21, () -> {
+                h.assertTrue(mob.getHealth() == rescuedHealth, "Freeze damage continued after the ice was removed");
+                h.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void fieldDamageStartsOnEachFrontAndStopsWithHeat(GameTestHelper h) {
+        var p = caster(h);
+        var target = h.spawn(EntityType.VILLAGER, CENTER.east(3));
+        target.setNoAi(true);
+        target.setPos(Vec3.atBottomCenterOf(h.absolutePos(CENTER.east(3))));
+        float full = target.getMaxHealth();
+        h.assertTrue(IcicleFieldCast.activate(p), "Field did not form");
+        // The ring at radius 3 is placed during Post at age 6, before GameTest samples it.
+        h.runAfterDelay(5, () -> h.assertTrue(!FieldFreeze.trapped(target) && target.getHealth() == full,
+                "Damage before the front reached the target"));
+        h.runAfterDelay(6, () -> h.assertTrue(FieldFreeze.trapped(target) && target.getHealth() == full - 1,
+                "No same-tick hit on the expanding front"));
+        h.runAfterDelay(18, () -> {
+            p.setPos(Vec3.atBottomCenterOf(h.absolutePos(CENTER.east(3).north(2))));
+            p.setXRot(0);
+            h.assertTrue(IcicleFieldCast.activate(p), "Could not overlap fields");
+        });
+        h.runAfterDelay(25, () -> h.assertTrue(target.getHealth() == full - 1, "Overlap restarted damage early"));
+        h.runAfterDelay(26, () -> {
+            h.assertTrue(target.getHealth() == full - 2, "Overlap postponed the second hit");
+            h.assertTrue(HeatHandCast.melt(p).isPresent() && !FieldFreeze.trapped(target),
+                    "Heat did not clear the occupied cells");
+        });
+        h.runAfterDelay(50, () -> {
+            h.assertTrue(target.getHealth() == full - 2 && !FieldFreeze.trapped(target),
+                    "Damage continued after Heat Hand rescue");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_exodus", timeoutTicks = 275)
+    public static void fieldWarmthDelaysFirstHitUntilItExpires(GameTestHelper h) {
+        var p = caster(h);
+        // FakePlayer is invulnerable. Record requests at hurt(), not its unchanged health.
+        class Recipient extends FakePlayer {
+            int hits;
+            Recipient(String name, double x) {
+                super(h.getLevel(), new GameProfile(UUID.randomUUID(), name));
+                setPos(Vec3.atBottomCenterOf(h.absolutePos(CENTER)).add(x, 0, 0));
+            }
+            @Override public boolean hurt(DamageSource source, float amount) {
+                if (!source.is(DamageTypes.FREEZE) || amount != 1) return false;
+                hits++;
+                return true;
+            }
+        }
+        var heater = new Recipient("Heater", 0);
+        var friend = new Recipient("Friend", 2);
+        var outside = new Recipient("Outside", 2.01);
+        heater.setXRot(-90);
+        h.assertTrue(HeatHandCast.activate(heater) && IcicleFieldCast.activate(p), "Setup casts failed");
+        var mob = h.spawn(EntityType.VILLAGER, CENTER);
+        mob.setNoAi(true);
+        mob.setPos(heater.position());
+        h.runAfterDelay(10, () -> {
+            for (var player : java.util.List.of(heater, friend, outside)) {
+                h.assertTrue(FieldFreeze.trapped(player), "Warmth should not prevent encasement");
+                FieldFreeze.before(new PlayerTickEvent.Pre(player));
+            }
+            h.assertTrue(mob.getHealth() == mob.getMaxHealth() - 1, "Players' warmth protected a mob");
+        });
+        h.runAfterDelay(11, () -> h.assertTrue(outside.hits == 1 && heater.hits == 0 && friend.hits == 0,
+                "Warmth boundary must include 2 blocks and exclude 2.01"));
+        h.runAfterDelay(239, () -> h.assertTrue(heater.hits == 0 && friend.hits == 0,
+                "Warm player received freeze damage before warmth expired"));
+        h.runAfterDelay(240, () -> h.assertTrue(heater.hits == 1 && friend.hits == 1,
+                "First freeze hit missing when warmth expired at tick 240"));
+        h.runAfterDelay(260, () -> {
+            h.assertTrue(heater.hits == 2 && friend.hits == 2, "Missing repeat after warmth");
+            HeatHandCast.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(heater));
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_exodus", timeoutTicks = 525)
+    public static void fieldDamageEndsAtThawAndResetsOnReentry(GameTestHelper h) {
+        var p = caster(h);
+        var at = Vec3.atBottomCenterOf(h.absolutePos(CENTER));
+        var staying = h.spawn(EntityType.VILLAGER, CENTER);
+        staying.setPos(at);
+        staying.setNoAi(true);
+        staying.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40);
+        staying.setHealth(40);
+        var moving = h.spawn(EntityType.VILLAGER, CENTER.east());
+        moving.setPos(at.add(1, 0, 0));
+        moving.setNoAi(true);
+        h.assertTrue(IcicleFieldCast.activate(p), "Field did not start");
+        h.runAfterDelay(4, () -> {
+            h.assertTrue(moving.getHealth() == 19, "Missing first hit before exit");
+            moving.setPos(at.add(7, 0, 0));
+        });
+        h.runAfterDelay(16, () -> {
+            h.assertTrue(!FieldFreeze.trapped(moving) && moving.getHealth() == 19, "Damage outside ice");
+            // After vanilla's hurt resistance, but before the old pulse at age 22.
+            moving.setPos(at.add(1, 0, 0));
+        });
+        h.runAfterDelay(17, () -> {
+            h.assertTrue(moving.getHealth() == 18, "Re-entry kept the old damage clock");
+            moving.discard();
+        });
+        h.runAfterDelay(479, () -> h.assertTrue(FieldFreeze.trapped(staying) && staying.getHealth() == 16,
+                "Expected 24 hits before natural thaw, HP=" + staying.getHealth()));
+        h.runAfterDelay(501, () -> {
+            h.assertTrue(!FieldFreeze.trapped(staying) && staying.getHealth() == 16, "Damage after natural thaw");
             h.succeed();
         });
     }

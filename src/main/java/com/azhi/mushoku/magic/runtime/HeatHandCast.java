@@ -47,7 +47,7 @@ public final class HeatHandCast {
         var hand = new HeatHandCast(caster);
         ACTIVE.put(caster.getUUID(), hand);
         caster.setTicksFrozen(0);
-        for (var other : hand.level.players()) hand.warm(other);
+        for (var other : hand.level.players()) if (hand.warms(other)) other.setTicksFrozen(0);
         var melted = melt(caster);
         if (melted.isPresent())
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(caster,
@@ -60,18 +60,22 @@ public final class HeatHandCast {
                 && HeatHand.active(level.getGameTime() - started);
     }
 
-    private void warm(ServerPlayer target) {
-        if (target.level() == level && target.isAlive() && !target.isSpectator()
-                && HeatHand.warms(caster.distanceToSqr(target))) target.setTicksFrozen(0);
+    private boolean warms(ServerPlayer target) {
+        return target.level() == level && target.isAlive() && !target.isSpectator()
+                && HeatHand.warms(caster.distanceToSqr(target));
+    }
+
+    static boolean isWarm(ServerPlayer player) {
+        for (var hand : ACTIVE.values()) {
+            if (hand.current() && hand.warms(player)) return true;
+        }
+        return false;
     }
 
     // Clear accumulated cold before vanilla can deal damage and the new tick after powder snow.
     // Check on the recipient's tick so the result is independent of player tick order.
     private static void thaw(ServerPlayer player) {
-        if (player.getTicksFrozen() <= 0) return;
-        for (var hand : ACTIVE.values()) {
-            if (hand.current()) hand.warm(player);
-        }
+        if (player.getTicksFrozen() > 0 && isWarm(player)) player.setTicksFrozen(0);
     }
 
     @SubscribeEvent public static void before(PlayerTickEvent.Pre event) {

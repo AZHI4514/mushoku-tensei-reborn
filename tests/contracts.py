@@ -705,19 +705,34 @@ def check_icicle_field(root: Path) -> list[str]:
         bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").replace("\xa0", " ")
         if f'冰结领域 Icicle Field（截短）："{en}" →「{zh}」' not in bible:
             errors.append("冰结领域须保留中英截短咒文原文")
-        for locale, title, help_word in (("zh_cn", "冰结领域", "挖"), ("en_us", "Icicle Field", "dug")):
+        for locale, title, terms in (
+                ("zh_cn", "冰结领域", ("立即", "冻伤", "每秒", "保暖", "挖")),
+                ("en_us", "Icicle Field", ("now", "damage", "every second", "warm", "dug"))):
             lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
-            if lang.get(data["name"]) != title or help_word not in lang.get(f"ui.{MOD_ID}.field_hint", ""):
-                errors.append(f"{locale} 冰结领域缺术名或挖冰救援介绍")
+            hint = lang.get(f"ui.{MOD_ID}.field_hint", "")
+            if lang.get(data["name"]) != title or not all(term in hint for term in terms):
+                errors.append(f"{locale} 冰结领域须说明立即冻伤、每秒伤害、保暖和挖冰救援")
+            # A breakable space after the number separates the unit on the 390-wide book.
+            if locale == "zh_cn" and (hint.count("1点") != 2 or "1 点" in hint):
+                errors.append("冰结领域中文介绍的初次和每秒伤害均须保留 1点，避免窄屏拆开数字与单位")
         art = (assets / f"textures/gui/magic/{spell}.png").read_bytes()
         if art[16:24] != (96).to_bytes(4, "big") * 2:
             errors.append("冰结领域共用插画应为 96×96")
         effects = re.sub(r"\s+", "", (src / "client/ui/BookEffects.java").read_text(encoding="utf-8"))
         detail = effects.partition("caseSpell.ICICLE_FIELD->")[2].split("caseSpell.", 1)[0]
         if not detail.endswith(";") or not all(token in detail for token in (
+                'value("freeze_damage",IcicleField.DAMAGE,DAMAGE)', 'time("hit_interval",IcicleField.DAMAGE_INTERVAL)',
                 'blocks("range",IcicleField.RANGE)', 'blocks("radius",IcicleField.RADIUS)',
                 'blocks("field_height",IcicleField.HEIGHT)', 'time("duration",IcicleField.DURATION)')):
-            errors.append("冰结领域悬停须独立结束并显示射程、半径、高度和持续时间")
+            errors.append("冰结领域悬停须显示冻伤、间隔、射程、半径、高度和持续时间")
+        freeze = (src / "magic/runtime/FieldFreeze.java").read_text(encoding="utf-8")
+        freeze = re.sub(r"\s+", "", JAVA_NON_CODE.sub("", freeze))
+        pulse = freeze.partition("voiddamageTick(")[2].partition("@SubscribeEvent")[0]
+        if not 0 <= pulse.find("living.invulnerableTime--") < pulse.find("if(now<entry.getValue())"):
+            errors.append("冰结领域暂停生物的无敌帧须每刻递减，不能等到伤害刻才递减")
+        if not all(token in pulse for token in ("!trapped(living)", "HeatHandCast.isWarm(player)",
+                "damageSources().freeze()", "IcicleField.DAMAGE", "now+IcicleField.DAMAGE_INTERVAL")):
+            errors.append("冰结领域伤害须核对真实占位、灼热手保暖与原版冰冻伤害间隔")
         for path, needle in (("client/ui/PaperScreen.java", "caseSpell.ICICLE_FIELD->FIELD_ART;"),
                              ("Mushoku.java", "FieldBloom::register"),
                              ("magic/runtime/HeatHandCast.java", "FieldIceData.get(level).thawed(pos,evaporates)")):
@@ -1384,8 +1399,8 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     shelf = (dev / "textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
     non_damage = hover.partition("if (!Set.of(")[2].partition(").contains(entry.id())")[0]
     pixels = (dev / "textbooks/verify_tooltips.py").read_text(encoding="utf-8")
-    if "Spell.ICICLE_FIELD" not in non_damage or '"_icicle_field"' not in pixels.partition("damaging =")[2].splitlines()[0]:
-        errors.append("冰结领域无伤害，悬停与像素检查都应排除伤害色")
+    if "Spell.ICICLE_FIELD" in non_damage or '"_icicle_field"' in pixels.partition("damaging =")[2].splitlines()[0]:
+        errors.append("冰结领域已有持续冰冻伤害，悬停与像素检查不能再排除伤害色")
     # Check the actual inventory command and the received item, independently of shelf order.
     probe = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", shelf))
     if "super.render(g,-1,-1,partial);" not in probe:
