@@ -39,6 +39,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
 /** Disposable world. Use key mappings, the actual server handler, packets and rendered framebuffer. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
@@ -213,15 +214,30 @@ public final class HealingCheck {
                 }
             }
             case 9 -> {
+                if (age == 1) shot = "labels";
                 if (age == 2) { mc.options.guiScale().set(3); mc.resizeDisplay(); }
+                if (age == 6) shot = "labels-compact";
                 if (age == 8) shot = "tree-compact";
                 if (age == 10) KeyMapping.click(ALT);
                 if (age == 16) shot = "self-compact";
                 if (age == 18) KeyMapping.click(ALT);
                 if (age == 25) shot = "other-compact";
-                if (age > 28 && success != null) finish(mc, (hits == 3 && cancelled == 1 && captured.size() == 20
+                if (age > 28 && success != null) finish(mc, (hits == 3 && cancelled == 1 && captured.size() == 22
                         ? "PASS " : "FAIL ") + success + " captures=" + captured.size());
             }
+        }
+    }
+
+    /** Reference frames for verify.py use the active font, independent of the HUD and language keys. */
+    @SubscribeEvent public static void labels(RenderGuiEvent.Post event) {
+        if (shot == null || !shot.startsWith("labels")) return;
+        var g = event.getGuiGraphics();
+        var font = Minecraft.getInstance().font;
+        g.fill(0, 0, 64, 48, 0xff1a223c);
+        int y = 8;
+        for (String label : List.of("自己", "他人", "植物")) {
+            g.drawString(font, label, 32 - font.width(label) / 2, y, 0xffffd677, false);
+            y += 12;
         }
     }
 

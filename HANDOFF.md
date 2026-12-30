@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-从本地 `main@55d8dd9` 开始，在 `D:/Develop/mtr-eight-20261230` 保留八次双亲合并。八支逐一对主线均无冲突。组合时 177 个变更路径中有 34 个共改，28 个出现冲突，涉及玩法、客户端、注册、资源、验证与文档。[版本清单](runs/eight/pin.json) · [冲突路径](runs/eight/merges.json) · [重放与对账](runs/eight/check-branches.log)
+本地 `main` 已从 `55d8dd9` 快进到集成提交 `e117eec`，保留八次双亲合并，随后在主树完成治愈 Alt 中文改名与验证。无需重复合并。八支分开对原基线均无冲突。组合的 177 个变更路径中有 34 个共改，28 个出现过冲突，均已解决。[版本清单](runs/merge-eight-20261230/candidate/pin.json) · [冲突路径](runs/merge-eight-20261230/candidate/merges.json) · [合并重放与来源](runs/merge-eight-20261230/main-branches.log)
 
 | 分支 | 来源 | 合并 | 现行行为 |
 | --- | --- | --- | --- |
@@ -10,7 +10,7 @@
 | feature/flame-slice-level | `49b9b0d` | `62c89c1` | 水平飞行 24 格，居中穿高 1 宽 3 的洞口，实墙遮挡 |
 | feature/flamethrower | `f26572e` | `921bbd1` | 16 格、60° 扇形一次火伤 11，墙、水、结界能局部拦截 |
 | feature/heat-hand | `cc8884e` | `baba082` | 12 秒保暖，每秒重新取准星，融一格积雪层或细雪 |
-| feature/healing | `4c902c4` | `19f8fc9` | 左 Alt 切换自疗、治疗他人、接树。砍伐记录保留 6000 游戏刻 |
+| feature/healing | `4c902c4` | `19f8fc9` | 左 Alt 依次显示自己、他人、植物。植物只接回符合条件的树，砍伐记录保留 6000 游戏刻 |
 | feature/flood-flush | `f74a806` | `55bef95` | 20 排，最宽 17、深 5，临时水源逐排到期，保留原水 |
 | feature/ice-smash | `f4582e4` | `18c169e` | 24 格直射，伤害 6，冰刺仅作表现 |
 | feature/icicle-break | `b37b0b7` | `8031eab` | 锁点 32 格，两轮各 7 枚，末轮命中一次无火破块爆炸 |
@@ -18,18 +18,22 @@
 ## 已改文件
 
 - 运行时与注册、咏文、特效、教科书、双语资源和 [README](README.md) 已统一为 21 门和 21 本。保留旧存档的已学、所选、十格与练习，新人初始 10/10。整套授术时第一门是冰击。起手协议 v5，联机双方须使用同一新版。项目与原设定的差异见 [RULES](RULES.md)。
-- 修复 `5ac7b21` 补全火焰着色器参数、阵外射程与合并检查。`aad2474` 把树木来源、砍伐及待退水的存档兼容检查保留在 [契约](tests/contracts.py) 和 [森林实机](dev/healing/java/ForestCheck.java)。[三种读取故障](runs/eight/restart-proof.log)均用同一份未重开存档复验。
-- [九项快速撤修](runs/eight/current-proof.log) · [三个射程单测](runs/eight/proof-unit.log) · [双冰冷却故障](runs/eight/proof-game.log) · [本机技能校验](runs/eight/skill-final.log)。只改已有 merge-branch-runtime-repair 入口和清单，保留技能库原有工作。
+- 修复 `5ac7b21` 补全火焰着色器参数、阵外射程与合并检查。`aad2474` 把树木来源、砍伐及待退水的存档兼容检查保留在 [契约](tests/contracts.py) 和 [森林实机](dev/healing/java/ForestCheck.java)。[三种读取故障](runs/merge-eight-20261230/candidate/restart-proof.log)均用同一份未重开存档复验。
+- [九项快速撤修](runs/merge-eight-20261230/candidate/current-proof.log) · [三个射程单测](runs/merge-eight-20261230/candidate/proof-unit.log) · [双冰冷却故障](runs/merge-eight-20261230/candidate/proof-game.log) · [本机技能校验](runs/merge-eight-20261230/check-skill.log)。更新已有 merge-branch-runtime-repair 入口和清单，保留技能库原有工作。
+- 用户补充的三个中文短标签只改了 zh_cn.json。英文、说明、顺序、施法与存档不变。[源码契约](tests/contracts.py)按模式检查翻译和 HUD 接线。[实机驱动](dev/healing/java/HealingCheck.java)另绘两幅独立参考字样，[像素检查](dev/healing/verify.py)比较正常和紧凑界面的三组金框和文字。[实机六图](runs/merge-eight-20261230/healing-alt.png) · [隔离撤修](runs/merge-eight-20261230/label-proof/proof.log)
+- 主树 JDK 21.0.13.1。[单测与构建](runs/merge-eight-20261230/final-package.log) 211/211，[独立服](runs/merge-eight-20261230/labels-gametest.log) 255/255，[源码](runs/merge-eight-20261230/final-source.log)、[正式包契约](runs/merge-eight-20261230/final-jar.log)、[K 双语各五尺寸](runs/merge-eight-20261230/final-panel.log)和[治愈实机](runs/merge-eight-20261230/hud-pixels.log)通过。[成品对照](runs/merge-eight-20261230/main-product.log)核对 336 类、176 资源及三套运行参数。
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `959e079aebb41152bb000324f013975c73c7884013135bdc8582f0adb42b4eb8`。本轮候选日志已复制到主树 runs/merge-eight-20261230/candidate，截图、日志和构建输出仅保留在本机。
 
 ## 待办
 
-待核对来源及主线未变，快进后重新生成主树运行参数、构建、验证正式包、独立服和 K 面板。不推送。
+本轮已完成，未推送，保留八个原工作树和分支。没有新增玩法裁决。未验公网多人、第三方光影、树种或领地模组，未进入个人存档。
 
 ## 踩过的坑
 
+- 纯改名仍需独立核对文字。只退回旧中文时，三次施法均正常，但契约报三个旧名，第一组字样差 78 像素。恢复原字节后两项皆过。首轮隔离样本在取消后目标变为他人并提前中断，未到文字断言，不计为证明。复测用相同驱动和全新临时世界。
 - 结界的资格按等级，射程按效果。三门新增攻击的正式等级都低于王级，用高阶测试定义才暴露映射遗漏。未放宽破界资格。火焰形态 4 和 5 需同时检查 Java 参数与着色器采样。十格满栏换入第 11 门时会移除第一门替换术。
 - 临时水在玩家进场前可能已过期。用 `dev/healing/check.gradle` 的 `-Pforest` 和 `-PreopenForest=<UUID>` 检查首刻归属、到期与对照水，再逐格还原树。每次重开会改写存档。撤修复验须从同一停服副本分别复制。
-- 初轮 K 面板和书籍在补全射程之前运行。最终采用重测的 [面板](runs/eight/current-panel.log)、[介绍](runs/eight/current-descriptions.log)、[悬停](runs/eight/current-hover-pixels.log)和[封面](runs/eight/current-cover-pixels.log)。旧版独立分支数据只反映各自的交付时点。
+- 初轮 K 面板和书籍在补全射程之前运行。最终采用重测的 [面板](runs/merge-eight-20261230/candidate/current-panel.log)、[介绍](runs/merge-eight-20261230/candidate/current-descriptions.log)、[悬停](runs/merge-eight-20261230/candidate/current-hover-pixels.log)和[封面](runs/merge-eight-20261230/candidate/current-cover-pixels.log)。旧版独立分支数据只反映各自的交付时点。
 
 ---
 

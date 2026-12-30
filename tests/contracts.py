@@ -1412,11 +1412,16 @@ def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[st
         chinese = "".join(row["zh"] for row in rows)
         if english != line.split('"')[1] or chinese != line.split("「")[1].split("」")[0]:
             errors.append("治愈双语咒文必须逐字遵循 Healing 原文")
-        for locale, label in [("zh_cn", "治愈"), ("en_us", "Healing")]:
+        for locale, label, modes in [("zh_cn", "治愈", ("自己", "他人", "植物")),
+                                     ("en_us", "Healing", ("Self", "Other", "Tree"))]:
             lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
             if lang.get(spell["name"]) != label or not all(lang.get(f"magic.{MOD_ID}.{k}") for k in
-                    ("heal_self", "heal_other", "heal_tree", "heal_full", "heal_aim", "tree_aim", "tree_blocked")):
-                errors.append(f"{locale} 治愈术名、三模式或失败提示缺失")
+                    ("heal_full", "heal_aim", "tree_aim", "tree_blocked")):
+                errors.append(f"{locale} 治愈术名或失败提示缺失")
+            for mode, expected in zip(("heal_self", "heal_other", "heal_tree"), modes):
+                actual = lang.get(f"magic.{MOD_ID}.{mode}")
+                if actual != expected:
+                    errors.append(f"{locale} 治愈 Alt 标签 {mode} 应为「{expected}」，实际「{actual}」")
         for stem, size in [(name, (96, 96)), ("healing_modes", (54, 36))]:
             png = (assets / f"textures/gui/magic/{stem}.png").read_bytes()
             if png[16:24] != b"".join(n.to_bytes(4, "big") for n in size):
@@ -1436,7 +1441,8 @@ def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[st
         "client/ChantResources": ["Spell.HEALING"],
         "client/ui/PaperScreen": ['HEALING_ART=art("healing_healing")', "caseSpell.HEALING->HEALING_ART"],
         "client/ui/BookEffects": ['value("healed",Healing.HEALTH,RANGE)', 'text("minutes",Healing.MINUTES)'],
-        "client/ModeHud": ['caseTREE->"heal_tree"', "healing_modes.png"],
+        "client/ModeHud": ['caseSELF->"heal_self"', 'caseOTHER->"heal_other"', 'caseTREE->"heal_tree"',
+                           "healing_modes.png"],
         "client/vfx/ClientHealing": ["ClientChant.healing(player)", "HealingBloom.Received", "LEQUAL_DEPTH_TEST"],
     }.items():
         file = source / f"{path}.java"

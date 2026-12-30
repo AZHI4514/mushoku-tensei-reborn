@@ -1,12 +1,23 @@
 # NOTES · 八支集成｜2026-12-30
 
-## 当前｜八支候选验收完成，待主树合入
+## 当前｜本地 main 已合入八支
 
-- 当前产品与实机检查版本 aad2474，详见 [交接](HANDOFF.md)。下一步复核来源、快进主线并在主树重新验收。
+- 已合入｜55d8dd9 快进到 e117eec。主树重新生成三套参数，布局 5/5 和首轮 build 通过。
+- 已打包｜按用户补充只换治愈 Alt 三个中文显示名为「自己」「他人」「植物」。接续核对 [build](runs/merge-eight-20261230/labels-build.log)、[独立服 255/255](runs/merge-eight-20261230/labels-gametest.log) 和[首次实机](runs/merge-eight-20261230/healing.log)均成功，原像素验收只检查了金框和施法。
+- 已补并验证｜[契约](tests/contracts.py)按模式核对中英标签与 HUD 映射。主树[实机](runs/merge-eight-20261230/hud-labels.log)共 22 帧，两种缩放的[六处标签](runs/merge-eight-20261230/hud-pixels.log)与游戏字体独立绘制的字样像素相同，自身 9→15，猪 2→8，接回橡树 61 格。
+- 失败样本｜首次隔离撤修的[实机](runs/merge-eight-20261230/rollback-red-client.log)在取消后已选他人，未进入文字比对，不计作撤修证明。确认文件恢复后换独立临时世界复验，没有改动施法或放宽断言。
+- 已验撤修｜[重跑记录](runs/merge-eight-20261230/label-proof/proof.log)仅回退到 e117eec 的简中资源，契约报三项旧名，实机正常施法后像素断言报首处 78 个差异，均退出 1。还原并比对 736 份文件，两项均退出 0。另各错接一个模式、改错英文，四组分别先失败再通过。用[旧包](runs/merge-eight-20261230/stale-jar.log)核对仅报简中资源过期。
+- 主树复验｜[面板 5 项和模式 6 项](runs/merge-eight-20261230/final-layout.log)、[test 与 build](runs/merge-eight-20261230/final-package.log)、[包契约](runs/merge-eight-20261230/final-jar.log)、[K 中英文各五尺寸](runs/merge-eight-20261230/final-panel.log)通过。
+- 对账完成｜[八次合并重放](runs/merge-eight-20261230/main-branches.log)核对分支最新提交和双亲。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)的 336 类与 176 份资源和主树两次实机完全相同。改名前后仅三个简中键变化。[主树核对](runs/merge-eight-20261230/main-product.log)含单测 211/211 和三套运行参数。
+- 已更新本机 merge-branch-runtime-repair｜补充独立文字样本、旧名撤修、同盘重开、同类法术的射程与冷却对照。[技能和引用校验](runs/merge-eight-20261230/check-skill.log)通过。八支已合入本地 main，无待裁决项，未推送。未验公网多人或第三方模组兼容。
+
+## 合入前候选摘要
+
+- 当时产品与实机检查版本 aad2474，详见 [交接](HANDOFF.md)。以下按候选阶段的先后顺序保留记录。
 
 ## 隔离候选 D:/Develop/mtr-eight-20261230 的过程记录
 
-- 已预检｜截图八项均与 main@55d8dd9 同基线，九树干净，单支无冲突。合并至 8031eab 共 177 路径，34 条共改，28 条发生冲突。见 [版本](runs/eight/pin.json)、[冲突](runs/eight/merges.json)。
+- 已预检｜截图八项均与 main@55d8dd9 同基线，九树干净，单支无冲突。合并至 8031eab 共 177 路径，34 条共改，28 条发生冲突。见 [版本](runs/merge-eight-20261230/candidate/pin.json)、[冲突](runs/merge-eight-20261230/candidate/merges.json)。
 - 已整合｜六术与两项优化，21 术和书，十格满栏依次替换 11 门，双语术名、介绍、施法、书目与协议 v5。初次契约发现火焰着色器缺 uniform 和水流旧验证写死另一种雷光查找写法。待修复并实测。
 
 - 已修并初验｜恢复 Motion、Trail、Fan，雷光按 ID 同时核对取书与到手。候选源码与包契约、布局、210 项单测、254 项独立 GameTest、K 双语各五尺寸和 756 组介绍已过。尚未复验新增射程用例及最终主树。
@@ -16,20 +27,20 @@
 
 - 已验｜新增同角色冰术测试后独立服 255/255，冰霜击 100→88、冰击 88→84，练习 2 次，仍保留冰霜击冷却。火焰放射、灼热手和火断实机及像素均通过。保留咏文载入计时、形态分发、阵外破界、悬停样本与首页实装表快检，待隔离撤修。
 
-- 接续核验｜候选及隔离撤修树同为 5ac7b21。九组[快速检查](runs/eight/proof-fast.log)、三组[逐效果射程单测](runs/eight/proof-unit.log)均命中目标退出 1，逐项原样恢复退出 0。[双冰错读冷却](runs/eight/proof-game.log)为故障注入，仅换术断言失败，恢复全部 736 份文件后 255/255。实际修复为着色器缺声明、阵外按效果选射程遗漏与组合检查过时。
-- 已验｜候选 5ac7b21 的[治愈](runs/eight/healing.log)自疗 9→15、猪 2→8、接回橡树 61 格。重开[已砍天然白桦的临时森林](runs/eight/forest-reopen.log)，接回 60 格并记录第二次砍伐。冰霜击、冰击、冰击旁观及水流实机与像素已验。水流[保存](runs/eight/flood-save.log)时 1100 源，[重开](runs/eight/flood-reopen.log)首次世界刻 81 读到归属及实水，进场后 400 刻测区水源和流水均为零，原水保留。地阵及水下遮挡通过，待补重开、阵外实机、世界快捷栏和最终对账。
+- 接续核验｜候选及隔离撤修树同为 5ac7b21。九组[快速检查](runs/merge-eight-20261230/candidate/proof-fast.log)、三组[逐效果射程单测](runs/merge-eight-20261230/candidate/proof-unit.log)均命中目标退出 1，逐项原样恢复退出 0。[双冰错读冷却](runs/merge-eight-20261230/candidate/proof-game.log)为故障注入，仅换术断言失败，恢复全部 736 份文件后 255/255。实际修复为着色器缺声明、阵外按效果选射程遗漏与组合检查过时。
+- 已验｜候选 5ac7b21 的[治愈](runs/merge-eight-20261230/candidate/healing.log)自疗 9→15、猪 2→8、接回橡树 61 格。重开[已砍天然白桦的临时森林](runs/merge-eight-20261230/candidate/forest-reopen.log)，接回 60 格并记录第二次砍伐。冰霜击、冰击、冰击旁观及水流实机与像素已验。水流[保存](runs/merge-eight-20261230/candidate/flood-save.log)时 1100 源，[重开](runs/merge-eight-20261230/candidate/flood-reopen.log)首次世界刻 81 读到归属及实水，进场后 400 刻测区水源和流水均为零，原水保留。地阵及水下遮挡通过，待补重开、阵外实机、世界快捷栏和最终对账。
 
-- 已验｜[阵外实机](runs/eight/external.log)按 R 雷光发动只破目标阵，另一阵保留，魔力 100→20、练习一次，松键起冷却。[重开结界](runs/eight/ground-reopen.log)禁魔、只进不出、阵内解界和退场通过。[世界实操](runs/eight/row.log)首次授全 21 门、六术点选、满栏拒绝、窄屏第十格、V 切换及移除选中项后自动选水流通过。下一步补足同一存档中砍伐与退水的恢复检查。
+- 已验｜[阵外实机](runs/merge-eight-20261230/candidate/external.log)按 R 雷光发动只破目标阵，另一阵保留，魔力 100→20、练习一次，松键起冷却。[重开结界](runs/merge-eight-20261230/candidate/ground-reopen.log)禁魔、只进不出、阵内解界和退场通过。[世界实操](runs/merge-eight-20261230/candidate/row.log)首次授全 21 门、六术点选、满栏拒绝、窄屏第十格、V 切换及移除选中项后自动选水流通过。下一步补足同一存档中砍伐与退水的恢复检查。
 
 - 已补检查｜tests/contracts.py 固定 grown_trees、tree_cuts、退水 SavedData 及三个读写字段。[森林驱动](dev/healing/java/ForestCheck.java)同盘放入一个临时和一个对照水源，服务端首刻取样，重开后查到期清理、整树各格与再次砍伐。保存成功 c1668b7d，待重开与独立破坏读取复验。
 
-- 已验｜[同盘重开](runs/eight/joint-reopen.log)服务端首刻 180 持有临时水，到期刻 278 后只有对照水保留。核实白桦全部 60 个位置的方块类型，首次记录已清，第二次砍伐另有记录。已将保存完毕且尚未重开的输入复制到 runs/eight/joint-input。
+- 已验｜[同盘重开](runs/merge-eight-20261230/candidate/joint-reopen.log)服务端首刻 180 持有临时水，到期刻 278 后只有对照水保留。核实白桦全部 60 个位置的方块类型，首次记录已清，第二次砍伐另有记录。已将保存完毕且尚未重开的输入复制到 runs/eight/joint-input。
 
-- 已验｜[三组同盘故障注入](runs/eight/restart-proof.log)各只错读一处 Sources、cuts 或 trees，固定检查分别定位临时水归属、砍伐快照和树木来源。契约与真实重开分别退出 1，恢复后同命令均退出 0。每轮校验 736 个跟踪文件和同一份未重开样本的 23 个输入文件。技能补充重启和防误用结果，入口及链接[校验通过](runs/eight/skill-final.log)。
-- 已验｜[重放合并](runs/eight/check-branches.log)八个 tip 和各合并父提交都相符。139 条单支路径原样保留，4 条新增射程修复和检查，34 条共改。两种语言各 263 键完整。首轮面板、教科书实机早于两份结界类，正在重验，当前 K 主菜单五尺寸双语已过。
+- 已验｜[三组同盘故障注入](runs/merge-eight-20261230/candidate/restart-proof.log)各只错读一处 Sources、cuts 或 trees，固定检查分别定位临时水归属、砍伐快照和树木来源。契约与真实重开分别退出 1，恢复后同命令均退出 0。每轮校验 736 个跟踪文件和同一份未重开样本的 23 个输入文件。技能补充重启和防误用结果，入口及链接[校验通过](runs/merge-eight-20261230/candidate/skill-final.log)。
+- 已验｜[重放合并](runs/merge-eight-20261230/candidate/check-branches.log)八个 tip 和各合并父提交都相符。139 条单支路径原样保留，4 条新增射程修复和检查，34 条共改。两种语言各 263 键完整。首轮面板、教科书实机早于两份结界类，正在重验，当前 K 主菜单五尺寸双语已过。
 
-- 候选验收｜aad2474 的 [K](runs/eight/current-panel.log) 两种语言各五尺寸、[双语介绍](runs/eight/current-descriptions.log) 756 组、[悬停](runs/eight/current-hover-pixels.log) 43 组、[书封](runs/eight/current-cover-pixels.log) 21 本、[治愈像素](runs/eight/current-healing-pixels.log)与[模式](runs/eight/mana.log) 20 帧、[浮字](runs/eight/chant-world.log) 141 句通过。最终契约的[九组撤修](runs/eight/current-proof.log)再次全部先红后绿。
-- 候选对账｜[成品审计](runs/eight/product.log)检查 23 次实机所用的 15 种构建输出，336 类及 176 资源逐字节相同。单测 211/211、[独立服](runs/eight/games-combined.log) 255/255、[源码](runs/eight/candidate-source.log)和[包](runs/eight/candidate-package.log)契约通过。只读设定无改动，README 有 20 个本地链接、95 个后续项目。待合入与主树复核。
+- 候选验收｜aad2474 的 [K](runs/merge-eight-20261230/candidate/current-panel.log) 两种语言各五尺寸、[双语介绍](runs/merge-eight-20261230/candidate/current-descriptions.log) 756 组、[悬停](runs/merge-eight-20261230/candidate/current-hover-pixels.log) 43 组、[书封](runs/merge-eight-20261230/candidate/current-cover-pixels.log) 21 本、[治愈像素](runs/merge-eight-20261230/candidate/current-healing-pixels.log)与[模式](runs/merge-eight-20261230/candidate/mana.log) 20 帧、[浮字](runs/merge-eight-20261230/candidate/chant-world.log) 141 句通过。最终契约的[九组撤修](runs/merge-eight-20261230/candidate/current-proof.log)再次全部先红后绿。
+- 候选对账｜[成品审计](runs/merge-eight-20261230/candidate/product.log)检查 23 次实机所用的 15 种构建输出，336 类及 176 资源逐字节相同。单测 211/211、[独立服](runs/merge-eight-20261230/candidate/games-combined.log) 255/255、[源码](runs/merge-eight-20261230/candidate/candidate-source.log)和[包](runs/merge-eight-20261230/candidate/candidate-package.log)契约通过。只读设定无改动，README 有 20 个本地链接、95 个后续项目。待合入与主树复核。
 
 ## 以下为各支原交接
 
