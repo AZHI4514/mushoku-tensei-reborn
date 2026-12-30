@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 abstract class PaperScreen extends Screen {
     static final int INK = 0xff283c35, MUTED = 0xff526657, RULE = 0xffad9e7a, GREEN = 0xff375b50;
     private static final ResourceLocation ICE_SMASH_ART = art("water_ice_smash");
+    private static final ResourceLocation FIELD_ART = art("water_icicle_field");
     private static final ResourceLocation ICICLE_ART = art("water_icicle_break");
     private static final ResourceLocation EDGE_ART = art("water_icicle_edge");
     private static final ResourceLocation BLIZZARD_ART = art("blizzard_storm");
@@ -164,6 +165,7 @@ abstract class PaperScreen extends Screen {
             case Spell.HEDGEHOG -> HEDGEHOG_ART;
             case Spell.CONFINEMENT -> CONFINEMENT_ART;
             case Spell.EXODUS -> EXODUS_ART;
+            case Spell.ICICLE_FIELD -> FIELD_ART;
             case Spell.ICICLE_BREAK -> ICICLE_ART;
             case Spell.ICICLE_EDGE -> EDGE_ART;
             case Spell.BLIZZARD -> BLIZZARD_ART;

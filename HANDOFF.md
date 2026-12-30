@@ -1,3 +1,39 @@
+# HANDOFF · 冰结领域｜2026-12-30
+
+## 当前状态
+
+**已完成，仅本地分支，禁止自行合并或推送。** 本地 main@b938374 → feature/icicle-field@7919067 → 本交接。工作树 D:/Develop/mtr-icicle-field。接手先看 [NOTES 当前](NOTES.md) 与 [RULES 首节](RULES.md)，不要沿用下面主线历史的合并授权。
+
+- 用户选定以 Icicle_Field.webp 替代初始 Edge，不发冰刃。依据设定表与用户改判，水中级，12 魔，三档咏唱 160／60／6 tick，冷却 10／10／20 tick。按同一份公开的截短咒文适配两档有声时钟。命令为 `/mushoku spell learn @s water_icicle_field`。初始魔力上限 10 时需先提升上限并补满。
+- 32 格内地面或实体，落点向外展开半径 6 格、最高 5 格，避开施法者占位。冰块持续 480 tick，冻结随实际占位，取代设定的 1／2 秒。挖开或灼热手融冰可救，原空气不留水。没有附加伤害。参考视频 [BV181WR6eEbR](https://www.bilibili.com/video/BV181WR6eEbR/) 在静音浏览器取样 33 帧。取样只在本机，未引入视频、原画或音乐。
+- [实机四图](docs/player-media/guide/icicle-field.png) · [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [差异与预检](runs/field/preflight.log) · [成品对账](runs/field/audit.log)。SHA-256 为 `533d85b9a6fece850b4eb2960d92c661bcb1ae02c729a2f01fd10f593414869b`。日志、世界和包均在本机忽略目录。
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-30-icicle-field.md)及[计划](docs/plans/2026-12-30-icicle-field.md)。IcicleField 负责 113 列和 12 tick 扩张。IcicleFieldCast 负责射线、遮挡及每圈放置事务，FieldIceData 逐格保存归属、原水源与期限，FieldFreeze 控制非玩家暂停、拾取及玩家移动，HeatHandCast 恢复原空气或天然水源。重开只清理已放的冰，不继续未完成的扩展。
+- ModBlocks 注册 field_ice，透明、固体、无掉落，不造成窒息。FieldBloom 按已放置冰柱顶面发包。ClientField 处理聚霜、晶簇、按键和第一人称霜边。双端使用同一版。现有术和教材各 22，注册、插画、模型、两种语言、面板和书页同步更新。玩家存档键未改。
+- [源码与成品契约](tests/contracts.py)、[领域测试](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcicleFieldGameTests.java)、[拾取测试](src/gameTest/java/com/azhi/mushoku/magic/runtime/FieldRescueGameTests.java)、[实机驱动](dev/field/check.gradle)、[像素检查](dev/field/verify_frames.py)。[构建](runs/field/build.log)只跑先前未查的 200 项，另有[布局 5 项](runs/field/layout.log)与[定向 9 项](runs/field/unit.log)。[独立服首轮](runs/field/games.log) 287/289，修后定向 8/8 及新增 1/1，累计覆盖 291 个不同场景。350 类与 184 资源全部匹配成品。无开发类混入。
+- [36 组介绍与十格 HUD](runs/field/pages.log)和[45 张悬停](runs/field/hover-pixels.log)通过。[实机](runs/field/world.log)在 [6e678c3d](runs/fieldCheck/6e678c3d-2363-4532-929a-1e12f3f7c1ae/frames.txt) 模拟 R 取消和完整施法，魔力 100→88，切第三人称，再由另一施法者封住本地玩家，前进、跳跃不位移，灼热手救出后可走。[同盘重开](runs/field/reopen.log)确认原冰和到期撤冰。[霜边与挖救](runs/field/frost.log)、[三组像素](runs/field/pixels.log)通过。
+
+## 待办
+
+无待裁决项。仅保留分支供用户试玩。未进个人存档，未测公网多人、第三方光影、保护模组或长时间区块卸载。服务端首启生成 server.properties 后正常运行。
+
+- [只读冲突预检](runs/field/preflight.log)对本地 main 无冲突。未向任何分支执行合并。若主线继续前进，重新核对其新增差异。
+- 同期 feature/icicle-edge@5e56b00 与本支共改的产品冲突在 ChantResources、ClientChant、BookEffects 和 ModItems。将来若合并，水中级按 ID 排在冰霜击、冰霜刃、冰结领域，三个截短原文特例为水流、冰霜刃和冰结领域。两支都把教材数改成 22，Git 不会提示这个错误，若仅同时增加这两术应为 23，记得同步 MergedSpellBookGameTests、README 与注册表。图鉴、检查脚本及文档另见预检。
+- 同期 fix/heat-hand-snow-stop@1013978 的产品冲突在 HeatHandCast.product。合并时应先按领域冰来源恢复，再处理该分支普通雪与冰的规则。此处不预先引入其他分支玩法。
+
+## 踩过的坑
+
+- [单撤与复原](runs/field/proof.log)保留检查，仅在隔离副本替换修复。首次悬停末尾逗号导致编译失败，已由源码契约提前拦截。两处无伤害色名单、咒文、灼热手接线均单撤后报目标错误，逐次恢复后通过。首次隔离工具缺水弹耗魔输入已纠正，未算入证据。
+- 旧瞄准在近世界底部被 32 格远端否决，还允许天花板当作地面。[旧类实服](runs/field/aim-red.log)这两条明确断言失败。恢复 776 份输入后[同组 8 项通过](runs/field/aim-green.log)，含空天和 32／32.001 格边界。
+- 暂停掉落物自身 tick 仍能由玩家触发拾取。[单撤拦截](runs/field/pickup-red.log)实服出现穿冰拾取，恢复后[同测试通过](runs/field/pickup-green.log)。复验期间 README 新增实机图链接，导致隔离脚本尾部对账提示差异。[单独核对](runs/field/rescue-audit.log)确认仅此文档，生产和测试未变。
+- 透明冰内部不易辨认冻结。[单撤霜边再启动客户端](runs/field/frost-proof.log)游戏流程仍过，但霜边像素为 0／0／0，准确失败。恢复同一源文件后使用已验实机截图，冻结前／中／挖开后为 0／3480／0。无需重复启动已验证样本。
+
+---
+
+## 旧主线交接｜以下仅代表当时状态
+
 # HANDOFF · 冰霜刃 Icicle Edge｜2026-12-30
 
 ## 当前状态

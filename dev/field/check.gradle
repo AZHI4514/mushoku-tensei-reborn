@@ -1,0 +1,47 @@
+// -PfrostHud isolates the frozen player's view. Reopen a normal sample with -PreopenField=<UUID>.
+// python dev/field/verify_frames.py runs/fieldCheck/<world> runs/fieldCheck/<frostHud>
+// .\gradlew.bat --offline --project-cache-dir .gradle/fieldCheck -I dev/field/check.gradle runClient
+allprojects { project ->
+    layout.buildDirectory.set(file('build/fieldCheck'))
+    def reopen = providers.gradleProperty("reopenField").orNull
+    if (reopen && project.hasProperty('frostHud')) throw new GradleException('Pick a saved field or the HUD check')
+    def run = file("runs/fieldCheck/${reopen ? UUID.fromString(reopen) : UUID.randomUUID()}")
+    def report = new File(run, reopen ? 'reopened.txt' : 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/field/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Field check is development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.field.frost', project.hasProperty('frostHud').toString()
+            systemProperty 'mushoku.field.reopen', (reopen != null).toString()
+            systemProperty 'mushoku.field.report', report.absolutePath
+            programArguments.addAll '--username', 'FieldCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                if (reopen && (report.exists() || !new File(run, 'saves/Field/level.dat').isFile() || !new File(run, 'center.txt').isFile()))
+                    throw new GradleException('Use a previous field check UUID')
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+guiScale:2
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:48
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No client evidence in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Field failure in $report")
+            }
+        }
+    }
+}

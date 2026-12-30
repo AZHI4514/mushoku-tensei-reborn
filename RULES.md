@@ -1,3 +1,19 @@
+# RULES · 冰结领域｜2026-12-30
+
+- 本轮用户指定在当前 main 独立工作树和分支实现冰结领域 Icicle Field。范围要用冰块包裹，包含生物和实体，按用户指定 WebP、B 站 BV181WR6eEbR 与只读《魔术设定》核对。只查冲突和完整性，禁止合并或推送。以往集成授权仅限当次。
+- 注册水中级 water_icicle_field 及同名效果、双语咒文和插图，单术书 spell_book_water_icicle_field。沿用现行指令授术、只读教材、双语共用介绍、水系练习、十格与 HUD。设定附有截短咒文，完整／截短／无咏唱为 160／60／6 tick，冷却 10／10／20 tick，耗魔 12。具体冻结规则以本节追加裁决为准。
+
+- 用户裁决｜本术用 Icicle_Field.webp 从落点向外结冰，取代初始 Icicle_Edge.webp，绝不发射冰刃。32 格内准星命中地面或实体，半径 6 格，高约 5 格，避开施法者。真实冰块包住整区，生物、玩家和其他实体在冰中定住，可挖开救出，24 秒消融。本术改用冰块存续控制冻结，取代设定表的普通 1 秒／湿身 2 秒定时解冻。冻结不伤害，不回填挖开的冰。
+
+- 登记｜新增领域冰块 field_ice，独立方块无物品，复用原版冰纹。维度记录 mushoku_tensei_reborn_icicle_fields 保存归属与期限。仅处理本术冰，不替换建筑。保留起手协议 v5 和玩家存档。
+
+- 本分支现有正式魔术和只读教材各 22，水 9。此前 21 项为历史记录。冰结领域以水流相同方式将唯一公开的中英截短咒文按两档有声时长显示。
+
+- 用户追加裁决｜灼热手沿用瞄准 4 格、一次半径 5 格融化，能融掉领域冰并救出其中实体。领域冰原为空气的格子不留水，取代把领域冰一律当普通冰化水或不允许互动的备选。原版冰雪的处理不变。
+
+- 表现包 field_bloom 按实际生效的冰柱顶面发送，无地形写入权限。冻结随真实占位判断，保留玩家挖掘与视角。临时水流不恢复为永久水源。
+
+- 客户端显示｜新增仅第一人称实际冰封时出现的 field_frost 霜边图层，引用原版细雪边缘，位于准星与现行 HUD 后方。无伤害、无原版冻结计时，不更改 HUD 布局。
 # RULES · 冰霜刃｜2026-12-30
 
 - 本轮用户指定新增水系中级冰霜刃 Icicle Edge。月牙冰刃旋转平飞，切开一格厚的非硬质方块并掉落物品。按《魔术设定.md》、Icicle_Edge.webp、当前中英介绍、书、K 与 HUD 实现，复用 orbital-laser 的适用实现并保留许可。取代未实装状态。
@@ -478,9 +494,10 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 9、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
-| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
 | 风系法术 → 同名效果 | `wind_sonic_boom` 同名临时实体，伤害类型 `wind` 属 is_projectile 与 no_knockback，单独结算定向击退 |
+| 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 风系法术 → 同名效果 | `wind_sonic_blast` 与同名临时实体，破墙标签 `sonic_breakable` |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog`。石弹同名法术、效果与临时实体 `earth_rock_bullet`，岩炮弹同理为 `earth_stone_cannon`。沙暴同名法术和效果 `earth_sandstorm`，临时场地不存档 |
@@ -488,7 +505,7 @@
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
 | 当前伤害类型 | `water`、`wind`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`vfx_sample` |
-| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`sandstorm_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`flood_front`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
+| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`sandstorm_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`flood_front`、`field_bloom`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
 - `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。起手模式请求为第 5 版，不接受土枪作为土砦模式。
 - `spell_view` 第 4 版同步本人的九系三段进度、所选术与最多 10 格快捷栏，保留面板所需的硬直时长。冷却按术 ID 分别同步。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
@@ -504,7 +521,7 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。27 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 新玩家未学任何术。28 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
 - 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
@@ -524,6 +541,7 @@
 | `water_waterball` 水弹 | 初级 | 4 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |
 | `water_icicle_break` 冰霜击 | 中级 | 12 | 160 / 10 | 32 格锁点，每秒 40 格，7 枚大冰锥齐射，每目标一次 14 点，命中威力 3 破块无火 |
 | `water_icicle_edge` 冰霜刃 | 中级 | 12 | 160 / 10 | 腰高平飞，宽 5 格，射程 32 格，每秒 32 格，每目标 11 点一次。切单层软材并正常掉落，厚墙和硬材挡停整刃 |
+| `water_icicle_field` 冰结领域 | 中级 | 12 | 160 / 10 | 准星 32 格内，半径 6 格、高约 5 格，实冰封住实体，挖开可救，24 秒消融 |
 | `water_deep_mist` 浓雾 | 中级 | 15 | 160 / 10 | 原地扩散到半径 16 格，持续 24 秒 |
 | `water_flood_flush` 水流 | 中级 | 12 | 160 / 10 | 从身前第 1 格至第 20 格，避开原站位，最宽 17 格、深 5 格，每排临时水源保留 100 tick，首触推一次，无直接伤害 |
 | `water_blizzard_storm` 吹雪 | 上级 | 25 | 240 / 20 | 全向冰砾，最远 12 格，1 秒判定，每目标最多 20 点 |

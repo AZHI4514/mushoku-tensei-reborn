@@ -449,7 +449,7 @@ DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
-    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
+    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "STONE_CANNON": "stone_cannon_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
@@ -634,6 +634,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "wind_sonic_blast",
     "earth_rock_bullet",
     "water_icicle_edge",
+    "water_icicle_field",
 )
 
 
@@ -681,6 +682,47 @@ def check_sandstorm(root: Path) -> list[str]:
                     errors.append(f"沙暴接线缺失 {path} {term}")
     except (OSError, KeyError, IndexError, ValueError, TypeError) as exc:
         errors.append(f"沙暴资源或注册缺失 {exc}")
+    return errors
+
+
+def check_icicle_field(root: Path) -> list[str]:
+    """Verify the one documented verse and the live field/book bindings before Gradle."""
+    errors = []
+    assets = root / "src/main/resources/assets" / MOD_ID
+    src = root / "src/main/java" / PKG
+    spell = "water_icicle_field"
+    key = f"{MOD_ID}:{spell}"
+    try:
+        data = json.loads((root / f"src/main/resources/data/{MOD_ID}/spell/{spell}.json").read_text(encoding="utf-8"))
+        if data != dict(id=key, name=f"spell.{MOD_ID}.{spell}", school="water", rank="intermediate",
+                        mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=key):
+            errors.append("冰结领域水中级数据或效果错误")
+        verse = json.loads((assets / f"chant/{spell}.json").read_text(encoding="utf-8"))
+        en = " ".join(row[k] for row in verse for k in ("lead", "stress", "tail") if row[k])
+        zh = "".join(row["zh"] for row in verse)
+        bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").replace("\xa0", " ")
+        if f'冰结领域 Icicle Field（截短）："{en}" →「{zh}」' not in bible:
+            errors.append("冰结领域须保留中英截短咒文原文")
+        for locale, title, help_word in (("zh_cn", "冰结领域", "挖"), ("en_us", "Icicle Field", "dug")):
+            lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
+            if lang.get(data["name"]) != title or help_word not in lang.get(f"ui.{MOD_ID}.field_hint", ""):
+                errors.append(f"{locale} 冰结领域缺术名或挖冰救援介绍")
+        art = (assets / f"textures/gui/magic/{spell}.png").read_bytes()
+        if art[16:24] != (96).to_bytes(4, "big") * 2:
+            errors.append("冰结领域共用插画应为 96×96")
+        effects = re.sub(r"\s+", "", (src / "client/ui/BookEffects.java").read_text(encoding="utf-8"))
+        detail = effects.partition("caseSpell.ICICLE_FIELD->")[2].split("caseSpell.", 1)[0]
+        if not detail.endswith(";") or not all(token in detail for token in (
+                'blocks("range",IcicleField.RANGE)', 'blocks("radius",IcicleField.RADIUS)',
+                'blocks("field_height",IcicleField.HEIGHT)', 'time("duration",IcicleField.DURATION)')):
+            errors.append("冰结领域悬停须独立结束并显示射程、半径、高度和持续时间")
+        for path, needle in (("client/ui/PaperScreen.java", "caseSpell.ICICLE_FIELD->FIELD_ART;"),
+                             ("Mushoku.java", "FieldBloom::register"),
+                             ("magic/runtime/HeatHandCast.java", "FieldIceData.get(level).thawed(pos,evaporates)")):
+            if needle not in re.sub(r"\s+", "", (src / path).read_text(encoding="utf-8")):
+                errors.append(f"冰结领域接线缺失 {path}")
+    except (OSError, KeyError, TypeError, ValueError) as exc:
+        errors.append(f"冰结领域资源不完整 {exc}")
     return errors
 
 
@@ -1079,6 +1121,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
+    shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
@@ -1275,6 +1318,10 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
             or "require(samples == expectedSamples," not in hover):
         errors.append("悬停样本数须随书目变化，双语各一次加生存背包一次")
     shelf = (dev / "textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
+    non_damage = hover.partition("if (!Set.of(")[2].partition(").contains(entry.id())")[0]
+    pixels = (dev / "textbooks/verify_tooltips.py").read_text(encoding="utf-8")
+    if "Spell.ICICLE_FIELD" not in non_damage or '"_icicle_field"' not in pixels.partition("damaging =")[2].splitlines()[0]:
+        errors.append("冰结领域无伤害，悬停与像素检查都应排除伤害色")
     # Check the actual inventory command and the received item, independently of shelf order.
     probe = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", shelf))
     if (re.search(r"(?:ModItems\.TEXTBOOKS|shelf)\.get\(\d+\)", probe)
@@ -1504,6 +1551,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
+            ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
             ("fire_heat_hand", "HEAT_HAND", "HeatHandCast::activate"),
@@ -2000,6 +2048,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_full_timing_sources(root, spell_dir))
     errors.extend(check_ex_flame(root))
     errors.extend(check_rock_bullet(root))
+    errors.extend(check_icicle_field(root))
     errors.extend(check_ice_smash(root))
     errors.extend(check_fireball(root))
 
@@ -2109,7 +2158,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
-                                  ("water_flood_flush", 160, 3), ("wind_sonic_boom", 160, 3),
+                                  ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
                                   ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
@@ -2567,6 +2616,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"data/{MOD_ID}/tags/block/sonic_breakable.json",
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
                      f"assets/{MOD_ID}/chant/water_icicle_edge.json",
+                     f"assets/{MOD_ID}/chant/water_icicle_field.json",
+                     f"assets/{MOD_ID}/blockstates/field_ice.json",
+                     f"assets/{MOD_ID}/models/block/field_ice.json",
                      f"assets/{MOD_ID}/chant/water_deep_mist.json",
                      f"assets/{MOD_ID}/chant/water_flood_flush.json",
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
@@ -2604,7 +2656,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
-                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break", "gui/magic/water_icicle_edge", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
+                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
                     "gui/magic/earth_pillar", "entity/earth_pillar",

@@ -1,6 +1,7 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.registry.ModBlocks;
 import com.azhi.mushoku.magic.core.fire.HeatHand;
 import java.util.HashMap;
 import java.util.Map;
@@ -99,7 +100,7 @@ public final class HeatHandCast {
             return Optional.empty();
         var centre = hit.getBlockPos();
         boolean evaporates = level.dimensionType().ultraWarm();
-        if (!player.mayInteract(level, centre) || product(level.getBlockState(centre), evaporates) == null)
+        if (!player.mayInteract(level, centre) || product(level, centre, level.getBlockState(centre), evaporates) == null)
             return Optional.empty();
 
         boolean changed = false;
@@ -111,7 +112,7 @@ public final class HeatHandCast {
             var pos = centre.offset(x, y, z);
             if (level.isOutsideBuildHeight(pos) || !level.hasChunkAt(pos)) continue;
             var state = level.getBlockState(pos);
-            var replacement = product(state, evaporates);
+            var replacement = product(level, pos, state, evaporates);
             if (replacement == null || !player.mayInteract(level, pos)) continue;
             if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()
                     || level.getBlockState(pos) != state) continue;
@@ -122,7 +123,8 @@ public final class HeatHandCast {
         return Optional.of(centre);
     }
 
-    private static BlockState product(BlockState state, boolean evaporates) {
+    private static BlockState product(ServerLevel level, BlockPos pos, BlockState state, boolean evaporates) {
+        if (state.is(ModBlocks.FIELD_ICE.get())) return FieldIceData.get(level).thawed(pos, evaporates);
         if (state.is(Blocks.SNOW)) return Blocks.AIR.defaultBlockState();
         if (state.is(Blocks.POWDER_SNOW) || state.is(Blocks.SNOW_BLOCK)
                 || state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)
