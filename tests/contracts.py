@@ -908,6 +908,13 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
             'blocks("melt_range",HeatHand.RANGE)', 'time("melt_interval",HeatHand.INTERVAL)',
             'blocks("warm_radius",HeatHand.RADIUS)', 'time("duration",HeatHand.DURATION)')):
         errors.append("灼热手悬停须区分融雪射程、间隔、取暖半径和时长")
+    # Shape 4 is the separate Flamethrower fan. A clean Java merge can still
+    # route a warm hand through its spray shader if both branches claim that ID.
+    volume = code("client/vfx/FireVolume.java").partition("staticvoidwarmth(")[2].partition("}")[0]
+    shader = (assets / "shaders/core/burning_place.fsh").read_text(encoding="utf-8")
+    if (",null,5,Vec3.ZERO)" not in volume or not re.search(
+            r"if\s*\(Motion\.y\s*==\s*5\.0\)\s*return warmth\(p\);", shader)):
+        errors.append("灼热手体积形态必须在 Java 和着色器同时使用 5，避让火焰放射的 4")
     # Placement clearance and the invisible barrier height are independent. A valid translation
     # and a complete catalog alone let the old volume-only tooltip survive a clean merge.
     seal = effects.partition("caseSpell.CONFINEMENT->")[2]

@@ -58,7 +58,7 @@ public final class FireVolume extends RenderType {
     }
 
     static void warmth(Minecraft mc, Vec3 palm, double radius, double age, double heat, boolean first, int seed) {
-        draw(mc, palm, radius, age, new FireRing.Flame(0, heat, heat), first, seed, null, 4, Vec3.ZERO);
+        draw(mc, palm, radius, age, new FireRing.Flame(0, heat, heat), first, seed, null, 5, Vec3.ZERO);
     }
 
     static void orb(Minecraft mc, Vec3 origin, double radius, double age, int seed, Vec3 trail) {

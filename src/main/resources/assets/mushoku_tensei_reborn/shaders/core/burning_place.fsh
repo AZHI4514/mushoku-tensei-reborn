@@ -5,7 +5,7 @@ uniform sampler2D SceneDepth;
 uniform sampler2D Profile;
 uniform vec4 Base;   // relative to camera, radius
 uniform vec4 Flame;  // opening flare / Fireball core, repeat swell, strength, seed
-uniform vec4 Motion; // seconds, shape (ring/palm/ball/plume/warmth), first person, composite
+uniform vec4 Motion; // seconds, shape (0 ring, 1 palm, 2 ball, 3 plume, 5 warmth), first person, composite
 uniform vec3 Trail;  // unit vector pointing back along the flight path, zero while held
 in vec2 uv;
 in vec4 nearPoint;
@@ -104,7 +104,7 @@ vec2 warmth(vec3 p) {
 // Coordinates are in units of the current flame's radius. The small palm flame
 // tapers up from the hand. The large one starts on the body and sweeps outward.
 vec2 sampleFire(vec3 p) {
-    if (Motion.y == 4.0) return warmth(p);
+    if (Motion.y == 5.0) return warmth(p);
     if (Motion.y > 1.5) return exFlame(p);
     float r = length(p.xz);
     if (r > 1.0) return vec2(0);
@@ -171,11 +171,11 @@ void main() {
     vec4 hit = mix(nearPoint, farPoint, texture(SceneDepth, uv).r);
     float limit = length(hit.xyz / hit.w - start) / Base.w;
     vec3 inv = 1.0 / mix(ray, vec3(0.00001), lessThan(abs(ray), vec3(0.00001)));
-    bool palm = Motion.y == 1.0 || Motion.y == 4.0;
+    bool palm = Motion.y == 1.0 || Motion.y == 5.0;
     bool ball = Motion.y == 2.0;
     vec3 lower = vec3(-1.0, palm ? -0.4 : (Motion.y > 2.5 ? -0.23 : -0.015), -1.0);
     vec3 upper = vec3(1.0, palm ? 2.8 : 1.5, 1.0);
-    if (Motion.y == 4.0) {
+    if (Motion.y == 5.0) {
         lower.y = -0.72;
         upper.y = 1.76;
     }
@@ -203,7 +203,7 @@ void main() {
         vec2 sampleValue = sampleFire(origin + t * ray);
         float alpha = 1.0 - exp(-sampleValue.x * stride * (palm ? 4.7 : (Motion.y > 2.5 ? 8.0 : 3.8)));
         vec3 color = fireColor(sampleValue.y);
-        if (Motion.y == 4.0)
+        if (Motion.y == 5.0)
             color = mix(color, vec3(0.95, 0.97, 1.0), smoothstep(0.3, 0.83, origin.y + t * ray.y));
         if (ball && Flame.x > 0.5) {
             float heat = max(0.0, sampleValue.y);
