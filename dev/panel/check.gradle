@@ -1,7 +1,7 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient
 // -ProwOnly isolates clicks and rendering of the K panel's ten slots.
 // -PdescriptionsOnly checks all chapters. Filter with -PfireballOnly, -PhedgehogOnly,
-// -PexFlameOnly, -PlightningOnly, -PiciclePages or -PexodusOnly. Capture actual pages with -PexodusPages, -PfireballPages,
+// -PexFlameOnly, -PlightningOnly, -PiciclePages, -ProckBulletPages or -PexodusOnly. Capture actual pages with -PexodusPages, -PfireballPages,
 // -PheatHandOnly, -PflameSliceOnly, -PpillarOnly, -PhedgehogPages or -PbarrierPages.
 // Dedicated game and class directories. The production jar never sees the probe.
 allprojects { project ->
@@ -16,7 +16,7 @@ allprojects { project ->
             systemProperty 'mushoku.panel.report', report.absolutePath
             systemProperty 'mushoku.panel.catalog', file('src/main/resources/data/mushoku_tensei_reborn/spell').absolutePath
             if (project.hasProperty('rowOnly')) systemProperty 'mushoku.panel.rowOnly', 'true'
-            def pages = ['exodusPages', 'fireballPages', 'hedgehogPages', 'flameSliceOnly', 'pillarOnly', 'barrierPages', 'flamethrowerOnly', 'heatHandOnly', 'healingPages', 'floodPages', 'iceSmashPages', 'iciclePages']
+            def pages = ['exodusPages', 'fireballPages', 'hedgehogPages', 'flameSliceOnly', 'pillarOnly', 'barrierPages', 'flamethrowerOnly', 'heatHandOnly', 'healingPages', 'floodPages', 'iceSmashPages', 'iciclePages', 'rockBulletPages']
             def chapters = ['exFlameOnly', 'exodusOnly', 'fireballOnly', 'hedgehogOnly', 'lightningOnly'] + pages
             def selected = chapters.findAll { project.hasProperty(it) }
             if (selected.size() > 1) throw new GradleException("Pick one panel chapter: $selected")

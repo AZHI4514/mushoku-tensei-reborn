@@ -8,6 +8,7 @@ public record Spell(String id, String name, School school, Rank rank, int mana, 
         this(id, name, school, rank, mana, chantTicks, recoveryTicks, activation, effect, false);
     }
 
+    public static final String ROCK_BULLET = "mushoku_tensei_reborn:earth_rock_bullet";
     public static final String HEDGEHOG = "mushoku_tensei_reborn:earth_hedgehog";
     public static final String ICE_SMASH = "mushoku_tensei_reborn:water_ice_smash";
     public static final String WATER = "mushoku_tensei_reborn:water_waterball";

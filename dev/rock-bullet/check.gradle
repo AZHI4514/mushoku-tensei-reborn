@@ -1,0 +1,46 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/rockCheck -I dev/rock-bullet/check.gradle runClient
+// -ProckObserver checks wall occlusion, sunlit chips and stop/start tracking.
+// A disposable flat world, independent of all other client runs.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/rockCheck'))
+    def run = file("runs/rockCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/rock-bullet/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Rock Bullet check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.rockBullet.observer', project.hasProperty('rockObserver').toString()
+            systemProperty 'mushoku.rockBullet.report', report.absolutePath
+            programArguments.addAll '--username', 'RockCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:6
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Rock Bullet failed. See $report")
+                def pixels = project.providers.exec {
+                    commandLine 'python', 'dev/rock-bullet/verify_frames.py', run.absolutePath
+                }
+                println pixels.standardOutput.asText.get()
+            }
+        }
+    }
+}

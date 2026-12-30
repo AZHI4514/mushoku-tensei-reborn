@@ -14,6 +14,7 @@ import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.magic.core.earth.PillarPlan;
+import com.azhi.mushoku.magic.core.earth.RockBullet;
 import com.azhi.mushoku.magic.core.fire.ExFlame;
 import com.azhi.mushoku.magic.core.fire.ExodusFlame;
 import com.azhi.mushoku.magic.core.fire.FireRing;
@@ -99,6 +100,9 @@ record BookEffects(Component left, Component right) {
                     projectile(ExodusFlame.RADIUS, ExodusFlame.SPEED),
                     row(blocks("fire_radius", ExodusFlame.SEA_RADIUS), time("spread", ExodusFlame.SPREAD_TICKS)),
                     row(power(ExodusFlame.EXPLOSION_POWER), Component.empty()));
+            case Spell.ROCK_BULLET -> List.of(
+                    hit(RockBullet.DAMAGE, RockBullet.RANGE),
+                    projectile(RockBullet.RADIUS, RockBullet.SPEED));
             case Spell.LANCE -> {
                 int side = (int) Math.sqrt(LancePlan.COLUMNS.size());
                 yield List.of(
