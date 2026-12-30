@@ -1,3 +1,37 @@
+# HANDOFF · 五支已合入本地 main｜2026-12-30
+
+## 当前状态
+
+本地 `main` 从 `0d1575f` 快进到验收版本 `aab050e`，整合修复为 `50d4441`。在 `D:/Develop/mtr-five-20261230` 按下表顺序合并。单支预检无冲突，组合仅在 NOTES、RULES、HANDOFF 三份文档冲突，保留各支记录。合入前复查来源和主树工作区，合入后复核祖先和全部 62 条变更路径。[预检](runs/merge-five-20261230/candidate/preflight.log) · [合入前核对](runs/merge-five-20261230/advance.log) · [主树审计](runs/merge-five-20261230/audit.log)
+
+| 分支 | 来源 | 合并 | 现行规则 |
+| --- | --- | --- | --- |
+| feature/confinement-ground-sigil | `83d974c` | `9f76d48` | 半径 4 格，只画地面。布阵净空 1 格，隐形封锁向上 4 格 |
+| fix/earth-cast-placement | `b6d5796` | `a535bee` | 土枪任一坚固顶面可支撑。土砦保留占用格，全占不扣魔、不计练习、无冷却 |
+| feature/k-panel-spell-bar | `e2dc382` | `eeffa80` | 两页共用十格，点击看详情，再按移出确认。V 换术 |
+| feature/textbook-tooltips | `536056a` | `920aeba` | 15 本书悬停显示效果、魔力、三档时间和练习，学习仍限指令 |
+| feature/lightning-dissipation | `9f1ad31` | `eef3792` | 雷光发动后 4 秒落雷，7 秒退尽云雨。豪雷仍持续 48 秒 |
+
+## 已改文件
+
+- `Confinement` 和 `ConfinementCast` 与 `BookEffects` 共用布阵净空。两份语言文件补齐结界和土术说明。`tests/contracts.py` 对照玩法与双语提示，`dev/textbooks` 检查标签对应的值，`dev/panel` 增加跨系连点和两种语言覆盖。
+- [README](README.md) 和 `docs/player-media/guide/` 使用集成版本临时世界新图。封面为一次完整拍摄。魔力、快捷栏和 Alt 图由当前版本的对应游戏状态并排展示。浓雾按游戏归水系，设定档案原文保留。[帧记录](runs/merge-five-20261230/candidate/media.log) · [首页与取证过程](NOTES.md)
+- 主树按 Wrapper 重新生成三套运行参数。[构建](runs/merge-five-20261230/build.log) 188 项单测，[独立服](runs/merge-five-20261230/gametest.log) 201 项，[正式包契约](runs/merge-five-20261230/contracts.log) 和 [K 实机](runs/merge-five-20261230/panel-main.log) 均通过。[JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 与主树和 K 实机的 430 份产品文件逐字节一致。八套候选实机与主树仅 13 份文本的换行不同。
+
+## 待办
+
+本轮无剩余合并和验收项。未向远端推送，保留五个来源分支及隔离树。未进入个人世界，未测公网多人、第三方光影或领地模组。Gradle 9.2.1 和 Java 编译仍有弃用提示。历史段落里的暂不合并、旧时长与旧体积按 [RULES 顶部](RULES.md) 更新。
+
+## 踩过的坑
+
+- Git 自动合并成功时，教科书新增的旧体积仍会漏过。固定同一套检查，在隔离副本单撤旧提示、错误净空、旧时限及土术说明等 [九组](runs/merge-five-20261230/candidate/proof-combined.log)，各退出 1 后原样恢复至 0。另将净空标签换成封锁高度，数列完全不变，[真实悬停](runs/merge-five-20261230/candidate/hover-verified.log) 两种语言仍报错，恢复后 [31 组像素](runs/merge-five-20261230/candidate/hover-verified-pixels.log) 均通过。
+- `result.txt` 只列第一条失败，双语明细查同目录 `errors.txt`。本机 `D:/Skill/skills/merge-branch-runtime-repair` 入口及 checklist 已补充，并通过 quick_validate.py。保留技能库原有修改，未提交外部库。
+- [双雷](runs/merge-five-20261230/candidate/storms.log)、[地阵](runs/merge-five-20261230/candidate/ground.log)、[重进](runs/merge-five-20261230/candidate/reopened.log)、[水下](runs/merge-five-20261230/candidate/underwater.log)、[世界快捷栏](runs/merge-five-20261230/candidate/row.log)、[双语介绍](runs/merge-five-20261230/candidate/descriptions.log)、[读书](runs/merge-five-20261230/candidate/books.log)和[浮字](runs/merge-five-20261230/candidate/chants.log)的原始帧在候选树的 runs。主树已留关键日志，均不入包。
+
+---
+
+以下为合入前各支的历史交接。
+
 # HANDOFF · 雷光落雷后退云｜2026-12-30
 
 ## 当前状态
