@@ -23,7 +23,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -31,7 +30,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import org.joml.Vector3f;
 
 /** The tracked projectile becomes a stationary, purely visual bloom on first contact. */
-public final class IceSmashEntity extends Projectile {
+public final class IceSmashEntity extends SpellProjectile {
     private static final ResourceKey<DamageType> WATER = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "water"));
     private static final EntityDataAccessor<Long> IMPACT =
@@ -62,7 +61,7 @@ public final class IceSmashEntity extends Projectile {
     static boolean launch(ServerPlayer caster) {
         var level = caster.serverLevel();
         var ice = new IceSmashEntity(ModEntities.ICE_SMASH.get(), level);
-        ice.setOwner(caster);
+        ice.attackFrom(caster);
         ice.origin = caster.getEyePosition();
         ice.direction = caster.getLookAngle().normalize();
         ice.setPos(ice.origin.add(0, -IceSmash.RADIUS, 0));

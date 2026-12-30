@@ -178,7 +178,8 @@ public final class ConfinementData extends SavedData {
                 || actor.getEntity() == null || free(actor.getEntity())) return original;
         var result = original;
         for (var seal : local) {
-            // Only living entrants pass through. Projectile collision stays bidirectional.
+            // Test each prison separately. An outside attack skips both walls, but keeps terrain and rising earth.
+            if (actor.getEntity() instanceof SpellProjectile spell && spell.crosses(seal)) continue;
             if (actor.getEntity() instanceof LivingEntity living && !seal.contains(living.getBoundingBox().getCenter()))
                 continue;
             double y = pos.getY() - seal.origin().y;

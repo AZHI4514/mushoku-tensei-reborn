@@ -19,7 +19,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -28,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** One cast, one locked column. The same tracked entity carries the impact through its fade. */
-public final class EarthPillarEntity extends Projectile {
+public final class EarthPillarEntity extends SpellProjectile {
     private static final EntityDataAccessor<Float> ORIGIN =
             SynchedEntityData.defineId(EarthPillarEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> AGE =
@@ -59,7 +58,7 @@ public final class EarthPillarEntity extends Projectile {
         var aim = target(caster);
         if (aim != null) {
             var rock = new EarthPillarEntity(ModEntities.EARTH_PILLAR.get(), level);
-            rock.setOwner(caster);
+            rock.attackFrom(caster);
             rock.setPos(aim.add(0, PillarPlan.HEIGHT, 0));
             rock.entityData.set(ORIGIN, (float) rock.getY());
             rock.expires = level.getGameTime() + PillarPlan.LAST_FALL + PillarPlan.DEBRIS;

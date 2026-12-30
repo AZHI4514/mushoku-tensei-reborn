@@ -181,6 +181,32 @@ public class EarthPillarGameTests {
     }
 
     @GameTest(template = "gametest_exodus_sky")
+    public static void pillarFallsThroughSealOntoPrisonerButNotThroughRoof(GameTestHelper h) {
+        var p = caster(h);
+        var target = pig(h, TARGET);
+        var seal = ConfinementGameTests.seal(h, target.position(), UUID.randomUUID());
+        try {
+            var rock = launch(h, p);
+            land(h, rock);
+            h.assertTrue(Math.abs(rock.stopY() - target.getY()) < .001 && target.getHealth() == 89,
+                    "Pillar missed sealed floor or prisoner, height " + (rock.stopY() - target.getY())
+                            + ", health " + target.getHealth());
+            rock.discard();
+            target.invulnerableTime = 0;
+            h.setBlock(TARGET.above(2), Blocks.STONE);
+            var covered = launch(h, p);
+            land(h, covered);
+            h.assertTrue(Math.abs(covered.stopY() - target.getY() - 3) < .001 && target.getHealth() == 89,
+                    "Pillar ignored the real roof inside the seal");
+            h.assertTrue(seal.equals(ConfinementData.inside(target)), "Pillar broke confinement");
+            covered.discard();
+        } finally {
+            ConfinementGameTests.remove(h, seal);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus_sky")
     public static void pillarThinRoofWinsSameStep(GameTestHelper h) {
         var p = caster(h);
         var target = pig(h, TARGET);

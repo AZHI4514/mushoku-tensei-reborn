@@ -211,18 +211,22 @@ public class IcicleBreakGameTests {
     }
 
     @GameTest(template = "gametest_fortress", batch = "ice_seal")
-    public static void iceStopsAtConfinementAndCannotBreakIt(GameTestHelper h) {
+    public static void iceHitsThroughConfinementWithoutBreakingIt(GameTestHelper h) {
         var p = caster(h, SILENT);
         var at = p.position().add(0, 0, 9);
         var seal = seal(h, at, UUID.randomUUID());
         var mob = dummy(h, START.south(9));
         var shot = fire(h, p, 6);
+        var first = shot.volley();
+        float initialHealth = mob.getHealth();
+        p.setPos(at.add(2, 0, 0));
         h.runAfterDelay(12, () -> {
-            var intact = ConfinementData.get(h.getLevel()).at(at) != null;
+            var intact = seal.equals(ConfinementData.get(h.getLevel()).at(at));
             remove(h, seal);
-            h.assertTrue(intact && shot.volley().last() && mob.getHealth() == 20
-                    && shot.volley().paths().stream().allMatch(path -> path.hit()
-                    && path.end().z < at.z - 3.8), "Ice bypassed or broke confinement");
+            h.assertTrue(intact && shot.volley().last() && initialHealth == 13 && mob.getHealth() == 6
+                    && List.of(first, shot.volley()).stream().flatMap(v -> v.paths().stream())
+                    .allMatch(path -> path.hit() && seal.contains(path.end())),
+                    "Icicles missed the prisoner or broke confinement, health " + initialHealth + "/" + mob.getHealth());
             h.succeed();
         });
     }

@@ -19,7 +19,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -27,7 +26,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Stationary launch point. The server advances the single front even when its owner turns. */
-public final class FlamethrowerEntity extends Projectile {
+public final class FlamethrowerEntity extends SpellProjectile {
     private static final EntityDataAccessor<Float> YAW =
             SynchedEntityData.defineId(FlamethrowerEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> PITCH =
@@ -65,7 +64,7 @@ public final class FlamethrowerEntity extends Projectile {
     static boolean launch(ServerPlayer caster) {
         var level = caster.serverLevel();
         var wave = new FlamethrowerEntity(ModEntities.FLAMETHROWER.get(), level);
-        wave.setOwner(caster);
+        wave.attackFrom(caster);
         wave.setPos(caster.getEyePosition());
         wave.entityData.set(YAW, caster.getYRot());
         wave.entityData.set(PITCH, caster.getXRot());
@@ -122,7 +121,7 @@ public final class FlamethrowerEntity extends Projectile {
                 && obstruction(point) == Double.POSITIVE_INFINITY;
     }
 
-    /** Projectile collision context keeps seals and temporary earth walls in both visibility tests. */
+    /** Damage and client visibility use the same launch position and cover rules. */
     public double obstruction(Vec3 point) {
         var path = new AABB(position(), point);
         if (!level().hasChunksAt(BlockPos.containing(path.getMinPosition()), BlockPos.containing(path.getMaxPosition())))

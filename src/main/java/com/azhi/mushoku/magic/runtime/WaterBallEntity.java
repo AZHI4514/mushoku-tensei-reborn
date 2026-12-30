@@ -18,7 +18,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -38,7 +37,7 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public final class WaterBallEntity extends Projectile implements GeoEntity {
+public final class WaterBallEntity extends SpellProjectile implements GeoEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.water_ball.idle");
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
     private static final ResourceKey<DamageType> WATER = ResourceKey.create(Registries.DAMAGE_TYPE,
@@ -72,6 +71,7 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
     static boolean launch(ServerPlayer caster) {
         ServerLevel level = caster.serverLevel();
         var ball = new WaterBallEntity(ModEntities.WATER_BALL.get(), level);
+        ball.attackFrom(caster);
         Vec3 forward = caster.getLookAngle();
         Vec3 eye = caster.getEyePosition();
         Vec3 hand = CastAnchor.hand(caster, 1, 1);
@@ -80,7 +80,6 @@ public final class WaterBallEntity extends Projectile implements GeoEntity {
         var direction = CastGeometry.aim(CastAnchor.vector(forward), CastAnchor.vector(target.subtract(hand)),
                 eye.distanceTo(target));
         var obstruction = level.clip(waterRay(eye, hand, caster));
-        ball.setOwner(caster);
         ball.setPos(obstruction.getLocation());
         ball.setDeltaMovement(new Vec3(direction.x(), direction.y(), direction.z()).scale(WaterBallFlight.SPEED));
         if (!level.addFreshEntity(ball)) return false;

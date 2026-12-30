@@ -26,7 +26,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -34,7 +33,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** A stationary, tracked origin. Keep the actual clipped paths even after the blast removes cover. */
-public final class IcicleBreakEntity extends Projectile {
+public final class IcicleBreakEntity extends SpellProjectile {
     private static final ResourceKey<DamageType> WATER = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "water"));
     private static final EntityDataAccessor<CompoundTag> VOLLEY =
@@ -65,7 +64,7 @@ public final class IcicleBreakEntity extends Projectile {
     static boolean launch(ServerPlayer caster) {
         var level = caster.serverLevel();
         var burst = new IcicleBreakEntity(ModEntities.ICICLE_BREAK.get(), level);
-        burst.setOwner(caster);
+        burst.attackFrom(caster);
         burst.setPos(caster.getEyePosition());
         var end = burst.position().add(caster.getLookAngle().normalize().scale(IcicleBreak.RANGE));
         burst.focus = burst.trace(level, caster, burst.position(), end).point();
