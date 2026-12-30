@@ -3,6 +3,8 @@ package com.azhi.mushoku.registry;
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.runtime.CumulonimbusEntity;
 import com.azhi.mushoku.magic.runtime.EarthPillarEntity;
+import com.azhi.mushoku.magic.core.earth.RockBullet;
+import com.azhi.mushoku.magic.runtime.RockBulletEntity;
 import com.azhi.mushoku.magic.runtime.EarthHedgehogEntity;
 import com.azhi.mushoku.magic.runtime.ExFlameEntity;
 import com.azhi.mushoku.magic.runtime.ExodusFlameEntity;
@@ -93,6 +95,12 @@ public final class ModEntities {
                     .<EarthPillarEntity>of(EarthPillarEntity::new, MobCategory.MISC)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(4, 4).build(Mushoku.MOD_ID + ":earth_pillar"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<RockBulletEntity>> ROCK_BULLET =
+            TYPES.register("earth_rock_bullet", () -> EntityType.Builder
+                    .<RockBulletEntity>of(RockBulletEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(4).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(RockBullet.DIAMETER, RockBullet.DIAMETER).build(Mushoku.MOD_ID + ":earth_rock_bullet"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<EarthHedgehogEntity>> HEDGEHOG =
             TYPES.register("earth_hedgehog", () -> EntityType.Builder

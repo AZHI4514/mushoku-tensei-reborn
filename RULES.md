@@ -1,3 +1,10 @@
+# RULES · 石弹｜2026-12-30
+
+- 本支生效｜正式目录和教材各 22，水 8、火 7、土 5、治愈 1、结界 1。历史合并记录中的 21 仅代表当时。起手协议仍为 v5，双端同版。
+- 用户裁决｜沿准星直线飞行，直径 1/8 格，每秒 60 格，最远 24 格。首个可碰撞实体或实物挡停即碎，无爆炸、不破块。取代 32 格及每秒 40 格方案。
+- 用户裁决｜设定未收录石弹专属咒文。按土落弹先例用项目原创双语「大地的碎石啊，凝于我掌。疾驰如箭，击中目标。石弹！」与 “Pebbles of the earth, gather in my palm. Fly swift as an arrow and strike my mark. Rock Bullet!”。取代仅喊术名方案，不借岩炮弹咒文。
+- 本轮用户指定石弹 Rock Bullet，生成子弹大小的石块射出。按《魔术设定.md》土初级、4 魔、单发 6 点，三档咏唱 100/40/5 tick，冷却 0/4/10 tick。参考 Rock_Bullet.webp 和 AZHI4514/orbital-laser 合适实现，保留许可。沿用 K、书、HUD、命令授术和阵外攻击穿界。替代本术未开放状态。
+- 基于本地 main@b938374 独立建树建支，90 轮内随做随记，沿用未变项验证。保留回归检查，隔离单撤修复见目标失败后还原验证。只预检完整性和冲突，禁止合并，不推送。旧批次合并授权不适用。
 # RULES · 爆音冲击波｜2026-12-30
 
 - 本次用户要求独立树完成风系上级爆音冲击波 Sonic Blast，取代先前仅 21 术、无风术的开放范围。依《魔术设定.md》耗魔 32、每目标一次 20 点，三档咏唱/冷却分别 240/20、100/20、8/40 tick。对照 Sonic_Blast.webp 和 AZHI4514/orbital-laser，适用部分保留许可。沿用指令授术、只读书、双语共用介绍、悬停、十格和 HUD、阵外攻击穿界规则。
@@ -449,12 +456,12 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 8、火 7、风 2、土 4、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 8、火 7、风 2、土 5、治愈 1、结界 1，按系别、等级、ID 排列 |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_deep_mist`、`water_blizzard_storm`。冰击和冰霜击使用同名实体。豪雷与雷光共用积雨云实体 |
 | 风系法术 → 同名效果 | `wind_sonic_boom` 同名临时实体，伤害类型 `wind` 属 is_projectile 与 no_knockback，单独结算定向击退 |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 风系法术 → 同名效果 | `wind_sonic_blast` 与同名临时实体，破墙标签 `sonic_breakable` |
-| 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog` |
+| 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog`。石弹同名法术、效果与临时实体 `earth_rock_bullet` |
 | 治愈系法术 → 同名效果 | `healing_healing`，三种模式共用治愈系练习 |
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
 | 当前伤害类型 | `water`、`wind`；不把规划中的其他属性伤害或粒子当成已注册 |
@@ -475,8 +482,8 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。23 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
-- 初始上限可施放已获授的水弹、冰击、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
+- 新玩家未学任何术。24 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
 - `/mushoku mastery get|reset <玩家> <属性>` 查询或清空本系，`/mushoku mastery set <玩家> <属性> full|shortened|silent|all <次数>` 设置非负计数。施法和土枪待落地时只允许查询。下调前段暂时锁住后段，保留后段次数。
@@ -508,6 +515,7 @@
 | `fire_exodus_flame` 狱炎火弹 | 上级 | 32 | 240 / 20 | 直径 5、射程 80 格，沿途每目标 20 点火伤一次，终点火海半径 10 格 |
 | `wind_sonic_boom` 真空波 | 中级 | 15 | 160 / 10 | 沿准星宽 4 格风刃，40 格/秒、射程 32 格。沿途各 11 点一次，击退约 4 格。刃心可过 1×1，实墙遮挡两翼 |
 | `wind_sonic_blast` 爆音冲击波 | 上级 | 32 | 240 / 20 | 沿准星前进 32 格、最宽 15 格、每秒 40 格，最多破三层普通墙，每目标一次 20 点并强击退 |
+| `earth_rock_bullet` 石弹 | 初级 | 4 | 100 / 0 | 直径 1/8 格，射程 24 格，每秒 60 格，首碰碎裂，直击 6 点 |
 | `earth_lance` 土枪 | 中级 | 15 | 160 / 松键起 10 | 脚下单段 3×3×4 长方体柱，向上顶起实体，永久土块，失败退还 |
 | `earth_pillar` 土落弹 | 中级 | 12 | 160 / 10 | 48 格内目标上空落下直径 4 格巨岩，砸中 11 点，不改块 |
 | `earth_fortress` 土砦 | 上级 | 32 | 240 / 20 | 土墙或中空穹堡，永久原版土石掩体 |

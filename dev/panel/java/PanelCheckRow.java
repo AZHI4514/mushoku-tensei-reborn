@@ -83,6 +83,15 @@ final class PanelCheckRow extends GuiGraphics {
                 new PanelCheckRow(mc, panel).click(9, true);
                 new PanelCheckRow(mc, panel).expectDetail(Spell.FLAME_SLICE);
 
+                // Add an earth beginner alongside both intermediate earth pages at full capacity.
+                var withRock = removed.grant(catalog.find(Spell.ROCK_BULLET), catalog)
+                        .setSlot(Spell.ROCK_BULLET, true, catalog);
+                MagicUi.view = SpellView.of(catalog, withRock);
+                panel.refresh();
+                new PanelCheckRow(mc, panel).click(9, true);
+                new PanelCheckRow(mc, panel).expectDetail(Spell.ROCK_BULLET);
+                require(Spell.PILLAR.equals(MagicUi.selectedSpell()), "Browsing Rock Bullet changed the active slot");
+
                 MagicUi.view = SpellView.of(catalog, SpellProgress.EMPTY);
                 panel.refresh();
                 new PanelCheckRow(mc, panel).click(0, false);

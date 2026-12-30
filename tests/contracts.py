@@ -398,6 +398,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 
 DESCRIPTION_HINTS = {
+    "ROCK_BULLET": "rock_bullet_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
     "ICICLE_BREAK": "icicle_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
@@ -432,6 +433,12 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
         suffix = translations.get(f"ui.{MOD_ID}.heat_hand_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", suffix) and len(suffix) % 16 == 1:
             errors.append("灼热手中文书页 390 宽可能遗留孤字或标点，请检查改键后的换行")
+        # Measured with R and F8 in the real client. Catch a lone last glyph and a comma at line start.
+        rock = str(translations.get(f"ui.{MOD_ID}.rock_bullet_hint", "")).partition("%s")[2].strip()
+        if re.fullmatch(r"[一-鿿，、。]+", rock):
+            for surface, width in (("书页 390", 16), ("K 面板 320", 17), ("书页 640", 22)):
+                if len(rock) % width == 1 or any(rock[i] in "，、。" for i in range(width, len(rock), width)):
+                    errors.append(f"石弹中文{surface} 宽有孤字或行首标点")
         # On the 320-wide K panel 17 CJK glyphs fit after the key moves to its own line.
         icicles = translations.get(f"ui.{MOD_ID}.icicle_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", icicles) and len(icicles) % 17 in (1, 2):
@@ -570,6 +577,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "water_icicle_break",
     "wind_sonic_boom",
     "wind_sonic_blast",
+    "earth_rock_bullet",
 )
 
 
@@ -617,6 +625,41 @@ def check_flood(root: Path) -> list[str]:
                 errors.append(f"水流接线缺失或悬停行未正确结束 {path}")
     except (OSError, KeyError, ValueError, TypeError) as exc:
         errors.append(f"水流资源不完整 {exc}")
+    return errors
+
+
+def check_rock_bullet(root: Path) -> list[str]:
+    src = root / "src/main/java" / PKG
+    res = root / "src/main/resources"
+    assets = res / "assets" / MOD_ID
+    name = "earth_rock_bullet"
+    spell_id = f"{MOD_ID}:{name}"
+    errors = []
+    try:
+        data = json.loads((res / "data" / MOD_ID / f"spell/{name}.json").read_text(encoding="utf-8"))
+        if data != dict(id=spell_id, name=f"spell.{MOD_ID}.{name}", school="earth", rank="beginner",
+                        mana=4, chant_ticks=100, recovery_ticks=0, activation="chant", effect=spell_id):
+            errors.append("石弹应为土系初级，4 魔、100 tick、冷却 0，绑定同名效果")
+        for loc, title in (("zh_cn", "石弹"), ("en_us", "Rock Bullet")):
+            lang = json.loads((assets / f"lang/{loc}.json").read_text(encoding="utf-8"))
+            if any(lang.get(f"{kind}.{MOD_ID}.{name}") != title for kind in ("entity", "spell")):
+                errors.append(f"{loc} 石弹术名或实体名不一致")
+        for folder, size in (("gui/magic", 96), ("entity", 32)):
+            png = (assets / f"textures/{folder}/{name}.png").read_bytes()
+            if png[16:24] != size.to_bytes(4, "big") * 2:
+                errors.append(f"石弹图像尺寸错误 {folder}")
+        for path, fragments in {
+                "client/ui/PaperScreen": ('ROCK_BULLET_ART = art("earth_rock_bullet")', 'case Spell.ROCK_BULLET -> ROCK_BULLET_ART;'),
+                "client/ChantResources": ("Spell.ROCK_BULLET",),
+                "client/vfx/RockBulletRenderer": ("registerEntityRenderer(ModEntities.ROCK_BULLET.get()",
+                                                  "ClientChant.rockBulletProgress(", "textures/entity/earth_rock_bullet.png"),
+                "registry/ModEntities": ('register("earth_rock_bullet",', "RockBulletEntity::new",
+                                         ".sized(RockBullet.DIAMETER, RockBullet.DIAMETER)")}.items():
+            body = (src / f"{path}.java").read_text(encoding="utf-8")
+            if any(fragment not in body for fragment in fragments):
+                errors.append(f"石弹注册、掌前或图像接线缺失 {path}")
+    except (OSError, ValueError, TypeError) as exc:
+        errors.append(f"石弹资源或接线缺失 {exc}")
     return errors
 
 
@@ -931,6 +974,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("真空波", "wind_sonic_boom", "15", "11", "—"))
     shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
+    shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
@@ -1087,6 +1131,14 @@ def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]
     expected = {chinese.get(data.get("name")):
                 (chinese.get(f"magic.{MOD_ID}.school.{data.get('school')}"), data.get("rank"))
                 for data in definitions.values()}
+    future = guide.partition("## 未来的魔术")[2].partition("</details>")[0]
+    entries = [name.strip() for cell in re.findall(r"^\| [^|]+ \| ([^|]+) \|$", future, re.M)
+               if cell not in ("魔术", "---") for name in cell.split("、")]
+    if not entries or f"尚未实装的 {len(entries)} 项" not in future:
+        errors.append(f"README 尚未实装的项目数应为 {len(entries)}")
+    overlap = set(entries).intersection(expected)
+    if overlap:
+        errors.append(f"README 已实装的术不应保留在未来清单 {sorted(overlap)}")
     if visible != expected:
         errors.append(f"README 实装表的术名、系别或等级与正式数据不同 {set(visible.items()) ^ set(expected.items())}")
     return errors
@@ -1183,13 +1235,17 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     if (",null,5,Vec3.ZERO)" not in volume or not re.search(
             r"if\s*\(Motion\.y\s*==\s*5\.0\)\s*return warmth\(p\);", shader)):
         errors.append("灼热手体积形态必须在 Java 和着色器同时使用 5，避让火焰放射的 4")
-    # Placement clearance and the invisible barrier height are independent. A valid translation
-    # and a complete catalog alone let the old volume-only tooltip survive a clean merge.
+    rock = effects.partition("caseSpell.ROCK_BULLET->")[2].partition("caseSpell.")[0]
+    if rock != ("List.of(hit(RockBullet.DAMAGE,RockBullet.RANGE),"
+                "projectile(RockBullet.RADIUS,RockBullet.SPEED));"):
+        errors.append("石弹悬停分支应独立结束，按实装列出直击、射程、直径和射速")
     ice = effects.partition("caseSpell.ICE_SMASH->")[2]
     ice = re.split(r"caseSpell\.|default->", ice, maxsplit=1)[0]
     if not all(field in ice for field in ("hit(IceSmash.DAMAGE,IceSmash.RANGE)",
             "projectile(IceSmash.RADIUS,IceSmash.SPEED)", 'time("ice_fade",IceSmash.BLOOM_TICKS)')):
         errors.append("冰击悬停应分别绑定直击伤害、射程、直径、速度及冰晶消散时间")
+    # Placement clearance and the invisible barrier height are independent. A valid translation
+    # and a complete catalog alone let the old volume-only tooltip survive a clean merge.
     seal = effects.partition("caseSpell.CONFINEMENT->")[2]
     seal = re.split(r"caseSpell\.|default->", seal, maxsplit=1)[0]
     geometry = code("magic/core/Confinement.java")
@@ -1329,6 +1385,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("fire_flamethrower", "FLAMETHROWER", "FlamethrowerEntity::launch"),
             ("wind_sonic_blast", "SONIC_BLAST", "SonicBlastEntity::launch"),
             ("water_icicle_break", "ICICLE_BREAK", "IcicleBreakEntity::launch"),
+            ("earth_rock_bullet", "ROCK_BULLET", "RockBulletEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
             ("barrier_confinement_barrier", "CONFINEMENT", "PlayerChants::activateConfinement")):
@@ -1340,7 +1397,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     runtime = source / "magic/runtime"
     first_query = {"WaterBall": ".nearestHit(", "IcicleBreak": ".trace(", "EarthPillar": ".firstBlock("}
     for name in ("WaterBall", "IceSmash", "IcicleBreak", "Fireball", "FlameSlice", "SonicBoom", "Flamethrower",
-                 "ExFlame", "EarthHedgehog", "EarthPillar", "SonicBlast"):
+                 "ExFlame", "EarthHedgehog", "EarthPillar", "SonicBlast", "RockBullet"):
         entity = name + "Entity"
         body = code(runtime / (entity + ".java"))
         launch = body.partition("booleanlaunch(ServerPlayercaster){")[2]
@@ -1397,7 +1454,8 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
 
     # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
-    for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"),
+    for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
+                          ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
             errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
@@ -1810,6 +1868,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     spell_dir = data / "spell"
     errors.extend(check_full_timing_sources(root, spell_dir))
     errors.extend(check_ex_flame(root))
+    errors.extend(check_rock_bullet(root))
     errors.extend(check_ice_smash(root))
     errors.extend(check_fireball(root))
 
@@ -1903,7 +1962,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("water_flood_flush", 160, 3), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
-                                  ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
+                                  ("earth_rock_bullet", 100, 3), ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
         timings[f"{MOD_ID}:{name}"] = duration, count
         chant = assets / "chant" / f"{name}.json"
@@ -1917,6 +1976,13 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                         or zh != "愿这微小的残火，唤来盛大灼热的祝福。火焰放射！"
                         or rows[-1]["stress"] != "Flamethrower!" or rows[-1]["zh"] != "火焰放射！"):
                     errors.append("火焰放射双语原文或截短术名错误")
+            if name == "earth_rock_bullet":
+                zh = "".join(line["zh"] for line in rows)
+                en = " ".join(line[k] for line in rows for k in ("lead", "stress", "tail") if line[k])
+                if (zh != "大地的碎石啊，凝于我掌。疾驰如箭，击中目标。石弹！"
+                        or en != "Pebbles of the earth, gather in my palm. Fly swift as an arrow and strike my mark. Rock Bullet!"
+                        or (rows[-1]["stress"], rows[-1]["zh"]) != ("Rock Bullet!", "石弹！")):
+                    errors.append("石弹须使用已选定的项目原创双语咒文，截短保留术名")
             if name == "fire_heat_hand":
                 zh = "".join(line["zh"] for line in rows)
                 en = " ".join(line[k] for line in rows for k in ("lead", "stress", "tail") if line[k])
@@ -2343,6 +2409,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/water_flood_flush.json",
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/earth_lance.json",
+                     f"assets/{MOD_ID}/chant/earth_rock_bullet.json",
                      f"assets/{MOD_ID}/chant/earth_pillar.json",
                      f"assets/{MOD_ID}/chant/earth_hedgehog.json",
                      f"assets/{MOD_ID}/chant/water_ice_smash.json",
@@ -2374,6 +2441,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
                     "gui/magic/earth_hedgehog", "entity/earth_hedgehog",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
@@ -2395,6 +2463,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "magic/runtime/SonicBreach", "client/vfx/ClientSonicBlast"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少爆音冲击波实现 {cls}")
+        for cls in ("magic/core/earth/RockBullet", "magic/runtime/RockBulletEntity", "client/vfx/RockBulletRenderer"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少石弹实现 {cls}")
         for cls in ("magic/core/IcicleBreak", "magic/runtime/IcicleBreakEntity",
                     "client/vfx/IcicleBreakRenderer", "client/vfx/IceCrystal"):
             if f"{PKG}/{cls}.class" not in names:

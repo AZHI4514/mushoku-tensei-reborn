@@ -47,6 +47,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.FLOOD, "flood_hint"),
             Map.entry(Spell.DEEP_MIST, "mist_hint"),
             Map.entry(Spell.LIGHTNING, "lightning_hint"),
+            Map.entry(Spell.ROCK_BULLET, "rock_bullet_hint"),
             Map.entry(Spell.LANCE, "lance_hint"),
             Map.entry(Spell.FORTRESS, "earth_hint"),
             Map.entry(Spell.BURNING_PLACE, "burning_hint"),
@@ -89,6 +90,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "flameSlice" -> Spell.FLAME_SLICE;
             case "fireball" -> Spell.FIREBALL;
             case "pillar" -> Spell.PILLAR;
+            case "rockBullet" -> Spell.ROCK_BULLET;
             case "hedgehog" -> Spell.HEDGEHOG;
             case "healing" -> Spell.HEALING;
             case "barrier" -> Spell.CONFINEMENT;

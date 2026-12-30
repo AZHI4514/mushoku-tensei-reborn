@@ -47,6 +47,7 @@ public final class ClientChant {
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
     private static final ResourceLocation BLAST_EFFECT = ResourceLocation.parse(Spell.SONIC_BLAST);
     private static final ResourceLocation SPRAY_EFFECT = ResourceLocation.parse(Spell.FLAMETHROWER);
+    private static final ResourceLocation ROCK_BULLET = ResourceLocation.parse(Spell.ROCK_BULLET);
     private static final ResourceLocation HEDGEHOG_EFFECT = ResourceLocation.parse(Spell.HEDGEHOG);
     private static final ResourceLocation EXODUS_EFFECT = ResourceLocation.parse(Spell.EXODUS);
     private static final ResourceLocation ICICLE = ResourceLocation.parse(Spell.ICICLE_BREAK);
@@ -94,7 +95,8 @@ public final class ClientChant {
             return CastingPose.chant(age, clock.duration(),
                     WATER_EFFECT.equals(effect) || ICE_SMASH.equals(effect) || ICICLE.equals(effect)
                             || FIREBALL_EFFECT.equals(effect) || EX_FLAME_EFFECT.equals(effect)
-                            || BLAST_EFFECT.equals(effect) || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect) || HEDGEHOG_EFFECT.equals(effect));
+                            || BLAST_EFFECT.equals(effect) || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect)
+                            || HEDGEHOG_EFFECT.equals(effect) || ROCK_BULLET.equals(effect));
         }
         Pose pose(double now) {
             if (phase == ChantPackets.Phase.INTERRUPTED) return transition.residual(now - since);
@@ -187,7 +189,13 @@ public final class ClientChant {
 
     static boolean isEarth(Player player) {
         var motion = CASTERS.get(player.getId());
-        return motion != null && (EARTH_EFFECTS.contains(motion.effect()) || HEDGEHOG_EFFECT.equals(motion.effect()));
+        return motion != null && (EARTH_EFFECTS.contains(motion.effect()) || HEDGEHOG_EFFECT.equals(motion.effect())
+                || ROCK_BULLET.equals(motion.effect()));
+    }
+
+    public static double rockBulletProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && ROCK_BULLET.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static boolean hedgehog(Player player) {

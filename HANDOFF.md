@@ -1,3 +1,31 @@
+# HANDOFF · 石弹 Rock Bullet｜2026-12-30
+
+## 当前状态
+
+独立树 D:/Develop/mtr-rock-bullet，分支 `feature/rock-bullet`，来自本地 `main@b938374`。按用户要求只预检，禁止合并和推送。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实机预览](runs/rock/stone-gallery.jpg) · [裁决](RULES.md) · [过程](NOTES.md)
+
+## 已改文件
+
+- [注册与数据](src/main/resources/data/mushoku_tensei_reborn/spell/earth_rock_bullet.json) · [参数](src/main/java/com/azhi/mushoku/magic/core/earth/RockBullet.java) · [弹道](src/main/java/com/azhi/mushoku/magic/runtime/RockBulletEntity.java) · [表现](src/main/java/com/azhi/mushoku/client/vfx/RockBulletRenderer.java) · [原创咒文](src/main/resources/assets/mushoku_tensei_reborn/chant/earth_rock_bullet.json)。设定未公开该术咒文，用户已选项目补写三段。MIT 来源 orbital-laser@bd5351c 的 strike.wgsl，随包注明。
+- `/mushoku spell learn @s earth_rock_bullet`，按住 R。土初级，4 魔，直击 6。直径 1/8 格，60 格/秒，前缘 24 格，首碰即碎，无爆炸或改块。沿用土系 365 次练习和 100/40/5 tick 三档，冷却 0/4/10 tick。中英书页、K、悬停、HUD 已接线，联机用同版。
+
+## 待办
+
+功能提交 `99a0b25` 与本地 `main@b938374` [只读预检](runs/rock/conflicts.log) 无冲突，基线仍是主线 tip。未合并，未推送，无待裁决玩法。未动个人世界或其他工作树。
+
+- 已提交的同期分支与本支逐对检查。冰霜刃 `feature/icicle-edge@5e56b00` 有 7 条路径，冰结领域 `feature/icicle-field@7919067` 有 5 条，均含 ChantResources、教材数量测试、面板驱动和契约。灼热手 `fix/heat-hand-snow-stop@1013978` 有 4 条，仅三份账本及契约。详见上方日志，committed conflicts 后的 1 是 Git 退出码。
+- 尚未提交的工作树只作同基线三方文本对照。取样时沙暴、爆音冲击波、真空波、岩炮弹各有 17、13、8、13 个潜在冲突路径，冰结领域含未提交部分为 6 个。结果随开发变化，不能当作未来集成结果。合并前以当时版本重新检查。
+- 后续若另获合并授权，按合集目录重算 22 本、初始可负担 8 门、各系数目以及 94 项未来清单。重点保留 `earth_rock_bullet` 独立于岩炮弹和土针鼠的效果、名字、咒文和手部接线。
+
+## 验证与注意事项
+
+- [最终源码与包契约](runs/rock/final-jar.log) 通过。JAR SHA-256 为 `02b4e9320446ab5c86b9f699e80a1e5a096033d18fe24ca57aff50ec591779fd`，343 类、183 资源。正式包与最终旁观开发运行的产品字节一致，开发驱动未入包。
+- [JUnit 分组和成品对账](runs/rock/product.log) 8 + 207 无重复，215/215。独立 [GameTest](runs/rock/games.log) 289/289，含新增 7 项。[构建](runs/rock/build.log)之后仅客户端受击面取光更新，[重打包](runs/rock/jar-light.log)。服务端和单测所测逻辑未变。
+- [介绍 36 组](runs/rock/pages-fixed.log) · [五尺寸 K](runs/rock/full-panel.log) · [悬停像素 45 组](runs/rock/hover.log) · [22 本只读和命令同步](runs/rock/books.log) · [封面逐格对账](runs/rock/covers.log)。[施法实机](runs/rock/live.log)与[像素](runs/rock/c5ef4503-9577-4efd-baf0-27168805adc3.log)先验证掌心、三档、侧射、HUD 和清场。[后续旁观](runs/rock/observer.log)专测修正后的命中亮度、遮挡、追踪与退出。使用 [dev/rock-bullet](dev/rock-bullet/check.gradle) 临时世界，参数 `-ProckObserver` 切到旁观，`-ProckBulletPages` 用于 dev/panel。
+- [源码 9 组和独立服撤修](runs/rock/proof.log)与[实机取光撤修](runs/rock/lights.log)均在隔离副本完成。撤掉眼位首段检测仅薄玻璃场景失败，恢复 6/6。撤掉外侧取光时有碎屑但亮色像素为 0，恢复 84。截图、日志和包在本机工作树保留。未进入个人世界，未验公网联机、第三方模组或光影。
+
+## 以下为起点历史
+
 # HANDOFF · 爆音冲击波｜2026-12-30
 
 ## 当前状态

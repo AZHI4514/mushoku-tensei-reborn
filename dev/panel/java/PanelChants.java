@@ -20,6 +20,7 @@ public final class PanelChants {
         check(Spell.STORM, null, 8, 400);
         check(Spell.LIGHTNING, null, 8, 600);
         check(Spell.BURNING_PLACE, null, 3, 100);
+        check(Spell.ROCK_BULLET, ModEntities.ROCK_BULLET.get().getDescriptionId(), 3, 100);
         check(Spell.LANCE, null, 3, 160);
         check(Spell.FORTRESS, null, 3, 240);
         check(Spell.HEAT_HAND, null, 3, 100);

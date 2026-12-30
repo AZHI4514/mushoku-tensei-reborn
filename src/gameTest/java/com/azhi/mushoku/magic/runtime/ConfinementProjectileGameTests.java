@@ -29,6 +29,11 @@ public class ConfinementProjectileGameTests {
     private static final BlockPos CENTRE = new BlockPos(13, 5, 15);
 
     @GameTest(template = "gametest_exodus")
+    public static void rockBulletHitsInsideAndBeyond(GameTestHelper h) {
+        checkHits(h, Spell.ROCK_BULLET, 6);
+    }
+
+    @GameTest(template = "gametest_exodus")
     public static void iceSmashHitsInsideAndBeyond(GameTestHelper h) {
         checkHits(h, Spell.ICE_SMASH, 6);
     }

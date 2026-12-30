@@ -75,7 +75,7 @@ public class MergedSpellBookGameTests {
                             "Book price does not match the chant threshold: " + spell.id());
                     if (page.mana() <= cap) affordable++;
                 }
-                h.assertTrue(ModItems.TEXTBOOKS.size() == 23 && affordable == 7 && !buffer.isReadable(),
+                h.assertTrue(ModItems.TEXTBOOKS.size() == 24 && affordable == 8 && !buffer.isReadable(),
                         "Wrong creative shelf or affordable spells at 10 mana");
             } finally {
                 buffer.release();
