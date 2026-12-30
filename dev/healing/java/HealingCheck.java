@@ -34,6 +34,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -56,6 +58,9 @@ public final class HealingCheck {
     private static BlockPos base, root;
     private static Pig pig;
     private static int treeSize;
+    private static final boolean DAMAGE = Boolean.getBoolean("mushoku.healing.damage");
+    private static volatile BlockPos leaf;
+    private static volatile int verified;
 
     @SubscribeEvent public static void bloom(HealingBloom.Received event) {
         hits++;
@@ -94,6 +99,19 @@ public final class HealingCheck {
         PlayerMana.fill(p);
         SpellCommands.grant(p, SpellData.catalog().find(Spell.HEALING));
         PlayerSpells.editBar(p, net.minecraft.resources.ResourceLocation.parse(Spell.HEALING), true);
+        if (DAMAGE) {
+            root = base.south(4);
+            plant(p, root);
+            for (int y = 2; y < 9; y++) {
+                var candidate = root.north(2).above(y);
+                if (!level.getBlockState(candidate).is(BlockTags.LEAVES)) continue;
+                float pitch = (float) Math.toDegrees(Math.atan2(p.getEyeHeight() - y - .5, 2));
+                p.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, pitch);
+                leaf = candidate;
+                return;
+            }
+            throw new AssertionError("Missing exposed canopy");
+        }
         for (var pos : List.of(base.offset(-5, 0, 8), base.offset(6, 0, 9), base.offset(8, 0, 4))) plant(p, pos);
     }
 
@@ -154,6 +172,10 @@ public final class HealingCheck {
         int mana = ClientMana.current().orElse(-1);
         var p = mc.player;
         age++;
+        if (DAMAGE && step > 0) {
+            damage(mc, mana);
+            return;
+        }
         switch (step) {
             case 0 -> {
                 if (!p.onGround() || age < 25) return;
@@ -228,6 +250,97 @@ public final class HealingCheck {
         }
     }
 
+    // Exercise ordinary attack packets and actual mode/chant bindings, not a
+    // server-side destroyBlock shortcut. Require both local and server state.
+    private static void damage(Minecraft mc, int mana) throws Exception {
+        boolean creative = step >= 5;
+        int count = creative ? 2 : 1;
+        String name = creative ? "creative" : "survival";
+        if (leaf == null || !Spell.HEALING.equals(MagicUi.selectedSpell())) return;
+        var loss = creative ? root.above() : leaf;
+        var aim = creative ? root : root.above();
+        switch (step) {
+            case 1, 5 -> {
+                if (mc.player.isCreative() != creative || mana != 24 - 4 * count || age < 32) return;
+                if (!creative) {
+                    KeyMapping.click(ALT);
+                    KeyMapping.click(ALT);
+                } else {
+                    mc.options.guiScale().set(3);
+                    mc.resizeDisplay();
+                }
+                next();
+            }
+            case 2, 6 -> {
+                if (age == 4) shot = creative ? "labels-compact" : "labels";
+                if (age == 10) {
+                    requireTarget(mc, loss);
+                    shot = name + "-before";
+                }
+                if (age == 14) {
+                    requireTarget(mc, loss);
+                    mc.options.keyAttack.setDown(true);
+                    KeyMapping.click(mc.options.keyAttack.getKey());
+                }
+                if (age >= 14 && mc.level.isEmptyBlock(loss)) {
+                    mc.options.keyAttack.setDown(false);
+                    next();
+                }
+            }
+            case 3, 7 -> {
+                if (age == 10) {
+                    shot = name + "-gap";
+                    server(mc, p -> {
+                        var level = p.serverLevel();
+                        var snapshot = TreeHistory.get(level, root);
+                        if (p.isCreative() != creative || snapshot == null || !snapshot.containsKey(loss)
+                                || !level.isEmptyBlock(loss) || snapshot.keySet().stream().filter(level::isEmptyBlock).count() != 1)
+                            throw new AssertionError(name + " single block loss missing on server");
+                        treeSize = snapshot.size();
+                        p.connection.teleport(p.getX(), p.getY(), p.getZ(), 0, creative ? 16 : 0);
+                    });
+                }
+                if (age == 28) {
+                    requireTarget(mc, aim);
+                    shot = name + "-aim";
+                }
+                if (age == 34) press();
+                if (age == 105) shot = name + "-chant";
+                if (hits == count && completed == count && mana == 20 - 4 * count) {
+                    KeyMapping.set(R, false);
+                    next();
+                }
+            }
+            case 4, 8 -> {
+                if (age == 5) shot = name + "-flash";
+                if (age == 35) {
+                    if (!mc.level.getBlockState(loss).is(creative ? Blocks.OAK_LOG : Blocks.OAK_LEAVES))
+                        failure = name + " missing client repair";
+                    shot = name + "-after";
+                }
+                if (age == 39) server(mc, p -> {
+                    if (!p.level().getBlockState(loss).is(creative ? Blocks.OAK_LOG : Blocks.OAK_LEAVES)
+                            || TreeHistory.get(p.serverLevel(), root) != null
+                            || PlayerSpells.current(p).practice(Spell.School.HEALING) != count
+                            || p.getData(PlayerMana.MANA) != 20 - 4 * count)
+                        throw new AssertionError(name + " server repair or payment mismatch");
+                    if (!creative) p.setGameMode(GameType.CREATIVE);
+                    verified = count;
+                });
+                if (verified != count) return;
+                trace.add(name + " repaired " + loss + " original size=" + treeSize + " practice=" + count);
+                if (creative) finish(mc, (captured.size() == 14 && cancelled == 0 ? "PASS " : "FAIL ")
+                        + "survival leaf and creative log, mana 20→16→12, captures=" + captured.size());
+                else next();
+            }
+        }
+    }
+
+    private static void requireTarget(Minecraft mc, BlockPos target) {
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK
+                || !hit.getBlockPos().equals(target)) failure = "Expected crosshair on " + target + " got " + mc.hitResult;
+    }
+
     /** Reference frames for verify.py use the active font, independent of the HUD and language keys. */
     @SubscribeEvent public static void labels(RenderGuiEvent.Post event) {
         if (shot == null || !shot.startsWith("labels")) return;
@@ -254,6 +367,7 @@ public final class HealingCheck {
 
     private static void finish(Minecraft mc, String result) throws Exception {
         done = true;
+        mc.options.keyAttack.setDown(false);
         KeyMapping.set(R, false);
         Files.writeString(REPORT, result + "\n" + String.join("\n", trace));
         mc.stop();

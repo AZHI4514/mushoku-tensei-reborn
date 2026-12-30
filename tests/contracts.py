@@ -1416,8 +1416,12 @@ def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[st
                                      ("en_us", "Healing", ("Self", "Other", "Tree"))]:
             lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
             if lang.get(spell["name"]) != label or not all(lang.get(f"magic.{MOD_ID}.{k}") for k in
-                    ("heal_full", "heal_aim", "tree_aim", "tree_blocked")):
+                    ("heal_full", "heal_aim", "tree_aim", "tree_untracked", "tree_no_damage", "tree_blocked")):
                 errors.append(f"{locale} 治愈术名或失败提示缺失")
+            hint = lang.get(f"ui.{MOD_ID}.healing_hint", "")
+            parts = ("树叶", "树干") if locale == "zh_cn" else ("leaves", "logs")
+            if not all(word in hint for word in (*modes, *parts)):
+                errors.append(f"{locale} 治愈共用介绍须包含三个 HUD 模式及树叶、树干")
             for mode, expected in zip(("heal_self", "heal_other", "heal_tree"), modes):
                 actual = lang.get(f"magic.{MOD_ID}.{mode}")
                 if actual != expected:
@@ -1450,6 +1454,15 @@ def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[st
         for token in tokens:
             if token not in code:
                 errors.append(f"治愈接线丢失 {path} {token}")
+        if path == "magic/runtime/GrownTrees":
+            # Opening a window must not require a player event or a log. The GameTests
+            # exercise actual removals, the first snapshot and the full chant/payment path.
+            removal = code.partition("voidremoved(")[2].partition("privatestaticvoidsnapshot")[0]
+            if ("!part(previous)" not in removal or "snapshot(level,root," not in removal
+                    or "wood(previous)" in removal or "BlockEvent.BreakEvent" in code):
+                errors.append("植物模式必须按树叶或树干实际损失记录首伤，不能要求玩家砍木")
+            if "current.is(BlockTags.FIRE)" not in code:
+                errors.append("植物模式须允许原树缺口里的火被替换")
     return errors
 
 

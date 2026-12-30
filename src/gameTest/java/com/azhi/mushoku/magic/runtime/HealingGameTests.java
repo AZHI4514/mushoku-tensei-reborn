@@ -1,61 +1,30 @@
 package com.azhi.mushoku.magic.runtime;
 
-import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellMode;
-import com.mojang.authlib.GameProfile;
-import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.data.worldgen.features.TreeFeatures;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.grower.TreeGrower;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import static com.azhi.mushoku.magic.runtime.HealingTestSupport.BASE;
+import static com.azhi.mushoku.magic.runtime.HealingTestSupport.cast;
+import static com.azhi.mushoku.magic.runtime.HealingTestSupport.caster;
+import static com.azhi.mushoku.magic.runtime.HealingTestSupport.grow;
+import static com.azhi.mushoku.magic.runtime.HealingTestSupport.paid;
 
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
 public final class HealingGameTests {
-    private static final BlockPos BASE = new BlockPos(8, 3, 8);
-
-    private static ServerPlayer caster(GameTestHelper h) {
-        var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Healer"));
-        player.setPos(Vec3.atBottomCenterOf(h.absolutePos(BASE.north(3))));
-        player.setXRot(0);
-        player.setYRot(0);
-        SpellCommands.grant(player, SpellData.catalog().find(Spell.HEALING));
-        PlayerSpells.editBar(player, net.minecraft.resources.ResourceLocation.parse(Spell.HEALING), true);
-        PlayerMana.fill(player);
-        h.assertTrue(Spell.HEALING.equals(PlayerSpells.current(player).selected()), "Healing not selected");
-        return player;
-    }
-
-    private static void cast(ServerPlayer caster, SpellMode mode) {
-        PlayerChants.start(caster, mode);
-        for (int i = 0; i < 100; i++) PlayerChants.tick(new PlayerTickEvent.Post(caster));
-    }
-
-    private static void paid(GameTestHelper h, ServerPlayer p, int count) {
-        h.assertTrue(p.getData(PlayerMana.MANA) == 10 - 4 * count
-                && PlayerSpells.current(p).practice(Spell.School.HEALING) == count,
-                "Expected " + count + " heals, got mana " + p.getData(PlayerMana.MANA)
-                        + " practice " + PlayerSpells.current(p).practice(Spell.School.HEALING));
-    }
-
     @GameTest(template = "gametest_fortress")
     public static void selfCapsAndRejectsEmptyCasts(GameTestHelper h) {
         var p = caster(h);
@@ -100,29 +69,6 @@ public final class HealingGameTests {
         h.assertTrue(pig.getHealth() == 7 && mob.getHealth() == 8, "Nearest animal not healed");
         paid(h, p, 2);
         h.succeed();
-    }
-
-    private static Map<BlockPos, BlockState> grow(GameTestHelper h, boolean planted) {
-        var level = h.getLevel();
-        var root = h.absolutePos(BASE);
-        h.setBlock(BASE.below(), Blocks.DIRT);
-        var generator = level.getChunkSource().getGenerator();
-        var random = RandomSource.create(47);
-        if (planted) {
-            h.setBlock(BASE, Blocks.OAK_SAPLING);
-            h.assertTrue(TreeGrower.OAK.growTree(level, generator, root, level.getBlockState(root), random),
-                    "Sapling failed to grow");
-        } else {
-            var oak = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE).getOrThrow(TreeFeatures.OAK);
-            h.assertTrue(oak.place(level, generator, random, root), "Oak feature did not generate");
-        }
-        var states = new HashMap<BlockPos, BlockState>();
-        for (var pos : BlockPos.betweenClosed(root.offset(-4, 0, -4), root.offset(4, 10, 4))) {
-            var state = level.getBlockState(pos);
-            if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES)) states.put(pos.immutable(), state);
-        }
-        h.assertTrue(states.size() > 25 && states.containsKey(root), "Missing trunk/crown sample");
-        return states;
     }
 
     private static void fell(GameTestHelper h, ServerPlayer p, Map<BlockPos, BlockState> states) {
@@ -185,7 +131,10 @@ public final class HealingGameTests {
         var states = grow(h, false);
         var root = h.absolutePos(BASE);
         h.getLevel().removeBlock(root, false);
+        h.assertTrue(states.equals(TreeHistory.get(h.getLevel(), root)), "Non-player loss was not recorded");
         h.setBlock(BASE, Blocks.OAK_LOG);
+        // End the original repair window. Removing the hand-built copy cannot open a new one.
+        TreeHistory.forget(h.getLevel(), root);
         p.gameMode.destroyBlock(root);
         h.assertTrue(TreeHistory.get(h.getLevel(), root) == null, "Replacement log inherited provenance");
         h.succeed();

@@ -1,6 +1,7 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.SpellMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
@@ -112,13 +113,22 @@ public final class ForestCheck {
                 while (level.getBlockState(root.below()).is(BlockTags.LOGS)) root = root.below();
                 if (!level.getBlockState(root.below()).is(BlockTags.DIRT)
                         || !level.getBlockState(root.above(2)).is(BlockTags.LOGS)) continue;
-                if (!p.gameMode.destroyBlock(root)) throw new AssertionError("Cannot fell tree");
+                var loss = root;
+                if (Boolean.getBoolean("mushoku.healing.leaf")) {
+                    while (level.getBlockState(loss).is(BlockTags.LOGS)) loss = loss.above();
+                    if (!level.getBlockState(loss).is(BlockTags.LEAVES)) continue;
+                }
+                if (!p.gameMode.destroyBlock(loss) || !level.isEmptyBlock(loss))
+                    throw new AssertionError("Cannot damage tree at " + loss);
                 var states = TreeHistory.get(level, root);
-                if (states == null || states.values().stream().noneMatch(s -> s.is(BlockTags.LEAVES)))
+                if (states == null || !states.containsKey(loss) || !states.containsKey(root)
+                        || states.values().stream().noneMatch(s -> s.is(BlockTags.LEAVES)))
                     throw new AssertionError("No worldgen provenance at " + root);
                 saveWater(p);
-                Files.writeString(REPORT.resolveSibling("tree.txt"), root.asLong() + " " + states.size());
-                result = "PASS natural " + states.get(root) + " " + root + " size=" + states.size();
+                String extra = loss.equals(root) ? "" : " " + loss.asLong();
+                Files.writeString(REPORT.resolveSibling("tree.txt"), root.asLong() + " " + states.size() + extra);
+                result = "PASS natural " + states.get(root) + " " + root + " size=" + states.size()
+                        + " removed=" + states.get(loss) + " at " + loss;
                 return;
             }
         }
@@ -135,10 +145,26 @@ public final class ForestCheck {
         if (water.owns(source) || !level.isEmptyBlock(source)
                 || water.owns(source.east(2)) || !level.getBlockState(source.east(2)).is(Blocks.WATER))
             throw new AssertionError("Temporary water did not drain independently of original water");
-        if (!level.isEmptyBlock(root) || states == null || states.size() != Integer.parseInt(args[1]))
+        var loss = args.length == 3 ? BlockPos.of(Long.parseLong(args[2])) : root;
+        if (!level.isEmptyBlock(loss) || states == null || states.size() != Integer.parseInt(args[1])
+                || !states.containsKey(loss))
             throw new AssertionError("Lost natural cut on disk");
-        var hit = new BlockHitResult(Vec3.atBottomCenterOf(root), Direction.UP, root.below(), false);
-        if (!GrownTrees.restore(p, hit) || level.getBlockState(root) != states.get(root))
+        boolean repaired;
+        if (loss.equals(root)) {
+            var hit = new BlockHitResult(Vec3.atBottomCenterOf(root), Direction.UP, root.below(), false);
+            repaired = GrownTrees.restore(p, hit);
+        } else {
+            if (!states.get(loss).is(BlockTags.LEAVES)
+                    || states.keySet().stream().filter(level::isEmptyBlock).count() != 1)
+                throw new AssertionError("Expected just one missing leaf after restart");
+            var side = Direction.Plane.HORIZONTAL.stream().filter(d -> level.isEmptyBlock(root.above().relative(d))
+                    && level.isEmptyBlock(root.above().relative(d, 2)) && level.isEmptyBlock(root.relative(d, 2)))
+                    .findFirst().orElseThrow();
+            var stand = Vec3.atBottomCenterOf(root.relative(side, 2));
+            p.connection.teleport(stand.x, stand.y, stand.z, side.getOpposite().toYRot(), 0);
+            repaired = HealingCast.cast(p, SpellMode.TREE);
+        }
+        if (!repaired || level.getBlockState(loss) != states.get(loss))
             throw new AssertionError("Natural restoration or surviving provenance lost");
         for (var entry : states.entrySet())
             if (!level.getBlockState(entry.getKey()).is(entry.getValue().getBlock()))
@@ -147,7 +173,7 @@ public final class ForestCheck {
             throw new AssertionError("First cut not cleared");
         if (!p.gameMode.destroyBlock(root.above()) || TreeHistory.get(level, root) == null)
             throw new AssertionError("Missing second cut");
-        result = "PASS reloaded and restored " + states.size() + " tree blocks, second cut recorded"
+        result = "PASS reloaded and restored " + states.size() + " tree blocks, repaired " + states.get(loss) + ", second cut recorded"
                 + ", water owned at " + firstTick + ", drained after deadline " + due + ", original water intact";
     }
 }

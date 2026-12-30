@@ -5,7 +5,8 @@ from PIL import Image
 
 
 def verify(directory):
-    if not (directory / "result.txt").read_text(encoding="utf-8").startswith("PASS "):
+    report = (directory / "result.txt").read_text(encoding="utf-8")
+    if not report.startswith("PASS "):
         raise SystemExit("Incomplete client run")
 
     def frame(name):
@@ -28,9 +29,22 @@ def verify(directory):
     palm, centre = (575, 220, 935, 575), (325, 150, 620, 505)
     layouts = [("", 610, 678, 38, 2, 376, 324), ("-compact", 563, 807, 39, 3, 286, 204)]
     references = {suffix: frame("labels" + suffix) for suffix, *_ in layouts}
+    # The guide is a 1:1 crop of the three normal-size plates with 4 px gutters.
+    # Compare only the label masks so a different world background is harmless.
+    guide = Image.open(Path(__file__).resolve().parents[2] / "docs/player-media/guide/healing-modes.png").convert("RGB")
+    for i, name in enumerate(("自己", "他人", "植物")):
+        expected = lettering(references[""], 2, 32, 8 + 12 * i)
+        if not expected or lettering(guide, 2, 41 + 87 * i, 22) != expected:
+            raise SystemExit("Outdated Healing HUD label in the player guide: " + name)
+    print("PASS three guide labels match current game font")
+
+    damage = report.startswith("PASS survival leaf and creative log")
     for index, name in enumerate(("self", "other", "tree")):
+        if damage and name != "tree":
+            continue
         for suffix, y, x, step, scale, cx, top in layouts:
-            row = frame(name + suffix)
+            sample = "creative" if suffix else "survival"
+            row = frame(sample + "-aim" if damage else name + suffix)
             rim = [i for i in range(x - 6, x + 2 * step + 30)
                    if max(abs(a-b) for a, b in zip(row.getpixel((i, y)), (255, 214, 119))) < 4]
             start = x + step * index
@@ -42,6 +56,16 @@ def verify(directory):
                 raise SystemExit(f"Wrong Healing Alt label {name}{suffix}: {len(expected)} reference pixels, "
                                  f"{len(actual)} visible, {len(actual ^ expected)} different")
             print(name + suffix, ("自己", "他人", "植物")[index], len(actual), "matching pixels")
+            if damage:
+                charge = light(sample + "-chant", palm)
+                pulse = light(sample + "-flash", centre)
+                after = light(sample + "-after", centre)
+                print(sample, "palm", charge, "flash", pulse, "after", after)
+                if charge < 500 or pulse < 5000 or after >= 150:
+                    raise SystemExit("Missing Healing bloom or lingering light in " + sample)
+        if damage:
+            print("PASS normal and compact Tree HUD, gold selection, palm charge, bloom and fade")
+            return
         area = palm if index == 0 else centre
         charge = light(name + "-palm", palm)
         pulse, sparks, after = [light(name + "-" + stage, area) for stage in ("flash", "stars", "after")]

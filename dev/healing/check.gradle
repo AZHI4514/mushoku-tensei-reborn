@@ -1,9 +1,11 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/healingCheck -I dev/healing/check.gradle runClient
-// Add -Pforest to save a cut tree and a pair of water sources. Then use -PreopenForest=<sample UUID>.
+// -PtreeDamage mines one leaf in survival, then one log in creative.
+// Add -Pforest (trunk) or -PforestLeaf (one leaf) to save a damaged tree and a pair of water sources. Then use -PreopenForest=<sample UUID>.
 allprojects { project ->
     layout.buildDirectory.set(file('build/healingCheck'))
     def reopen = providers.gradleProperty('reopenForest').orNull
-    def forest = reopen || project.hasProperty('forest')
+    def singleLeaf = project.hasProperty('forestLeaf')
+    def forest = reopen || singleLeaf || project.hasProperty('forest')
     def run = file("runs/healingCheck/${reopen ? UUID.fromString(reopen) : UUID.randomUUID()}")
     def report = new File(run, reopen ? 'reopened.txt' : 'result.txt')
     afterEvaluate {
@@ -13,6 +15,8 @@ allprojects { project ->
             gameDirectory = run
             systemProperty 'mushoku.healing.report', report.absolutePath
             systemProperty 'mushoku.healing.forest', forest.toString()
+            systemProperty 'mushoku.healing.leaf', singleLeaf.toString()
+            systemProperty 'mushoku.healing.damage', project.hasProperty('treeDamage').toString()
             systemProperty 'mushoku.healing.reopen', (reopen != null).toString()
             programArguments.addAll '--username', 'HealingCheck', '--width', '960', '--height', '720'
         }
