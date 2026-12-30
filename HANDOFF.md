@@ -1,3 +1,28 @@
+# HANDOFF · 教科书悬停数值｜2026-12-30
+
+## 当前状态
+
+本地 `main@0d1575f` 基线，独立工作树 `D:/Develop/mtr-textbook-tooltips`，分支 `feature/textbook-tooltips`，功能提交 `55e769b`。任务已完成。**不合入 main，不推送**。本次用户选择灰标签、蓝魔力、红伤害、金时间、绿距离和三档并排，无需按 Shift。[规格](docs/specs/2026-12-30-textbook-tooltips.md) · [计划](docs/plans/2026-12-30-textbook-tooltips.md) · [进度](NOTES.md)
+
+## 已改文件
+
+- [TextbookTooltip](src/main/java/com/azhi/mushoku/client/ui/TextbookTooltip.java) 在客户端添加物品提示，只处理本人查看的单术教科书。使用当前同步目录，按 ID 和系别取阶位、耗魔、已学、练习、自动档和个人魔力。未同步或失效时有短提示。右键、书页、K 面板、学习、存档和协议未动。
+- [BookEffects](src/main/java/com/azhi/mushoku/client/ui/BookEffects.java) 逐术读取效果常量。水弹伤害、雾区高度与索敌、淋雨减速改为共享实际参数。两种语言各增 73 键。见 [README](README.md)、[三本实机截图](docs/player-media/textbook-tooltips.png) 和[全 15 本](runs/tooltip/all-15.png)。
+- [开发驱动](dev/textbooks/check.gradle) 追加 `-Ptooltips`，独立临时世界运行。命令为 `.\gradlew.bat --offline --project-cache-dir .gradle/textbookCheck -I dev/textbooks/check.gradle -Ptooltips runClient`。截图像素用 `python dev/textbooks/verify_tooltips.py runs/textbookCheck/<运行目录>` 读取。未指定属性时仍按原流程验右键开书。[契约](tests/contracts.py) 覆盖入口、15 本、翻译格式、启动参数和成品类。
+- 本次已验 [构建含 186 项单测](runs/tooltip/build.log)、[独立服 194 项](runs/tooltip/games.log)、[源码与正式包](runs/tooltip/contracts.log)、[31 组悬停](runs/tooltip/proof/runs/textbookCheck/78b9fb18-194d-4959-adaf-91597104efcc/hover.txt)、[像素](runs/tooltip/pixels.log)。[成品](build/libs/mushoku_tensei_reborn-0.1.0.jar) 与实测产品的 286 类和 141 资源[逐字节吻合](runs/tooltip/audit.log)。
+
+## 待办
+
+本支无剩余开发项。只向用户报告。[最终预检](runs/tooltip/preflight.log) 含本地 main 和同基线平行分支，若后续明确要求集成，先核对各 tip 与未提交改动。三份账本都在头部续写，可能需要人工并列保留各支记录。未进入个人世界，未测公网多人或第三方资源包。实机和日志在本机忽略目录。
+
+## 踩过的坑
+
+- 原版小屏按光标左右剩余宽度自动分行。早版英文雷光会拆开表格。固定检查仅撤回布局后 14 行变 16 行，恢复后通过。另四项隔离快检分别捕获启动开关类型、悬停未接、漏水弹、缺速度数值，见[撤修](runs/tooltip/proof.log)。截图负样本单把红色伤害变灰，恢复后 31/31。首次独立服缺 server.properties 后自动生成，正常停服。
+- 本人自动档使用服务端同步的计时，另外两档沿用等级表。练习次数大于 9999 时在提示中简写为 9999+，不改变存档。当前 main 的雷光在第 60 秒云散。平行分支的第 7 秒由 StormParams 自动反映。实机后只调整开发样本中的云散预期，已联编并[独立对照两份配置](runs/tooltip/profile.log)，未重跑相同游戏场次。
+
+---
+
+
 # HANDOFF · 两支已合入本地 main｜2026-12-30
 
 ## 当前状态
