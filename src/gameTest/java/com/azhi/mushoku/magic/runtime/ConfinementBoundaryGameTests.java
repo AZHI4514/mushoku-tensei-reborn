@@ -22,6 +22,28 @@ import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 @GameTestHolder("mushoku_tensei_reborn")
 @PrefixGameTestTemplate(false)
 public class ConfinementBoundaryGameTests {
+    @GameTest(template = "gametest_empty", batch = "confinement_boundary")
+    public static void sandstormBindingUsesItsOwnRankAndFortyEightBlockReach(GameTestHelper h) {
+        var start = site(h, 212);
+        var caster = ConfinementGameTests.player(h, start, Spell.SANDSTORM, ConfinementGameTests.SILENT);
+        var shipped = SpellData.catalog().find(Spell.SANDSTORM);
+        var king = new Spell("test:royal_sandstorm", "test", shipped.school(), Spell.Rank.KING,
+                shipped.mana(), shipped.chantTicks(), shipped.recoveryTicks(), shipped.activation(), shipped.effect());
+        var seal = ConfinementGameTests.seal(h, start.add(0, 0, 52), UUID.randomUUID());
+        try {
+            h.assertTrue(shipped.rank() == Spell.Rank.SAINT && ConfinementCast.attackTarget(caster, shipped) == null,
+                    "The shipped Saint Sandstorm must not lock a seal");
+            caster.setPos(start.add(0, 0, -.001));
+            h.assertTrue(ConfinementCast.attackTarget(caster, king) == null, "Locked a seal beyond 48 blocks");
+            caster.setPos(start);
+            h.assertTrue(seal.id().equals(ConfinementCast.attackTarget(caster, king)),
+                    "King Sandstorm missed a seal at exactly 48 blocks");
+        } finally {
+            ConfinementGameTests.remove(h, seal);
+        }
+        h.succeed();
+    }
+
     private static Vec3 site(GameTestHelper h, int y) {
         var chunk = new ChunkPos(h.absolutePos(new BlockPos(1, 1, 1)));
         return Vec3.atBottomCenterOf(chunk.getBlockAt(8, y, 10));

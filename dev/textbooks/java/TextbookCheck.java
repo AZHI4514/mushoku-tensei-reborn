@@ -156,7 +156,13 @@ public final class TextbookCheck {
                     require(player.isCreative() && ClientMana.current().get() == 10 && ClientMana.cap() == 10
                             && MagicUi.view.entries().stream().noneMatch(SpellView.Entry::learned), "Fresh player");
                     mc.setScreen(TOOLTIPS ? new TooltipCheck(mc)
-                            : new CreativeModeInventoryScreen(player, mc.level.enabledFeatures(), false));
+                            : new CreativeModeInventoryScreen(player, mc.level.enabledFeatures(), false) {
+                                // The third row now reaches the screen centre. A real cursor there
+                                // opens a tooltip over later covers. Hover is tested separately.
+                                @Override public void render(GuiGraphics g, int x, int y, float partial) {
+                                    super.render(g, -1, -1, partial);
+                                }
+                            });
                 }
                 case 2 -> {
                     openShelf((CreativeModeInventoryScreen) mc.screen);

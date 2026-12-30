@@ -1226,6 +1226,13 @@ def check_chant_reload(source: Path, expected: set[str], timings: dict) -> list[
         return ["无法解析 ChantResources 的客户端咏文载入清单"]
     loaded = {ids.get(key) for key in re.findall(r"\bSpell\s*\.\s*(\w+)", loop[1])}
     errors = [f"客户端咏文载入清单缺少 {name}" for name in sorted(expected - loaded)]
+    # Already-shortened source verses are played intact at both speeds.
+    compact = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", loader))
+    choice = compact.partition("loaded.put(spell,")[2].partition("?newChantWords(text,text):ChantWords.of(text)")[0]
+    intact = set(re.findall(r"id\.equals\(Spell\.(\w+)\)", choice))
+    required = {"FLOOD", "ICICLE_EDGE", "ICICLE_FIELD"}
+    if intact != required or "?newChantWords(text,text):ChantWords.of(text)" not in compact:
+        errors.append(f"两档共用截短咒文应为 {sorted(required)}，实际 {sorted(intact)}")
     # A listed spell can still be skipped at reload if its line count or clock fell back to default.
     for field, index in (("duration", 0), ("expectedLines", 1)):
         switch = re.search(rf"int\s+{field}\s*=\s*switch\s*\(id\)\s*\{{([^}}]+)\}}", JAVA_NON_CODE.sub(" ", loader))
@@ -1299,7 +1306,7 @@ def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]
     overlap = set(pending).intersection(expected)
     if overlap:
         errors.append(f"README 未来清单重复列出已实装魔术 {sorted(overlap)}")
-    if f"尚未实装的 {len(pending)} 项" not in future:
+    if not pending or f"尚未实装的 {len(pending)} 项" not in future:
         errors.append(f"README 尚未实装的数量应为 {len(pending)}")
     if "岩炮弹" in future.partition("<details>")[0]:
         errors.append("README 展望仍把岩炮弹列为未来魔术")
@@ -1308,6 +1315,55 @@ def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]
         errors.append("README 岩炮弹应区分 K 装栏、V 换术和 R 施法")
     if visible != expected:
         errors.append(f"README 实装表的术名、系别或等级与正式数据不同 {set(visible.items()) ^ set(expected.items())}")
+    return errors
+
+
+def check_sibling_clients(root: Path, source: Path) -> list[str]:
+    """Follow a spell through its selector and art. Two compiling branches can share the wrong ID."""
+    errors = []
+    try:
+        client = source / "client"
+        rock = (root / "dev/rock-bullet/java/RockBulletCheck.java").read_text(encoding="utf-8")
+        wind = (root / "dev/sonic-boom/java/SonicBoomCheck.java").read_text(encoding="utf-8")
+        raw = (client / "ui/PaperScreen.java").read_text(encoding="utf-8")
+        paper = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], raw)
+        chant = JAVA_NON_CODE.sub(" ", (client / "ClientChant.java").read_text(encoding="utf-8"))
+        bindings = dict(re.findall(r'\b(\w+)\s*=\s*ResourceLocation\.parse\(Spell\.(\w+)\)', chant))
+        images = dict(re.findall(r'\b(\w+)\s*=\s*art\("(\w+)"\)', paper))
+        routes = dict(re.findall(r'case\s+Spell\.(\w+)\s*->\s*(\w+);', paper))
+        for key, image, method, renderer in (
+                ("SONIC_BOOM", "wind_sonic_boom", "sonicBoom", "ClientSonicBoom"),
+                ("SONIC_BLAST", "wind_sonic_blast", "sonicBlast", "ClientSonicBlast"),
+                ("ROCK_BULLET", "earth_rock_bullet", "rockBulletProgress", "RockBulletRenderer"),
+                ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
+                ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
+                ("ICICLE_EDGE", "water_icicle_edge", "edgeProgress", "IcicleEdgeRenderer"),
+                ("ICICLE_FIELD", "water_icicle_field", "fieldProgress", "ClientField")):
+            body = chant.partition(f" {method}(")[2].partition("}")[0]
+            selectors = re.findall(r"(\w+)\.equals\(motion\.effect\(\)\)", body)
+            vfx = JAVA_NON_CODE.sub(" ", (client / f"vfx/{renderer}.java").read_text(encoding="utf-8"))
+            if [bindings.get(s) for s in selectors] != [key] or f"ClientChant.{method}(" not in vfx:
+                errors.append(f"施法动作串术 {key} 应由 {renderer} 读取 {method} 对应的独立效果")
+            if images.get(routes.get(key)) != image:
+                errors.append(f"K 与教材插画串术 {key} 应显示 {image}")
+    except OSError as exc:
+        return [*errors, f"无法核对施法动作和插画 {exc}"]
+
+    # Snapshot positions and rendered positions can differ by a full simulation step.
+    if "shot.xOld + partial * (shot.getX() - shot.xOld)" not in rock or "Math.abs(renderedX -" not in rock:
+        errors.append("石弹侧视取样须按画面插值位置判断，不能使用下一刻的坐标")
+    if 'if (front) frame.writeToFile(REPORT.resolveSibling("front-" + index' not in wind:
+        errors.append("真空波正面弧刃需保留同一刻内的连续帧，不能只拍每刻第一帧")
+
+    # Independent init scripts may use the same output even when Git reports no shared files.
+    outputs = {}
+    for path in sorted((root / "dev").glob("*/check.gradle")):
+        gradle = path.read_text(encoding="utf-8")
+        for folder in re.findall(r"""(?m)^\s*layout\.buildDirectory\.set\(file\(['"]([^'"]+)['"]\)\)""", gradle):
+            key = folder.rstrip("/").casefold()
+            other = outputs.setdefault(key, path.parent.name)
+            if other != path.parent.name:
+                errors.append(f"实机驱动共用构建目录 {folder} 影响 {other} 和 {path.parent.name}")
     return errors
 
 
@@ -1326,6 +1382,8 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
         errors.append("冰结领域无伤害，悬停与像素检查都应排除伤害色")
     # Check the actual inventory command and the received item, independently of shelf order.
     probe = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", shelf))
+    if "super.render(g,-1,-1,partial);" not in probe:
+        errors.append("书架封面取证时须移开指针，避免第三排悬停框遮住其他教材")
     if (re.search(r"(?:ModItems\.TEXTBOOKS|shelf)\.get\(\d+\)", probe)
             or "item.get().spellId().equals(Spell.LIGHTNING)" not in probe
             or "!book.spellId().equals(Spell.LIGHTNING)" not in probe):
@@ -1623,6 +1681,8 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("TreeHistory", 'ATTACHMENTS.register("tree_cuts",', "cuts", "getList", "put"),
             ("FloodWater", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_flood_water")',
              "Sources", "getLongArray", "putLongArray"),
+            ("FieldIceData", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_icicle_fields")',
+             "Ice", "getLongArray", "putLongArray"),
             ("FloodWater", "newFloodOrigin(", "Origins", "getList", "put"),
             ("FloodOrigin", "LongOpenHashSet", "Water", "getLongArray", "putLongArray"),
             ("SpellProjectile", "attackOrigin", "AttackOrigin", "getList", "put")):
@@ -1636,6 +1696,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
+                          ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
                           ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
@@ -1657,6 +1718,9 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     glow = code(source / "client/vfx/ClientHeatHand.java")
     if "if(state.is(BlockTags.SNOW))returnBlocks.AIR.defaultBlockState();" not in heat:
         errors.append("灼热手须将整类雪直接汽化，不能让细雪或雪块产水")
+    if ("if(state.phase()==ChantPackets.Phase.COMPLETED&&HEAT_EFFECT.equals(state.effect()))"
+            "CASTERS.remove(state.casterId());" not in chant):
+        errors.append("灼热手完成后应立即清掉手势，未击中也不能等待蒸汽包")
     if "HeatHand.hold(" in chant or "ClientHeatHand.age(" in chant or "HeatHand.DURATION" in glow:
         errors.append("灼热手收手后不得用防冻计时维持手势或掌光")
 
@@ -2419,6 +2483,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
 
     errors.extend(check_textbooks(source, assets, data, definitions, resource))
     errors.extend(check_book_counts(root, definitions, resource(lang_dir / "zh_cn.json")))
+    errors.extend(check_sibling_clients(root, source))
     errors.extend(check_textbook_probes(root, definitions))
 
     # 8c. K 面板研习册控件必须使用独立样式，不能把教科书按钮一并染色。

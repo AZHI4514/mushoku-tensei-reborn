@@ -45,8 +45,8 @@ import static com.azhi.mushoku.magic.core.ChantMastery.THRESHOLD;
 
 /** Script the real key binding and a crossing shot in a fresh, disposable flat world. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
-public final class SonicCheck {
-    private static final Path REPORT = Path.of(System.getProperty("mushoku.sonic.report"));
+public final class SonicBoomCheck {
+    private static final Path REPORT = Path.of(System.getProperty("mushoku.sonicBoom.report"));
     private static final Set<String> CAPTURES = new HashSet<>();
     private static final ArrayList<String> SAMPLES = new ArrayList<>();
     private static final int CLEAR_BY = 540;
@@ -234,7 +234,11 @@ public final class SonicCheck {
         }
         boolean still = picture != null && CAPTURES.add(picture);
         boolean record = shot != null && lastStep != world;
-        if (still || record) {
+        // Position updates can arrive between renders of the same client tick. The first frame
+        // alone can jump from the palm to a distant blade, missing the wide crest entirely.
+        boolean front = shot != null && world > 125 && world < 315 && shot.distance() <= 10;
+        if (still || record || front) {
+            int index = frames;
             var frame = Screenshot.takeScreenshot(mc.getMainRenderTarget());
             int at = world;
             String label = picture;
@@ -243,6 +247,7 @@ public final class SonicCheck {
                 try (frame) {
                     if (still) frame.writeToFile(REPORT.resolveSibling(label + ".png"));
                     if (record) frame.writeToFile(REPORT.resolveSibling("tick-" + at + ".png"));
+                    if (front) frame.writeToFile(REPORT.resolveSibling("front-" + index + ".png"));
                 } catch (Throwable error) {
                     ERROR.compareAndSet(null, error);
                 }

@@ -148,6 +148,36 @@ public class MergedSpellBookGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "gametest_exodus")
+    public static void windSpellsSwitchDuringRecoveryWithoutSwappingTheirEffects(GameTestHelper h) {
+        var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(13, 3, 2)));
+        var p = ConfinementGameTests.player(h, pos, Spell.SONIC_BOOM, ChantMastery.EMPTY);
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.SONIC_BLAST));
+        PlayerSpells.editBar(p, ResourceLocation.parse(Spell.SONIC_BLAST), true);
+        var nearby = p.getBoundingBox().inflate(5);
+        PlayerChants.start(p);
+        ConfinementGameTests.advance(p, 160);
+        var blades = h.getLevel().getEntitiesOfClass(SonicBoomEntity.class, nearby, e -> e.getOwner() == p);
+        h.assertTrue(blades.size() == 1 && p.getData(PlayerMana.MANA) == 85,
+                "The first cast must launch one 15-mana wind blade");
+        PlayerSpells.select(p, Optional.empty());
+        h.assertTrue(Spell.SONIC_BLAST.equals(PlayerSpells.current(p).selected()), "V skipped Sonic Blast");
+        PlayerChants.start(p);
+        ConfinementGameTests.advance(p, 240);
+        var waves = h.getLevel().getEntitiesOfClass(SonicBlastEntity.class, nearby, e -> e.getOwner() == p);
+        h.assertTrue(waves.size() == 1 && !blades.getFirst().isRemoved() && p.getData(PlayerMana.MANA) == 53
+                && PlayerSpells.current(p).mastery(Spell.School.WIND).full() == 2,
+                "Expected a distinct 32-mana wave with shared wind practice");
+        PlayerSpells.select(p, Optional.empty());
+        PlayerChants.start(p);
+        h.assertTrue(Spell.SONIC_BOOM.equals(PlayerSpells.current(p).selected()) && !PlayerChants.active(p),
+                "Switching back cleared wind blade recovery");
+        blades.getFirst().discard();
+        waves.getFirst().discard();
+        PlayerChants.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+        h.succeed();
+    }
+
     @GameTest(template = "gametest_fortress")
     public static void bothIceSpellsSharePracticeButNotRecovery(GameTestHelper h) {
         var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(7, 4, 3)));

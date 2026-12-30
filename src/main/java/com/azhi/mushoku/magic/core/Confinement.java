@@ -3,6 +3,7 @@ package com.azhi.mushoku.magic.core;
 import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
 import com.azhi.mushoku.magic.core.earth.PillarPlan;
 import com.azhi.mushoku.magic.core.earth.RockBullet;
+import com.azhi.mushoku.magic.core.earth.Sandstorm;
 import com.azhi.mushoku.magic.core.earth.StoneCannon;
 import com.azhi.mushoku.magic.core.fire.ExFlame;
 import com.azhi.mushoku.magic.core.fire.ExodusFlame;
@@ -52,6 +53,7 @@ public final class Confinement {
             case Spell.EXODUS -> ExodusFlame.RANGE;
             case Spell.ROCK_BULLET -> RockBullet.RANGE;
             case Spell.STONE_CANNON -> StoneCannon.RANGE;
+            case Spell.SANDSTORM -> Sandstorm.RANGE;
             case Spell.PILLAR -> PillarPlan.RANGE;
             case Spell.HEDGEHOG -> HedgehogPlan.RANGE;
             default -> 0;

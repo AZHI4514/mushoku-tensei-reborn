@@ -246,12 +246,14 @@ public final class RockBulletCheck {
         if (world > 380 && world < 386 && shot == null) picture = "side-empty";
         if (OBSERVER) picture = observerFrame(mc, shot);
         else if (shot != null) {
-            double z = shot.getZ() - base.getZ(), x = shot.getX() - base.getX();
+            double z = shot.getZ() - base.getZ();
+            // The tracked position can be a full three blocks ahead of the visible crossing.
+            double renderedX = shot.xOld + partial * (shot.getX() - shot.xOld);
             if (shot.impact() == null) {
                 if (z > 3 && z < 10 && world < 215) picture = "flight";
                 if (z > 12 && world < 215) picture = "far";
                 if (z > 4 && world > 310 && world < 345 && mana == 12) picture = "shortened";
-                if (world >= 386 && world < 405 && Math.abs(x - .5) <= 3) picture = "side";
+                if (world >= 386 && world < 405 && Math.abs(renderedX - (base.getX() + .5)) <= 1.75) picture = "side";
                 if (world > 430 && z > 3 && mana == 8) picture = "silent";
             } else if (world < 215) {
                 var hit = shot.impact();

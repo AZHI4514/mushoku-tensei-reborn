@@ -28,12 +28,21 @@ def check(root):
 
     # Use the widest bright front during the first real cast, not an assumed network delay.
     stream = (root / "samples.txt").read_text(encoding="utf8").splitlines()
-    ticks = {int(s.split()[1]) for s in stream if "distance=" in s and 125 < int(s.split()[1]) < 315}
-    if not ticks:
+    # Tie frames to the first cast and camera. Never substitute the later silent or side views.
+    paths = set()
+    for row in stream:
+        if "distance=" not in row or "FIRST_PERSON" not in row:
+            continue
+        frame, tick = map(int, row.split()[:2])
+        if 125 < tick < 315:
+            paths.add(root / f"tick-{tick}.png")
+            extra = root / f"front-{frame}.png"
+            if extra.is_file():
+                paths.add(extra)
+    if not paths:
         raise AssertionError("No flight sample")
     candidates = []
-    for tick in sorted(ticks):
-        path = root / f"tick-{tick}.png"
+    for path in sorted(paths):
         bright, _ = pixels(path)
         y, x = np.where(bright)
         if x.size < 600:

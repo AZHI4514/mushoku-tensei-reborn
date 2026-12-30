@@ -189,6 +189,47 @@ public class IcicleFieldGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "gametest_exodus", batch = "field_heat")
+    public static void oneHeatCastRestoresOnlyPermanentWaterAndVaporizesSnow(GameTestHelper h) {
+        var p = caster(h);
+        var level = h.getLevel();
+        var at = h.absolutePos(CENTER);
+        var temporary = CENTER.east(2);
+        h.setBlock(CENTER, Blocks.WATER);
+        h.setBlock(temporary, Blocks.WATER);
+        FloodWater.get(level).hold(h.absolutePos(temporary), level.getGameTime());
+        p.setXRot((float) Math.toDegrees(Math.atan2(p.getEyeHeight() - .85, 10)));
+        h.assertTrue(IcicleFieldCast.activate(p), "Field did not start on the natural source");
+        h.runAfterDelay(24, () -> {
+            var data = FieldIceData.get(level);
+            h.assertTrue(ice(h, CENTER) && ice(h, CENTER.above()) && ice(h, temporary)
+                    && data.owns(at) && data.owns(h.absolutePos(temporary)), "Both sources and air must first freeze");
+            // Aim at the field from inside it. Put ordinary ice and snow in the same thaw sphere.
+            p.setPos(Vec3.atBottomCenterOf(at.north(1)));
+            p.setXRot(0);
+            var snow = CENTER.west(2);
+            var ordinary = CENTER.west(3);
+            h.setBlock(snow, Blocks.SNOW_BLOCK);
+            h.setBlock(snow.above(), Blocks.SNOW);
+            h.setBlock(snow.south(), Blocks.POWDER_SNOW);
+            h.setBlock(ordinary, Blocks.BLUE_ICE);
+            h.assertTrue(FieldFreeze.trapped(p), "Rescue needs a trapped player");
+            p.setTicksFrozen(40);
+            h.assertTrue(HeatHandCast.activate(p) && !FieldFreeze.trapped(p) && p.getTicksFrozen() == 0,
+                    "Heat did not free the player");
+            h.assertTrue(h.getBlockState(CENTER).getFluidState().isSource()
+                    && h.getBlockState(ordinary).getFluidState().isSource(), "Lost natural water or melted blue ice");
+            h.assertTrue(h.getBlockState(CENTER.above()).isAir() && h.getBlockState(temporary).isAir(),
+                    "Field ice turned air or temporary flood water into permanent water");
+            h.assertTrue(h.getBlockState(snow).isAir() && h.getBlockState(snow.above()).isAir()
+                    && h.getBlockState(snow.south()).isAir(), "Snow survived or made water during a field rescue");
+            h.assertTrue(!data.owns(at) && !data.owns(h.absolutePos(temporary)) && ice(h, CENTER.south(5)),
+                    "Thaw retained ownership or erased the far edge of the field");
+            HeatHandCast.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "gametest_exodus", batch = "field_reload")
     public static void fieldSourceAndOverlapsSurviveSave(GameTestHelper h) {
         var p = caster(h);
