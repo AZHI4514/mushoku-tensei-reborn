@@ -1,3 +1,37 @@
+# HANDOFF · 真空波表现优化｜2026-12-30
+
+## 当前状态
+
+**独立分支已完成，未合并、未推送。** D:/Develop/mtr-sonic-boom-vfx，fix/sonic-boom-vfx 从本地 main@7db6736b 创建。功能、实机图与检查为 35c8c350，取最新提交可带本交接。无待裁决项。[当前进度](NOTES.md) · [实机图](docs/player-media/guide/sonic-boom.jpg) · [规格](docs/specs/2026-12-30-sonic-boom-vfx.md) · [计划](docs/plans/2026-12-30-sonic-boom-vfx.md)
+
+- 真空波与爆音冲击波共用聚风和弹体特效。真空波仍为 15 魔、4 格宽、40 格/秒、32 格射程，每目标一次 11 点，平地击退约 4 格。波心过 1×1，实墙挡两翼，不破坏方块。
+- [本地正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `74db437600647fcb95019f5fec8aa8be96228478e0004c2fb80d1ff5c367c361`。[387 类和 226 份资源](runs/wind-vfx/audit.log)与构建输出逐字节相同。与 main 成品对照，没有玩法、注册、咏文、按键、协议或存档差异。构建产物和 runs 证据仅本机可见。
+
+## 已改文件
+
+- [SonicWaveRenderer](src/main/java/com/azhi/mushoku/client/vfx/SonicWaveRenderer.java) 统一两术手掌锚点、凝聚曲线、场景折射、三层波面、遮挡纹理与气流。复用原 sonic_blast 着色器。删除 WindBladeMesh 及三份旧着色器，更新许可说明。
+- [ClientSonicBoom](src/main/java/com/azhi/mushoku/client/vfx/ClientSonicBoom.java) 沿自身同步坐标插值，波面半径限制到自身半宽，按平行路径判断实墙，撞击和终点按本术消散。[ClientSonicBlast](src/main/java/com/azhi/mushoku/client/vfx/ClientSonicBlast.java) 保留扩张、破墙遮挡和碎屑。每个弹体独立释放遮挡纹理。
+- [BookEffects](src/main/java/com/azhi/mushoku/client/ui/BookEffects.java) 和两份语言同步波宽与气浪击退、不破墙。独立手势、咒文、插画和 HUD 仍分别识别两术。[指南](README.md)四图取自[真实客户端帧](runs/wind-vfx/guide.log)。
+- [契约](tests/contracts.py)检查掌风和弹体接线、独立选择、悬停与旧资源。保留[实机像素检查](dev/sonic-boom/verify.py)，核对两视角气团、环形波面、侧面、取消、墙体、收尾、图标、施法条、冷却和魔力。
+
+## 待办
+
+本轮无剩余开发任务。只保留工作树和分支，等待用户另行授权。与 main 的[只读预检](runs/wind-vfx/preflight.log)无冲突。同期工作树包含未提交快照，未集成，部分账本文档同改。若主线或其他分支继续前进，仅复查变化部分。
+
+- [定向单测](runs/wind-vfx/audit.log)共 24 项。[独立服及构建](runs/wind-vfx/resume-server.log)共 23 项，含真空波 8、爆音冲击波 14、同人切换 1。独立服使用 runs/wind-vfx/targeted 限制注册，未改仓库 GameTest。首轮过滤缺少 FlameExplosionProbe，只影响测试服编译，补齐后跳过已过单测。首启提示缺 server.properties 后已生成。
+- [中英 K 与书页](runs/wind-vfx/panel.log)各三种界面宽度、三档含改键，共 36 组。[本术真实悬停](runs/wind-vfx/hover-pixels.log)中英各一，含 480 和 320 宽布局。首版英文介绍两句话被既有契约拦截，已改为一句。首轮中文世界仅英文说明不同，恢复版与其余客户端的产品类和资源均对齐最终包。
+- [真空波临时世界](runs/wind-vfx/green-client.log)取消、完整、截短、无咏唱后魔力为 100、85、70、55，目标剩余 9、9、9、20，实际击退 3.985 格。[爆音冲击波实机](runs/wind-vfx/blast.log)与[像素检查](runs/wind-vfx/blast-pixels.log)均通过。[模拟旁观](runs/wind-vfx/observer-pixels.log)用集成服发咏唱状态给 RemotePlayer，检查两术、中断、掌风离开重入及同一发弹体移出追踪再于 12 格处重新追踪。未验公网联机、第三方光影和个人存档。
+
+## 踩过的坑
+
+- [首轮隔离撤修](runs/wind-vfx/proof.log)逐项撤中英、波宽和掌风。换回 7db6736b 的真空波绘制与配套旧着色器时，[按键与结算仍过](runs/wind-vfx/red-client.log)，[新画面检查退出 1](runs/wind-vfx/original-final-pixels.log)，明确命中两视角缺气团、正面缺环形波面。897 个输入逐字节还原，源码通过。
+- 首次复原实机的第 759 帧已有 4 格位置，但仅 25 个画面像素，固定取首帧造成[误报](runs/wind-vfx/green-pixels.log)。第 760 帧同一次发射、第一人称、6 格可见 26767 像素。现在从本次 4–6 格连续帧选同一图检查波面和 HUD，保持原门槛。保留新快检单撤取样修复，[仅取样断言失败](runs/wind-vfx/sample-red.log)。恢复后[源码和成品契约](runs/wind-vfx/sample-green.log)通过。
+- 最终以同一脚本直接检查已取得的三组帧，旧版失败、[复原版 29/32 扇区](runs/wind-vfx/restored-final-pixels.log)、[指南版 30/32](runs/wind-vfx/guide-final-pixels.log)均符合预期。见[恢复终验](runs/wind-vfx/replay.log)和[旧资源混入包的单项检查](runs/wind-vfx/stale-jar.log)。仅在渲染或驱动输入有变时按 dev/sonic-boom/check.gradle 的命令重取样。
+
+---
+
+以下记录属于合并前的主线历史，沿用当时各工作树的路径与结论。
+
 # HANDOFF · 七门新术与灼热手集成｜2026-12-30
 
 ## 当前状态
