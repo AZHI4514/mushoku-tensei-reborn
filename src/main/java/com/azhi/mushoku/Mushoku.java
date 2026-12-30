@@ -37,6 +37,7 @@ public final class Mushoku {
         NeoForge.EVENT_BUS.addListener(PlayerChants::logout);
         NeoForge.EVENT_BUS.addListener(PlayerChants::dimensionChanged);
         PlayerSpells.register(NeoForge.EVENT_BUS);
+        com.azhi.mushoku.magic.runtime.GrownTrees.register(NeoForge.EVENT_BUS);
         PlayerMana.ATTACHMENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(PlayerMana::onLogin);
         NeoForge.EVENT_BUS.addListener(PlayerMana::onRespawn);

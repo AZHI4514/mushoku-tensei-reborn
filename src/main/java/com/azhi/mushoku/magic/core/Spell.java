@@ -38,6 +38,7 @@ public record Spell(String id, String name, School school, Rank rank, int mana, 
 
     public static final String EXODUS = "mushoku_tensei_reborn:fire_exodus_flame";
 
+    public static final String HEALING = "mushoku_tensei_reborn:healing_healing";
     public static final String CONFINEMENT = "mushoku_tensei_reborn:barrier_confinement_barrier";
 
     public enum School { WATER, FIRE, WIND, EARTH, HEALING, DETOXIFICATION, DIVINE, BARRIER, SUMMONING }

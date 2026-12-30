@@ -37,3 +37,6 @@ config="mushoku_tensei_reborn.storm.mixins.json"
 
 [[mixins]]
 config="mushoku_tensei_reborn.confinement.mixins.json"
+
+[[mixins]]
+config="mushoku_tensei_reborn.healing.mixins.json"

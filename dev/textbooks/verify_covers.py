@@ -19,9 +19,11 @@ def compare(directory: Path, jar: Path) -> None:
     _, left, top, labels = line.split(" ", 3)
     books = re.findall(rf"{MOD}:(spell_book_\w+)", labels)
     grid = Image.open(directory / "creative.png").convert("RGB")
-    if len(set(books)) != len(books) or len(books) != 15 or grid.size != (1140, 810):
-        raise SystemExit("Expected 15 distinct books at the capture resolution")
     with ZipFile(jar) as archive:
+        expected = {"spell_book_" + Path(n).stem for n in archive.namelist()
+                    if n.startswith(f"data/{MOD}/spell/") and n.endswith(".json")}
+        if len(set(books)) != len(books) or set(books) != expected or grid.size != (1140, 810):
+            raise SystemExit(f"Expected {len(expected)} distinct books at the capture resolution")
         for i, book in enumerate(books):
             name = f"assets/{MOD}/models/item/{book}.json"
             layer = json.loads(archive.read(name))["textures"]["layer0"]

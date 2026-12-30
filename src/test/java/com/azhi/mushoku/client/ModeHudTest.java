@@ -33,10 +33,39 @@ class ModeHudTest {
             assertEquals(mode == ATTACK || mode == FIREWORKS, mode.matches(Spell.FIREBALL));
             assertEquals(mode == WALL || mode == FORTRESS, mode.matches(Spell.FORTRESS));
             assertEquals(mode == DEFAULT, mode.matches(Spell.WATER));
-            assertEquals(mode, mode.alternate().alternate());
+            boolean healing = mode == SELF || mode == OTHER || mode == TREE;
+            assertEquals(healing, mode.matches(Spell.HEALING));
+            var twice = mode.alternate().alternate();
+            assertEquals(mode, healing ? twice.alternate() : twice);
         }
         assertEquals(WALL, earth(FortressPlan.Mode.WALL));
         assertEquals(FORTRESS, earth(FortressPlan.Mode.FORTRESS));
+    }
+
+    @Test void healingCyclesThreeIndependentChoices() {
+        var selection = new ModeSelection();
+        for (var expected : new SpellMode[]{SELF, OTHER, TREE, SELF}) {
+            assertEquals(expected, selection.current(Spell.HEALING));
+            selection.toggle(Spell.HEALING);
+            assertEquals(ATTACK, selection.current(Spell.FIREBALL));
+            assertEquals(WALL, selection.current(Spell.FORTRESS));
+        }
+        selection.reset();
+        assertEquals(SELF, selection.current(Spell.HEALING));
+    }
+
+    @Test void threeIconsFitAtEveryVanillaWidth() {
+        for (int w = 320; w <= 512; w++)
+            for (int key : new int[]{18, 30, 66})
+                for (int reserved : new int[]{0, 29}) {
+                    var mana = ManaGauge.layout(w, 240, reserved, 54, 30);
+                    var plate = ModeLayout.layout(w, mana, 30, key, 3);
+                    int end = plate.iconsX() + 3 * plate.iconSize() + 2;
+                    assertEquals(end, plate.iconsX() + plate.span());
+                    assertTrue(plate.stacked() && plate.keyY() >= 159);
+                    assertTrue(end <= plate.left() + plate.width() - 2);
+                    assertTrue(plate.raisedKey() || end <= plate.keyX());
+                }
     }
 
     @Test void clearOfHotbarManaAndStatusEvenWithShieldAndLongBindings() {

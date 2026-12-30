@@ -39,7 +39,7 @@ public final class ClientWater {
     private ClientWater() {}
 
     static int live() {
-        return pictures.values().stream().mapToInt(p -> p.drops.size()).sum() + ClientFireworks.live();
+        return pictures.values().stream().mapToInt(p -> p.drops.size()).sum() + ClientFireworks.live() + ClientHealing.live();
     }
     static int addedThisFrame() { return added; }
 

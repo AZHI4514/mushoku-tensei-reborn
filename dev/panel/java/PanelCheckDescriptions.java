@@ -33,6 +33,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.FLAME_SLICE, "flame_slice_hint"),
             Map.entry(Spell.FIREBALL, "fireball_hint"),
             Map.entry(Spell.PILLAR, "pillar_hint"),
+            Map.entry(Spell.HEALING, "healing_hint"),
             Map.entry(Spell.CONFINEMENT, "confinement_hint"),
             Map.entry(Spell.WATER, "water_hint"),
             Map.entry(Spell.STORM, "storm_hint"),
@@ -75,6 +76,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "fireball" -> Spell.FIREBALL;
             case "pillar" -> Spell.PILLAR;
             case "hedgehog" -> Spell.HEDGEHOG;
+            case "healing" -> Spell.HEALING;
             case "barrier" -> Spell.CONFINEMENT;
             default -> throw new AssertionError("Unknown panel chapter");
         };
@@ -103,7 +105,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
                     var progress = SpellProgress.EMPTY.grant(spell, catalog).withMastery(spell.school(), mastery);
                     MagicUi.view = SpellView.of(catalog, progress);
                     var cast = chant.getTranslatedKeyMessage();
-                    boolean hasMode = spell.id().equals(Spell.FORTRESS) || spell.id().equals(Spell.FIREBALL);
+                    boolean hasMode = spell.id().equals(Spell.HEALING) || spell.id().equals(Spell.FORTRESS) || spell.id().equals(Spell.FIREBALL);
                     var hint = hasMode ? text(HINTS.get(spell.id()), mode.getTranslatedKeyMessage(), cast)
                             : text(HINTS.get(spell.id()), cast);
                     var intro = text("intro", hint).getString();

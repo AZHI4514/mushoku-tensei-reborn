@@ -2,6 +2,7 @@ package com.azhi.mushoku.client.ui;
 
 import com.azhi.mushoku.magic.core.Blizzard;
 import com.azhi.mushoku.magic.core.Confinement;
+import com.azhi.mushoku.magic.core.Healing;
 import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
@@ -97,6 +98,9 @@ record BookEffects(Component left, Component right) {
                     projectile(HedgehogPlan.STONE_RADIUS, HedgehogPlan.SPEED),
                     row(blocks("thorn_radius", HedgehogPlan.AREA), time("rise", HedgehogPlan.RISE)),
                     row(time("last_rise", HedgehogPlan.LAST_RISE), time("duration", HedgehogPlan.END)));
+            case Spell.HEALING -> List.of(
+                    row(value("healed", Healing.HEALTH, RANGE), blocks("range", Healing.RANGE)),
+                    row(field("graft", text("minutes", Healing.MINUTES), TIME), Component.empty()));
             case Spell.CONFINEMENT -> List.of(
                     row(blocks("range", Confinement.RANGE), permanent()),
                     row(blocks("radius", Confinement.RADIUS), blocks("diameter", 2 * Confinement.RADIUS)),

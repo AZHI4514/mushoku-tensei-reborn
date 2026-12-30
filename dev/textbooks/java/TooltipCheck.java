@@ -45,6 +45,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.PILLAR, "11 48 4 10 1.1 1"),
             Map.entry(Spell.FORTRESS, "11 5 5 7 4 4"),
             Map.entry(Spell.HEDGEHOG, "20 48 0.5 30 5 0.3 0.55 1.8"),
+            Map.entry(Spell.HEALING, "6 5 5"),
             Map.entry(Spell.CONFINEMENT, "24 4 8 1 4"));
     private static final List<String> log = new ArrayList<>(), errors = new ArrayList<>();
     private static String pending;
@@ -124,7 +125,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(1).contains(MagicUi.text(entry.learned() ? "known" : "unknown").getString()), "learned");
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
-        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT).contains(entry.id()))
+        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.HEALING, Spell.CONFINEMENT).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
@@ -134,6 +135,13 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                 .map(java.util.regex.MatchResult::group).toList();
         require(String.join(" ", values).equals(EFFECTS.get(entry.id())), "wrong effect values " + values);
         // Numeric order alone cannot detect swapped labels, especially when radius and height both equal 4.
+        if (entry.id().equals(Spell.HEALING)) {
+            String stats = String.join(" ", rows.subList(3, header - 1));
+            boolean zh = pending.startsWith("zh_cn-");
+            require(stats.contains(zh ? "回复生命 6" : "Heal 6")
+                    && stats.contains(zh ? "射程 5格" : "Range 5m")
+                    && stats.contains(zh ? "接树时限 5 分钟" : "Rejoin tree 5 min"), "wrong Healing units " + stats);
+        }
         if (entry.id().equals(Spell.CONFINEMENT)) {
             String sizes = String.join(" ", rows.subList(3, header - 1));
             boolean zh = pending.startsWith("zh_cn-");
@@ -177,7 +185,8 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
 
     static void verify(Path report) throws IOException {
         Files.write(report.resolveSibling("hover.txt"), log);
-        require(samples == 31, "drawn " + samples + " of 31");
+        int expectedSamples = 2 * EFFECTS.size() + 1;
+        require(samples == expectedSamples, "drawn " + samples + " of " + expectedSamples);
         if (!errors.isEmpty()) {
             Files.write(report.resolveSibling("errors.txt"), errors);
             throw new AssertionError(errors.size() + " issues, first " + errors.getFirst());

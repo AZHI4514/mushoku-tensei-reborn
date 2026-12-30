@@ -1,0 +1,44 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/healingCheck -I dev/healing/check.gradle runClient
+allprojects { project ->
+    layout.buildDirectory.set(file('build/healingCheck'))
+    def reopen = providers.gradleProperty('reopenForest').orNull
+    def forest = reopen || project.hasProperty('forest')
+    def run = file("runs/healingCheck/${reopen ? UUID.fromString(reopen) : UUID.randomUUID()}")
+    def report = new File(run, reopen ? 'reopened.txt' : 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/healing/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('HUD probe is for development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.healing.report', report.absolutePath
+            systemProperty 'mushoku.healing.forest', forest.toString()
+            systemProperty 'mushoku.healing.reopen', (reopen != null).toString()
+            programArguments.addAll '--username', 'HealingCheck', '--width', '960', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                if (reopen && !new File(run, 'saves/HealingForest/level.dat').exists())
+                    throw new GradleException('No forest sample')
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No healing samples in $run")
+                println report.getText('UTF-8')
+                if (!report.getText('UTF-8').startsWith("PASS ")) throw new GradleException("Healing failed. See $report")
+            }
+        }
+    }
+}
