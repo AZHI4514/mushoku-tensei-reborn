@@ -1,3 +1,12 @@
+## 初级 Healing｜2026-12-30
+
+- 本次用户要求在 main 的独立树与分支完成初级治愈，恢复生命或接回天然、栽种长成的树，排除手搭方块。按设定、两份动图及现行 UI/HUD 和教科书实现。90 轮内记账，不重复未变验证，保留检查并隔离撤修复验。只预检，不合并、不推送，旧授权不适用。
+- 用户本轮裁决｜治愈初级 Healing，4 魔，回复 6 点（3 颗心），射程 5 格。左 Alt 轮换自疗、治疗他人、接树，目标无效不扣魔。接回整株原貌，仅耗魔，可重复采木，砍后仅 5 分钟有效。取代自动选目标、单格、消耗木材、永久及 10 分钟留存备选。当前书只读、管理员授术、三档练习不变。
+- 注册｜healing_healing 为治愈系法术与同名效果，spell_book_healing_healing 排在土系后，沿用九系和同一 HUD。start_chant 追加三种治疗模式并升至 v5，取代 v4，联机两端需一起更新，healing_bloom 仅同步成功时的表现。
+- 用户补充裁决｜只认装本版后新生成、新长成的树，拒绝根据旧区块外观猜测。治疗他人含其他玩家和活着的生物，包括动物与怪物。
+- 登记｜区块附件 grown_trees 记录原版 TreeFeature 实际生成的树木坐标，砍伐记录按维度以游戏刻计时，6000 tick 时失效；不扫描旧区块猜树。公开事件没有生成时的原木、根和树叶集合，只为此与方块来源失效使用原版内部钩子。
+- 补充登记｜tree_cuts 为每个维度保留的限时砍伐快照。仅最初砍伐启动时钟，按世界游戏刻计时。
+
 # RULES · 灼热手｜2026-12-30
 
 - 本轮用户指定灼热手 Heat Hand。按《魔术设定.md》火初级、耗魔 4、持续 12 秒、辅助无伤害、三档时长，参照 Heat_Hand.webp 和 AZHI4514/orbital-laser 可适用实现并保留许可。对接现有双语介绍、一术一书、K 和 HUD。历史 15 术开放范围由本次新增一术更新。
@@ -348,14 +357,15 @@
 | 类别 | 已在本分支核实的 ID |
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 5、火 7、土 4、结界 1，按系别、等级、ID 排列 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 5、火 7、土 4、治愈 1、结界 1，按系别、等级、ID 排列 |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_deep_mist`、`water_blizzard_storm`。豪雷与雷光共用积雨云实体 |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog` |
+| 治愈系法术 → 同名效果 | `healing_healing`，三种模式共用治愈系练习 |
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
 | 当前伤害类型 | `water`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`vfx_sample` |
-| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`burning_place_view`、`heat_hand_view`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
+| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
 - `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。起手模式请求为第 4 版，不接受土枪作为土砦模式。
 - `spell_view` 第 4 版同步本人的九系三段进度、所选术与最多 10 格快捷栏，保留面板所需的硬直时长。冷却按术 ID 分别同步。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
@@ -371,8 +381,8 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。17 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
-- 初始上限可施放已获授的水弹、四门火系初级。中级及以上需管理员提高上限并保证余额充足。
+- 新玩家未学任何术。18 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 初始上限可施放已获授的水弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
 - `/mushoku mastery get|reset <玩家> <属性>` 查询或清空本系，`/mushoku mastery set <玩家> <属性> full|shortened|silent|all <次数>` 设置非负计数。施法和土枪待落地时只允许查询。下调前段暂时锁住后段，保留后段次数。
@@ -386,6 +396,7 @@
 | 法术 | 等级 | 耗魔 | 咏唱 / 硬直（tick） | 命中 |
 | --- | --- | ---: | --- | --- |
 | `barrier_confinement_barrier` 封锁结界 | 王级 | 100 | 600 / 100 | 射程 24 格，半径 4 格，永久，沿用原破界判定 |
+| `healing_healing` 治愈 | 初级 | 4 | 100 / 0 | 5 格，恢复 6 点生命或接回首次砍伐后 5 分钟内的原树 |
 | `water_waterball` 水弹 | 初级 | 4 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |
 | `water_deep_mist` 浓雾 | 中级 | 15 | 160 / 10 | 原地扩散到半径 16 格，持续 24 秒 |
 | `water_blizzard_storm` 吹雪 | 上级 | 25 | 240 / 20 | 全向冰砾，最远 12 格，1 秒判定，每目标最多 20 点 |

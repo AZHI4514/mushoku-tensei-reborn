@@ -55,7 +55,7 @@ public final class ChantOverlay {
             if (reading == null || player.isInvisibleTo(mc.player) || player.distanceToSqr(mc.player) > 48 * 48) continue;
             boolean first = player == camera.getEntity() && !camera.isDetached();
             var ink = new Ink(mc.font, new PoseStack(), buffers, reading,
-                    ClientChant.isEarth(player), ClientChant.fireChant(player));
+                    ClientChant.isEarth(player), ClientChant.fireChant(player), ClientChant.healing(player));
             // Capture the line even off camera. Looking back must not move it to the caster's new position.
             var beat = reading.frame().current();
             var track = ClientChant.verses(player);
@@ -91,7 +91,7 @@ public final class ChantOverlay {
         if (reading == null) return;
         var graphics = event.getGuiGraphics();
         var pose = graphics.pose();
-        var ink = new Ink(mc.font, pose, graphics.bufferSource(), reading, ClientChant.isEarth(mc.player), ClientChant.fireChant(mc.player));
+        var ink = new Ink(mc.font, pose, graphics.bufferSource(), reading, ClientChant.isEarth(mc.player), ClientChant.fireChant(mc.player), ClientChant.healing(mc.player));
         float width = graphics.guiWidth(), height = graphics.guiHeight();
         var palm = FirstPersonCastingArms.cameraPalm(mc.player, partial);
         pose.pushPose();
@@ -136,8 +136,8 @@ public final class ChantOverlay {
         pose.popPose();
     }
 
-    private record Ink(Font font, PoseStack pose, MultiBufferSource buffers, Reading reading, boolean earth, boolean fire) {
-        private int tint() { return fire ? 0xff7832 : earth ? 0xffb16a : reading.storm() ? 0xd6c6ff : 0x91f3ff; }
+    private record Ink(Font font, PoseStack pose, MultiBufferSource buffers, Reading reading, boolean earth, boolean fire, boolean healing) {
+        private int tint() { return healing ? 0xd3ff83 : fire ? 0xff7832 : earth ? 0xffb16a : reading.storm() ? 0xd6c6ff : 0x91f3ff; }
 
         void rune(int index, double angle, double alpha) {
             if (alpha < .04) return;

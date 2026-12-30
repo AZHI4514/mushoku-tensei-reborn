@@ -4,7 +4,7 @@ import com.azhi.mushoku.magic.core.SpellMode;
 import java.util.EnumMap;
 import java.util.Map;
 
-/** World-local choices, keyed by the first mode of each pair, never by hotbar position. */
+/** World-local choices, keyed by the initial mode of each spell, never by hotbar position. */
 final class ModeSelection {
     private final Map<SpellMode, SpellMode> choices = new EnumMap<>(SpellMode.class);
 

@@ -39,6 +39,7 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation HEAT_EFFECT = ResourceLocation.parse(Spell.HEAT_HAND);
+    private static final ResourceLocation HEALING_EFFECT = ResourceLocation.parse(Spell.HEALING);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
     private static final ResourceLocation SPRAY_EFFECT = ResourceLocation.parse(Spell.FLAMETHROWER);
     private static final ResourceLocation HEDGEHOG_EFFECT = ResourceLocation.parse(Spell.HEDGEHOG);
@@ -202,6 +203,11 @@ public final class ClientChant {
     public static boolean exodus(Player player) {
         var motion = CASTERS.get(player.getId());
         return motion != null && EXODUS_EFFECT.equals(motion.effect());
+    }
+
+    public static boolean healing(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && player.level() == level && HEALING_EFFECT.equals(motion.effect());
     }
 
     public static boolean flameSlice(Player player) {

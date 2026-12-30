@@ -9,10 +9,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-/** Both symbols stay in place as the gold bezel moves between them. */
+/** All symbols stay in place as the gold bezel moves between them. */
 final class ModeHud {
     private static final ResourceLocation ART = ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID,
             "textures/gui/magic/spell_modes.png");
+    private static final ResourceLocation HEALING = ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID,
+            "textures/gui/magic/healing_modes.png");
     private static final int ATLAS = 96;
 
     private ModeHud() {}
@@ -23,6 +25,9 @@ final class ModeHud {
             case FORTRESS -> "earth_dome";
             case ATTACK -> "fire_attack";
             case FIREWORKS -> "fire_fireworks";
+            case SELF -> "heal_self";
+            case OTHER -> "heal_other";
+            case TREE -> "heal_tree";
             case DEFAULT -> throw new IllegalArgumentException("No spell mode");
         });
     }
@@ -30,9 +35,11 @@ final class ModeHud {
     static void draw(GuiGraphics g, ManaGauge mana, SpellMode mode, String key, boolean locked) {
         var font = Minecraft.getInstance().font;
         var title = label(mode);
-        // Size for both labels, even while locked, to avoid jumping on toggle or release.
+        // Keep the plate fixed across each mode cycle, even with custom bindings.
+        boolean healing = mode.matches(com.azhi.mushoku.magic.core.Spell.HEALING);
         int room = Math.max(font.width(title), font.width(label(mode.alternate())));
-        var plate = ModeLayout.layout(g.guiWidth(), mana, room, font.width(key));
+        if (healing) room = Math.max(room, font.width(label(mode.alternate().alternate())));
+        var plate = ModeLayout.layout(g.guiWidth(), mana, room, font.width(key), healing ? 3 : 2);
         int x = plate.left(), y = plate.top(), w = plate.width();
         int height = plate.stacked() ? 34 : 22;
         int row = plate.stacked() ? 58 : 36;
@@ -42,8 +49,17 @@ final class ModeHud {
         RenderSystem.enableBlend();
         g.blit(ART, x, y, 0, row, w - 8, height, ATLAS, ATLAS);
         g.blit(ART, x + w - 8, y, ATLAS - 8, row, 8, height, ATLAS, ATLAS);
-        g.blit(ART, plate.iconsX(), y + 2, u, first ? 0 : 18, 18, 18, ATLAS, ATLAS);
-        g.blit(ART, plate.iconsX() + 19, y + 2, u + 18, first ? 18 : 0, 18, 18, ATLAS, ATLAS);
+        if (healing) {
+            int size = plate.iconSize();
+            var choice = SpellMode.SELF;
+            for (int i = 0; i < 3; i++, choice = choice.alternate()) {
+                g.blit(HEALING, plate.iconsX() + i * (size + 1), y + (22 - size) / 2, size, size,
+                        i * 18, mode == choice ? 0 : 18, 18, 18, 54, 36);
+            }
+        } else {
+            g.blit(ART, plate.iconsX(), y + 2, u, first ? 0 : 18, 18, 18, ATLAS, ATLAS);
+            g.blit(ART, plate.iconsX() + 19, y + 2, u + 18, first ? 18 : 0, 18, 18, ATLAS, ATLAS);
+        }
         RenderSystem.disableBlend();
 
         int kx = plate.keyX(), ky = plate.keyY(), kw = plate.keyWidth(), kh = plate.keyHeight();

@@ -350,7 +350,7 @@ DESCRIPTION_HINTS = {
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
-    "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
+    "HEALING": "healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
 }
 
 
@@ -364,7 +364,7 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
     hints = set()
     for spell, key in DESCRIPTION_HINTS.items():
         hint = translations.get(f"ui.{MOD_ID}.{key}", "")
-        slots = 2 if spell in ("FORTRESS", "FIREBALL") else 1
+        slots = 2 if spell in ("FORTRESS", "FIREBALL", "HEALING") else 1
         if (not isinstance(hint, str) or hint.count("%s") != slots or hint.count("%") != slots
                 or not re.fullmatch(r"[^。.!?！？\n]+[。.!?！？]", hint)):
             errors.append(f"{locale} {key} 应为一句介绍，含 {slots} 个按键占位符")
@@ -427,7 +427,7 @@ def check_description_sources(panel: str, primer: str, paper: str, ui: str) -> l
     if f'chant=Component.keybind("key.{MOD_ID}.chant")' not in ui or 'text("intro",hint)' not in ui:
         errors.append("统一介绍未使用介绍标签或可重绑的咏唱键")
     for spell, key in DESCRIPTION_HINTS.items():
-        mode = f'Component.keybind("key.{MOD_ID}.fortress_mode"),' if spell in ("FORTRESS", "FIREBALL") else ""
+        mode = f'Component.keybind("key.{MOD_ID}.fortress_mode"),' if spell in ("FORTRESS", "FIREBALL", "HEALING") else ""
         if f'caseSpell.{spell}->text("{key}",{mode}chant)' not in ui:
             errors.append(f"{spell} 的介绍未接入 {key} 和对应按键")
     return errors
@@ -506,6 +506,7 @@ MIGRATION_SPELLS = (
 FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "fire_flamethrower",
     "fire_heat_hand",
+    "healing_healing",
 )
 
 
@@ -886,6 +887,10 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     """Dev clients run outside the ordinary build. Catch stale book/character setup before launch."""
     errors = []
     dev = root / "dev"
+    hover = (dev / "textbooks/java/TooltipCheck.java").read_text(encoding="utf-8")
+    if ("int expectedSamples = 2 * EFFECTS.size() + 1;" not in hover
+            or "require(samples == expectedSamples," not in hover):
+        errors.append("悬停样本数须随书目变化，双语各一次加生存背包一次")
     # ModDevGradle's RunModel.systemProperty needs a String value, even for boolean switches.
     launch = dev / "textbooks/check.gradle"
     if not launch.is_file() or not re.search(
@@ -966,7 +971,7 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     # Resolve field identifiers at their call sites. Compound values need their format arguments too.
     keys = set(re.findall(r'(?<!\.)(?:text|field|value|blocks|time)\("([a-z_]+)"', tip + effects))
     keys.update(("on_release", "read"))
-    formats = {"seconds": 1, "distance": 1, "velocity": 1, "percent": 1,
+    formats = {"minutes": 1, "seconds": 1, "distance": 1, "velocity": 1, "percent": 1,
                "prism": 3, "hits": 2, "degrees": 1}
     prefix = f"tooltip.{MOD_ID}."
     for loc in ("zh_cn", "en_us"):
@@ -1080,6 +1085,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     for name, key, action in (
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
             ("fire_heat_hand", "HEAT_HAND", "HeatHandCast::activate"),
+            ("healing_healing", "HEALING", "PlayerChants::activateHealing"),
             ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
             ("fire_flamethrower", "FLAMETHROWER", "FlamethrowerEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
@@ -1201,6 +1207,58 @@ def check_merged_feature_wiring(root: Path, source: Path) -> list[str]:
     return errors
 
 
+def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[str]:
+    """Pin Healing to its own source verse and the three distinct control paths."""
+    errors = []
+    name = "healing_healing"
+    key = f"{MOD_ID}:{name}"
+    try:
+        spell = json.loads((data / f"spell/{name}.json").read_text(encoding="utf-8"))
+        if spell != dict(id=key, name=f"spell.{MOD_ID}.{name}", school="healing", rank="beginner", mana=4,
+                         chant_ticks=100, recovery_ticks=0, activation="chant", effect=key):
+            errors.append("治愈必须为初级、4 魔、完整 100/0 tick，与治愈效果同名")
+        rows = json.loads((assets / f"chant/{name}.json").read_text(encoding="utf-8"))
+        line = next(s for s in (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").splitlines()
+                    if s.startswith("- Healing："))
+        english = " ".join(row[field] for row in rows for field in ("lead", "stress", "tail") if row[field])
+        chinese = "".join(row["zh"] for row in rows)
+        if english != line.split('"')[1] or chinese != line.split("「")[1].split("」")[0]:
+            errors.append("治愈双语咒文必须逐字遵循 Healing 原文")
+        for locale, label in [("zh_cn", "治愈"), ("en_us", "Healing")]:
+            lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
+            if lang.get(spell["name"]) != label or not all(lang.get(f"magic.{MOD_ID}.{k}") for k in
+                    ("heal_self", "heal_other", "heal_tree", "heal_full", "heal_aim", "tree_aim", "tree_blocked")):
+                errors.append(f"{locale} 治愈术名、三模式或失败提示缺失")
+        for stem, size in [(name, (96, 96)), ("healing_modes", (54, 36))]:
+            png = (assets / f"textures/gui/magic/{stem}.png").read_bytes()
+            if png[16:24] != b"".join(n.to_bytes(4, "big") for n in size):
+                errors.append(f"治愈图集大小不符 {stem}")
+        mixins = json.loads((assets.parents[1] / f"{MOD_ID}.healing.mixins.json").read_text(encoding="utf-8"))
+        if set(mixins["mixins"]) != {"TreeFeatureMixin", "TreeBlockMixin"} or (
+                f"{MOD_ID}.healing.mixins.json" not in (assets.parents[1] / "META-INF/neoforge.mods.toml").read_text(encoding="utf-8")):
+            errors.append("接树缺少生成和实际移除钩子")
+    except (OSError, KeyError, ValueError, TypeError, IndexError, StopIteration) as exc:
+        errors.append(f"治愈资源缺失或不可读 {exc}")
+
+    for path, tokens in {
+        "Mushoku": ["GrownTrees.register(NeoForge.EVENT_BUS)"],
+        "magic/runtime/GrownTrees": ["publicstaticvoidregister(IEventBus", "BlockPlacement.commit(caster,",
+                                      "memory.owner(pos)", "caster.mayInteract(level,pos)"],
+        "magic/runtime/HealingCast": ["target.heal(Healing.HEALTH)", "getHealth()<=before", "GrownTrees.restore(caster,hit)"],
+        "client/ChantResources": ["Spell.HEALING"],
+        "client/ui/PaperScreen": ['HEALING_ART=art("healing_healing")', "caseSpell.HEALING->HEALING_ART"],
+        "client/ui/BookEffects": ['value("healed",Healing.HEALTH,RANGE)', 'text("minutes",Healing.MINUTES)'],
+        "client/ModeHud": ['caseTREE->"heal_tree"', "healing_modes.png"],
+        "client/vfx/ClientHealing": ["ClientChant.healing(player)", "HealingBloom.Received", "LEQUAL_DEPTH_TEST"],
+    }.items():
+        file = source / f"{path}.java"
+        code = re.sub(r"\s+", "", file.read_text(encoding="utf-8")) if file.is_file() else ""
+        for token in tokens:
+            if token not in code:
+                errors.append(f"治愈接线丢失 {path} {token}")
+    return errors
+
+
 def check_spell_modes(root: Path, source: Path, assets: Path) -> list[str]:
     """Catch a lost HUD, mode input or server handoff before launching the game."""
     def code(path: Path) -> str:
@@ -1223,7 +1281,7 @@ def check_spell_modes(root: Path, source: Path, assets: Path) -> list[str]:
     packets = code(source / "magic/runtime/ChantPackets.java")
     chants = code(source / "magic/runtime/PlayerChants.java")
     entity = code(source / "magic/runtime/FireballEntity.java")
-    if ('versioned("4").playToServer(Start.TYPE' not in packets or "packet.mode()" not in packets
+    if ('versioned("5").playToServer(Start.TYPE' not in packets or "packet.mode()" not in packets
             or "!mode.matches(spell.id())" not in chants or "session.mode==SpellMode.FIREWORKS" not in chants
             or "ball.fireworks=PlayerChants.fireworks(caster)" not in entity):
         errors.append("起手模式必须经服务端校验并随火球弹锁定")
@@ -1252,7 +1310,7 @@ def check_three_branch_merge(root: Path, source: Path, assets: Path) -> list[str
     chants = code(source / "magic/runtime/PlayerChants.java")
     if not all(token in client for token in ("MODES.toggle(", "newChantPackets.Start(mode)", "MODES.reset()")):
         errors.append("三支合并丢失 Alt 模式切换、起手请求或换世界清理")
-    if not all(token in packets for token in ('versioned("4").playToServer(Start.TYPE', "packet.mode()")):
+    if not all(token in packets for token in ('versioned("5").playToServer(Start.TYPE', "packet.mode()")):
         errors.append("三支合并丢失带模式的 start_chant 服务端协议")
     if not all(token in chants for token in ("!mode.matches(spell.id())", "this.mode=mode", "recordCast(spell,chant.mode())")):
         errors.append("三支合并丢失模式服务端校验、会话锁定或实际咏唱计数回写")
@@ -1459,6 +1517,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
+                                  ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
@@ -1519,6 +1578,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_merged_feature_wiring(root, source))
     errors.extend(check_optimization_merge(root, source, data, assets))
     errors.extend(check_spell_modes(root, source, assets))
+    errors.extend(check_healing(root, source, assets, data))
     errors.extend(check_three_branch_merge(root, source, assets))
     errors.extend(check_flame_explosions(source))
     definitions = {p.stem: resource(p) for p in spell_dir.glob("*.json")}
@@ -1846,6 +1906,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
                      f"data/{MOD_ID}/spell_threshold/fire.json",
                      f"assets/{MOD_ID}/chant/fire_heat_hand.json",
+                     f"assets/{MOD_ID}/chant/healing_healing.json",
+                     f"assets/{MOD_ID}/shaders/core/healing.json",
+                     f"{MOD_ID}.healing.mixins.json",
                      f"assets/{MOD_ID}/chant/fire_flame_slice.json",
                      f"assets/{MOD_ID}/chant/fire_flamethrower.json",
                      f"assets/{MOD_ID}/chant/fire_fireball.json",
@@ -1872,10 +1935,21 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/water_lightning.json",
                      f"assets/{MOD_ID}/lang/zh_cn.json",
                      f"assets/{MOD_ID}/lang/en_us.json"]:
+            if not name.endswith(".json"):
+                errors.append(f"非 JSON 资源不能交给 JSON 校验 {name}")
+                continue
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for cls in ("magic/core/Healing", "magic/runtime/HealingCast", "magic/runtime/HealingBloom",
+                    "magic/runtime/GrownTrees", "magic/runtime/TreeHistory", "client/vfx/ClientHealing",
+                    "mixin/TreeFeatureMixin", "mixin/TreeBlockMixin"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少治愈实现 {cls}")
+        shader = f"assets/{MOD_ID}/shaders/core/healing.fsh"
+        if shader not in names or archive.read(shader) != (shipped / shader).read_bytes():
+            errors.append(f"正式 JAR 缺少或未更新 {shader}")
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
-        for art in ("gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
+        for art in ("gui/magic/healing_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",

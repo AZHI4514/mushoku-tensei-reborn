@@ -86,6 +86,7 @@ final class PanelCheckBar extends GuiGraphics {
                 Map.entry(Spell.PILLAR, 10), Map.entry(Spell.HEDGEHOG, 20),
                 Map.entry(Spell.FLAMETHROWER, 10),
                 Map.entry(Spell.HEAT_HAND, 10),
+                Map.entry(Spell.HEALING, 10),
                 Map.entry(Spell.CONFINEMENT, 100));
         for (var replacement : replacements.entrySet()) {
             var id = replacement.getKey();

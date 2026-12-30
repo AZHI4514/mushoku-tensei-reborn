@@ -4,11 +4,12 @@ import com.azhi.mushoku.magic.core.earth.FortressPlan;
 
 /** One choice per press, separate from the caster's automatic chant timing. */
 public enum SpellMode {
-    DEFAULT, ATTACK, FIREWORKS, WALL, FORTRESS;
+    DEFAULT, ATTACK, FIREWORKS, WALL, FORTRESS, SELF, OTHER, TREE;
 
     public static SpellMode initial(String spell) {
         if (Spell.FIREBALL.equals(spell)) return ATTACK;
         if (Spell.FORTRESS.equals(spell)) return WALL;
+        if (Spell.HEALING.equals(spell)) return SELF;
         return DEFAULT;
     }
 
@@ -18,13 +19,21 @@ public enum SpellMode {
             case FIREWORKS -> ATTACK;
             case WALL -> FORTRESS;
             case FORTRESS -> WALL;
+            case SELF -> OTHER;
+            case OTHER -> TREE;
+            case TREE -> SELF;
             case DEFAULT -> DEFAULT;
         };
     }
 
     public boolean matches(String spell) {
         var first = initial(spell);
-        return this == first || this == first.alternate();
+        var candidate = first;
+        do {
+            if (this == candidate) return true;
+            candidate = candidate.alternate();
+        } while (candidate != first);
+        return false;
     }
 
     public static SpellMode earth(FortressPlan.Mode mode) {

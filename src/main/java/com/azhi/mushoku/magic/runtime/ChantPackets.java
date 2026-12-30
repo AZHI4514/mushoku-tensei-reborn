@@ -89,7 +89,7 @@ public final class ChantPackets {
         var registrar = event.registrar("2");
         registrar.playToServer(Select.TYPE, Select.CODEC,
                 (packet, ctx) -> PlayerSpells.select((ServerPlayer) ctx.player(), packet.requested()));
-        registrar.versioned("4").playToServer(Start.TYPE, Start.CODEC,
+        registrar.versioned("5").playToServer(Start.TYPE, Start.CODEC,
                 (packet, ctx) -> PlayerChants.start((ServerPlayer) ctx.player(), packet.mode()));
         registrar.versioned("3").playToServer(Interrupt.TYPE, Interrupt.CODEC,
                 (packet, ctx) -> PlayerChants.interrupt((ServerPlayer) ctx.player(), packet.released()));

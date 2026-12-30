@@ -8,7 +8,7 @@
 
 ## 玩法
 
-创造栏里有 17 本教科书，悬停看数值，右键读用法。目前仅管理员可授术。开启作弊后，用 `/mushoku spell learn @s all` 学会全部魔术。
+创造栏里有 18 本教科书，悬停看数值，右键读用法。目前仅管理员可授术。开启作弊后，用 `/mushoku spell learn @s all` 学会全部魔术。
 
 ### 魔力值
 
@@ -48,13 +48,24 @@
 
 ![左 Alt 切换前后，依次为攻击、烟花、土墙、堡垒](docs/player-media/guide/modes.png)
 
-## 已实装的 17 门魔术
+选中**治愈（Healing）**，按左 `Alt` 在自疗、治疗他人和接树间切换，再按住 `R`。每次成功消耗 4 点魔力。可用 `/mushoku spell learn @s healing_healing` 单独学会。
+
+![治愈的三种模式，金框从心形移至人形和树形](docs/player-media/guide/healing-modes.png)
+
+自疗或瞄准 5 格内的玩家、生物，最多回复 **3 颗心**。动物和怪物也能治。满血、目标无效或中断时不扣魔。
+
+接树时，在第一刀砍掉原木后 **5 分钟内**，瞄准 5 格内的残树或原树根正下方的地面，就能接回整棵树，木材留在背包里。只适用于安装本版后自然生成或由树苗长成的树。手搭方块不会复原，原位置被占时也不会覆盖建筑。
+
+![治愈时掌中凝光、为受伤的猪治疗、接回橡树的实机画面](docs/player-media/guide/healing.png)
+
+## 已实装的 18 门魔术
 
 | 属性 | 初级 | 中级 | 上级 | 圣级 | 王级 |
 | --- | --- | --- | --- | --- | --- |
 | 水 | 水弹 | 浓雾 | 吹雪 | 豪雷积雨云 | 雷光 |
 | 火 | 火球弹、火断、灼热手、燃烧领域 | 大火球、火焰放射 | 狱炎火弹 | — | — |
 | 土 | — | 土枪、土落弹 | 土砦、土针鼠 | — | — |
+| 治愈 | 治愈（Healing） | — | — | — | — |
 | 结界 | — | — | — | — | 封锁结界 |
 
 **打破封锁结界**　阵内外都能用王级及以上攻击魔术破界。阵外使用雷光时，瞄准结界再按住 `R`。起手时会锁定 128 格内视线上无遮挡的第一座结界，转头不会换目标。施法成功就能破界，无需等雷落下。也可以再施一次封锁结界来解界。
@@ -67,10 +78,10 @@
 
 ## 未来的魔术
 
-除了岩炮弹、风枪龙卷和绝对零度，还将拓展治愈、解毒、神击与召唤。
+除了岩炮弹、风枪龙卷和绝对零度，还将拓展高阶治愈、解毒、神击与召唤。
 
 <details>
-<summary>展开查看设定表中尚未实装的 99 项</summary>
+<summary>展开查看设定表中尚未实装的 98 项</summary>
 
 按[魔术设定](docs/setting-bible/魔术设定.md#分级数值表)分组，同系由低阶到高阶排列。
 
@@ -82,7 +93,7 @@
 | 土 | 石弹、岩炮弹、土壁、砂云、砂尘岚、沙暴/沙岚、地裂、大地葬、大陆陷没 |
 | 火＋土 | 熔岩 |
 | 混合 | 泥沼、泥雨、突风、寒冷突风、冰霜新星、火炎龙卷、核爆炸 |
-| 治愈 | Healing、Ex Healing / X-Healing、Shine Healing、Sacred Healing、Regenerate Healing、Miracle Healing、Resurrection |
+| 治愈 | Ex Healing / X-Healing、Shine Healing、Sacred Healing、Regenerate Healing、Miracle Healing、Resurrection |
 | 解毒 | 解毒、解毒II、解毒III、特化型、特化型·高位、特化型·最高位、魔法石病解毒 |
 | 神击 | Exorcist Ray、Exorcist Burst、Exorcist Judge、Holy Ray、Sacred Nova、Divine Judge、God Purge |
 | 结界 | 魔力障壁、物理障壁、复合障壁、幻影结界、精灵封锁结界、城塞结界、魔神封印结界 |

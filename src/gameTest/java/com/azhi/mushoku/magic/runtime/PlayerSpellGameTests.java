@@ -53,7 +53,7 @@ public class PlayerSpellGameTests {
         var books = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
         var expected = List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
                 Spell.BURNING_PLACE, Spell.FIREBALL, Spell.FLAME_SLICE, Spell.HEAT_HAND, Spell.EX_FLAME, Spell.FLAMETHROWER, Spell.EXODUS,
-                Spell.LANCE, Spell.PILLAR, Spell.FORTRESS, Spell.HEDGEHOG, Spell.CONFINEMENT);
+                Spell.LANCE, Spell.PILLAR, Spell.FORTRESS, Spell.HEDGEHOG, Spell.HEALING, Spell.CONFINEMENT);
         h.assertTrue(books.size() == expected.size() && books.size() == ModItems.ITEMS.getEntries().size(),
                 "Expected precisely one creative item per shipped spell");
         h.assertTrue(tab.getIconItem().is(books.getFirst()), "Tab icon must be Water Ball");

@@ -28,6 +28,7 @@ abstract class PaperScreen extends Screen {
             BURNING_ART = art("fire_burning_place"), FLAME_ART = art("fire_ex_flame"),
             BOOKMARK = art("bookmark"), ICONS = art("schools");
     private static final ResourceLocation HEAT_ART = art("fire_heat_hand");
+    private static final ResourceLocation HEALING_ART = art("healing_healing");
     private static final ResourceLocation SLICE_ART = art("fire_flame_slice");
     private static final ResourceLocation SPRAY_ART = art("fire_flamethrower");
     private static final ResourceLocation PILLAR_ART = art("earth_pillar");
@@ -146,6 +147,7 @@ abstract class PaperScreen extends Screen {
     static ResourceLocation spellArt(String id) {
         return switch (id) {
             case Spell.WATER -> CUBE;
+            case Spell.HEALING -> HEALING_ART;
             case Spell.HEDGEHOG -> HEDGEHOG_ART;
             case Spell.CONFINEMENT -> CONFINEMENT_ART;
             case Spell.EXODUS -> EXODUS_ART;
