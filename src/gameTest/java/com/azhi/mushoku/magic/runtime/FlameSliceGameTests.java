@@ -18,6 +18,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -67,7 +69,7 @@ public class FlameSliceGameTests {
         h.assertTrue(Spell.FLAME_SLICE.equals(PlayerSpells.current(p).selected()), "V missed the second beginner");
         PlayerMana.set(p, 3);
         PlayerChants.start(p);
-        h.assertTrue(!PlayerChants.active(p) && blades(p).isEmpty(), "Seven mana launched a blade");
+        h.assertTrue(!PlayerChants.active(p) && blades(p).isEmpty(), "Three mana launched a blade");
         PlayerMana.fill(p);
         chant(p, 99);
         PlayerChants.interrupt(p);
@@ -120,51 +122,95 @@ public class FlameSliceGameTests {
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void slicePiercesOnlyTheTiltedEdgeOnce(GameTestHelper h) {
+    public static void slicePiercesBothLevelTipsOnce(GameTestHelper h) {
         var p = caster(h);
         var direct = target(h, 0, 0, 2.6);
-        var low = target(h, 1.65, 0, 4);
-        var high = target(h, -1.65, 1, 5);
+        var left = target(h, 1.95, 0, 4);
+        var right = target(h, -1.95, 0, 5);
         var behind = target(h, 0, 0, 8.5);
-        var under = target(h, -1.65, 0, 4);
-        var over = target(h, 1.65, 1.5, 5);
+        var under = target(h, 1.65, -.7, 4);
+        var over = target(h, -1.65, 1.95, 5);
         var outside = target(h, 2.5, 0, 7);
         var resistant = target(h, 0, 0, 6);
         resistant.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200));
         var blade = launch(h, p);
         p.setYRot(90);
         int flashes = 0;
-        for (int i = 0; i < 9; i++) {
-            blade.tick();
+        // Stop sampling at ten blocks, before the back wall of this 15-block template.
+        for (int i = 0; i < 7; i++) {
+            h.getLevel().tickNonPassenger(blade);
             flashes += Integer.bitCount(blade.sparks());
             // Do not let vanilla immunity hide an extra hit on a straddling target.
-            for (var target : List.of(direct, low, high, behind)) target.invulnerableTime = 0;
+            for (var target : List.of(direct, left, right, behind)) target.invulnerableTime = 0;
         }
-        for (var target : List.of(direct, low, high, behind))
+        for (var target : List.of(direct, left, right, behind))
             h.assertTrue(target.getHealth() == 15 && !target.isOnFire(), "Wrong sweep hit at "
                     + target.position() + " health " + target.getHealth());
         for (var target : List.of(p, under, over, outside, resistant))
             h.assertTrue(target.getHealth() == target.getMaxHealth(), "Damage outside blade or through immunity");
-        h.assertTrue(flashes == 4 && blade.stopped() >= 0 && blade.distance() == 10, "Missing sparks or range");
+        h.assertTrue(flashes == 4 && blade.stopped() < 0 && blade.distance() == 10,
+                "Expected four sparks in ten blocks, got " + flashes + " by " + blade.distance());
+        blade.discard();
+        h.succeed();
+    }
+
+    private static void travel(GameTestHelper h, FlameSliceEntity blade, int ticks) {
+        for (int i = 0; i < ticks && blade.stopped() < 0 && !blade.isRemoved(); i++)
+            h.getLevel().tickNonPassenger(blade);
+        h.assertTrue(!blade.isRemoved(), "Blade disappeared during travel");
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void slicePassesPartialBlocksButStopsAtDoubleSlab(GameTestHelper h) {
+        var p = caster(h);
+        var row = FEET.above();
+        var slab = Blocks.STONE_SLAB.defaultBlockState();
+        h.setBlock(row.south(2), slab.setValue(SlabBlock.TYPE, SlabType.TOP));
+        h.setBlock(row.south(3), Blocks.STONE_STAIRS);
+        h.setBlock(row.south(4), Blocks.OAK_FENCE);
+        h.setBlock(row.south(5), Blocks.GLASS_PANE);
+        h.setBlock(row.south(5).east(), Blocks.GLASS_PANE);
+        h.setBlock(row.south(9), slab.setValue(SlabBlock.TYPE, SlabType.DOUBLE));
+        var before = target(h, 0, 0, 7);
+        var after = target(h, 0, 0, 10);
+        var blade = launch(h, p);
+        travel(h, blade, 9);
+        h.assertTrue(before.getHealth() == 15, "Partial blocks cut off the blade at " + blade.distance());
+        h.assertTrue(blade.stopped() >= 0 && Math.abs(blade.distance() - 8.41) < .001
+                && after.getHealth() == 20, "Double slab failed to block at its front face");
+        h.assertTrue(h.getBlockState(row.south(5)).is(Blocks.GLASS_PANE)
+                && h.getBlockState(row.south(9)).getValue(SlabBlock.TYPE) == SlabType.DOUBLE, "Block destroyed");
+        for (var pos : BlockPos.betweenClosed(FEET.west(2), FEET.east(2).south(10).above(3)))
+            h.assertTrue(!h.getBlockState(pos).is(Blocks.FIRE), "Flame Slice placed fire");
         blade.discard();
         h.succeed();
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void sliceTipOnThinPaneCutsOffTheWholeEdge(GameTestHelper h) {
+    public static void sliceFitsOneHighThreeWideWithoutHittingThroughJambs(GameTestHelper h) {
         var p = caster(h);
-        var pane = FEET.east().above().south(4);
-        h.setBlock(pane, Blocks.GLASS_PANE);
-        var before = target(h, 0, 0, 3.5);
-        var after = target(h, 0, 0, 5);
+        var gap = FEET.south(5).above();
+        for (int x = -3; x <= 3; x++) for (int y = -1; y <= 1; y++) {
+            if (y != 0 || Math.abs(x) > 1) h.setBlock(gap.offset(x, y, 0), Blocks.STONE);
+        }
+        var open = target(h, 1.95, 0, 3);
+        var through = target(h, 0, 0, 8);
+        var left = target(h, 2, 0, 8);
+        var right = target(h, -2, 0, 8);
         var blade = launch(h, p);
-        for (int i = 0; i < 8; i++) blade.tick();
-        h.assertTrue(blade.stopped() >= 0 && blade.distance() > 3.8 && blade.distance() < 4.4,
-                "Off-axis pane failed to stop Flame Slice, distance=" + blade.distance());
-        h.assertTrue(before.getHealth() == 15 && after.getHealth() == 20, "Incorrect order at pane");
-        h.assertTrue(h.getBlockState(pane).is(Blocks.GLASS_PANE), "Pane destroyed");
-        for (var pos : BlockPos.betweenClosed(FEET.west(2), FEET.east(2).south(10).above(3)))
-            h.assertTrue(!h.getBlockState(pos).is(Blocks.FIRE), "Flame Slice placed fire");
+        travel(h, blade, 7);
+        h.assertTrue(blade.stopped() < 0 && through.getHealth() == 15,
+                "Centred 1-high 3-wide passage blocked at " + blade.distance());
+        h.assertTrue(open.getHealth() == 15 && left.getHealth() == 20 && right.getHealth() == 20,
+                "Blade tips lost width in the open or hit through a solid jamb");
+        blade.discard();
+
+        h.setBlock(gap.east(), Blocks.GLASS);
+        var protectedTarget = target(h, 0, 0, 7);
+        blade = launch(h, p);
+        travel(h, blade, 7);
+        h.assertTrue(blade.stopped() >= 0 && blade.distance() > 4 && blade.distance() < 5
+                && protectedTarget.getHealth() == 20, "Two-wide opening or full glass failed to block");
         blade.discard();
         h.succeed();
     }
@@ -188,7 +234,7 @@ public class FlameSliceGameTests {
             wall.update(LancePlan.TICKS - 1);
             var shielded = target(h, 0, 0, 8);
             blade = launch(h, p);
-            for (int i = 0; i < 8; i++) blade.tick();
+            travel(h, blade, 8);
             h.assertTrue(h.getBlockState(base.above()).isAir() && blade.distance() < 5
                     && shielded.getHealth() == 20, "Rising earth failed to block the blade");
             blade.discard();
@@ -198,24 +244,60 @@ public class FlameSliceGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "gametest_exodus_sky")
-    public static void sliceAimsVerticallyAndFadesAtTenBlocks(GameTestHelper h) {
+    @GameTest(template = "gametest_exodus")
+    public static void sliceIgnoresPitchAndFreezesLaunchHeading(GameTestHelper h) {
         var p = caster(h);
-        // Ten blocks from eye height plus the witness above must fit inside the template.
-        for (int i = 1; i <= 12; i++) {
-            var pos = FEET.above(i);
-            h.assertTrue(h.getBlockState(pos).isAir(), "Vertical test lane blocked at " + pos
-                    + " by " + h.getBlockState(pos));
+        for (int pitch : new int[]{-90, 65, 90}) {
+            p.setYRot(-90);
+            p.setXRot(pitch);
+            var blade = launch(h, p);
+            p.setYRot(0);
+            p.setXRot(0);
+            travel(h, blade, 7);
+            h.assertTrue(Math.abs(blade.getY() - p.getEyeY()) < .0001
+                    && Math.abs(blade.getZ() - p.getZ()) < .0001 && Math.abs(blade.getX() - p.getX() - 10) < .0001,
+                    "Pitch changed level flight or yaw drifted at " + pitch + " degrees: " + blade.position());
+            blade.discard();
         }
-        p.setYRot(71);
-        p.setXRot(-90);
-        var above = target(h, 0, 5, 0);
-        var beyond = target(h, 0, 12, 0);
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void sliceKeepsTrackingSlotsWithoutSendingPitch(GameTestHelper h) {
+        var p = caster(h);
+        p.setYRot(-90);
+        p.setXRot(60);
+        h.setBlock(FEET.east().above(), Blocks.STONE);
         var blade = launch(h, p);
-        for (int i = 0; i < 7; i++) blade.tick();
-        h.assertTrue(above.getHealth() == 15 && beyond.getHealth() == 20 && blade.stopped() >= 0
-                && Math.abs(blade.getY() - p.getEyeY() - 10) < .001, "Vertical cut did not stop at ten blocks, distance="
-                        + blade.distance() + " hits=" + above.getHealth() + "/" + beyond.getHealth());
+        h.assertTrue(blade.stopped() >= 0 && blade.sparks() != 0, "Missing impact sample");
+        // A player entering tracking range receives only values that differ from defaults.
+        var data = blade.getEntityData().getNonDefaultValues();
+        int yaw = data.stream().filter(v -> v.value().equals(-90f)).findFirst().orElseThrow().id();
+        h.assertTrue(data.stream().noneMatch(v -> v.id() == yaw + 1)
+                && data.stream().anyMatch(v -> v.id() == yaw + 2 && v.value().equals((float) blade.distance()))
+                && data.stream().anyMatch(v -> v.id() == yaw + 3 && v.value().equals(blade.stopped()))
+                && data.stream().anyMatch(v -> v.id() == yaw + 4 && v.value().equals(blade.sparks())),
+                "Pitch sent or Flame Slice tracking IDs shifted: " + data);
+        blade.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void sliceStopsAtExactlyTwentyFourAndFades(GameTestHelper h) {
+        var p = caster(h);
+        var distant = target(h, 0, 0, 18);
+        // A villager is 0.6 blocks wide. Its near face, not its centre, must be in range.
+        var last = target(h, 0, 0, 24.25);
+        var beyond = target(h, 0, 0, 24.301);
+        var blade = launch(h, p);
+        travel(h, blade, 18);
+        h.assertTrue(blade.stopped() < 0 && blade.distance() == 23.75 && distant.getHealth() == 15
+                && last.getHealth() == 20, "Expected 23.75 before last step, got " + blade.distance());
+        travel(h, blade, 1);
+        h.assertTrue(blade.stopped() >= 0 && blade.distance() == 24 && Math.abs(blade.getZ() - p.getZ() - 24) < .0001,
+                "Final step exceeded 24 blocks: " + blade.distance());
+        h.assertTrue(last.getHealth() == 15 && beyond.getHealth() == 20, "Wrong damage across 24-block plane");
+        h.runAfterDelay(5, () -> h.assertTrue(!blade.isRemoved(), "Blade faded early"));
         h.runAfterDelay(7, () -> {
             h.assertTrue(blade.isRemoved(), "Expired blade survived");
             h.succeed();

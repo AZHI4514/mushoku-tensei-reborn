@@ -39,7 +39,7 @@ public class CheckSlice {
             var image = ImageIO.read(Path.of(args[0], shot + ".png").toFile());
             int w = image.getWidth(), h = image.getHeight();
             int hot = 0, orange = 0, left = w, right = 0;
-            double xsum = 0, ysum = 0, xx = 0, xy = 0, yy = 0;
+            double xsum = 0, ysum = 0, xx = 0, xy = 0;
             for (int y = h / 12; y < h * 4 / 5; y++) for (int x = w / 12; x < w * 11 / 12; x++) {
                 int rgb = image.getRGB(x, y);
                 int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
@@ -48,22 +48,22 @@ public class CheckSlice {
                     left = Math.min(left, x);
                     right = Math.max(right, x);
                     xsum += x; ysum += y;
-                    xx += x * x; xy += x * y; yy += y * y;
+                    xx += x * x; xy += x * y;
                 }
                 if (r > 198 && g > 50 && g < 178 && b < 96) orange++;
             }
-            double tilt = (hot * xy - xsum * ysum)
-                    / Math.sqrt(Math.max(1, (hot * xx - xsum * xsum) * (hot * yy - ysum * ysum)));
+            // Fit the hot edge in screen pixels. At zero camera roll it should be horizontal.
+            double slope = (hot * xy - xsum * ysum) / Math.max(1, hot * xx - xsum * xsum);
             boolean ok = switch (shot) {
-                case "flight", "silent" -> hot > 350 && orange > 300 && right - left > w / 5 && tilt < -.5;
+                case "flight", "silent" -> hot > 350 && orange > 300 && right - left > w / 5 && Math.abs(slope) < .10;
                 case "third-flight", "side" -> hot > 90 && orange > 100;
                 case "first", "third", "impact" -> hot + orange > 140;
                 default -> hot + orange < 95;
             };
-            System.out.printf("%s %s white=%d orange=%d span=%d tilt=%.3f%n", ok ? "PASS" : "FAIL",
-                    shot, hot, orange, Math.max(0, right - left), tilt);
+            System.out.printf("%s %s white=%d orange=%d span=%d slope=%.3f%n", ok ? "PASS" : "FAIL",
+                    shot, hot, orange, Math.max(0, right - left), slope);
             if (!ok) failures++;
         }
-        if (failures != 0) throw new AssertionError("Missing slanted hot edge, orange wake, cancellation or depth");
+        if (failures != 0) throw new AssertionError("Missing horizontal hot edge, orange wake, cancellation or depth");
     }
 }

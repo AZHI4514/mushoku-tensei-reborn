@@ -125,7 +125,7 @@ public final class ClientFlameSlice {
             double age = p * ClientChant.duration(caster);
             double radius = (first ? .084 : .20) * heat * (1 - .93 * swing);
             if (radius > .008) FireVolume.orb(mc, point, radius, age, caster.getId() & 255, Vec3.ZERO);
-            var edge = FlameSliceEntity.edge(caster.getViewXRot(partial), caster.getViewYRot(partial));
+            var edge = FlameSlice.horizontal(caster.getViewYRot(partial));
             double size = palmSize(first, swing) * gather;
             SliceMesh.draw(point, edge, size, age, caster.getId(), gather, 0, .48);
         }
@@ -142,7 +142,7 @@ public final class ClientFlameSlice {
                 boolean first = caster == mc.player && FirstPersonCastEffects.localView();
                 double release = smooth(distance / 2.5);
                 if (blade.distance() == 0)
-                    edge = FlameSliceEntity.edge(caster.getViewXRot(partial), caster.getViewYRot(partial));
+                    edge = FlameSlice.horizontal(caster.getViewYRot(partial));
                 var hand = palm(event, caster, partial, first).add(vec(edge.forward()).scale(first ? .12 : .16))
                         .add(0, first ? .06 : .12, 0);
                 centre = centre.add(hand.subtract(caster.getEyePosition(partial)).scale(1 - release));

@@ -13,27 +13,60 @@ class FlameSliceTest {
 
     @Test void fixedSpanReachAndCurvedTips() {
         assertEquals(4, EDGE.offset(1).x() - EDGE.offset(-1).x(), 1e-9);
-        assertEquals(10, FlameSlice.RANGE);
+        assertEquals(24, FlameSlice.RANGE);
+        assertEquals(1.25, FlameSlice.SPEED);
         assertEquals(5, FlameSlice.DAMAGE);
         assertEquals(0, EDGE.offset(0).length());
-        assertTrue(EDGE.offset(-1).z() < -.5 && EDGE.offset(1).y() > .25);
+        assertTrue(EDGE.offset(-1).z() < -.5 && EDGE.offset(1).z() < -.5);
         assertEquals(1, FlameSlice.opening(FlameSlice.SPEED));
     }
 
-    @Test void diagonalEdgeIsNeitherASphereNorACentreRay() {
+    @Test void everySectionStaysAtEyeHeightAtAnyYaw() {
+        for (double yaw : new double[]{-90, 0, 37, 90, 180, 270, 451.5}) {
+            var edge = FlameSlice.horizontal(yaw);
+            assertEquals(0, edge.forward().y());
+            assertEquals(1, edge.forward().length(), 1e-12);
+            assertEquals(1, edge.span().length(), 1e-12);
+            assertEquals(0, edge.span().x() * edge.forward().x() + edge.span().z() * edge.forward().z(), 1e-12);
+            for (int i = -8; i <= 8; i++) assertEquals(0, edge.offset(i / 8.0).y(), 1e-12);
+        }
+    }
+
+    @Test void centredJambsAreClearButMovingEitherOneInwardBlocks() {
+        for (int yaw = 0; yaw < 360; yaw += 90) {
+            var edge = FlameSlice.horizontal(yaw);
+            for (int sign : new int[]{-1, 1}) {
+                var jamb = edge.forward().times(18).plus(edge.span().times(2 * sign));
+                assertFalse(edge.blocksPassage(jamb.x(), jamb.z()));
+                var inside = jamb.plus(edge.span().times(-.01 * sign));
+                assertTrue(edge.blocksPassage(inside.x(), inside.z()));
+            }
+        }
+    }
+
+    @Test void finalQuarterBlockClipsBothMotionAndDamage() {
+        var sweep = EDGE.sweep(23.75);
+        assertEquals(.25, FlameSlice.step(23.75));
+        assertEquals(0, FlameSlice.step(24));
+        assertNotSame(Hit.MISS, sweep.contact(-.1, 0, .25, .1, 1, .5));
+        assertSame(Hit.MISS, sweep.contact(-.1, 0, .251, .1, 1, .5));
+        assertSame(Hit.MISS, sweep.contact(-.1, 0, .8, .1, 1, .9));
+    }
+
+    @Test void fullWidthHitsAtOneHeightOnly() {
         var sweep = EDGE.sweep(5);
-        assertNotSame(Hit.MISS, sweep.contact(1.91, .37, .12, 1.97, .40, .17));
-        assertSame(Hit.MISS, sweep.contact(1.91, -.1, .12, 1.97, .05, .17));
-        assertSame(Hit.MISS, sweep.contact(2.1, .37, .12, 2.2, .4, .17));
+        assertNotSame(Hit.MISS, sweep.contact(1.91, -.1, .12, 1.97, .05, .17));
+        assertSame(Hit.MISS, sweep.contact(1.91, .37, .12, 1.97, .40, .17));
+        assertSame(Hit.MISS, sweep.contact(2.1, -.1, .12, 2.2, .05, .17));
         assertSame(Hit.MISS, sweep.contact(-.1, .3, .12, .1, .4, .17));
     }
 
-    @Test void firstTickSpreadsFromEyeWithoutHittingBehindOrSkippingAnAdjacentPane() {
+    @Test void firstTickSpreadsFromEyeWithoutHittingBehindOrSkippingAnAdjacentFace() {
         var sweep = EDGE.sweep(0);
         assertSame(Hit.MISS, sweep.contact(-2, -.1, -.8, 2, .4, -.11));
-        assertSame(Hit.MISS, sweep.contact(1.85, .25, .08, 1.96, .39, .13));
+        assertSame(Hit.MISS, sweep.contact(1.85, -.01, .08, 1.96, .01, .13));
         assertEquals((.28 - .09) / 1.25, sweep.contact(-.1, -.1, .28, .1, .1, .29).time(), 1e-8);
-        assertTrue(sweep.contact(.94, .16, .31, .95, .2, .32).u() > .8);
+        assertTrue(sweep.contact(.94, -.01, .31, .95, .01, .32).u() > .8);
     }
 
     @Test void clipsBetweenSectionEndpointsEvenWhenOneAxisIsParallel() {
