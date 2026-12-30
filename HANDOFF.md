@@ -1,3 +1,30 @@
+# HANDOFF · 灼热手｜2026-12-30
+
+## 当前状态
+
+独立树 D:/Develop/mtr-heat-hand，feature/heat-hand，基于 main@55d8dd9。功能 f577891 及形态分配修正 f785d1f。用户只授权预检与报告，本轮不合并、不推送。[规则](RULES.md) · [进度与证据](NOTES.md) · [成品](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实机](docs/player-media/guide/heat-hand.png)
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-30-heat-hand.md)及[计划和复验入口](docs/plans/2026-12-30-heat-hand.md)。正式术 fire_heat_hand，火初级，4 魔力，100/0、40/4、5/10 tick。管理员用 `/mushoku spell learn @s fire_heat_hand` 授术。K、V、R 延续原操作。
+- HeatHand、HeatHandCast 和 HeatHandView。自身和 2 格内玩家解冻防冻，持续 12 秒，S+0 至 S+220 每秒按当前视线取 4 格内第一格积雪层或细雪。保留冰、雪块，不点火、不伤害。按次付费与计时，同刻至多一格，落空仍保暖。按权限和破坏事件改块。
+- ClientChant、ClientHeatHand、FireVolume、burning_place.fsh 及上游许可。K 与书共用 96 像素画，独立 64 像素书封，创造栏第 9 本。实际授术仍限命令。原作未列咒文，三句为用户选定的项目补写。
+- 测试和开发驱动详见计划。[实机四帧](runs/heat/frames.png) · [K 与书](runs/heat/pages.png) · [时序](runs/heat/samples.txt) · [打包核对](runs/heat/shape-audit.log)。16 门术、100 项后续设定，未修改设定原档。
+
+## 待办
+
+本轮开发与预检已结束。只报告，保留独立分支。下一步若获单独整合授权，按[预检](runs/heat/preflight.log)逐支处理共用目录、魔术清单、测试、热光分配、语言和文档。其他工作树只比较已提交版本，未引入其代码。未进入个人存档，未测公网双客户端、第三方光影或领地插件。附近玩家、晚追踪与权限拦截由 NeoForge 独立服模拟。
+
+## 踩过的坑
+
+- LivingEntity.pick 取头部朝向，实服转向后可能融错雪，改用实时 getLookAngle。保留[定向撤修](runs/heat/aim-proof.log)。首轮 207/208，补验转向和 4 格边界 2/2，再加头向专测 1/1，共 209 项不同用例通过。
+- 中文 390 宽书页孤句号、手腕收势和取暖距离接错均保留[回退证据](runs/heat/proof.log)。中英界面 36 组、悬停 33 组和 16 本书均已验证，勿重复跑相同输入。
+- 第一人称低头时世界热光会被前景手臂遮住，偏移应按相机向上，见[撤修](runs/heat/palm-proof.log)。灼热手使用形态 5，扇面预留 4。Java 与 GLSL 两端有[独立检查](runs/heat/shape-proof.log)。Gradle、部分旧 API 和 Pillow 像素遍历接口仍有弃用提示。
+
+---
+
+以下为基线历史。
+
 # HANDOFF · 五支已合入本地 main｜2026-12-30
 
 ## 当前状态
