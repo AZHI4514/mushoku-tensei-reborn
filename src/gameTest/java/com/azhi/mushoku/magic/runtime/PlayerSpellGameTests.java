@@ -56,7 +56,7 @@ public class PlayerSpellGameTests {
                 Spell.BURNING_PLACE, Spell.FIREBALL, Spell.FLAME_SLICE, Spell.HEAT_HAND, Spell.EX_FLAME, Spell.FLAMETHROWER, Spell.EXODUS,
                 Spell.SONIC_BOOM, Spell.SONIC_BLAST,
                 Spell.ROCK_BULLET, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
-                Spell.FORTRESS, Spell.HEDGEHOG, Spell.HEALING, Spell.CONFINEMENT);
+                Spell.FORTRESS, Spell.HEDGEHOG, Spell.SANDSTORM, Spell.HEALING, Spell.CONFINEMENT);
         h.assertTrue(books.size() == expected.size() && books.size() == ModItems.ITEMS.getEntries().size(),
                 "Expected precisely one creative item per shipped spell");
         h.assertTrue(tab.getIconItem().is(books.get(expected.indexOf(Spell.WATER))), "Tab icon must be Water Ball");

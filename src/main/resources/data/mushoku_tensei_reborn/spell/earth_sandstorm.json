@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:earth_sandstorm",
+  "name": "spell.mushoku_tensei_reborn.earth_sandstorm",
+  "school": "earth",
+  "rank": "saint",
+  "mana": 63,
+  "chant_ticks": 400,
+  "recovery_ticks": 60,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:earth_sandstorm"
+}

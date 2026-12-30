@@ -1,3 +1,10 @@
+# RULES · 沙暴｜2026-12-30
+
+- 用户指定本支从当前 main 独立建树，90 轮内记进度，只检查冲突、完整性，不合并或推送。已验覆盖不重复，修正后保留检查，在隔离副本只撤对应修正、确认命中目标再还原复验。历史合并授权不适用。
+- 沙暴（Sandstorm）按《魔术设定.md》土属性圣级，耗魔 63，48 秒。三档咏唱与 CD 分别为 400/60、160/40、10/100 tick。新增呼吸困难伤害，取代设定表此术伤害空项。区别于上级砂尘岚和砂云。沿用只读单术教科书、指令授术、十格与四项介绍。
+- 本支注册｜earth_sandstorm 法术、效果和双语咒文，spell_book_earth_sandstorm 单书、图标和模型，sandstorm_view 同维度场地快照，sandstorm 客户端体积着色器。参考用户 Sand_Cloud.webp 和 orbital-laser@bd5351c 的 MIT 部分。
+- 用户本轮裁决｜准星 48 格内落点固定，2 秒扩至半径 24 格、高 12 格，不跟随、不改块、不推人。所有可受伤生物含施法者同受遮蔽和伤害，风沙内敌怪丢失 3 格外玩家目标。连续暴露 3 秒受 2 点伤害，之后每 2 秒 2 点，离开重置连续时间，每场每目标上限 46 点。取代原版氧气、立即扣血、施法者免伤等备选。无公开咒文，沿用土针鼠先例补写项目原创中英咒文，末句「沙暴！」。
+- 用户补充裁决｜发动一刻沿用土落弹最近生物脚下或实体方块命中点，射程按首次接触，瞄空不扣魔、不计次、不冷却。仅露天生物承受呼吸伤害，屋顶或树冠下安全，重新露天从头计 3 秒。替代整场无条件伤害及中心视线遮挡备选。遮蔽与敌怪索敌沿用全场。
 # RULES · 岩炮弹｜2026-12-30
 
 - 用户要求独立工作树完成土系中级岩炮弹 Stone Cannon，高速射出，依据魔术设定、四段同名 WebP、orbital-laser 适配现有介绍、玩法、界面与 HUD。旧合并授权不适用。本支只预检完整性与冲突，不合并、不推送。90 轮内随做随记，未变验证不重跑，隔离撤修命中目标断言后还原。
@@ -463,17 +470,17 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 8、火 7、风 2、土 6、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 8、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_deep_mist`、`water_blizzard_storm`。冰击和冰霜击使用同名实体。豪雷与雷光共用积雨云实体 |
 | 风系法术 → 同名效果 | `wind_sonic_boom` 同名临时实体，伤害类型 `wind` 属 is_projectile 与 no_knockback，单独结算定向击退 |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 风系法术 → 同名效果 | `wind_sonic_blast` 与同名临时实体，破墙标签 `sonic_breakable` |
-| 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog`。石弹同名法术、效果与临时实体 `earth_rock_bullet`，岩炮弹同理为 `earth_stone_cannon` |
+| 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog`。石弹同名法术、效果与临时实体 `earth_rock_bullet`，岩炮弹同理为 `earth_stone_cannon`。沙暴同名法术和效果 `earth_sandstorm`，临时场地不存档 |
 | 治愈系法术 → 同名效果 | `healing_healing`，三种模式共用治愈系练习 |
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
 | 当前伤害类型 | `water`、`wind`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`vfx_sample` |
-| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`flood_front`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
+| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`sandstorm_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`flood_front`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
 - `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。起手模式请求为第 5 版，不接受土枪作为土砦模式。
 - `spell_view` 第 4 版同步本人的九系三段进度、所选术与最多 10 格快捷栏，保留面板所需的硬直时长。冷却按术 ID 分别同步。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
@@ -489,7 +496,7 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。25 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 新玩家未学任何术。26 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
 - 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
@@ -528,6 +535,7 @@
 | `earth_pillar` 土落弹 | 中级 | 12 | 160 / 10 | 48 格内目标上空落下直径 4 格巨岩，砸中 11 点，不改块 |
 | `earth_fortress` 土砦 | 上级 | 32 | 240 / 20 | 土墙或中空穹堡，永久原版土石掩体 |
 | `earth_hedgehog` 土针鼠 | 上级 | 25 | 240 / 20 | 石弹射程 48 格，命中后半径 5 格内地刺贯穿生物，每目标一次 20 点 |
+| `earth_sandstorm` 沙暴 | 圣级 | 63 | 400 / 60 | 射程 48 格，半径 24、高 12 格，持续 48 秒。连续露天暴露 3 秒后每 2 秒 2 点，含本人，每场最多 46 点 |
 
 - 火球弹和火断不爆炸、不铺地火。两门火弹在原落点各爆炸一次并破坏方块，大火球威力 2，狱炎火弹威力 5，不追加实体伤害。仍遵守放置保护和 `doFireTick` 铺火限制。熔穿独立于铺火，白名单内可熔的玩家建筑也可能受损。
 - 以上是当前游戏值。下方旧版的耗魔、伤害、持续时间、学习入口及旧书 ID 仅作历史记录。

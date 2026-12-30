@@ -1,0 +1,12 @@
+{
+    "vertex": "mushoku_tensei_reborn:sandstorm",
+    "fragment": "mushoku_tensei_reborn:sandstorm",
+    "samplers": [{ "name": "SceneDepth" }],
+    "uniforms": [
+        { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] },
+        { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [ 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 ] },
+        { "name": "StormCenter", "type": "float", "count": 4, "values": [ 0, 0, 0, 0 ] },
+        { "name": "StormShape",  "type": "float", "count": 2, "values": [ 12, 1 ] },
+        { "name": "StormMotion", "type": "float", "count": 4, "values": [ 0, 0, 1, 1 ] }
+    ]
+}

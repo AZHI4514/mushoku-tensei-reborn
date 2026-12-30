@@ -54,6 +54,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.BURNING_PLACE, "burning_hint"),
             Map.entry(Spell.FLAMETHROWER, "flamethrower_hint"),
             Map.entry(Spell.EX_FLAME, "ex_flame_hint"),
+            Map.entry(Spell.SANDSTORM, "sandstorm_hint"),
             Map.entry(Spell.HEDGEHOG, "hedgehog_hint"));
 
     static SpellCatalog load(Path directory) throws IOException {
@@ -93,6 +94,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "stoneCannon" -> Spell.STONE_CANNON;
             case "pillar" -> Spell.PILLAR;
             case "rockBullet" -> Spell.ROCK_BULLET;
+            case "sandstorm" -> Spell.SANDSTORM;
             case "hedgehog" -> Spell.HEDGEHOG;
             case "healing" -> Spell.HEALING;
             case "barrier" -> Spell.CONFINEMENT;

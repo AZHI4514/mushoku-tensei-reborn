@@ -15,6 +15,7 @@ public final class SpellEffects {
         register(Spell.WATER_EFFECT, WaterBallEntity::launch);
         register(Spell.SONIC_BLAST, SonicBlastEntity::launch);
         register(Spell.ROCK_BULLET, RockBulletEntity::launch);
+        register(Spell.SANDSTORM, SandstormField::activate);
         register(Spell.HEDGEHOG, EarthHedgehogEntity::launch);
         register(Spell.EXODUS, ExodusFlameEntity::launch);
         register(Spell.ICICLE_BREAK, IcicleBreakEntity::launch);

@@ -1,0 +1,43 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/sandstormCheck -I dev/sandstorm/check.gradle runClient
+// python dev/sandstorm/verify_sandstorm.py runs/sandstormCheck/<run>
+// -PwallOnly isolates the outer grit. Add --wall-only to the pixel check for this mode.
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/sandstormCheck'))
+    def run = file("runs/sandstormCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/sandstorm/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Sandstorm check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.sandstorm.report', report.absolutePath
+            if (project.hasProperty('wallOnly')) systemProperty 'mushoku.sandstorm.wallOnly', 'true'
+            programArguments.addAll '--username', 'SandCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:7
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No Sandstorm sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Sandstorm failed. See $report")
+            }
+        }
+    }
+}

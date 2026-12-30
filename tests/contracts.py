@@ -41,6 +41,7 @@ SHADERS = {
                            {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "LightningCore", "Gust", "Ground"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
     "storm_gust": ({"Surface"}, {"Center", "Gust", "Ground", "Layer"}),
+    "sandstorm": ({"SceneDepth"}, {"StormCenter", "StormShape", "StormMotion"}),
     "deep_mist": ({"SceneDepth"}, {"MistCenter", "MistPhase", "MistMotion"}),
     "earth_dust": ({"SceneDepth", "Terrain"}, {"Base", "Dust", "Motion"}),
 }
@@ -453,6 +454,7 @@ DESCRIPTION_HINTS = {
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
+    "SANDSTORM": "sandstorm_hint",
     "HEALING": "healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
 }
 
@@ -618,6 +620,7 @@ MIGRATION_SPELLS = (
 )
 FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "earth_stone_cannon",
+    "earth_sandstorm",
     "fire_flamethrower",
     "fire_heat_hand",
     "healing_healing",
@@ -628,6 +631,53 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "wind_sonic_blast",
     "earth_rock_bullet",
 )
+
+
+def check_sandstorm(root: Path) -> list[str]:
+    errors = []
+    src = root / "src/main/java" / PKG
+    res = root / "src/main/resources"
+    assets = res / "assets" / MOD_ID
+    name = "earth_sandstorm"
+    spell_id = f"{MOD_ID}:{name}"
+    try:
+        rules = (root / "RULES.md").read_text(encoding="utf-8").splitlines()
+        shelf = next((row for row in rules if row.startswith("| 物品 / 物品标签 / 创造页 |")), "")
+        earth = next((row for row in rules if row.startswith("| 土系法术 → 效果 |")), "")
+        count = sum(1 for path in (res / "data" / MOD_ID / "spell").glob("earth_*.json"))
+        if f"土 {count}、" not in shelf or "`earth_sandstorm`" not in earth:
+            errors.append("沙暴须加入 RULES 正式土系注册清单并同步土书数量")
+        spell = json.loads((res / "data" / MOD_ID / "spell" / f"{name}.json").read_text(encoding="utf-8"))
+        if spell != dict(id=spell_id, name=f"spell.{MOD_ID}.{name}", school="earth", rank="saint",
+                         mana=63, chant_ticks=400, recovery_ticks=60, activation="chant", effect=spell_id):
+            errors.append("沙暴须为土圣级，63 魔力、400/60 tick，绑定同名效果")
+        verse = json.loads((assets / f"chant/{name}.json").read_text(encoding="utf-8"))
+        if verse[-1]["stress"] != "Sandstorm!" or verse[-1]["zh"] != "沙暴！":
+            errors.append("沙暴咒文应以中英术名收尾")
+        for loc, title, safety in (("zh_cn", "沙暴", "露天"), ("en_us", "Sandstorm", "in the open")):
+            lang = json.loads((assets / f"lang/{loc}.json").read_text(encoding="utf-8"))
+            if (lang.get(spell["name"]) != title or safety not in lang.get(f"ui.{MOD_ID}.sandstorm_hint", "")
+                    or "48" not in lang.get(f"magic.{MOD_ID}.sandstorm_aim", "")):
+                errors.append(f"{loc} 沙暴须显示正确术名、露天提示及 48 格瞄准反馈")
+        art = (assets / "textures/gui/magic/earth_sandstorm.png").read_bytes()
+        if art[16:24] != (96).to_bytes(4, "big") * 2:
+            errors.append("沙暴的书页、面板和 HUD 插画必须为 96×96")
+        for path, terms in {
+            "client/ui/PaperScreen": ['SANDSTORM_ART=art("earth_sandstorm")', "caseSpell.SANDSTORM->SANDSTORM_ART;"],
+            "client/vfx/ClientSandstorm": ["FIELDS.put(view.id(),view)", "Sandstorm.radius(age)", "view.expired("],
+            "magic/runtime/SandstormField": ["EarthTarget.acquire(caster,Sandstorm.RANGE)",
+                    "Heightmap.Types.MOTION_BLOCKING,", "entity.hurt(", "mob.setTarget(null)",
+                    "event.modifyVisibility(0)", "event.setNewAboutToBeSetTarget(null)"],
+            "magic/runtime/EarthTarget": ["range+1e-7", "mob.getBoundingBox().clip(eye,limit)"],
+        }.items():
+            java = (src / (path + ".java")).read_text(encoding="utf-8")
+            compact = re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], java))
+            for term in terms:
+                if term not in compact:
+                    errors.append(f"沙暴接线缺失 {path} {term}")
+    except (OSError, KeyError, IndexError, ValueError, TypeError) as exc:
+        errors.append(f"沙暴资源或注册缺失 {exc}")
+    return errors
 
 
 def check_flood(root: Path) -> list[str]:
@@ -1454,6 +1504,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("water_icicle_break", "ICICLE_BREAK", "IcicleBreakEntity::launch"),
             ("earth_rock_bullet", "ROCK_BULLET", "RockBulletEntity::launch"),
             ("earth_stone_cannon", "STONE_CANNON", "StoneCannonEntity::launch"),
+            ("earth_sandstorm", "SANDSTORM", "SandstormField::activate"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
             ("barrier_confinement_barrier", "CONFINEMENT", "PlayerChants::activateConfinement")):
@@ -2030,7 +2081,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("water_flood_flush", 160, 3), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
-                                  ("earth_rock_bullet", 100, 3), ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
+                                  ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
+                                  ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3),
                                   ("earth_stone_cannon", 160, 3)):
         timings[f"{MOD_ID}:{name}"] = duration, count
@@ -2080,6 +2132,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(spell.get(key)) is not type(value) or spell.get(key) != value:
             errors.append(f"water_waterball.json 的 {key} 应为 {value}")
     source = root / "src/main/java" / PKG
+    errors.extend(check_sandstorm(root))
     errors.extend(check_flood(root))
     errors.extend(check_mist_lifetime(root))
     errors.extend(check_deep_mist_hostile_detection(root, source))
@@ -2482,6 +2535,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_rock_bullet.json",
                      f"assets/{MOD_ID}/chant/earth_stone_cannon.json",
                      f"assets/{MOD_ID}/chant/earth_pillar.json",
+                     f"assets/{MOD_ID}/chant/earth_sandstorm.json",
                      f"assets/{MOD_ID}/chant/earth_hedgehog.json",
                      f"assets/{MOD_ID}/chant/water_ice_smash.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
@@ -2515,6 +2569,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
+                    "gui/magic/earth_sandstorm",
                     "gui/magic/earth_hedgehog", "entity/earth_hedgehog",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
             name = f"assets/{MOD_ID}/textures/{art}.png"
@@ -2622,6 +2677,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/ClientFireworks", "client/vfx/ClientFireworks$Bloom", "client/vfx/ClientFireworks$Brush"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少火球弹实现 {cls}")
+        for cls in ("magic/core/earth/Sandstorm", "magic/runtime/SandstormField", "magic/runtime/SandstormView",
+                    "magic/runtime/EarthTarget", "client/vfx/ClientSandstorm"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少沙暴实现 {cls}")
         for cls in ("magic/core/earth/PillarPlan", "magic/runtime/EarthPillarEntity",
                     "client/vfx/EarthPillarRenderer", "client/vfx/PillarMesh", "client/vfx/PillarMesh$Facet"):
             if f"{PKG}/{cls}.class" not in names:
