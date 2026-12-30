@@ -97,7 +97,7 @@ record BookEffects(Component left, Component right) {
                     row(blocks("warm_radius", HeatHand.RADIUS), time("warm_duration", HeatHand.DURATION)));
             case Spell.SONIC_BOOM -> List.of(
                     pierce(SonicBoom.DAMAGE, SonicBoom.RANGE),
-                    row(blocks("blade", 2 * SonicBoom.HALF_SPAN), speed(SonicBoom.SPEED)),
+                    row(blocks("wave_width", 2 * SonicBoom.HALF_SPAN), speed(SonicBoom.SPEED)),
                     row(blocks("wind_push", SonicBoom.PUSH_BLOCKS), Component.empty()));
             case Spell.FLAME_SLICE -> List.of(
                     pierce(FlameSlice.DAMAGE, FlameSlice.RANGE),
