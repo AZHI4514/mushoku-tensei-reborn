@@ -1,3 +1,34 @@
+# HANDOFF · 水流 Flood Flush｜2026-12-30
+
+## 当前状态
+
+本地 `main@55d8dd9` → `feature/flood-flush`，独立工作树 `D:/Develop/mtr-flood-flush`。功能提交 `cd8986d`。**已完成，未合并、未推送**。功能[预览树](runs/flood/feature-preflight.log)与功能提交树一致，含本交接的[最终预检](runs/flood/preflight.log)单存。所有 runs、build 路径均在此工作树。
+
+[实机四帧](runs/flood/flood-flush.png) · [K 面板](runs/panelCheck/b0e3eddd-47f6-47d9-ba9c-27830f417535/MagicPanel.png) · [书页](runs/panelCheck/b0e3eddd-47f6-47d9-ba9c-27830f417535/PrimerScreen.png) · [成品](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [分步与原错记录](NOTES.md)
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-30-flood-flush.md)与[计划](docs/plans/2026-12-30-flood-flush.md)。魔术设定原文只读。名称水流 / Flood Flush，水系中级，12 魔力。档案只给截短词，完整和截短使用同一原文按时长显字，未补写原作。无咏唱不显字。管理员用 `/mushoku spell learn @s water_flood_flush` 授术，默认 10/10 不够，按 README 提高上限再回满。K 加入栏，V 选中，按住 R。
+- `Flood` 计算朝向、宽度和浪脊。服务端 `FloodFlush` 按每刻一排推进，开阔平地 20 排，最宽 17 格，深 5 格。只推首次接触的可推动实体，施法者不受这次额外推力，无直接伤害。原版水接管游泳、灭火、溺水和流动。地形和许可限制落水，极热维度不投水。熔岩源可变黑曜石，流动熔岩按原版反应。
+- `FloodWater` 只记录临时水源，以维度 SavedData 保存位置和到期刻。重合处续期，供水格不参与无限水源增殖，原水与替换方块保留。到期不主动加载区块。已放水的清理可重启，未推进的浪头不在重启后继续投水。
+- `FloodFront` 向附近客户端报告实际浪头，`ClientFlood` 绘制跟手聚水、浪脊、白沫。参考 Orbital Laser bd5351c 的 TsGeo::lag 与 ts_prof，随包 MIT。双方应更新同版。书封、K、HUD、悬停、双语介绍和五段首页见 [README](README.md)。16 门实装、100 项后续。
+- Java 21，Wrapper [构建](runs/flood/build2.log)与源码、[成品契约](runs/flood/jar.log)通过，布局 5/5、专项 3/3 分次汇总。[水流服](runs/flood/game1.log) 6/6，[目录服](runs/flood/catalog2.log) 38/38。构建及独立服按影响范围筛选。JAR 和最终实机 296 类、147 资源逐字节相同，详见[对账](runs/flood/audit.log)。
+- [临时世界实测](runs/floodCheck/f9037b84-28a4-4682-a4d1-44f8047ff5c9/samples.txt)中断后魔力 100、实按 R 成功后 88。20 排共 1100 源，火 11→0，保留黑曜石。另验[磁盘保存](runs/flood/restart/worldB/saved.txt)与[恢复](runs/flood/restart/worldB/reopened.txt)，重进第 100 刻读到临时水，后续测区水源和流水归零，另埋原有水源保留。中英 K 和书页 36 组、16 本读书与封面、33 组悬停与像素通过。
+
+## 待办
+
+无待裁决项。按用户要求只报告，等待明确指示再合并。若主线有变，重新对新 tip 做只读预检。未跑无关全套或公网多人，未测第三方光影、领地及单独的区块卸载再载入场景。未碰玩家存档。Wrapper 和旧 API 有弃用提示。
+
+## 踩过的坑
+
+- 退水后外流水按原版继续流动，不能以蓝色面积代替水源数量。[六组隔离撤修](runs/flood/proof.log)分别命中悬停行末、雷光书错位、施法分发、斜向投影、五秒残源和实机场地末宽，逐项还原后同检查通过。撤临时水补源限制时真实报错在 5/4/9。
+- 地表岩浆会先铺开，接触水变石后挡住浪。实机验满范围时将岩浆埋在地面内。撤回该摆法仅 8 格宽、735 源，恢复 17 格、1100 源。用 `dev/flood/check.gradle` 的命令进独立临时世界，后接 `python dev/flood/verify.py runs/floodCheck/<场次>`。K 与书页用 `dev/panel/check.gradle` 加 `-PfloodPages`。
+- 斜向 0.49999999999999994 加 0.5 会进位，保留 Math.round。新增水书后雷光书槽位变化，开发检查只按术 ID 查找。重开检查要在服务端首次世界刻读临时水，玩家进场时可能已经过期。
+
+---
+
+## 以下为主线历史
+
 # HANDOFF · 五支已合入本地 main｜2026-12-30
 
 ## 当前状态
