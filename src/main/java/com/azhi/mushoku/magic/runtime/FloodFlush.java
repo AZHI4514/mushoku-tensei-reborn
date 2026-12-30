@@ -20,12 +20,14 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** A moving front. After a column is filled, all entity and fluid physics belong to vanilla. */
+/** A moving front. Only its own runoff returning to the fixed launch footprint is blocked. */
 final class FloodFlush {
     private final ServerPlayer caster;
     private final ServerLevel level;
     private final FloodWater water;
     private final BlockPos start;
+    private final FloodOrigin origin;
+    private final BlockPos leadingEdge;
     private final float yaw;
     private final Vec3 forward;
     private final List<List<Flood.Column>> rows;
@@ -40,6 +42,8 @@ final class FloodFlush {
         yaw = caster.getYRot();
         double angle = Math.toRadians(yaw);
         forward = new Vec3(-Math.sin(angle), 0, Math.cos(angle));
+        origin = new FloodOrigin(caster);
+        leadingEdge = origin.front(start, forward);
         rows = Flood.rows(forward.x, forward.z);
         born = level.getGameTime();
     }
@@ -55,7 +59,7 @@ final class FloodFlush {
             return false;
         }
         wave.water.waves.add(wave);
-        wave.level.playSound(null, wave.start, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 1.8f, .62f);
+        wave.level.playSound(null, wave.leadingEdge, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 1.8f, .62f);
         return true;
     }
 
@@ -71,9 +75,10 @@ final class FloodFlush {
     private boolean fill(int row) {
         var columns = new ArrayList<Strip>();
         var writes = new ArrayList<BlockPos>();
+        var renewals = new ArrayList<BlockPos>();
         for (var cell : rows.get(row)) {
-            BlockPos base = ground(start.offset(cell.x(), 0, cell.z()));
-            if (base == null) continue;
+            BlockPos base = ground(leadingEdge.offset(cell.x(), 0, cell.z()));
+            if (base == null || origin.protects(base)) continue;
             BlockPos top = null;
             for (int y = 0; y < Flood.DEPTH; y++) {
                 var pos = base.above(y);
@@ -81,6 +86,7 @@ final class FloodFlush {
                 var state = level.getBlockState(pos);
                 if (state.is(Blocks.WATER)) {
                     if (!state.getFluidState().isSource()) writes.add(pos);
+                    else if (water.owns(pos)) renewals.add(pos);
                 } else if (state.isAir() || state.is(BlockTags.FIRE) || state.is(Blocks.SHORT_GRASS)
                         || state.is(Blocks.FERN)) {
                     writes.add(pos);
@@ -97,14 +103,11 @@ final class FloodFlush {
                 }
                 return true;
             })) return false;
-            for (var pos : writes) water.hold(pos, level.getGameTime());
         }
+        renewals.addAll(writes);
+        for (var pos : renewals) water.hold(pos, level.getGameTime(), origin);
         var tops = new ArrayList<BlockPos>();
         for (var column : columns) {
-            for (int y = 0; y <= column.top.getY() - column.bottom.getY(); y++) {
-                var pos = column.bottom.above(y);
-                if (water.owns(pos)) water.hold(pos, level.getGameTime());
-            }
             sweep(column);
             tops.add(column.top);
         }

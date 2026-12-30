@@ -539,6 +539,15 @@ def check_flood(root: Path) -> list[str]:
             lang = json.loads((assets / f"lang/{loc}.json").read_text(encoding="utf-8"))
             if lang.get(data["name"]) != title:
                 errors.append(f"{loc} 水流术名须为 {title}")
+            hint = lang.get(f"ui.{MOD_ID}.flood_hint", "")
+            if ("身前一格" if loc == "zh_cn" else "one block ahead") not in hint:
+                errors.append(f"{loc} 水流介绍须说明从身前第 1 格起浪")
+        config = f"{MOD_ID}.flood.mixins.json"
+        metadata = (res / "META-INF/neoforge.mods.toml").read_text(encoding="utf-8")
+        mixins = json.loads((res / config).read_text(encoding="utf-8"))
+        if (mixins.get("package") != "com.azhi.mushoku.mixin" or "FloodSpreadMixin" not in mixins.get("mixins", [])
+                or not re.search(r'\[\[mixins\]\]\s*config\s*=\s*"' + re.escape(config) + '"', metadata)):
+            errors.append("水流缺少站位防回流加载声明")
         png = (assets / "textures/gui/magic/flood_flush.png").read_bytes()
         if png[16:24] != (96).to_bytes(4, "big") * 2:
             errors.append("水流的共用缩略图必须是 96×96")
@@ -2264,8 +2273,15 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/ClientConfinement", "mixin/ConfinementSpellMixin", "mixin/ConfinementMovementMixin"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少封锁结界实现 {cls}")
+        config = f"{MOD_ID}.flood.mixins.json"
+        if (MOD_METADATA not in names or config.encode() not in archive.read(MOD_METADATA)
+                or config not in names or archive.read(config) != (shipped / config).read_bytes()):
+            errors.append("正式 JAR 缺少水流防回流配置或加载声明")
         for cls in ("magic/core/Flood", "magic/runtime/FloodWater", "magic/runtime/FloodFlush",
-                    "magic/runtime/FloodFront", "client/vfx/ClientFlood", "magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
+                    "magic/runtime/FloodFront", "magic/runtime/FloodOrigin", "mixin/FloodSpreadMixin", "client/vfx/ClientFlood"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少水流类 {cls}")
+        for cls in ("magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
                     "client/vfx/ClientDeepMist"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少浓雾类 {cls}")
