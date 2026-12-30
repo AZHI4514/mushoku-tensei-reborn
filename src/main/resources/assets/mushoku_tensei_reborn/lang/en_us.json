@@ -14,7 +14,7 @@
   "spell.mushoku_tensei_reborn.earth_fortress": "Earth Fortress",
   "magic.mushoku_tensei_reborn.earth_wall": "Wall",
   "magic.mushoku_tensei_reborn.earth_dome": "Fortress",
-  "magic.mushoku_tensei_reborn.earth_blocked": "Earth Fortress could not settle because its final cells are not available to build.",
+  "magic.mushoku_tensei_reborn.earth_blocked": "Earth Fortress needs support, no creatures in the way and at least one place to build.",
   "ui.mushoku_tensei_reborn.earth_hint": "Press %s to choose a wall or dome, then hold %s to build.",
   "key.mushoku_tensei_reborn.chant": "Chant",
   "item.mushoku_tensei_reborn.spell_book_water_waterball": "Water Magic Textbook · Water Ball",

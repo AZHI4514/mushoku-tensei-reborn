@@ -519,13 +519,10 @@ public class ChantWindowGameTests {
                 && !h.getLevel().noCollision(new AABB(h.absolutePos(base))), "Missing moving wall");
         h.setBlock(base.above(2), Blocks.STONE);
         advance(p, 1);
-        settled(h, p, 100, SILENT);
-        h.assertTrue(h.getLevel().noCollision(new AABB(h.absolutePos(base))), "Blocked wall not cleared");
-        h.setBlock(base.above(2), Blocks.AIR);
-        start(p);
-        advance(p, 8);
+        h.assertTrue(h.getBlockState(base.above(2)).is(Blocks.STONE)
+                && !h.getBlockState(base).isAir() && !h.getBlockState(base.above(4)).isAir(),
+                "Silent wall must preserve late stone and fill above and below it");
         settled(h, p, 68, new ChantMastery(GOAL, GOAL, GOAL + 1));
-        h.assertTrue(!h.getBlockState(base.above(4)).isAir(), "Silent wall not placed");
         recovery(h, p, 40);
         h.runAfterDelay(41, h::succeed);
     }

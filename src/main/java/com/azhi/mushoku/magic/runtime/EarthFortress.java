@@ -51,7 +51,7 @@ public final class EarthFortress {
         return rise;
     }
 
-    /** Recheck at completion. A player may have moved into the wall, or built over it during the chant. */
+    /** Support, occupants and permissions apply to the whole structure. Placement skips occupied blocks. */
     private static boolean clear(ServerPlayer caster, EarthRise rise) {
         var level = caster.serverLevel();
         if (!caster.mayBuild() || !level.dimension().location().equals(rise.dimension())) return false;
@@ -70,8 +70,7 @@ public final class EarthFortress {
             for (var e : nearby) if (e.getBoundingBox().intersects(space)) return false;
             for (int y = c.bottom(); y < c.top(); y++) {
                 var pos = rise.position(c, y);
-                if (level.isOutsideBuildHeight(pos) || !caster.mayInteract(level, pos)
-                        || !EarthPlacement.open(level.getBlockState(pos)) || level.getBlockEntity(pos) != null) return false;
+                if (level.isOutsideBuildHeight(pos) || !caster.mayInteract(level, pos)) return false;
             }
         }
         return hasSupport;

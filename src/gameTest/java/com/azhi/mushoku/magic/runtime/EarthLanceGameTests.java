@@ -23,6 +23,8 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -143,20 +145,62 @@ public class EarthLanceGameTests {
         h.succeed();
     }
 
+    private static void clearFooting(GameTestHelper h) {
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+            h.setBlock(FOOT.offset(x, -1, z), Blocks.AIR);
+    }
+
     @GameTest(template = "gametest_fortress")
-    public static void losingOuterCornerSupportRefundsTheWholeLift(GameTestHelper h) {
+    public static void oneSturdyCornerSupportsTheEntireLance(GameTestHelper h) {
+        var p = prepare(h);
+        clearFooting(h);
+        var corner = FOOT.north().west().below();
+        h.setBlock(corner, Blocks.STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+        start(p);
+        advance(p, 168);
+        h.assertTrue(p.getData(PlayerMana.MANA) == 85 && p.getY() > h.absolutePos(FOOT).getY(),
+                "One sturdy upper slab at a corner must start the lift");
+        interrupt(p);
+        // The remaining support may change while the released lance is still rising.
+        h.setBlock(FOOT.south().east().below(), Blocks.STONE);
+        h.setBlock(corner, Blocks.AIR);
+        advance(p, 12);
+        checkColumn(h, true);
+        h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 85
+                && PlayerSpells.current(p).practice(Spell.School.EARTH) == 1
+                && Math.abs(p.getY() - h.absolutePos(FOOT).getY() - 4) < 1e-5,
+                "One remaining support must land all 36 blocks and settle once");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void lowerSlabCannotSupportALance(GameTestHelper h) {
+        var p = prepare(h);
+        clearFooting(h);
+        h.setBlock(FOOT.below(), Blocks.STONE_SLAB);
+        start(p);
+        advance(p, 160);
+        h.assertTrue(!busy(p) && p.getData(PlayerMana.MANA) == 100
+                && PlayerSpells.current(p).practice(Spell.School.EARTH) == 0,
+                "A lower slab or a block outside the footprint started the lift");
+        checkColumn(h, false);
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void losingTheLastSupportRefundsTheWholeLift(GameTestHelper h) {
         var p = prepare(h);
         start(p);
         advance(p, 168);
         var corner = FOOT.north().west();
         h.assertTrue(p.getData(PlayerMana.MANA) == 85, "Expected an active lift");
-        h.setBlock(corner.below(), Blocks.AIR);
+        clearFooting(h);
         advance(p, 12);
         interrupt(p);
         checkColumn(h, false);
         h.assertTrue(p.getData(PlayerMana.MANA) == 100 && PlayerSpells.current(p).practice(Spell.School.EARTH) == 0
                 && h.getLevel().noCollision(new AABB(h.absolutePos(corner)).expandTowards(2, 3, 2)),
-                "Lost corner left payment, practice or collision");
+                "Loss of all support left payment, practice or collision");
         h.succeed();
     }
 
