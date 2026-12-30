@@ -75,8 +75,8 @@ public class MergedSpellBookGameTests {
                             "Book price does not match the chant threshold: " + spell.id());
                     if (page.mana() <= cap) affordable++;
                 }
-                h.assertTrue(ModItems.TEXTBOOKS.size() == 15 && affordable == 4 && !buffer.isReadable(),
-                        "A full 10-point pool should cover four beginner spells once granted");
+                h.assertTrue(ModItems.TEXTBOOKS.size() == 16 && affordable == 5 && !buffer.isReadable(),
+                        "A full 10-point pool should cover five beginner spells once granted");
             } finally {
                 buffer.release();
             }
@@ -145,7 +145,7 @@ public class MergedSpellBookGameTests {
         var catalog = SpellData.catalog();
         var original = List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
                 Spell.BURNING_PLACE, Spell.EX_FLAME, Spell.EXODUS, Spell.LANCE, Spell.FORTRESS);
-        var additions = List.of(Spell.FIREBALL, Spell.FLAME_SLICE, Spell.PILLAR, Spell.HEDGEHOG, Spell.CONFINEMENT);
+        var additions = List.of(Spell.FIREBALL, Spell.FLAME_SLICE, Spell.HEAT_HAND, Spell.PILLAR, Spell.HEDGEHOG, Spell.CONFINEMENT);
         for (var id : original) {
             SpellCommands.grant(player, catalog.find(id));
             PlayerSpells.editBar(player, ResourceLocation.parse(id), true);
@@ -172,8 +172,8 @@ public class MergedSpellBookGameTests {
         } finally {
             buffer.release();
         }
-        h.assertTrue(view.entries().stream().filter(SpellView.Entry::learned).count() == 15
-                && view.bar().size() == 10 && view.bar().subList(5, 10).equals(additions),
+        h.assertTrue(view.entries().stream().filter(SpellView.Entry::learned).count() == 16
+                && view.bar().size() == 10 && view.bar().subList(10 - additions.size(), 10).equals(additions),
                 "The learned catalog and the ten-slot bar must have independent sizes");
         for (int i = 1; i <= 10; i++) {
             PlayerSpells.select(player, Optional.empty());

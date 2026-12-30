@@ -22,6 +22,7 @@ public final class ModItems {
             book(Spell.School.FIRE, Spell.BURNING_PLACE),
             book(Spell.School.FIRE, Spell.FIREBALL),
             book(Spell.School.FIRE, Spell.FLAME_SLICE),
+            book(Spell.School.FIRE, Spell.HEAT_HAND),
             book(Spell.School.FIRE, Spell.EX_FLAME),
             book(Spell.School.FIRE, Spell.EXODUS),
 

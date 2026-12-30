@@ -81,7 +81,7 @@ public final class TextbookCheck {
         gui.mouseClicked(x, y, 0);
         gui.mouseReleased(x, y, 0);
         var displayed = gui.getMenu().items.stream().map(ItemStack::getItem).toList();
-        require(displayed.size() == 15 && displayed.stream().allMatch(SpellBook.class::isInstance),
+        require(displayed.size() == 16 && displayed.stream().allMatch(SpellBook.class::isInstance),
                 "Unexpected creative items " + displayed);
         shelf = displayed.stream().map(SpellBook.class::cast).toList();
         require(shelf.stream().map(SpellBook::spellId).toList().equals(
@@ -226,7 +226,7 @@ public final class TextbookCheck {
                     if (ClientMana.current().get() != 100 || ClientMana.cap() != 100) return;
                     capture = "raised";
                 }
-                case 15 -> finish(mc, "PASS creative order, 15 read-only books, narrow pages, command sync, 10/10 -> 100/100");
+                case 15 -> finish(mc, "PASS creative order, 16 read-only books, narrow pages, command sync, 10/10 -> 100/100");
                 case 16 -> {
                     if (index < shelf.size() * 2) {
                         var screen = (TooltipCheck) mc.screen;
@@ -258,7 +258,7 @@ public final class TextbookCheck {
                 }
                 case 18 -> {
                     TooltipCheck.verify(REPORT);
-                    finish(mc, "PASS 15 creative hovers per language, narrow layout, survival and live stats");
+                    finish(mc, "PASS 16 creative hovers per language, narrow layout, survival and live stats");
                 }
             }
             phase++;

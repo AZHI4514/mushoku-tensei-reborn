@@ -349,7 +349,7 @@ DESCRIPTION_HINTS = {
     "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
-    "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint",
+    "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint",
     "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
 }
 
@@ -372,6 +372,12 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
             errors.append(f"{locale} {key} 缺少该术专属介绍")
         else:
             hints.add(hint)
+    # On the 390-wide book the key ends the first line and 16 full-width glyphs fit next.
+    # Keep the client probe for actual font widths, rebinding and both screens.
+    if locale == "zh_cn":
+        suffix = translations.get(f"ui.{MOD_ID}.heat_hand_hint", "").partition("%s")[2].strip()
+        if re.fullmatch(r"[一-鿿，、。]+", suffix) and len(suffix) % 16 == 1:
+            errors.append("灼热手中文书页 390 宽可能遗留孤字或标点，请检查改键后的换行")
     # These descriptions are shared by the catalog and the book. Older versions
     # have valid key slots but omit what happens on partial support or obstruction.
     if locale == "zh_cn":
@@ -487,7 +493,7 @@ FULL_RANK_NAMES = {
 FORMAL_DESCRIPTION_SPELLS = (
     "water_waterball", "water_deep_mist", "water_blizzard_storm",
     "water_cumulonimbus", "water_lightning", "fire_burning_place", "fire_ex_flame",
-    "fire_exodus_flame", "fire_flame_slice", "fire_fireball", "barrier_confinement_barrier",
+    "fire_exodus_flame", "fire_flame_slice", "fire_heat_hand", "fire_fireball", "barrier_confinement_barrier",
     "earth_lance", "earth_pillar", "earth_fortress", "earth_hedgehog",
 )
 
@@ -737,8 +743,16 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     published = dict(re.findall(r"^\| `(\w+)` [^|]+ \| [^|]+ \| (\d+) \|", rules, re.M))
     migration = details.partition("## 现有法术对照")[2]
     shipped = re.findall(r"^\| ([^|]+) \| `(\w+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$", migration, re.M)
-    if sorted(row[1] for row in shipped) != sorted(FORMAL_DESCRIPTION_SPELLS):
+    # The historical migration lists only spells playable on the old build.
+    # Later additions have no old value. Resolve them directly against the tier tables.
+    additions = {"fire_heat_hand": "灼热手"}
+    if sorted(row[1] for row in shipped) != sorted(set(FORMAL_DESCRIPTION_SPELLS) - additions.keys()):
         errors.append("魔术数值对照应逐一列出正式法术 ID")
+    for spell_id, name in additions.items():
+        if rows.get(name) != ("4", "—", "12 秒"):
+            errors.append(f"{name} 初级辅助魔术价格、伤害或时限不符")
+        else:
+            shipped.append((name, spell_id, "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
         final = (cost.split(" → ")[-1], damage.split(" → ")[-1], re.sub(r"\d+ → ", "", duration))
         if name not in rows or final != tuple(v.replace(" 秒", "") for v in rows[name]):
@@ -889,6 +903,11 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     cases = {ids.get(key, key) for key in re.findall(r"caseSpell\.(\w+)->", effects)}
     if cases != set(definitions):
         errors.append(f"悬停效果与正式术式不符 {sorted(cases ^ set(definitions))}")
+    warmth = effects.partition("caseSpell.HEAT_HAND->")[2].partition(";")[0]
+    if not all(field in warmth for field in (
+            'blocks("melt_range",HeatHand.RANGE)', 'time("melt_interval",HeatHand.INTERVAL)',
+            'blocks("warm_radius",HeatHand.RADIUS)', 'time("duration",HeatHand.DURATION)')):
+        errors.append("灼热手悬停须区分融雪射程、间隔、取暖半径和时长")
     # Placement clearance and the invisible barrier height are independent. A valid translation
     # and a complete catalog alone let the old volume-only tooltip survive a clean merge.
     seal = effects.partition("caseSpell.CONFINEMENT->")[2]
@@ -1021,6 +1040,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
+            ("fire_heat_hand", "HEAT_HAND", "HeatHandCast::activate"),
             ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
@@ -1384,7 +1404,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 errors.append(f"{loc} 缺少封锁结界提示 {key}")
     spell = resource(spell_dir / "water_waterball.json")
     for name, duration, count in (("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
-                                  ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3),
+                                  ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
@@ -1394,6 +1414,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         try:
             rows = json.loads(chant.read_text(encoding="utf-8"))
             validate_chant(rows, duration, count)
+            if name == "fire_heat_hand":
+                zh = "".join(line["zh"] for line in rows)
+                en = " ".join(line[k] for line in rows for k in ("lead", "stress", "tail") if line[k])
+                if (zh != "微火啊，聚于掌心。融去积雪，驱散寒意。灼热手！"
+                        or en != "Little flame, gather in my palm. Melt the snow and banish the chill. Heat Hand!"):
+                    errors.append("灼热手应使用项目补写的三句双语咒文")
             if name == barrier and (rows[-1]["stress"], rows[-1]["zh"]) != ("Confinement Barrier!", "封锁结界！"):
                 errors.append("封锁结界的双语咏文应以设定原名收尾")
         except (OSError, ValueError) as exc:
@@ -1437,6 +1463,18 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_flame_explosions(source))
     definitions = {p.stem: resource(p) for p in spell_dir.glob("*.json")}
     errors.extend(check_combined_spells(root, source, data, definitions))
+    heat = f"{MOD_ID}:fire_heat_hand"
+    if definitions.get("fire_heat_hand") != dict(id=heat, name=f"spell.{MOD_ID}.fire_heat_hand",
+            school="fire", rank="beginner", mana=4, chant_ticks=100, recovery_ticks=0,
+            activation="chant", effect=heat):
+        errors.append("灼热手须为火初级，耗魔 4、咏唱 100、冷却 0 tick，绑定自身效果")
+    icon = assets / "textures/gui/magic/fire_heat_hand.png"
+    if not icon.is_file() or icon.read_bytes()[16:24] != (96).to_bytes(4, "big") * 2:
+        errors.append("灼热手需要 96×96 插画")
+    for lang, name in (("zh_cn", "灼热手"), ("en_us", "Heat Hand")):
+        labels = resource(lang_dir / f"{lang}.json")
+        if labels.get(f"spell.{MOD_ID}.fire_heat_hand") != name:
+            errors.append(f"{lang} 灼热手术名应为 {name}")
     chants = {f"{MOD_ID}:{name}" for name, spell_data in definitions.items() if spell_data.get("activation") == "chant"}
     errors.extend(check_chant_reload(source, chants))
     errors.extend(check_entity_names(source, {loc: resource(lang_dir / f"{loc}.json") for loc in ("zh_cn", "en_us")}))
@@ -1746,6 +1784,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 errors.append(f"正式 JAR 混入旧教材或学习协议 {name}")
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
                      f"data/{MOD_ID}/spell_threshold/fire.json",
+                     f"assets/{MOD_ID}/chant/fire_heat_hand.json",
                      f"assets/{MOD_ID}/chant/fire_flame_slice.json",
                      f"assets/{MOD_ID}/chant/fire_fireball.json",
                      f"assets/{MOD_ID}/geo/fire_fireball.geo.json",
@@ -1775,7 +1814,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
         for art in ("gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
-                    "gui/magic/fire_flame_slice",
+                    "gui/magic/fire_flame_slice", "gui/magic/fire_heat_hand",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
@@ -1842,6 +1881,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for cls in ("magic/runtime/BlizzardStorm", "magic/runtime/BlizzardBurst", "client/vfx/ClientBlizzard"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少吹雪类 {cls}")
+        for cls in ("magic/runtime/HeatHandCast", "magic/runtime/HeatHandView", "magic/core/fire/HeatHand",
+                    "client/vfx/ClientHeatHand"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少灼热手实现 {cls}")
         for cls in ("magic/runtime/FlameSliceEntity", "magic/core/fire/FlameSlice", "magic/core/fire/FlameSlice$Sweep",
                     "client/vfx/ClientFlameSlice", "client/vfx/SliceMesh"):
             if f"{PKG}/{cls}.class" not in names:

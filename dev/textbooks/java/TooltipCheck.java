@@ -38,6 +38,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.LIGHTNING, "60 1 128 12 96 4 4.1 1.2 7 50 24"),
             Map.entry(Spell.BURNING_PLACE, "2 3 6 3 9 3 0.2"),
             Map.entry(Spell.FIREBALL, "5 24 0.5 20 3 0 2.4 144"),
+            Map.entry(Spell.HEAT_HAND, "4 1 2 12"),
             Map.entry(Spell.FLAME_SLICE, "5 10 4 25"),
             Map.entry(Spell.EX_FLAME, "11 48 2 30 6 6 2"),
             Map.entry(Spell.EXODUS, "20 80 5 25 10 0.6 5"),
@@ -124,7 +125,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(1).contains(MagicUi.text(entry.learned() ? "known" : "unknown").getString()), "learned");
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
-        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT).contains(entry.id()))
+        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
@@ -134,6 +135,13 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                 .map(java.util.regex.MatchResult::group).toList();
         require(String.join(" ", values).equals(EFFECTS.get(entry.id())), "wrong effect values " + values);
         // Numeric order alone cannot detect swapped labels, especially when radius and height both equal 4.
+        if (entry.id().equals(Spell.HEAT_HAND)) {
+            String stats = String.join(" ", rows.subList(3, header - 1));
+            boolean zh = pending.startsWith("zh_cn-");
+            require(stats.contains(zh ? "融雪距离 4格" : "Melt 4m")
+                    && stats.contains(zh ? "取暖半径 2格" : "Warmth 2m")
+                    && !colors.contains(0xFF817B), "wrong warmth or melt range " + stats);
+        }
         if (entry.id().equals(Spell.CONFINEMENT)) {
             String sizes = String.join(" ", rows.subList(3, header - 1));
             boolean zh = pending.startsWith("zh_cn-");
@@ -177,7 +185,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
 
     static void verify(Path report) throws IOException {
         Files.write(report.resolveSibling("hover.txt"), log);
-        require(samples == 31, "drawn " + samples + " of 31");
+        require(samples == 33, "drawn " + samples + " of 33");
         if (!errors.isEmpty()) {
             Files.write(report.resolveSibling("errors.txt"), errors);
             throw new AssertionError(errors.size() + " issues, first " + errors.getFirst());

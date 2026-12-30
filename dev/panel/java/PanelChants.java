@@ -18,6 +18,7 @@ public final class PanelChants {
         check(Spell.BURNING_PLACE, null, 3, 100);
         check(Spell.LANCE, null, 3, 160);
         check(Spell.FORTRESS, null, 3, 240);
+        check(Spell.HEAT_HAND, null, 3, 100);
         check(Spell.FLAME_SLICE, ModEntities.FLAME_SLICE.get().getDescriptionId(), 3, 100);
         check(Spell.PILLAR, ModEntities.EARTH_PILLAR.get().getDescriptionId(), 3, 160);
         check(Spell.HEDGEHOG, ModEntities.HEDGEHOG.get().getDescriptionId(), 5, 240);
