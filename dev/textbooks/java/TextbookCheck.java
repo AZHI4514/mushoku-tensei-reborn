@@ -18,6 +18,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -81,7 +82,7 @@ public final class TextbookCheck {
         gui.mouseClicked(x, y, 0);
         gui.mouseReleased(x, y, 0);
         var displayed = gui.getMenu().items.stream().map(ItemStack::getItem).toList();
-        require(displayed.size() == 15 && displayed.stream().allMatch(SpellBook.class::isInstance),
+        require(displayed.size() == 16 && displayed.stream().allMatch(SpellBook.class::isInstance),
                 "Unexpected creative items " + displayed);
         shelf = displayed.stream().map(SpellBook.class::cast).toList();
         require(shelf.stream().map(SpellBook::spellId).toList().equals(
@@ -106,6 +107,10 @@ public final class TextbookCheck {
             art.add(texture);
             super.blit(texture, x, y, w, h, u, v, sw, sh, tw, th);
         }
+    }
+
+    private static SpellBook lightning() {
+        return shelf.stream().filter(book -> Spell.LIGHTNING.equals(book.spellId())).findFirst().orElseThrow();
     }
 
     private static void inspect(Minecraft mc, SpellBook book, boolean right, boolean learned) {
@@ -226,7 +231,7 @@ public final class TextbookCheck {
                     if (ClientMana.current().get() != 100 || ClientMana.cap() != 100) return;
                     capture = "raised";
                 }
-                case 15 -> finish(mc, "PASS creative order, 15 read-only books, narrow pages, command sync, 10/10 -> 100/100");
+                case 15 -> finish(mc, "PASS creative order, 16 read-only books, narrow pages, command sync, 10/10 -> 100/100");
                 case 16 -> {
                     if (index < shelf.size() * 2) {
                         var screen = (TooltipCheck) mc.screen;
@@ -243,14 +248,14 @@ public final class TextbookCheck {
                     }
                     mc.screen.onClose();
                     player.connection.sendCommand("gamemode survival @s");
-                    player.connection.sendCommand("item replace entity @s weapon.mainhand with " + ModItems.TEXTBOOKS.get(4).getId());
+                    player.connection.sendCommand("item replace entity @s weapon.mainhand with " + BuiltInRegistries.ITEM.getKey(lightning()));
                     player.connection.sendCommand("mushoku spell learn @s water_lightning");
                     player.connection.sendCommand("mushoku mastery set @s water all 365");
                     player.connection.sendCommand("mushoku mana max @s 100");
                     player.connection.sendCommand("mushoku mana fill @s");
                 }
                 case 17 -> {
-                    if (player.isCreative() || !player.getMainHandItem().is(shelf.get(4))
+                    if (player.isCreative() || !player.getMainHandItem().is(lightning())
                             || !MagicUi.view.find(Spell.LIGHTNING).orElseThrow().learned()
                             || MagicUi.view.practice(Spell.School.WATER).mastery().silent() != 365
                             || ClientMana.current().get() != 100) return;
@@ -258,7 +263,7 @@ public final class TextbookCheck {
                 }
                 case 18 -> {
                     TooltipCheck.verify(REPORT);
-                    finish(mc, "PASS 15 creative hovers per language, narrow layout, survival and live stats");
+                    finish(mc, "PASS 16 creative hovers per language, narrow layout, survival and live stats");
                 }
             }
             phase++;

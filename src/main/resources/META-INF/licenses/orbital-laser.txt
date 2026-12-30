@@ -31,6 +31,9 @@ meteor_storm in mod/shaders/strike.wgsl at the same revision for cold stone.
 Confinement Barrier adapts the godly sigil, alternating triangles, spinning rune
 bands and halo glow from mod/shaders/strike.wgsl at the same revision.
 
+Flood Flush adapts TsGeo::lag from mod/src/strike/tsunami.rs and ts_prof from
+mod/shaders/tsunami.wgsl at the same revision for its staggered, breaking crest.
+
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
 

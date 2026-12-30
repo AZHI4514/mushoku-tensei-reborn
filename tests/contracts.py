@@ -347,7 +347,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 DESCRIPTION_HINTS = {
     "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
-    "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "BURNING_PLACE": "burning_hint",
+    "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint",
     "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
@@ -485,11 +485,52 @@ FULL_RANK_NAMES = {
     "圣级": "SAINT", "王级": "KING", "帝级": "EMPEROR", "神级": "GOD",
 }
 FORMAL_DESCRIPTION_SPELLS = (
-    "water_waterball", "water_deep_mist", "water_blizzard_storm",
+    "water_waterball", "water_deep_mist", "water_flood_flush", "water_blizzard_storm",
     "water_cumulonimbus", "water_lightning", "fire_burning_place", "fire_ex_flame",
     "fire_exodus_flame", "fire_flame_slice", "fire_fireball", "barrier_confinement_barrier",
     "earth_lance", "earth_pillar", "earth_fortress", "earth_hedgehog",
 )
+
+
+def check_flood(root: Path) -> list[str]:
+    src = root / "src/main/java" / PKG
+    res = root / "src/main/resources"
+    assets = res / "assets" / MOD_ID
+    name = "water_flood_flush"
+    spell = f"{MOD_ID}:{name}"
+    errors = []
+    try:
+        data = json.loads((res / "data" / MOD_ID / "spell" / f"{name}.json").read_text(encoding="utf-8"))
+        if data != dict(id=spell, name=f"spell.{MOD_ID}.{name}", school="water", rank="intermediate",
+                        mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=spell):
+            errors.append("水流必须是水中级，耗魔 12，咏唱 160、冷却 10 tick，绑定同名效果")
+        words = json.loads((assets / "chant" / f"{name}.json").read_text(encoding="utf-8"))
+        en = " ".join(row[k] for row in words for k in ("lead", "stress", "tail") if row[k])
+        zh = "".join(row["zh"] for row in words)
+        bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").replace("\xa0", " ")
+        if f'水流 Flood Flush（截短）："{en}" →「{zh}」' not in bible:
+            errors.append("水流的中英咒文与设定档截短原文不符")
+        for loc, title in (("zh_cn", "水流"), ("en_us", "Flood Flush")):
+            lang = json.loads((assets / f"lang/{loc}.json").read_text(encoding="utf-8"))
+            if lang.get(data["name"]) != title:
+                errors.append(f"{loc} 水流术名须为 {title}")
+        png = (assets / "textures/gui/magic/flood_flush.png").read_bytes()
+        if png[16:24] != (96).to_bytes(4, "big") * 2:
+            errors.append("水流的共用缩略图必须是 96×96")
+        routes = {"magic/runtime/SpellEffects.java": "register(Spell.FLOOD,FloodFlush::launch);",
+                  "Mushoku.java": "FloodFront::register",
+                  "client/ui/PaperScreen.java": "caseSpell.FLOOD->FLOOD_ART;",
+                  "client/ui/BookEffects.java": 'row(blocks("depth",Flood.DEPTH),time("hold",Flood.HOLD)));'}
+        for path, token in routes.items():
+            code = re.sub(r"\s+", "", (src / path).read_text(encoding="utf-8"))
+            if token not in code:
+                errors.append(f"水流接线缺失或悬停行未正确结束 {path}")
+        probe = (root / "dev/textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
+        if "Spell.LIGHTNING.equals(book.spellId())" not in probe or "shelf.get(4)" in probe:
+            errors.append("第 5 本现为豪雷，生存悬停样本必须按雷光的术式 ID 定位")
+    except (OSError, KeyError, ValueError, TypeError) as exc:
+        errors.append(f"水流资源不完整 {exc}")
+    return errors
 
 
 def check_fireball(root: Path) -> list[str]:
@@ -737,8 +778,11 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     published = dict(re.findall(r"^\| `(\w+)` [^|]+ \| [^|]+ \| (\d+) \|", rules, re.M))
     migration = details.partition("## 现有法术对照")[2]
     shipped = re.findall(r"^\| ([^|]+) \| `(\w+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$", migration, re.M)
+    # The migration table is a snapshot of the original 15 spells. Bind later spells
+    # to their original tier rows without rewriting the archived comparison.
+    shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     if sorted(row[1] for row in shipped) != sorted(FORMAL_DESCRIPTION_SPELLS):
-        errors.append("魔术数值对照应逐一列出正式法术 ID")
+        errors.append("魔术数值对照与后续新增术应逐一列出正式法术 ID")
     for name, spell_id, cost, damage, duration in shipped:
         final = (cost.split(" → ")[-1], damage.split(" → ")[-1], re.sub(r"\d+ → ", "", duration))
         if name not in rows or final != tuple(v.replace(" 秒", "") for v in rows[name]):
@@ -1387,6 +1431,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
+                                  ("water_flood_flush", 160, 3),
                                   ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("earth_hedgehog", 240, 5),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3)):
@@ -1406,6 +1451,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(spell.get(key)) is not type(value) or spell.get(key) != value:
             errors.append(f"water_waterball.json 的 {key} 应为 {value}")
     source = root / "src/main/java" / PKG
+    errors.extend(check_flood(root))
     errors.extend(check_mist_lifetime(root))
     errors.extend(check_deep_mist_hostile_detection(root, source))
     errors.extend(check_recast_views(source))
@@ -1761,6 +1807,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
                      f"assets/{MOD_ID}/chant/water_deep_mist.json",
+                     f"assets/{MOD_ID}/chant/water_flood_flush.json",
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/earth_pillar.json",
@@ -1780,7 +1827,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
-                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
                     "gui/magic/earth_hedgehog", "entity/earth_hedgehog",
                     "gui/magic/earth_lance", "gui/magic/earth_fortress", *textbook_art, *STORM_ART):
@@ -1831,7 +1878,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/ClientConfinement", "mixin/ConfinementSpellMixin", "mixin/ConfinementMovementMixin"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少封锁结界实现 {cls}")
-        for cls in ("magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
+        for cls in ("magic/core/Flood", "magic/runtime/FloodWater", "magic/runtime/FloodFlush",
+                    "magic/runtime/FloodFront", "client/vfx/ClientFlood", "magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
                     "client/vfx/ClientDeepMist"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少浓雾类 {cls}")

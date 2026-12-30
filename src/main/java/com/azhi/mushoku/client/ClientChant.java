@@ -3,6 +3,7 @@ package com.azhi.mushoku.client;
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.DeepMist;
+import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.fire.FlameSlice;
 import com.azhi.mushoku.magic.core.SpellMode;
@@ -42,6 +43,7 @@ public final class ClientChant {
     private static final ResourceLocation BLIZZARD_EFFECT = ResourceLocation.parse(Spell.BLIZZARD_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
     private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
+    private static final ResourceLocation FLOOD_EFFECT = ResourceLocation.parse(Spell.FLOOD);
     private static final ResourceLocation MIST_EFFECT = ResourceLocation.parse(Spell.DEEP_MIST_EFFECT);
     private static final Set<ResourceLocation> EARTH_EFFECTS = Set.of(
             ResourceLocation.parse(Spell.FORTRESS_EFFECT), ResourceLocation.parse(Spell.LANCE_EFFECT),
@@ -70,6 +72,7 @@ public final class ClientChant {
                           Handoff transition, double since, ChantPackets.Phase phase, ChantVerse.Track verses) {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
         Pose sample(double age) {
+            if (FLOOD_EFFECT.equals(effect)) return Flood.pose(age, clock.duration());
             if (MIST_EFFECT.equals(effect)) return DeepMist.pose(age, clock.duration());
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
             if (BLIZZARD_EFFECT.equals(effect)) return CastingPose.blizzard(age, clock.duration());
@@ -231,6 +234,11 @@ public final class ClientChant {
     public static double stormProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && STORM_EFFECTS.contains(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double floodProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && FLOOD_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double mistProgress(Player player, float partial) {

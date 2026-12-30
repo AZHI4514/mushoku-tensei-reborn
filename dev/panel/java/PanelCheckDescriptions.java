@@ -38,6 +38,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.STORM, "storm_hint"),
             Map.entry(Spell.BLIZZARD, "blizzard_hint"),
             Map.entry(Spell.EXODUS, "exodus_hint"),
+            Map.entry(Spell.FLOOD, "flood_hint"),
             Map.entry(Spell.DEEP_MIST, "mist_hint"),
             Map.entry(Spell.LIGHTNING, "lightning_hint"),
             Map.entry(Spell.LANCE, "lance_hint"),
@@ -68,6 +69,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
     static String chapter() {
         return switch (System.getProperty("mushoku.panel.chapter", "")) {
             case "" -> null;
+            case "flood" -> Spell.FLOOD;
             case "lightning" -> Spell.LIGHTNING;
             case "exodus" -> Spell.EXODUS;
             case "exFlame" -> Spell.EX_FLAME;

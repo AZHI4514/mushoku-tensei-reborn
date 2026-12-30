@@ -56,7 +56,9 @@ public final class PanelCheck {
             String outcome = null;
             if (Boolean.getBoolean("mushoku.panel.descriptions")) {
                 outcome = PanelCheckDescriptions.check(mc, spells, report.resolveSibling("descriptions.tsv"));
-                checkFirePaging(mc, PanelCheckDescriptions.load(spells));
+                if (Spell.FLOOD.equals(PanelCheckDescriptions.chapter())) {
+                    PanelCheckRow.check(mc, PanelCheckDescriptions.load(spells));
+                } else checkFirePaging(mc, PanelCheckDescriptions.load(spells));
                 if (PanelCheckDescriptions.chapter() == null || Boolean.getBoolean("mushoku.panel.zhOnly")) {
                     Files.writeString(report, outcome);
                     return;

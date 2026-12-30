@@ -51,7 +51,7 @@ public class PlayerSpellGameTests {
         var tab = ModCreativeTabs.MAIN.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess()));
         var books = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
-        var expected = List.of(Spell.WATER, Spell.DEEP_MIST, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
+        var expected = List.of(Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
                 Spell.BURNING_PLACE, Spell.FIREBALL, Spell.FLAME_SLICE, Spell.EX_FLAME, Spell.EXODUS,
                 Spell.LANCE, Spell.PILLAR, Spell.FORTRESS, Spell.HEDGEHOG, Spell.CONFINEMENT);
         h.assertTrue(books.size() == expected.size() && books.size() == ModItems.ITEMS.getEntries().size(),
