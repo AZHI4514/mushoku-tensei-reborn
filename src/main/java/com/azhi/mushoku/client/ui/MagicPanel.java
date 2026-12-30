@@ -2,6 +2,7 @@ package com.azhi.mushoku.client.ui;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.ChantGauge;
+import com.azhi.mushoku.client.ui.PanelLayout.Row;
 import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.Spell;
@@ -10,6 +11,7 @@ import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.runtime.SpellUiPackets;
 import java.util.function.Consumer;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -26,6 +28,7 @@ final class MagicPanel extends PaperScreen {
     private boolean initial = true;
     private int schoolOffset;
     private String expanded;
+    private Row row;
 
     private final Consumer<SpellUiPackets.EditBar> editBar;
 
@@ -66,16 +69,62 @@ final class MagicPanel extends PaperScreen {
     @Override protected void init() {
         pageScale = PanelLayout.scale(width, height);
         layout(494);
+        top += Row.SPACE / 2;
+        row = Row.above(left, top, w);
         if (initial && view != null) {
-            view.selected().flatMap(view::find).ifPresent(e -> {school=e.school(); rank=e.rank(); expanded=e.id();});
-            schoolOffset=Math.max(0,school.ordinal()-schoolRows()+1);
+            view.selected().flatMap(view::find).ifPresent(this::showSpell);
             initial=false;
         }
         academyButton(left+12,top+8,82,21,text("panel_catalog"),!practiceTab,() -> tab(false));
         academyButton(left+98,top+8,82,21,text("panel_practice"),practiceTab,() -> tab(true));
         if (view == null) return;
+        for (int i = 0; i < Math.min(view.bar().size(), SpellProgress.BAR_SIZE); i++) {
+            var entry = view.find(view.bar().get(i));
+            if (entry.isPresent()) addRenderableWidget(new SpellSlot(row.x(i), row.y(), entry.get()));
+        }
         if (practiceTab) addPractice(); else addCatalog();
     }
+
+    private void showSpell(SpellView.Entry entry) {
+        school = entry.school();
+        rank = entry.rank();
+        expanded = entry.id();
+        schoolOffset = Math.max(0, school.ordinal() - schoolRows() + 1);
+    }
+
+    private final class SpellSlot extends Button {
+        private final String id;
+
+        SpellSlot(int x, int y, SpellView.Entry entry) {
+            super(x, y, Row.SIZE, Row.SIZE, text("bar_view", Component.translatable(entry.name())),
+                    b -> { showSpell(entry); tab(false); }, DEFAULT_NARRATION);
+            id = entry.id();
+            setTooltip(Tooltip.create(getMessage()));
+        }
+
+        @Override protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+            long now = minecraft.level == null ? 0 : minecraft.level.getGameTime();
+            SpellBarHud.drawSlot(g, view, id, getX(), getY(), Row.SIZE, now, true);
+            if (isHoveredOrFocused())
+                g.renderOutline(getX() - 1, getY() - 1, Row.SIZE + 2, Row.SIZE + 2, 0xfffff0c8);
+        }
+    }
+
+    private void paintBar(GuiGraphics g) {
+        int x = row.left(), y = row.top();
+        g.fill(x + 2, y + 2, x + Row.WIDTH + 2, y + Row.HEIGHT + 2, 0x880b1514);
+        g.fill(x, y, x + Row.WIDTH, y + Row.HEIGHT, 0xff27304e);
+        g.renderOutline(x, y, Row.WIDTH, Row.HEIGHT, 0xffe0b96b);
+        for (int i = view == null ? 0 : view.bar().size(); i < SpellProgress.BAR_SIZE; i++) {
+            int sx = row.x(i), sy = row.y();
+            g.fill(sx, sy, sx + Row.SIZE, sy + Row.SIZE, 0xff1a2034);
+            g.renderOutline(sx, sy, Row.SIZE, Row.SIZE, 0xff736950);
+            int cx = sx + Row.SIZE / 2, cy = sy + Row.SIZE / 2;
+            g.fill(cx - 1, cy - 2, cx + 1, cy + 2, 0xff736950);
+            g.fill(cx - 2, cy - 1, cx + 2, cy + 1, 0xff736950);
+        }
+    }
+
     private void tab(boolean practice) { practiceTab=practice; refresh(); }
     private void browse(Spell.School next, Spell.Rank level) {
         school=next;
@@ -138,7 +187,7 @@ final class MagicPanel extends PaperScreen {
     @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
         x /= pageScale;
         y /= pageScale;
-        if (view!=null && !practiceTab && dy!=0) {
+        if (view!=null && !practiceTab && y>=top && dy!=0) {
             int step=dy>0?-1:1;
             if (x<detailX() && schoolRows()<9) {
                 schoolOffset=Math.clamp(schoolOffset+step,0,9-schoolRows()); refresh(); return true;
@@ -157,6 +206,7 @@ final class MagicPanel extends PaperScreen {
         }
     }
     @Override void paint(GuiGraphics g) {
+        paintBar(g);
         g.hLine(left+10,left+w-11,top+31,RULE);
         Component name=view==null ? text("sync") : view.selected().flatMap(view::find).map(e -> (Component) Component.translatable(e.name())).orElseGet(() -> text("none"));
         var title = text("academy_title");

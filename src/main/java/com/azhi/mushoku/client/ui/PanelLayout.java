@@ -1,5 +1,6 @@
 package com.azhi.mushoku.client.ui;
 
+import com.azhi.mushoku.magic.core.SpellProgress;
 import com.azhi.mushoku.magic.core.SpellView;
 import java.util.List;
 
@@ -12,7 +13,23 @@ final class PanelLayout {
     private PanelLayout() {}
 
     static float scale(int width, int height) {
-        return Math.min(1f, Math.min(Math.max(1, width) / 320f, Math.max(1, height) / 240f));
+        return Math.min(1f, Math.min(Math.max(1, width) / 320f, Math.max(1, height) / (240f + Row.SPACE)));
+    }
+
+    /** The ten fixed slots and the page share a single zoom and vertical center. */
+    record Row(int left, int top) {
+        static final int SIZE = 26;
+        private static final int GAP = 3, INSET = 4;
+        static final int WIDTH = SpellProgress.BAR_SIZE * (SIZE + GAP) - GAP + 2 * INSET;
+        static final int HEIGHT = SIZE + 2 * INSET;
+        static final int SPACE = HEIGHT + 4;
+
+        static Row above(int pageLeft, int pageTop, int pageWidth) {
+            return new Row(pageLeft + (pageWidth - WIDTH) / 2, pageTop - SPACE);
+        }
+
+        int x(int slot) { return left + INSET + slot * (SIZE + GAP); }
+        int y() { return top + INSET; }
     }
 
     /** Top to bottom, wrapping to a second column only on unusually short screens. */

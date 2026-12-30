@@ -1,5 +1,6 @@
 package com.azhi.mushoku.client.ui;
 
+import com.azhi.mushoku.client.ui.PanelLayout.Row;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import java.util.List;
@@ -29,14 +30,28 @@ class PanelLayoutTest {
     }
 
     @Test void fitBothTabsAndTheLastSchoolUnderForcedUnicodeScaling() {
-        assertEquals(1f, PanelLayout.scale(320, 240));
+        assertEquals(1f, PanelLayout.scale(320, 240 + Row.SPACE));
         assertEquals(1f, PanelLayout.scale(640, 480));
         for (int width : new int[]{150, 160, 240, 300, 319, 320, 427, 640}) {
-            for (int height : new int[]{100, 120, 200, 239, 240, 480}) {
+            for (int height : new int[]{100, 120, 200, 239, 240, 277, 278, 320, 480}) {
                 float zoom = PanelLayout.scale(width, height);
                 assertTrue(zoom > 0 && zoom <= 1);
-                assertTrue(Math.round(width / zoom) >= 320 && Math.round(height / zoom) >= 240);
-                assertTrue(Math.round(320 * zoom) <= width && Math.round(240 * zoom) <= height);
+                assertTrue(Math.round(width / zoom) >= 320 && Math.round(height / zoom) >= 240 + Row.SPACE);
+                assertTrue(Math.round(320 * zoom) <= width && Math.round((240 + Row.SPACE) * zoom) <= height);
+            }
+        }
+    }
+
+    @Test void tenSlotsStayCenteredInOneRowAboveTheWholePage() {
+        for (int width = 308; width <= 494; width++) {
+            int top = 4 + Row.SPACE;
+            var row = Row.above(6, top, width);
+            assertTrue(row.left() >= 6 && row.top() >= 0 && row.top() + Row.HEIGHT < top);
+            assertTrue(Math.abs(row.x(0) + row.x(9) + Row.SIZE - (12 + width)) <= 1);
+            assertTrue(row.y() > row.top() && row.y() + Row.SIZE < row.top() + Row.HEIGHT);
+            for (int i = 0; i < 10; i++) {
+                assertTrue(row.x(i) > row.left() && row.x(i) + Row.SIZE < row.left() + Row.WIDTH);
+                if (i > 0) assertTrue(row.x(i) > row.x(i - 1) + Row.SIZE, "overlap at slot " + i);
             }
         }
     }

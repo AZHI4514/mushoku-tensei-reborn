@@ -186,7 +186,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
 
     @Override public void blit(ResourceLocation texture, int x, int y, int w, int h, float u, float v,
                                int sw, int sh, int tw, int th) {
-        if (texture.equals(art)) artRight = x + w;
+        if (texture.equals(art) && (!panel || y >= top - 10)) artRight = x + w;
         super.blit(texture, x, y, w, h, u, v, sw, sh, tw, th);
     }
 

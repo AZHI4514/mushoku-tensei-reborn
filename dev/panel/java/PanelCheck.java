@@ -46,12 +46,17 @@ public final class PanelCheck {
         var report = Path.of(System.getProperty("mushoku.panel.report"));
         try {
             if (!(mc.screen instanceof TitleScreen) || mc.level != null) throw new IllegalStateException("No clean main menu");
+            var spells = Path.of(System.getProperty("mushoku.panel.catalog"));
+            if (Boolean.getBoolean("mushoku.panel.rowOnly")) {
+                PanelCheckRow.check(mc, PanelCheckDescriptions.load(spells));
+                Files.writeString(report, "PASS ten K slots, both tabs, exact page, safe removal and reinsertion");
+                return;
+            }
             PanelChants.checkSpells();
-            var spells = System.getProperty("mushoku.panel.spells");
             String outcome = null;
-            if (spells != null) {
-                outcome = PanelCheckDescriptions.check(mc, Path.of(spells), report.resolveSibling("descriptions.tsv"));
-                checkFirePaging(mc, PanelCheckDescriptions.load(Path.of(spells)));
+            if (Boolean.getBoolean("mushoku.panel.descriptions")) {
+                outcome = PanelCheckDescriptions.check(mc, spells, report.resolveSibling("descriptions.tsv"));
+                checkFirePaging(mc, PanelCheckDescriptions.load(spells));
                 if (PanelCheckDescriptions.chapter() == null || Boolean.getBoolean("mushoku.panel.zhOnly")) {
                     Files.writeString(report, outcome);
                     return;
@@ -85,6 +90,7 @@ public final class PanelCheck {
                 check(mc, 320, 120);
             }
             PanelCheckBar.check(mc);
+            PanelCheckRow.check(mc, PanelCheckDescriptions.load(spells));
         } catch (Throwable failure) {
             failure.printStackTrace();
             failures.add(failure.toString());
@@ -92,7 +98,7 @@ public final class PanelCheck {
             if (finished) mc.stop();
         }
         Files.writeString(report,
-                failures.isEmpty() ? "PASS all chants, current spell, fire details and bar clicks at five panel sizes in English and Chinese, all HUD thumbnails, cooldowns, selection, capacity" : String.join("\n", failures));
+                failures.isEmpty() ? "PASS all chants, current spell, fire details and bar clicks at five panel sizes in English and Chinese, all HUD thumbnails, cooldowns, selection, capacity, ten K slots, both tabs, exact page, safe removal and reinsertion" : String.join("\n", failures));
     }
 
     private static void checkFirePaging(Minecraft mc, SpellCatalog catalog) {
@@ -103,12 +109,12 @@ public final class PanelCheck {
         var panel = new MagicPanel(edits::add);
         panel.init(mc, 320, 240);
         for (int i = 0; i < 2; i++) {
-            click(panel, Component.literal("›"), 1);
-            click(panel, MagicUi.text("bar_add"), 1);
+            click(panel, Component.literal("›"));
+            click(panel, MagicUi.text("bar_add"));
         }
-        click(panel, Component.literal("‹"), 1);
-        click(panel, Component.literal("‹"), 1);
-        click(panel, MagicUi.text("bar_remove"), 1);
+        click(panel, Component.literal("‹"));
+        click(panel, Component.literal("‹"));
+        click(panel, MagicUi.text("bar_remove"));
         if (!edits.equals(List.of(new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.FIREBALL), true),
                 new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.FLAME_SLICE), true),
                 new SpellUiPackets.EditBar(ResourceLocation.parse(Spell.BURNING_PLACE), false))))
@@ -122,7 +128,7 @@ public final class PanelCheck {
         if (mc.getOverlay() != null) return;
         if (pages == null) {
             if (!(mc.screen instanceof TitleScreen)) return;
-            var catalog = PanelCheckDescriptions.load(Path.of(System.getProperty("mushoku.panel.spells")));
+            var catalog = PanelCheckDescriptions.load(Path.of(System.getProperty("mushoku.panel.catalog")));
             var spell = catalog.find(PanelCheckDescriptions.chapter());
             var progress = SpellProgress.EMPTY.grant(spell, catalog);
             MagicUi.view = SpellView.of(catalog, progress);
@@ -158,10 +164,9 @@ public final class PanelCheck {
         var panel = new MagicPanel(edits::add);
         panel.init(mc, width, height);
         String size = width + "x" + height + " ";
-        double scale = Math.min(1, Math.min(width / 320.0, height / 240.0));
-        click(panel, MagicUi.text("panel_practice"), scale);
-        click(panel, MagicUi.label(Spell.School.FIRE), scale);
-        click(panel, MagicUi.text("panel_catalog"), scale);
+        click(panel, MagicUi.text("panel_practice"));
+        click(panel, MagicUi.label(Spell.School.FIRE));
+        click(panel, MagicUi.text("panel_catalog"));
         if (MagicUi.practiceTab || !MagicUi.view.selected().orElseThrow().equals(Spell.WATER))
             failures.add(size + "switching tabs changed the current spell or failed to return");
         var trace = new Trace(mc);
@@ -172,18 +177,19 @@ public final class PanelCheck {
         if (!trace.fireArt || !trace.fireHint)
             failures.add(size + "fire thumbnail or description missing after practice tab");
         var initial = MagicUi.view;
-        click(panel, MagicUi.text("bar_add"), scale);
+        click(panel, MagicUi.text("bar_add"));
         MagicUi.view = new SpellView(initial.entries(), initial.schools(), initial.selected(),
                 List.of(Spell.WATER, Spell.BURNING_PLACE));
         panel.refresh();
-        click(panel, MagicUi.text("bar_remove"), scale);
+        click(panel, MagicUi.text("bar_remove"));
         var fire = ResourceLocation.parse(Spell.BURNING_PLACE);
         if (!edits.equals(List.of(new SpellUiPackets.EditBar(fire, true), new SpellUiPackets.EditBar(fire, false))))
             failures.add(size + "wrong bar edit payloads " + edits);
         MagicUi.view = initial;
     }
 
-    static void click(MagicPanel panel, Component label, double scale) {
+    static void click(MagicPanel panel, Component label) {
+        double scale = panel.pageScale;
         var button = panel.children().stream().filter(PaperScreen.PaperButton.class::isInstance)
                 .map(PaperScreen.PaperButton.class::cast).filter(b -> b.getMessage().equals(label)).findFirst().orElseThrow();
         double x = (button.getX() + button.getWidth() / 2.0) * scale;

@@ -1,4 +1,5 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/panelCheck -I dev/panel/check.gradle runClient
+// -ProwOnly isolates clicks and rendering of the K panel's ten slots.
 // -PdescriptionsOnly checks all chapters. Filter with -PfireballOnly, -PhedgehogOnly,
 // -PexFlameOnly or -PexodusOnly. Capture actual pages with -PexodusPages, -PfireballPages,
 // -PflameSliceOnly, -PpillarOnly, -PhedgehogPages or -PbarrierPages.
@@ -13,6 +14,8 @@ allprojects { project ->
         neoForge.runs.client {
             gameDirectory = run
             systemProperty 'mushoku.panel.report', report.absolutePath
+            systemProperty 'mushoku.panel.catalog', file('src/main/resources/data/mushoku_tensei_reborn/spell').absolutePath
+            if (project.hasProperty('rowOnly')) systemProperty 'mushoku.panel.rowOnly', 'true'
             def pages = ['exodusPages', 'fireballPages', 'hedgehogPages', 'flameSliceOnly', 'pillarOnly', 'barrierPages']
             def chapters = ['exFlameOnly', 'exodusOnly', 'fireballOnly', 'hedgehogOnly'] + pages
             def selected = chapters.findAll { project.hasProperty(it) }
@@ -23,7 +26,7 @@ allprojects { project ->
             }
             if (project.hasProperty('zhOnly')) systemProperty 'mushoku.panel.zhOnly', 'true'
             if (project.hasProperty('descriptionsOnly') || selected) {
-                systemProperty 'mushoku.panel.spells', file('src/main/resources/data/mushoku_tensei_reborn/spell').absolutePath
+                systemProperty 'mushoku.panel.descriptions', 'true'
             }
             programArguments.addAll '--username', 'PanelCheck', '--width', '1280', '--height', '960'
         }
