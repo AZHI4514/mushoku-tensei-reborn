@@ -112,7 +112,7 @@ public final class ClientSandstorm extends RenderType {
         }
     }
 
-    /** Two lifting helices of sand follow the actual casting hand until release or cancellation. */
+    /** A compact clump of sand follows the actual casting hand until release or cancellation. */
     @SubscribeEvent public static void gather(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
         var mc = Minecraft.getInstance();
@@ -129,29 +129,34 @@ public final class ClientSandstorm extends RenderType {
             if (first && !FirstPersonCastEffects.localView()) continue;
             var palm = first ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
                     : CastAnchor.hand(player, partial, ClientChant.pose(player, partial));
-            double size = (first ? .11 : .24) * CastingPose.smooth(progress * 6);
+            double size = (first ? .14 : .24) * CastingPose.smooth(progress * 6);
             var center = palm.add(player.getViewVector(partial).scale(size)).add(0, size * .35, 0);
             double time = progress * ClientChant.duration(player);
             var brush = new WaterCanvas(camera, buffers.getBuffer(type));
-            for (int i = 0; i < 64; i++) {
-                double phase = time * .024 + i / 64.0;
-                double h = phase - Math.floor(phase);
-                double angle = h * 8.7 + time * .094 + Math.PI * (i % 2);
-                double radius = size * (.26 + h * .65 + .18 * Math.sin(2.3 * i));
-                var point = center.add(Math.cos(angle) * radius, size * h * 1.48, Math.sin(angle) * radius);
-                double life = Math.sin(h * Math.PI);
-                int color = switch (i % 3) {
-                    case 0 -> 0xffedaa;
-                    case 1 -> 0xe6a34c;
-                    default -> 0x9a542a;
-                };
-                var tail = point.add(Math.sin(angle) * size * .21, -size * .06, -Math.cos(angle) * size * .21);
-                brush.line(tail, point, size * .034 * life, color, .86 * life);
-                if (i % 3 == 0) brush.drop(point, size * .05 * life, 0xffefbb, life);
-            }
+            sandClump(brush, center, size, time);
             emitted = true;
         }
         if (emitted) buffers.endBatch(type);
+    }
+
+    private static void sandClump(WaterCanvas brush, Vec3 center, double size, double time) {
+        // Overlap larger ochre grains at the palm, with loose sunlit grains above them.
+        for (int i = 0; i < 96; i++) {
+            double spread = (i % 12 + 1) / 12.0;
+            double angle = i * 2.4 + time * (.023 + .011 * spread);
+            double lift = Math.sin(i * 1.73 + time * .046);
+            double radius = size * spread * (.52 - .22 * lift * lift);
+            double y = size * (.42 + .41 * spread * lift);
+            var point = center.add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+            double grain = size * (.145 - .10 * spread);
+            int color = switch (i % 5) {
+                case 0 -> 0xffedaa;
+                case 1 -> 0xedaa62;
+                case 2 -> 0xd1843c;
+                default -> lift > 0 ? 0xffca78 : 0xad652e;
+            };
+            brush.drop(point, grain, color, .98 - .24 * spread * spread);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)

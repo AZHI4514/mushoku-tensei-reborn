@@ -43,56 +43,42 @@ vec4 sand(vec3 p) {
     vec2 gust = turn(-.51 * time + .31 * swell) * p.xz;
     float ripple = noise3d(vec3(gust * .47, p.y * 1.48 - .83 * time + 2.4 * swell));
     float n = .68 * swell + .32 * ripple;
-    // Wind-sheared ribbons cut across the large rotating billows. The lower gusts
-    // flash through a dark core while the crest catches the warm light above.
-    float sheet = noise3d(vec3(spiral * .37, p.y * 2.44 - .92 * time + 2.2 * swell));
-    float streak = smoothstep(.48, .80, sheet) * (.35 + .65 * ripple);
     float rim = smoothstep(.48, .87, edge);
     float face = 1.0 - smoothstep(.84, 1.01, edge + .24 * (.51 - n));
     float top = (.28 + .68 * swell + .24 * ripple + .11 * rim) * (.24 + .76 * StormShape.y);
     float foot = (1.0 - smoothstep(.08, .47, h)) * smoothstep(.38, .79, n) * (.4 + 1.4 * rim);
     float haze = (1.0 - smoothstep(.57 * top, top, h)) * (.6 + .8 * n);
     float crest = smoothstep(.45, .74, n) * rim;
-    float density = face * (.66 * foot + (.43 + .72 * crest + .35 * streak) * haze) * StormMotion.w;
+    float density = face * (.66 * foot + (.43 + .72 * crest) * haze) * StormMotion.w;
     // Dark ochre at ground level, amber along the leading face, pale sand on the crest.
     float sun = dot(normalize(p.xz + vec2(.0001)), vec2(-.81, .58));
     float lit = clamp(.13 + .64 * h + .57 * (n - .26) + .13 * sun * rim + .13 * crest, 0.0, 1.0);
     vec3 grain = mix(vec3(.32, .155, .052), vec3(.81, .515, .208), smoothstep(.03, .56, lit));
     grain = mix(grain, vec3(1.0, .838, .562), smoothstep(.49, .95, lit));
-    grain = mix(grain * (.82 + .22 * ripple), vec3(1.0,.82,.48), .65 * streak);
+    grain *= .82 + .22 * ripple;
     return vec4(grain, density);
 }
 
-// Cross sections of a moving world-space lattice. Project through the dominant axis,
-// so streaks keep parallax during a turn and never skim across a nearer wall or the HUD.
-void drift(inout vec4 acc, vec3 o, vec3 ray, float first, float last) {
-    // Follow the visible face as it expands. The five-block sampling budget starts at
-    // ray entry, not at the camera. Stop grains above the irregular top of the bank.
+// Sample round grains at staggered depths in the first visible five blocks.
+// Each grain fits inside its cell, including at the edge of the bank.
+void grains(inout vec4 acc, vec3 o, vec3 ray, float first, float last) {
     float entry = max(first, .65);
     vec3 point = o + ray * entry;
     float height = point.y / (StormShape.x * (.24 + .76 * StormShape.y));
     float strength = (1.0 - smoothstep(.32, .75, height)) * smoothstep(0.0, 1.2, last - entry);
     if (strength <= .001 || first > 48.0) return;
-    float size = clamp(.23 * entry, 1.0, 2.2);
-    vec3 d = abs(ray);
-    if (d.x > d.z && d.x > d.y) { ray = ray.zyx; o = o.zyx; }
-    else if (d.y > d.z) { ray = ray.xzy; o = o.xzy; }
-    float z = o.z + entry * ray.z;
-    float plane = floor(z) + step(0.0, ray.z);
-    for (int i = 0; i < 4; i++, plane += sign(ray.z)) {
-        float t = (plane - o.z) / ray.z;
-        if (t >= min(last, entry + 5.0)) break;
-        vec2 p = (o.xy + ray.xy * t) * vec2(1.4, 4.0);
-        p.y -= .23 * p.x + .38 * sin(.54 * p.x - 2.3 * StormMotion.x);
-        p.x -= StormMotion.x * 8.5;
-        vec4 k = corners(dot(floor(p), vec2(7.0, 43.0)) + plane * 197.0 + vec4(1, 5, 71, 331));
-        vec2 dist = (fract(p) - (.2 + .6 * k.xy)) * vec2(9.0, 26.0);
-        dist /= vec2(1.45, 1.15) * size;
-        float fleck = (1.0 - smoothstep(.35, 1.0, dot(dist,dist))) * (.34 + .62 * k.z);
-        fleck *= mix(1.0, smoothstep(.5, .76, k.z), smoothstep(2.0, 9.0, entry));
-        vec3 color = mix(vec3(.23,.10,.03), vec3(1.0,.87,.56), step(.36, k.w));
-        float a = fleck * StormMotion.w * strength * (1.0 - smoothstep(.7, 5.0, t - entry));
-        acc += vec4(color,1.0) * a * (1.0 - acc.a);
+    vec3 wind = vec3(-.85, .24, -.18) * StormMotion.x;
+    for (int i = 0; i < 5; i++) {
+        float depth = .5 + float(i);
+        if (entry + depth >= last) break;
+        vec3 p = (point + ray * depth + wind) / (.14 + .064 * depth);
+        vec4 seed = corners(dot(floor(p), vec3(1, 57, 113)) + vec4(1, 5, 71, 331));
+        vec3 offset = fract(p) - (.2 + .6 * seed.xyz);
+        float radius = .10 + .08 * seed.w;
+        float fleck = 1.0 - smoothstep(.4 * radius, radius, length(offset));
+        vec3 color = mix(vec3(.23,.10,.03), vec3(1.0,.87,.56), step(.36, seed.z));
+        float alpha = fleck * StormMotion.w * strength * (.75 - .08 * depth);
+        acc += vec4(color, 1.0) * alpha * (1.0 - acc.a);
     }
 }
 
@@ -128,7 +114,7 @@ void main() {
     if (last <= first) discard;
 
     vec4 total = vec4(0);
-    drift(total, o, ray, first, last);
+    grains(total, o, ray, first, last);
     float jitter = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
     // Bias samples toward the visible front. Long chords saturate before the far wall.
     float span = last - first;

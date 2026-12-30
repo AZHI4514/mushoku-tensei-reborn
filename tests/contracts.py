@@ -671,7 +671,8 @@ def check_sandstorm(root: Path) -> list[str]:
             errors.append("沙暴的书页、面板和 HUD 插画必须为 96×96")
         for path, terms in {
             "client/ui/PaperScreen": ['SANDSTORM_ART=art("earth_sandstorm")', "caseSpell.SANDSTORM->SANDSTORM_ART;"],
-            "client/vfx/ClientSandstorm": ["FIELDS.put(view.id(),view)", "Sandstorm.radius(age)", "view.expired("],
+            "client/vfx/ClientSandstorm": ["FIELDS.put(view.id(),view)", "Sandstorm.radius(age)", "view.expired(",
+                    "FirstPersonCastEffects.projectedWorldPalm(", "CastAnchor.hand(", "brush.drop("],
             "magic/runtime/SandstormField": ["EarthTarget.acquire(caster,Sandstorm.RANGE)",
                     "Heightmap.Types.MOTION_BLOCKING,", "entity.hurt(", "mob.setTarget(null)",
                     "event.modifyVisibility(0)", "event.setNewAboutToBeSetTarget(null)"],
@@ -682,6 +683,14 @@ def check_sandstorm(root: Path) -> list[str]:
             for term in terms:
                 if term not in compact:
                     errors.append(f"沙暴接线缺失 {path} {term}")
+            if path == "client/vfx/ClientSandstorm" and ".line(" in compact:
+                errors.append("沙暴咏唱手部须为一团沙粒，不能恢复螺旋线条")
+        shader = (assets / "shaders/core/sandstorm.fsh").read_text(encoding="utf-8")
+        shader = re.sub(r"\s+", "", JAVA_NON_CODE.sub("", shader))
+        if "floatstreak=" in shader or "drift(total," in shader or "plane+=sign(ray.z)" in shader:
+            errors.append("沙暴体积着色器不得恢复带状或晶格线条")
+        if "grains(total,o,ray,first,last);" not in shader or "length(offset)" not in shader:
+            errors.append("沙暴须在可见范围内绘制圆形飞砂")
     except (OSError, KeyError, IndexError, ValueError, TypeError) as exc:
         errors.append(f"沙暴资源或注册缺失 {exc}")
     return errors

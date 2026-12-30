@@ -17,13 +17,19 @@ def frame(directory, name):
     return image
 
 
-def texture(image):
+def texture(image, name):
     # Stay off the crosshair, arms, HUD and sand/sky silhouette. The roll of the
     # billows survives a five-pixel blur, fine grit does not. Count both albedos.
     pixels = np.asarray(image, dtype=np.int16)
     blur = np.asarray(image.filter(ImageFilter.GaussianBlur(5)), dtype=np.int16)
     detail = (pixels - blur)[175:405, 260:1020, 0].copy()
     detail[:, 345:415] = 0
+    # Long trails make many more edge crossings in one direction. Round grains
+    # give similar counts along rows and columns, even when their sizes differ.
+    grains = np.abs(detail) > 23
+    edges = [np.count_nonzero(np.diff(grains, axis=axis)) for axis in (0, 1)]
+    print(name, "grain edge crossings", edges)
+    require(max(edges) <= 2 * min(edges), f"{name}: streaks instead of grains")
     return int(np.sum(detail > 23)), int(np.sum(detail < -23))
 
 
@@ -36,7 +42,7 @@ def check(directory, wall_only):
     require((directory / "result.txt").read_text(encoding="utf-8").startswith("PASS "), "no completed client run")
     wall = frame(directory, "wall")
     require(coverage(wall) > .55, "no mature exterior sand wall")
-    bright, dark = texture(wall)
+    bright, dark = texture(wall, "wall")
     print("Exterior fleck pixels, light / dark", bright, dark)
     require(min(bright, dark) >= 35, "outer wall lost its flying sand beyond five blocks")
     if wall_only:
@@ -51,21 +57,25 @@ def check(directory, wall_only):
     require(sand["observer"] > .2 and sand["outside"] > .55, "lost world or observer volume")
     require(min(sand[k] for k in ("inside", "wind", "roof")) > .72, "insufficient interior occlusion")
     for name in ("inside", "wind"):
-        light, shadow = texture(shots[name])
+        light, shadow = texture(shots[name], name)
         print(name, "fleck pixels", light, shadow)
         require(min(light, shadow) > 50, f"{name}: flat tint instead of moving grains")
     diff = np.abs(np.asarray(wall, dtype=np.int16) - np.asarray(shots["outside"], dtype=np.int16))
     require(diff[155:415, 255:1025].mean() > 3.0, "motionless bank at the same camera position")
 
-    # The casting hand lies to the right of the crosshair. Its warm spiral must
-    # disappear when the key is released. Exclude the gold slot trim and toolbar.
-    def palm(name):
+    # Keep the original light-sand and cleanup checks. Thin trails alone can
+    # pass the color count, but leave no solid 7 x 7 patches in the handful.
+    ink, cores = [], []
+    for name in ("cancel", "hand", "before", "clear"):
         sample = np.asarray(shots[name], dtype=np.int16)[360:580, 660:1030]
-        return int((np.abs(sample - [255, 237, 170]).max(2) < 10).sum())
-
-    ink = [palm(k) for k in ("cancel", "hand", "before", "clear")]
-    print("Sand in hand", ink)
+        ink.append(int((np.abs(sample - [255, 237, 170]).max(2) < 10).sum()))
+        r, g, b = sample.transpose(2, 0, 1)
+        warm = (r > 225) & (g > 135) & (g - b > 45) & (r - b > 70)
+        core = Image.fromarray(warm.astype(np.uint8)).filter(ImageFilter.MinFilter(7))
+        cores.append(int(np.count_nonzero(core)))
+    print("Sand in hand", ink, "solid patches", cores)
     require(min(ink[1:3]) > max(ink[0], ink[3]) + 50, "palm grit missing or remained after release")
+    require(min(cores[1:3]) > max(cores[0], cores[3]) + 100, "palm sand did not form a clump")
 
     path = Path(__file__).resolve().parents[2] / "src/main/resources/assets/mushoku_tensei_reborn"
     art = Image.open(path / "textures/gui/magic/earth_sandstorm.png").convert("RGBA")
