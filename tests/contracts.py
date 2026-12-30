@@ -828,6 +828,12 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     """Dev clients run outside the ordinary build. Catch stale book/character setup before launch."""
     errors = []
     dev = root / "dev"
+    # ModDevGradle's RunModel.systemProperty needs a String value, even for boolean switches.
+    launch = dev / "textbooks/check.gradle"
+    if not launch.is_file() or not re.search(
+            r"^\s*systemProperty 'mushoku\.textbooks\.tooltips', tooltips\.toString\(\)\s*$",
+            launch.read_text(encoding="utf-8"), re.M):
+        errors.append("悬停实机开关必须以字符串传给 RunModel.systemProperty")
     stale = re.compile(r"ModItems\.[A-Z_]+_BOOK\b|SpellUiPackets\.(?:Learn|Outcome|Result)\b"
                        r"|:spell_book_(?:water|fire|wind|earth|healing|detoxification|barrier)\b")
     for path in dev.rglob("*"):
@@ -853,6 +859,35 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     return errors
 
 
+def check_textbook_tooltips(code, ids, definitions, assets, resource):
+    """Every registered book needs a live hover route, its own stats and both localizations."""
+    errors = []
+    tip = code("client/ui/TextbookTooltip.java")
+    effects = code("client/ui/BookEffects.java")
+    if not all(token in tip for token in ("value=Dist.CLIENT", "@SubscribeEventpublicstaticvoidhover(ItemTooltipEvent",
+            "instanceofSpellBook", "view.find(book.spellId())", "spell.school()==book.school()",
+            "event.getToolTip().addAll(", "entry.mana()", "BookEffects.rows(entry)", "ChantMode.values()",
+            "timing.chantTicks()", "timing.recoveryTicks()")):
+        errors.append("教科书悬停必须绑定本书术式，直接显示耗魔、专属效果与三档咏唱及冷却")
+    cases = {ids.get(key, key) for key in re.findall(r"caseSpell\.(\w+)->", effects)}
+    if cases != set(definitions):
+        errors.append(f"悬停效果与正式术式不符 {sorted(cases ^ set(definitions))}")
+    # Resolve field identifiers at their call sites. Compound values need their format arguments too.
+    keys = set(re.findall(r'(?<!\.)(?:text|field|value|blocks|time)\("([a-z_]+)"', tip + effects))
+    keys.update(("on_release", "read"))
+    formats = {"seconds": 1, "distance": 1, "velocity": 1, "percent": 1,
+               "cubic": 1, "prism": 3, "hits": 2}
+    prefix = f"tooltip.{MOD_ID}."
+    for loc in ("zh_cn", "en_us"):
+        lang = resource(assets / "lang" / f"{loc}.json")
+        for key in sorted(keys):
+            label = lang.get(prefix + key, "")
+            if (not label.strip() or "\n" in label or "§" in label
+                    or label.replace("%%", "").count("%s") != formats.get(key, 0)):
+                errors.append(f"教科书悬停 {loc} 的 {key} 缺失或格式错误")
+    return errors
+
+
 def check_textbooks(source, assets, data, definitions, resource):
     """Derive the shelf independently from shipped spell metadata. Test content is deliberately absent."""
     errors = []
@@ -873,6 +908,7 @@ def check_textbooks(source, assets, data, definitions, resource):
 
     ids = dict(re.findall(r'staticfinalString(\w+)="' + MOD_ID + r':(\w+)";', code("magic/core/Spell.java")))
     items = code("registry/ModItems.java")
+    errors.extend(check_textbook_tooltips(code, ids, definitions, assets, resource))
     actual = [(school.lower(), ids.get(key)) for school, key in
               re.findall(r"book\(Spell\.School\.(\w+),Spell\.(\w+)\)", items)]
     expected = [(definitions[name].get("school"), name) for name in sorted(definitions, key=sort_key)]
@@ -1721,6 +1757,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/ui/MagicPanel", "client/ui/MagicPanel$SpellSlot", "client/ui/PaperScreen",
                     "client/ui/PanelLayout", "client/ui/PanelLayout$Row",
                     "client/ui/MagicUi", "client/ui/PrimerScreen", "client/ui/SpellBarHud",
+                    "client/ui/TextbookTooltip", "client/ui/BookEffects",
                     "magic/runtime/SpellUiPackets$EditBar", "magic/runtime/SpellUiPackets$Cooldown"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少书页或 K 面板实现 {cls}")

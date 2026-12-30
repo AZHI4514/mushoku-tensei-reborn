@@ -1,6 +1,7 @@
 package com.azhi.mushoku.magic.core;
 
 public final class WaterBallFlight {
+    public static final float DAMAGE = 6.0F;
     public static final double SPEED = 0.9;
     public static final double RANGE = 24.0;
     public static final int MAX_AGE_TICKS = 40;

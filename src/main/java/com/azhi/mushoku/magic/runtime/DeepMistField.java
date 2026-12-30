@@ -28,7 +28,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** Transient, server-owned fog fields. No chunk tickets, status effects or global weather changes. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
 public final class DeepMistField {
-    private static final double DETECTION_DISTANCE = 1.0;
+    public static final double DETECTION_DISTANCE = 1.0;
+    public static final int BELOW = 2, ABOVE = 9;
     private static final Map<ServerLevel, List<DeepMistView>> FIELDS = new HashMap<>();
 
     private DeepMistField() {}
@@ -53,7 +54,7 @@ public final class DeepMistField {
         double x = position.x - view.origin().x;
         double z = position.z - view.origin().z;
         return x * x + z * z <= (double) DeepMist.RADIUS * DeepMist.RADIUS
-                && position.y >= view.origin().y - 2 && position.y <= view.origin().y + 9;
+                && position.y >= view.origin().y - BELOW && position.y <= view.origin().y + ABOVE;
     }
 
     private static boolean inside(ServerLevel level, Vec3 position) {
@@ -83,8 +84,8 @@ public final class DeepMistField {
     private static void clearDistantTargets(ServerLevel level, List<DeepMistView> views) {
         for (var view : views) {
             var origin = view.origin();
-            var area = new AABB(origin.x - DeepMist.RADIUS, origin.y - 2, origin.z - DeepMist.RADIUS,
-                    origin.x + DeepMist.RADIUS, origin.y + 9, origin.z + DeepMist.RADIUS);
+            var area = new AABB(origin.x - DeepMist.RADIUS, origin.y - BELOW, origin.z - DeepMist.RADIUS,
+                    origin.x + DeepMist.RADIUS, origin.y + ABOVE, origin.z + DeepMist.RADIUS);
             for (Mob hostile : level.getEntitiesOfClass(Mob.class, area, mob -> mob instanceof Enemy)) {
                 if (!inside(view, hostile.position()) || !(hostile.getTarget() instanceof ServerPlayer player)) continue;
                 if (hostile.distanceToSqr(player) > DETECTION_DISTANCE * DETECTION_DISTANCE) hostile.setTarget(null);

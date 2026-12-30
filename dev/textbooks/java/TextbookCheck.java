@@ -41,6 +41,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class TextbookCheck {
     private static final Path REPORT = Path.of(System.getProperty("mushoku.textbooks.report"));
+    private static final boolean TOOLTIPS = Boolean.getBoolean("mushoku.textbooks.tooltips");
     private static final List<String> LOG = new ArrayList<>();
     private static int ticks, phase, index;
     private static String capture;
@@ -154,10 +155,15 @@ public final class TextbookCheck {
                     if (mc.screen != null || !player.onGround()) return;
                     require(player.isCreative() && ClientMana.current().get() == 10 && ClientMana.cap() == 10
                             && MagicUi.view.entries().stream().noneMatch(SpellView.Entry::learned), "Fresh player");
-                    mc.setScreen(new CreativeModeInventoryScreen(player, mc.level.enabledFeatures(), false));
+                    mc.setScreen(TOOLTIPS ? new TooltipCheck(mc)
+                            : new CreativeModeInventoryScreen(player, mc.level.enabledFeatures(), false));
                 }
                 case 2 -> {
                     openShelf((CreativeModeInventoryScreen) mc.screen);
+                    if (TOOLTIPS) {
+                        phase = 16;
+                        return;
+                    }
                     capture = "creative";
                 }
                 case 3 -> {
@@ -221,6 +227,39 @@ public final class TextbookCheck {
                     capture = "raised";
                 }
                 case 15 -> finish(mc, "PASS creative order, 15 read-only books, narrow pages, command sync, 10/10 -> 100/100");
+                case 16 -> {
+                    if (index < shelf.size() * 2) {
+                        var screen = (TooltipCheck) mc.screen;
+                        if (index == shelf.size()) {
+                            mc.getLanguageManager().setSelected("en_us");
+                            mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+                            mc.options.guiScale().set(3);
+                            mc.resizeDisplay();
+                            require(screen.width == 320, "Expected 320 GUI pixels");
+                        }
+                        int slot = index++ % shelf.size();
+                        capture = screen.pointAt(slot, shelf.get(slot));
+                        return;
+                    }
+                    mc.screen.onClose();
+                    player.connection.sendCommand("gamemode survival @s");
+                    player.connection.sendCommand("item replace entity @s weapon.mainhand with " + ModItems.TEXTBOOKS.get(4).getId());
+                    player.connection.sendCommand("mushoku spell learn @s water_lightning");
+                    player.connection.sendCommand("mushoku mastery set @s water all 365");
+                    player.connection.sendCommand("mushoku mana max @s 100");
+                    player.connection.sendCommand("mushoku mana fill @s");
+                }
+                case 17 -> {
+                    if (player.isCreative() || !player.getMainHandItem().is(shelf.get(4))
+                            || !MagicUi.view.find(Spell.LIGHTNING).orElseThrow().learned()
+                            || MagicUi.view.practice(Spell.School.WATER).mastery().silent() != 365
+                            || ClientMana.current().get() != 100) return;
+                    capture = TooltipCheck.backpack(mc);
+                }
+                case 18 -> {
+                    TooltipCheck.verify(REPORT);
+                    finish(mc, "PASS 15 creative hovers per language, narrow layout, survival and live stats");
+                }
             }
             phase++;
         } catch (Throwable t) {

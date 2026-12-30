@@ -1,17 +1,21 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/textbookCheck -I dev/textbooks/check.gradle runClient
+// Add -Ptooltips for the inventory hover probe only.
+// python dev/textbooks/verify_tooltips.py runs/textbookCheck/<run>
 // python dev/textbooks/verify_covers.py runs/textbookCheck/<run> build/libs/mushoku_tensei_reborn-0.1.0.jar
 // Disposable creative world. Keep the probe and its client resources out of the production jar.
 allprojects { project ->
     layout.buildDirectory.set(file('build/textbookCheck'))
     def run = file("runs/textbookCheck/${UUID.randomUUID()}")
     def report = new File(run, 'result.txt')
+    def tooltips = providers.gradleProperty('tooltips').isPresent()
     afterEvaluate {
         sourceSets.main.java.srcDir(file('dev/textbooks/java'))
         tasks.named('jar') { doFirst { throw new GradleException('Textbook check is development only') } }
         neoForge.runs.client {
             gameDirectory = run
             systemProperty 'mushoku.textbooks.report', report.absolutePath
-            programArguments.addAll '--username', 'BookCheck', '--width', '1140', '--height', '810'
+            systemProperty 'mushoku.textbooks.tooltips', tooltips.toString()
+            programArguments.addAll '--username', 'BookCheck', '--width', tooltips ? '960' : '1140', '--height', tooltips ? '720' : '810'
         }
         tasks.named('runClient') {
             doFirst {

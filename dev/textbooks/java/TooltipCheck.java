@@ -1,0 +1,180 @@
+package com.azhi.mushoku.client.ui;
+
+import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.ChantMode;
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.storm.StormParams;
+import com.azhi.mushoku.magic.runtime.SpellBook;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
+
+/** Pass slot coordinates to the actual screens. Gather captures the text, Color the final wrapped bounds. */
+@EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
+public final class TooltipCheck extends CreativeModeInventoryScreen {
+    // Check the visible values independently of the production stat selector. Use display units.
+    private static final Map<String, String> EFFECTS = Map.ofEntries(
+            Map.entry(Spell.WATER, "6 24 18 2"),
+            Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
+            Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
+            Map.entry(Spell.STORM, "38 1 128 6 256 28 28.1 4 48 50"),
+            // The weather schedule can change independently of the strike. Compare against the running profile.
+            Map.entry(Spell.LIGHTNING, "60 1 128 12 96 4 4.1 1.2 " + PaperScreen.seconds(StormParams.LIGHTNING.clearEnd()) + " 50 24"),
+            Map.entry(Spell.BURNING_PLACE, "2 3 6 3 9 3 0.2"),
+            Map.entry(Spell.FIREBALL, "5 24 0.5 20 3 0 2.4 144"),
+            Map.entry(Spell.FLAME_SLICE, "5 10 4 25"),
+            Map.entry(Spell.EX_FLAME, "11 48 2 30 6 6 2"),
+            Map.entry(Spell.EXODUS, "20 80 5 25 10 0.6 5"),
+            Map.entry(Spell.LANCE, "3 3 4 36 1 15"),
+            Map.entry(Spell.PILLAR, "11 48 4 10 1.1 1"),
+            Map.entry(Spell.FORTRESS, "11 5 5 7 4 4"),
+            Map.entry(Spell.HEDGEHOG, "20 48 0.5 30 5 0.3 0.55 1.8"),
+            Map.entry(Spell.CONFINEMENT, "24 4 4 8 201"));
+    private static final List<String> log = new ArrayList<>(), errors = new ArrayList<>();
+    private static String pending;
+    private static SpellBook expected;
+    private static int samples;
+    private static int expectedRows;
+    private int index;
+
+    TooltipCheck(Minecraft mc) {
+        super(mc.player, mc.level.enabledFeatures(), false);
+    }
+
+    String pointAt(int slot, SpellBook book) {
+        index = slot;
+        expected = book;
+        pending = minecraft.getLanguageManager().getSelected() + "-" + slot;
+        return pending;
+    }
+
+    @Override public void render(GuiGraphics g, int x, int y, float partial) {
+        var slot = getMenu().slots.get(index);
+        super.render(g, getGuiLeft() + slot.x + 8, getGuiTop() + slot.y + 8, partial);
+    }
+
+    static String backpack(Minecraft mc) {
+        expected = (SpellBook) mc.player.getMainHandItem().getItem();
+        var saved = MagicUi.view;
+        try {
+            MagicUi.view = null;
+            require(Screen.getTooltipFromItem(mc, expected.getDefaultInstance()).contains(MagicUi.text("sync").copy()
+                    .withColor(TextbookTooltip.LABEL)), "unsynced");
+            MagicUi.view = new com.azhi.mushoku.magic.core.SpellView(List.of(), saved.schools(), java.util.Optional.empty(), List.of());
+            require(Screen.getTooltipFromItem(mc, expected.getDefaultInstance()).get(1).getString()
+                    .equals(MagicUi.text("empty_book").getString()), "unavailable");
+            require(Screen.getTooltipFromItem(mc, new ItemStack(Items.BOOK)).size() == 1, "vanilla book changed");
+        } finally {
+            MagicUi.view = saved;
+        }
+        mc.options.advancedItemTooltips = true;
+        mc.setScreen(new InventoryScreen(mc.player) {
+            @Override public void render(GuiGraphics g, int x, int y, float partial) {
+                var slot = getMenu().slots.get(36 + minecraft.player.getInventory().selected);
+                super.render(g, getGuiLeft() + slot.x + 8, getGuiTop() + slot.y + 8, partial);
+            }
+        });
+        return pending = "survival";
+    }
+
+    private static void require(boolean ok, String message) {
+        if (!ok) errors.add(pending + " " + message);
+    }
+
+    @SubscribeEvent public static void text(RenderTooltipEvent.GatherComponents e) {
+        if (pending == null || !e.getItemStack().is(expected)) return;
+        var mc = Minecraft.getInstance();
+        var entry = MagicUi.view.find(expected.spellId()).orElseThrow();
+        var rows = new ArrayList<String>();
+        Set<Integer> colors = new HashSet<>();
+        log.add(pending + " " + entry.id() + " " + e.getScreenWidth());
+        for (var element : e.getTooltipElements()) {
+            var line = element.left().orElseThrow();
+            String value = line.getString();
+            line.visit((style, span) -> {
+                if (style.getColor() != null && !span.isBlank()) colors.add(style.getColor().getValue());
+                return java.util.Optional.empty();
+            }, net.minecraft.network.chat.Style.EMPTY);
+            int w = mc.font.width(line);
+            log.add(w + "\t" + value);
+            if (!rows.isEmpty() && !value.contains(Mushoku.MOD_ID + ":"))
+                require(w <= 140, "too wide " + w + " " + value);
+            require(!value.contains("tooltip." + Mushoku.MOD_ID) && !value.contains("%s"), "bad translation " + value);
+            rows.add(value.strip().replaceAll(" +", " "));
+        }
+        require(rows.size() >= 11 && rows.getFirst().equals(expected.getDescription().getString()), "incomplete " + rows);
+        expectedRows = rows.size();
+        if (rows.size() < 11) return;
+        require(rows.get(1).contains(MagicUi.text(entry.learned() ? "known" : "unknown").getString()), "learned");
+        require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
+        require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
+        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT).contains(entry.id()))
+            require(colors.contains(0xFF817B), "missing damage color");
+        int header = rows.indexOf("") + 1;
+        require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
+        if (header < 6 || header + 4 >= rows.size()) return;
+        var values = java.util.regex.Pattern.compile("[0-9]+(?:\\.[0-9]+)?")
+                .matcher(String.join(" ", rows.subList(3, header - 1))).results()
+                .map(java.util.regex.MatchResult::group).toList();
+        require(String.join(" ", values).equals(EFFECTS.get(entry.id())), "wrong effect values " + values);
+        require(rows.get(1).contains(MagicUi.label(entry.rank()).getString()), "rank");
+        if (Set.of(Spell.FORTRESS, Spell.LANCE, Spell.CONFINEMENT).contains(entry.id()))
+            require(rows.stream().anyMatch(row -> row.contains(TextbookTooltip.text("permanent").getString())), "permanent");
+        boolean release = entry.id().equals(Spell.LIGHTNING) || entry.id().equals(Spell.LANCE);
+        require(rows.stream().anyMatch(row -> row.contains(TextbookTooltip.text("on_release").getString())) == release,
+                "cooldown trigger");
+        for (var mode : ChantMode.values()) {
+            var row = rows.get(header + mode.ordinal() + 1);
+            var timing = mode.timing(entry.rank());
+            require(row.contains(" " + TextbookTooltip.seconds(timing.chantTicks()).getString() + " "
+                    + TextbookTooltip.seconds(timing.recoveryTicks()).getString() + " "), "timing " + row);
+            require(row.startsWith("▶") == (mode == MagicUi.plan(entry).automatic()), "automatic " + row);
+        }
+        if (pending.equals("survival")) {
+            require(rows.get(2).contains("100/100") && rows.get(header + 3).endsWith(" 365"), "live data");
+            require(rows.stream().anyMatch(row -> row.contains(":spell_book_water_lightning")), "lost advanced info");
+        }
+    }
+
+    @SubscribeEvent public static void bounds(RenderTooltipEvent.Color e) {
+        if (pending == null || !e.getItemStack().is(expected)) return;
+        int width = e.getComponents().stream().mapToInt(c -> c.getWidth(e.getFont())).max().orElseThrow();
+        int height = e.getComponents().stream().mapToInt(c -> c.getHeight()).sum();
+        log.add("draw " + e.getX() + " " + e.getY() + " " + width + " " + height);
+        // One extra line for a long English title and one for an advanced ID. The stats must not wrap.
+        int extra = pending.equals("survival") ? 2 : pending.startsWith("en_us") ? 1 : 0;
+        require(e.getComponents().size() <= expectedRows + extra, "wrapped stat rows " + expectedRows
+                + " -> " + e.getComponents().size());
+        // DefaultTooltipPositioner leaves three pixels below the text, including when clamped.
+        require(e.getX() >= 4 && e.getY() >= 4 && e.getX() + width <= e.getGraphics().guiWidth()
+                && e.getY() + height + 3 <= e.getGraphics().guiHeight(), "clipped");
+        samples++;
+        pending = null;
+    }
+
+    static void verify(Path report) throws IOException {
+        Files.write(report.resolveSibling("hover.txt"), log);
+        require(samples == 31, "drawn " + samples + " of 31");
+        if (!errors.isEmpty()) {
+            Files.write(report.resolveSibling("errors.txt"), errors);
+            throw new AssertionError(errors.size() + " issues, first " + errors.getFirst());
+        }
+    }
+}

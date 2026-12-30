@@ -1,3 +1,40 @@
+# NOTES · 教科书悬停数值｜2026-12-30
+
+## 当前｜feature/textbook-tooltips
+
+- **已完成，未合并**｜本地 `main@0d1575f` → 独立树 `D:/Develop/mtr-textbook-tooltips`，功能提交 `55e769b`。15 本正式书均可悬停查数值，中英文、无需 Shift。右键查阅、学习条件、施法、价格与伤害不变。见[交接](HANDOFF.md)、[实机三书](docs/player-media/textbook-tooltips.png)、[全部 15 本](runs/tooltip/all-15.png)。
+- **已验证**｜构建和单测 186/186、独立 GameTest 194/194、源码及正式包契约、31 组实际悬停与像素检查通过。修复前后证据见[撤修记录](runs/tooltip/proof.log)和[图像对照](runs/tooltip/pixels.log)。[JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `ea4cabca7bbb6b42d1b4f89e83182344f1119eab5ee809fc77c846d3513cb313`。
+- **下一步**｜只报告并保留独立分支，不推送、不合并。功能提交对本地 main 无冲突，最终含文档预检见[记录](runs/tooltip/preflight.log)。未测个人存档、公网多人和第三方字体包。
+
+### 本支进度与证据
+
+- 07/90｜从干净的本地 main@0d1575f 新建 D:/Develop/mtr-textbook-tooltips。正式书水 5、火 5、土 4、结界 1。现有 SpellBook 仅实现右键查阅。用户已选按属性分色，悬停显示三档时间和各术数值，见 [规则](RULES.md)。下一步核对真实数值来源、实现和验证。本支不合并、不推送。
+
+- 13/90｜[规格](docs/specs/2026-12-30-textbook-tooltips.md) 和 [计划](docs/plans/2026-12-30-textbook-tooltips.md) 已写。提取水弹伤害、雨速修正和雾区上下界常量供两端共用，开放雾内索敌距离。数值不变。确认雷光和土枪均从松键起算冷却，双雷仅雷光有爆炸。待接提示及其验证。
+
+- 15/90｜新增客户端 TextbookTooltip、BookEffects，按绑定 ID 和系别取同步术式，按游戏常量组装 15 本书的专属效果。魔力、已学、自动档、各档练习来自本人的实时数据，保留原物品和原版高级提示。待译文、实机宽度核对及回归。
+
+- 18/90｜已补中英文各 68 个短标签及单位。JDK 21 Wrapper compileJava 通过，见 runs/tooltip/compile.log。未修改 K 布局、共用控件、书页、协议或玩法。下一步用独立临时世界经实际物品格与字体采集图像并核对。
+
+- 28/90｜首轮启动失败，ModDevGradle 的 systemProperty 需要字符串，已修工具参数并补快速检查。临时世界 23174dc7 实际绘制 31 张，宽度检查发现中文初级表头 144 像素，英语提示最宽 180，居中雷光正文断行。旧检查把原版底边留 3 像素当成裁字，需分别验字形与背景。三档、颜色、学习状态和魔力同步已采样。下一步优化窄屏并留撤修证据。
+
+- 36/90｜数值列按字体量宽，136 像素内左右对齐，超长双项各占一行。练习目标与窗口另列，伤害区分直击、贯穿、范围，土砦加升起上限。新增实际数值、分色、绘制行数、原版书、F3+H、双语及绑定契约。待隔离撤修和成品验收。
+
+- 39/90｜[隔离快检](runs/tooltip/proof.log) 已验证四组撤修。错传布尔开关、删掉提示注入、漏水弹专属数值、删中文速度占位符各自命中断言退出 1，恢复原 SHA 后均退出 0。472 份输入字节一致。窄屏旧版只在 runs/tooltip/proof 内复现。
+
+- 47/90｜[窄屏撤修](runs/tooltip/proof.log) 单撤 TextbookTooltip，英文雷光三档行宽 151–154，14 行被拆成 16 行，真实客户端断言退出 1。恢复原文件后同命令 0，472 份输入逐字节复原。[实机](runs/tooltip/proof/runs/textbookCheck/78b9fb18-194d-4959-adaf-91597104efcc/hover.txt) 480 宽中文和 320 宽英语各 15 本，授术后英文生存背包 1 本，合计 31/31。原版书、同步中、失效、自动档、魔力、三档计数和 F3+H 通过。
+- 47/90｜本树 [Wrapper build](runs/tooltip/build.log) 通过，186 项单测无失败和跳过。[源码与 JAR 契约](runs/tooltip/contracts.log) 通过。独立 GameTest 运行中，待核对图像、包和冲突。
+
+- 50/90｜[独立 GameTest](runs/tooltip/games.log) 194/194，Wrapper 退出 0，正常停服。首次启动报告缺少 server.properties，之后已自动生成。发现同基线 feature/lightning-dissipation 把云散改成 7 秒，当前 main 为 60 秒。产品直接读 StormParams.clearEnd，开发样本预期需一并随运行配置变化，避免未来整合误报。
+
+- 59/90｜[像素](runs/tooltip/pixels.log) 对照 31 张真实截图的标签、蓝色魔力、绿色距离、按需红色伤害与三行金色时间。隔离图片水弹伤害改灰退出 1，恢复原 SHA 后 31/31。已保留 dev/textbooks/verify_tooltips.py、[三书实机裁图](docs/player-media/textbook-tooltips.png) 和本机[全 15 本](runs/tooltip/all-15.png)，同步 README。
+- 59/90｜[成品](runs/tooltip/audit.log) 286 类、141 资源与正式构建及实际客户端产品输出逐字节一致。中英各增 73 键，原各 145 键保留。正式游戏数据无实质改动。仅调整开发检查中雷光云散预期读取运行时限，已 [联编](runs/tooltip/probe-compile.log) 通过，未重跑未变产品场次。
+
+- 63/90｜功能提交 `55e769b` 的预览树 `7aa3ee01` 与提交树一致。附查 [K 快捷栏、雷光退云、土系放置及结界工作快照](runs/tooltip/product-preflight.log)，共有功能路径未冲突。更新后的雷光开发检查做了[时限对照](runs/tooltip/profile.log)，旧样本将另一支的 7 秒报成 60 秒，更新后两份配置分别为 60 秒和 7 秒。未引入其他分支玩法。
+
+## 以下为主线历史
+
+
 # NOTES · K 面板横向魔术快捷栏｜2026-12-30
 
 ## 当前｜feature/k-panel-spell-bar
