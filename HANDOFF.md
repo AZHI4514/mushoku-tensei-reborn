@@ -1,3 +1,37 @@
+# HANDOFF · 三术优化｜2026-12-30
+
+## 当前状态
+
+本支 `feature/ice-burst-thaw` 在 D:/Develop/mtr-ice-burst-thaw，基线为本地 `main@765d1e6`，功能提交 `147c5cf`。所有请求已完成。未合并、未推送。请保留独立工作树，以完整分支 tip 为准。用户只授权检查冲突。无需改旧规格或只读设定。
+
+| 术式 | 本轮处理 | 实机 |
+| --- | --- | --- |
+| 冰霜击 | 七枚大冰锥一次发射，去除掌前、飞行和碎裂连线。沿锁定准星每刻推进 2 格，32 格约 0.8 秒。飞行中独立扫掠，跨刻去重，每目标一次 14 点。全部停止后优先在中路命中处结算一次威力 3 无火破块，打空不炸 | [四帧](docs/player-media/guide/icicle-break.png) |
+| 冰击 | 20 块独立翻转的斜切碎冰汇入原冰块。保留直击 6、射程 24 格、每秒 20 格及原有命中冰刺 | [四帧](docs/player-media/ice-smash.png) |
+| 灼热手 | 只在发动时检测 4 格内瞄准的冰雪，球心为命中格，半径 5 格。雪层消失，细雪、雪块、冰、霜冰、浮冰和蓝冰化水，超热维度蒸发。保留 2 格内玩家 12 秒解冻防冻、无伤害 | [三帧](docs/player-media/guide/heat-hand.png) |
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-30-ice-burst-thaw.md) · [计划](docs/plans/2026-12-30-ice-burst-thaw.md) · [裁决](RULES.md) · [过程](NOTES.md)。[首页](README.md)、两种语言、BookEffects、三份实机图与三术一致。原教科书、十格栏、缩略图、咏文、收费、练习、冷却和按键沿用 main。
+- IcicleBreak、IcicleBreakEntity、IcicleBreakRenderer 实现一组七路锁点、碰撞与同步。实体快照变为起始刻、焦点、各路方向和停点及结算刻，联机双方应更新到同一包。ClientIceSmash、IceMesh 负责掌前碎冰。HeatHand、HeatHandCast、ClientHeatHand 负责融化、保暖与蒸汽。未新增实体、存档或按键。未改其他术的表现或结算。
+- 复现检查见 [契约](tests/contracts.py)、两份单测、两份 GameTest 和 dev 下 icicle、ice-smash、heat-hand 与 textbooks 驱动。实机仅开启新建的临时平坦世界或主菜单。初次 [test build](runs/burst/build.log) 211 项、[独立服](runs/burst/games.log) 257 项。收紧展开后对改动过的几何单测和 [4 个相关场景](runs/burst/affected.log)定向复核，另加[平地](runs/burst/ground-green.log)与[下界](runs/burst/nether-green.log)。共 259 个独立场景，非末版整服又跑一遍。
+- [最终构建及全量游戏测试编译](runs/burst/package.log) · [正式包契约](runs/burst/jar.log) · [成品审计](runs/burst/audit.log)。[JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `65fbf95622df9a7c860c3fc89e9676df814dec588c7b3490b24500a6d6863598`。335 个产品类、176 份资源全部匹配本树构建与定向独立服。实机后只将灼热手产物函数设为 private，最早悬停场次另差冰霜击展开值，javap 已确认。构建物和日志均为本机文件。
+- [冰霜击](runs/burst/iciclePageFixed.log)、[冰击](runs/burst/smashPages.log)、[灼热手](runs/burst/heatPages.log)各 36 组 K 和书双语介绍，含 320、390、640 宽与默认键和改键。另验[悬停](runs/burst/hoverPixels.log) 43 组、[七锥与 HUD](runs/burst/iciclePixels.log)、[碎冰](runs/burst/facet-contrast.log)与[施法](runs/burst/iceCheck-pixels.log)、[融冰保暖](runs/burst/heatDry.log)和[掌光](runs/burst/heatDryPixels.log)。没有重复跑未变的布局、书封或其他术的客户端场景。
+
+## 待办
+
+无需继续开发。用户要求先报告，**禁止自行合并**。与 main 的独立预测无冲突。最终 tip、主树状态、同时期工作树的可见改动和冲突文件见[只读预检](runs/burst/preflight.json)。未测公网延迟、第三方着色器或保护模组，权限由 NeoForge 事件否决样本验证。
+
+## 踩过的坑
+
+- 首版展开 1.90 格，水平发射时下方两枚提前撞地。现为 1.65 格，实际正面和侧面发射均第 8 刻七枚齐达 15.5 格靶点。恢复 1.90 时[平地断言失败](runs/burst/ground-red.log)，修复后通过。旧 320 宽 K 留下「火。」单行，缩短为 16 字。最初孤字撤修错取测试语言文件，已改按 src/main 选正式资源。灼热手融出的水淹到前置相机，抬高取证机位并检测浸水，原掌光像素标准保留。
+- 11 组撤修都保留检查，副本确认失败后恢复。原连线与掌前水流见[前两组](runs/burst/proof-fast.log)，该日志末尾的孤字误样本作废。孤字、英文、悬停、小冰锥以[后四组](runs/burst/proof-more.log)为准。[平地](runs/burst/proof-ground.log)、瞬时结算的[实际首个失败和恢复](runs/burst/proof-flight-green.log)、[旧单格和逐秒补融](runs/burst/proof-heat.log)、[关闭超热判断](runs/burst/proof-nether.log)均命中目标。隔离副本 465 份产品和测试输入逐字节还原。
+- 其他并行支暂不属于本次交付。若以后同时集成 `fix/confinement-inbound-attacks`，两边共改 IcicleBreakEntity 和 IcicleBreakGameTests。该支的界壁测试仍有 `volley().last()`、发动即剩 13 血的旧条件，需按最终界壁裁决改用本支飞行与单次伤害时序。不要覆盖另一支的攻击来源判定。其他交接账本也会重叠。主树及其他四树均未被本次改写。
+
+---
+
+以下为基线交接记录。
+
 # HANDOFF · 八支集成｜2026-12-30
 
 ## 当前状态
