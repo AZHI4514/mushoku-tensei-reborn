@@ -1,3 +1,43 @@
+# HANDOFF · 火焰放射｜2026-12-30
+
+## 当前状态
+
+本地 `main@55d8dd9` → `D:/Develop/mtr-flamethrower` 的 `feature/flamethrower`。功能提交 `c4daa90`，仅预检，**未合并、未推送**。[当前进度](NOTES.md) · [裁决](RULES.md) · [规格](docs/specs/2026-12-30-flamethrower.md) · [计划](docs/plans/2026-12-30-flamethrower.md) · [成品](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实机](runs/flame/Flamethrower.mp4)
+
+用户确认火中级一次性厚重火团，耗魔 12，1.2 秒推进 16 格，水平 60°，末端全高约 10 格。每个可伤目标每发最多一次 11 点火伤。受遮部分单独被实墙、水或封锁结界挡住。无持续伤、点燃、铺火、爆炸和地形改动。设定档保留旧数值，实际以本次裁决为准。完整、截短、无咏唱分别为 8 / 3 / 0.3 秒，冷却 0.5 / 0.5 / 1 秒。
+
+## 已改文件
+
+- `Spell`、`ModItems`、`ModEntities`、`SpellEffects`、数据与双语资源登记 `fire_flamethrower` 和 `spell_book_fire_flamethrower`。现有指令授术，书只读。创造页第 10 本。新角色默认 10/10，试玩可执行 `/mushoku mana max @s 100`、`/mushoku mana fill @s`、`/mushoku spell learn @s fire_flamethrower`。按 K 加入栏、V 选中、按住 R。
+- [几何](src/main/java/com/azhi/mushoku/magic/core/fire/Flamethrower.java)与[权威实体](src/main/java/com/azhi/mushoku/magic/runtime/FlamethrowerEntity.java)按释放位置、朝向和年龄推进。碰撞同一点做扇面和遮挡判断。命中记录只属于本发。6 tick 消散不判伤。
+- [客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientFlamethrower.java)使用掌心聚火、火星预算和带场景深度的扇形体积焰。FireVolume 和 burning_place.fsh 分离环形与扇形遮挡表。适配上游 orbital-laser@bd5351c 的 volcano.wgsl，保留 MIT 声明，未使用其 java/ 目录。参考两段 WebP 不入包。
+- `MagicUi`、`PaperScreen`、`BookEffects`、`ChantResources`、`ClientChant` 与中英文、独立封面和插画接入当前公用样式。首页[实机图](docs/player-media/flamethrower.png)、16 门实装和 100 项未来设定已同步。未改变已有按键、授术、价格、协议和存档。
+- [单测与成品对账](runs/flame/audit.log)、[独立服 43 项](runs/flame/game.log)和[追加队友用例](runs/flame/ally-green.log)、[成品契约](runs/flame/package.log)、[面板双语](runs/flame/verified.tsv)、[书封](runs/flame/covers.log)、[悬停](runs/flame/hover-pixels.log)、[战斗画面](runs/flame/visual-green.log)均已通过。按影响范围验证，未重跑无关全套。测试场使用临时存档，未验真实公网多人、第三方光影、领地保护及其他资源包。
+
+## 待办
+
+本轮已完成。**等待用户明确授权才可合并**。交接提交加入后见[主线预检](runs/flame/preflight.log)。代码和证据保留在本树，runs 和 build 不进 Git。若主线或并行工作变化，重新检查对应差异。
+
+额外比较了同基线并行工作区。下表只描述 UTC 05:59 的[只读快照](runs/flame/parallel.json)，含未提交文件。它们不在当前 main，后续实际冲突随提交变化。
+
+| 并行分支 | 可能需要协调的内容 |
+| --- | --- |
+| feature/healing | ChantResources 的加载清单与时长、面板驱动、书籍与同步测试、账本 |
+| feature/flood-flush | 面板驱动、咏唱和书籍 GameTest、契约、首页和账本 |
+| feature/flame-slice-level | 教材悬停预期、首页和账本，合入时按实际火系等级和 ID 调整次序 |
+| feature/confinement-external-break | 快照只见首页和账本的文本冲突 |
+
+## 踩过的坑
+
+- 原设定表为每 0.5 秒一次、共四次。用户明确改成一次 11 点。手部动作结束后不持续引导，不能复用大火球的爆炸入口。投射物上下文必须保留，空碰撞上下文会漏掉封锁结界。
+- 四句咒文截短会从英文连词开始，最终三句，截短仅念术名。初版中文在 320 宽 K 留下孤字。修复后 18 组中文和原场 18 组英文逐项对账，原场与最终包只差那条中文介绍。HUD 和面板共用缩略图。开发入口 `dev/panel/check.gradle -PflamethrowerOnly`，只测中文加 `-PzhOnly`。
+- [快速撤修](runs/flame/proof.log)与[数量检查](runs/flame/counts.log)覆盖悬停分支结尾、角度、原文和两处文档计数。[专服及中文实机撤修](runs/flame/withdraw.log)覆盖逐发去重、实墙、水、结界、队友、窄屏换行。中文原错可查[原始结果](runs/flame/proof/runs/panelCheck/1c63318d-2ed9-449f-bf46-8223a6250f10/result.txt)。日志只保留本机。首次独立服缺少 server.properties 后自动生成，Gradle 与部分 API 仍有弃用提示。
+- `dev/flamethrower/check.gradle` 的临时世界实按 R，观察另一名模拟施法者的侧向射击和整墙遮挡。加 `-PrecordSpray` 录制游戏刻，`python dev/flamethrower/verify_flames.py runs/sprayCheck/<运行目录>` 核对真实画面。将侧面展开帧换成同场空景命中[负例](runs/flame/visual-red.log)，还原通过。剪辑范围与原始图见[帧表](runs/flame/frames.log)，试录取消段的第 22 刻未采到，四段选取区间连续。
+
+---
+
+## 以下为原主线交接
+
 # HANDOFF · 五支已合入本地 main｜2026-12-30
 
 ## 当前状态
