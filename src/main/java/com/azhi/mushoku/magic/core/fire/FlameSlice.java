@@ -5,18 +5,28 @@ import com.azhi.mushoku.magic.core.CastingPose;
 
 import static com.azhi.mushoku.magic.core.CastingPose.smooth;
 
-/** The centre travels along the sight line. Both ends of the cutting edge curl up and back. */
+/** Level slash with swept-back tips. The outer half-blocks cut enemies but can skim a doorway. */
 public final class FlameSlice {
-    public static final int RANGE = 10;
+    public static final int RANGE = 24;
     public static final float DAMAGE = 5;
     public static final double SPEED = 1.25;
     public static final double HALF_SPAN = 2;
-    public static final double BOW = .38;
+    public static final double HALF_PASSAGE = 1.5;
     public static final double LAG = .62;
     public static final double THICKNESS = .09;
     public static final int FADE_TICKS = 6;
     public static final int SECTIONS = 16;
     private FlameSlice() {}
+
+    public static double step(double distance) {
+        return Math.min(SPEED, RANGE - distance);
+    }
+
+    public static Edge horizontal(double yaw) {
+        double angle = Math.toRadians(yaw);
+        double sin = Math.sin(angle), cos = Math.cos(angle);
+        return new Edge(new Vector(-sin, 0, cos), new Vector(-cos, 0, -sin), new Vector(0, 1, 0));
+    }
 
     public static double opening(double distance) {
         return Math.clamp(distance / SPEED, 0, 1);
@@ -45,30 +55,41 @@ public final class FlameSlice {
     /** Piecewise linear approximation, shared with the renderer. u runs from -1 to +1. */
     public record Edge(Vector forward, Vector span, Vector normal) {
         public Vector offset(double u) {
-            return span.times(HALF_SPAN * u).plus(normal.times(BOW * u * u)).plus(forward.times(-LAG * u * u));
+            return span.times(HALF_SPAN * u).plus(forward.times(-LAG * u * u));
+        }
+
+        /** Project a unit block's centre and half-width onto the blade. Touching a jamb is allowed. */
+        public boolean blocksPassage(double centreX, double centreZ) {
+            double side = Math.abs(centreX * span.x() + centreZ * span.z());
+            double radius = .5 * (Math.abs(span.x()) + Math.abs(span.z()));
+            return side - radius < HALF_PASSAGE - 1e-7;
         }
 
         public Sweep sweep(double distance) {
-            return new Sweep(this, distance == 0);
+            return new Sweep(this, distance);
         }
     }
 
     public static final class Sweep {
-        private final boolean opening;
+        private final boolean opening, last;
         private final Vector[] points = new Vector[SECTIONS + 1];
         private final Vector step;
 
-        private Sweep(Edge edge, boolean opening) {
-            this.opening = opening;
-            this.step = edge.forward.times(SPEED);
+        private Sweep(Edge edge, double distance) {
+            this.opening = distance == 0;
+            this.last = distance + SPEED >= RANGE;
+            this.step = edge.forward.times(step(distance));
             for (int i = 0; i <= SECTIONS; i++) points[i] = edge.offset(2.0 * i / SECTIONS - 1);
         }
 
         /**
          * Box coordinates are relative to the old centre. Sweep the entire edge, including the
-         * triangular fan on its opening tick. Sampling rays at discrete offsets would miss thin panes.
+         * triangular fan on its opening tick. Discrete rays could miss thin targets or magic barriers.
          */
         public Hit contact(double x0, double y0, double z0, double x1, double y1, double z1) {
+            // The edge has thickness, but its leading face cannot hit past the range plane.
+            if (last && Math.min(x0 * step.x(), x1 * step.x()) + Math.min(z0 * step.z(), z1 * step.z())
+                    > step.x() * step.x() + step.z() * step.z() + 1e-10) return Hit.MISS;
             Hit nearest = Hit.MISS;
             var clip = new Clip();
             for (int i = 0; i < SECTIONS; i++) {

@@ -52,7 +52,7 @@ public final class SliceCheck {
     private static volatile boolean ready;
     private static int ticks, world, frames;
     private static BlockPos base;
-    private static Villager front, flank;
+    private static Villager front, flank, distant, covered;
     private static volatile String settlement = "no sample";
     private static volatile boolean damage;
     private static double displacement;
@@ -93,11 +93,15 @@ public final class SliceCheck {
                 PlayerMana.fill(player);
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.FLAME_SLICE));
                 for (int x = -6; x <= 6; x++) for (int y = 0; y < 5; y++) {
+                    if (Math.abs(x) <= 1 && y == 1) continue;
                     level.setBlockAndUpdate(base.offset(x, y, 9),
                             (x % 3 == 0 ? Blocks.DEEPSLATE_TILES : Blocks.STONE_BRICKS).defaultBlockState());
                 }
                 front = dummy(level, 0, 4);
-                flank = dummy(level, 1.5, 6.4);
+                flank = dummy(level, 1.85, 6.4);
+                level.setBlockAndUpdate(base.offset(0, 1, 12), Blocks.GLASS_PANE.defaultBlockState());
+                distant = dummy(level, 0, 18);
+                covered = dummy(level, 2, 18);
                 ready = true;
             });
         }
@@ -122,10 +126,17 @@ public final class SliceCheck {
                 var id = mc.player.getUUID();
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
-                    settlement = "targets=" + front.getHealth() + "/" + flank.getHealth();
-                    damage = front.getHealth() == 10 && flank.getHealth() == 10;
+                    settlement = "targets=" + front.getHealth() + "/" + flank.getHealth()
+                            + "/" + distant.getHealth() + "/" + covered.getHealth();
+                    damage = front.getHealth() == 15 && flank.getHealth() == 15
+                            && distant.getHealth() == 15 && covered.getHealth() == 20;
                     front.discard();
                     flank.discard();
+                    distant.discard();
+                    covered.discard();
+                    // Close the same window for the next two shots.
+                    for (int x = -1; x <= 1; x++) p.serverLevel().setBlockAndUpdate(
+                            base.offset(x, 1, 9), Blocks.DEEPSLATE_TILES.defaultBlockState());
                     p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
                             .withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, 0)));
                     PlayerSpells.sync(p);
@@ -152,7 +163,7 @@ public final class SliceCheck {
                     var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Crossing"));
                     other.setPos(Vec3.atBottomCenterOf(base.offset(5, 0, 5)));
                     other.setYRot(90);
-                    other.setXRot(0);
+                    other.setXRot(-60);
                     if (hidden) {
                         for (int x = -6; x <= 6; x++) for (int y = 0; y < 6; y++)
                             level.setBlockAndUpdate(base.offset(x, y, 2), Blocks.STONE.defaultBlockState());
@@ -162,11 +173,11 @@ public final class SliceCheck {
             }
             case 466 -> {
                 boolean pass = CAPTURES.containsAll(Set.of("first", "third", "flight", "impact", "side", "silent",
-                        "cancelled", "after", "covered", "third-flight")) && damage && displacement > 2
+                        "cancelled", "after", "covered", "third-flight", "through", "range")) && damage && displacement > 2
                         && cancelMana == 100 && fullMana == 96 && shortMana == 92 && mc.player.getData(PlayerMana.MANA) == 88
                         && mc.level.getBlockState(base.offset(0, 1, 9)).is(Blocks.DEEPSLATE_TILES)
                         && mc.level.getEntitiesOfClass(FlameSliceEntity.class, mc.player.getBoundingBox().inflate(32)).isEmpty();
-                finish(mc, (pass ? "PASS" : "FAIL") + " key, cancel, first, third, silent, hit, side, obstruction, cleanup");
+                finish(mc, (pass ? "PASS" : "FAIL") + " key, cancel, first, third, silent, 3x1, pane, 24m, hit, side, obstruction, cleanup");
             }
         }
     }
@@ -201,8 +212,12 @@ public final class SliceCheck {
                 else if (world < 385) picture = "silent";
                 else if (world < 420) picture = "side";
                 else picture = "covered";
-            } else if (world < 245 && shot.stopped() >= 0 && mc.level.getGameTime() - shot.stopped() <= 3)
-                picture = "impact";
+            } else if (world < 251 && shot.distance() > 13 && shot.distance() < 21) {
+                picture = "through";
+            } else if (shot.stopped() >= 0 && mc.level.getGameTime() - shot.stopped() <= 3) {
+                if (world < 251 && shot.distance() == 24) picture = "range";
+                if (world > 357 && world < 386 && Math.abs(shot.distance() - 8.41) < .01) picture = "impact";
+            }
         }
         boolean still = picture != null && CAPTURES.add(picture);
         boolean record = Boolean.getBoolean("mushoku.slice.record") && world > recorded && world >= 15 && world <= 462;

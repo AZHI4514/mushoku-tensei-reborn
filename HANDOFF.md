@@ -1,3 +1,33 @@
+# HANDOFF · 火断平飞｜2026-12-30
+
+## 当前状态
+
+本地 main@55d8dd9 → 独立工作树 D:/Develop/mtr-flame-slice-level，分支 `feature/flame-slice-level`，功能提交 `a91561c`。**已完成，未合并、未推送**。新会话先看 [NOTES 当前](NOTES.md)、[裁决](RULES.md)、本节与 git status。以下历史只适用于原工作树。
+
+- 用户选定从眼高按释放时的水平方向飞 24 格，每刻 1.25 格，末步 0.25 格。居中可穿高 1 格、宽 3 格的洞口，半砖、楼梯、玻璃片和栅栏可穿。刃身等高，刃长和对敌宽度 4 格。实墙遮住两翼后的目标，完整玻璃、双半砖、结界和土术仍能拦截。耗魔 4，每目标 5 点火伤一次。
+- [本地 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `999e2f980e0531fd9ea814fb0810e5f88a7b118aae647db651f19a18082a0ac1`。包与日志留在本工作树，未提交。见 [正式包与实机逐项对账](runs/slice-level/audit.log)。
+
+## 已改文件
+
+- [FlameSlice](src/main/java/com/azhi/mushoku/magic/core/fire/FlameSlice.java) 共用水平几何、通道投影、最后一步和射程平面。[FlameSliceEntity](src/main/java/com/azhi/mushoku/magic/runtime/FlameSliceEntity.java) 去掉俯仰对发射的影响，保留同步位置。普通完整碰撞体与魔法防御分开处理，外翼沿飞行方向检查实墙遮挡。[客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientFlameSlice.java) 从掌边起使用同一朝向。没有改动其他法术、咏唱、存档或键位。
+- [README](README.md) 的火断段落与 [K、HUD 实机图](docs/player-media/guide/spell-bar.png) 已更新。新版中英 K 和教科书共用介绍，书籍悬停从原有 BookEffects 读取新射程。定向 [36 组介绍](runs/panelCheck/b8d8ee87-fb7b-4b99-9078-05391614e271/descriptions.tsv)、[双语悬停](runs/textbookCheck/9410963b-7d24-4fa6-87e8-7b81be51b8ba/hover.txt)、[实际十格栏](runs/rowWorld/1cd6a4ca-cf22-4a89-ba7c-148f729a1e15/steps.txt) 通过。未改共用布局。
+- FlameSliceTest 9/9。FlameSliceGameTests 与 ConfinementProjectileGameTests 的火断项按不同用例分次共 10/10。源码、JAR 契约、[构建](runs/slice-level/final.log) 和全部 GameTest 源码联编通过。保留 tests/contracts.py、dev/flame-slice 和 dev/textbooks 的检查。[施法](runs/slice-level/client.log) 覆盖 R 取消、三档、移动、侧向来刃、1×3、24 格、命中、实墙遮挡与消散。另测 [入场](runs/sliceTracking/a000a3ce-2749-47a5-a134-76659f7fa6ed/samples.txt) 和 [退场](runs/sliceTracking/870e23a3-d171-42e0-9de8-b5b172b7deb4/samples.txt)。
+
+## 待办
+
+本轮无待开发项。用户要求检查后只报告，保留分支，未经新指示不合并。功能提交相对 main@55d8dd9 无冲突。含文档的最终结果见 [预检](runs/slice-level/preflight.log)，其他并行工作树只读快照见 [逐项冲突](runs/slice-level/siblings.log)。若合并目标或同名文件有新改动，按新版本重查。并行工作树未实际合并或联合运行。未进入个人存档，未测公网多人和第三方方块模组。
+
+2026-12-30 14:08 本机的七个同基线快照含未提交改动。火焰放射（feature/flamethrower）和灼热手（feature/heat-hand）均在 dev/textbooks/java/TooltipCheck.java 的火断行旁插入新术，合入时保留各新条目并保留火断的 `5 24 4 25`。灼热手另在中英 flame_slice_hint 后添加 heat_hand_hint，保留新版火断句子与新增键。其余重叠冲突只在 NOTES、RULES、HANDOFF。玩家首页已把火断玩法放到对应面板截图下，避免和表后段落冲突。
+
+## 踩过的坑
+
+- 固定新断言，在 runs/proof 仅撤回三份火断实现，命中仰视上飞、10 格停、两翼漏击、洞口截停、半砖挡停五种错误。[撤修与初次恢复](runs/slice-level/proof.log) 复原 397 份输入。恢复后 4 项过，侧翼样本第 10 步到达测试场背墙，改在第 8 步核对，单项 [再撤再恢复](runs/slice-level/wing.log) 命中后通过。另 4 项见 [独立服](runs/slice-level/other-games.log)。[双语文案](runs/slice-level/hints.log)、[旧斜刃负样本](runs/slice-level/pixels.log) 均按预期失败再复原。
+- 不能直接移除旧俯仰角的同步位。固定默认 0 即可，删除会令距离等字段前移。[只撤占位](runs/slice-level/slot.log) 断言失败，恢复后通过。最终包相对第一版仅该实体类不同，和最终旁观客户端、恢复后的隔离服 430 份产品输出一致。早期施法、书和 K 实测的版本差异逐项记在审计日志。
+- 首次入场前目标已被击中，第二次客户端采样跳过 22.5 格，不能据此判断单刻火星。最终来刃从 8.75 格起被追踪，连续四个目标各剩 15 血并收到了火星、停止与移除。早两场不作为入场命中通过依据。
+- 定向源目录换回完整 GameTest 时，Gradle 增量编译曾找不到 SpellTestContent。仅运行 Wrapper 的 cleanCompileGameTestJava 和 compileGameTestJava 后通过。下次定向工具单独用构建目录即可。勿据此改生产代码。未重跑无关用例。
+
+---
+
 # HANDOFF · 封锁结界阵外破界｜2026-12-30
 
 ## 当前状态
