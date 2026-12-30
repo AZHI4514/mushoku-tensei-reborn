@@ -1,3 +1,33 @@
+# HANDOFF · 雷光落雷后退云｜2026-12-30
+
+## 当前状态
+
+已在 `D:/Develop/mtr-lightning-dissipation` 独立完成，分支 `feature/lightning-dissipation` 从本地 `main@0d1575f` 创建。功能与检查提交 `ee33fdf`。用户只要求核对冲突和完整性后报告，**不合并、不推送**。当前裁决见 [RULES](RULES.md)，实际验收及撤修过程见 [NOTES](NOTES.md)。
+
+雷光成功发动后第 4 秒落雷，落雷即退云，之后 3 秒雨势随云减弱。第 7 秒云雨消失并解除雷光减速。若还淋着豪雷雨，继续半速。豪雷仍持续 48 秒。雷光落雷次数、S+82 一次 60 点水伤、爆炸、80 点耗魔、三档咏唱与松键起冷却不变。
+
+## 已改文件
+
+- [StormParams](src/main/java/com/azhi/mushoku/magic/core/storm/StormParams.java) 用 S+80 加 60 tick 得到 S+140，[StormPlan](src/main/java/com/azhi/mushoku/magic/core/storm/StormPlan.java) 让雷光保持末雷的收束形态再消散。云、雨、阵风、暗度、服务端移速判定与快照到期共用原有时间轴。焦痕单独淡至 S+300。
+- [README](README.md)、双语 `lightning_hint`、[规格](docs/specs/2026-12-30-lightning-dissipation.md)、[计划](docs/plans/2026-12-30-lightning-dissipation.md)和[契约](tests/contracts.py)已对应新规则。原设定存档只读。雷光时长按本次裁决处理。
+- `StormPlanTest`、`LightningCoreTest` 检查逐刻退云和帧间半径。`StormRainGameTests`、`CumulonimbusGameTests` 检查第 140 刻移速、重叠暴雨、即时松键与长按到云散后的冷却。实机驱动 [dev/storm-timing](dev/storm-timing/java/StormTimingCheck.java) 和 [dev/panel](dev/panel/check.gradle) 已同步，后者可用 `-PlightningOnly`。
+- [构建](runs/lightning-fade/build.log)、[最终资源打包](runs/lightning-fade/repackage.log)、[源码与成品契约](runs/lightning-fade/contracts-final.log)、[成品对账](runs/lightning-fade/audit.log)通过。[JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 内 282 个类和 141 个资源与实机驱动的产品输出相同。相较主线成品，忽略文本换行后只差前述两个类和两条提示。
+
+## 待办
+
+本轮没有待补项。最终 SHA、与本地 main 的只读冲突预检和工作区状态见 [preflight.log](runs/lightning-fade/preflight.log)。若主线有新提交，只复核变化部分。未跑公网多人、第三方光影或无关全量回归。实机使用一次性平坦世界，日志、截图、临时脚本和构建包均留在本机。
+
+## 踩过的坑
+
+- 只缩短时限仍会让球状云核复展。保留检查，分别换回主线的参数和收束逻辑，命中 S+81 不消散、S+80.25 云核回涨，恢复后均 1/1。[两组单测撤修](runs/lightning-fade/proof.log)与[定向构建](runs/lightning-fade/build.log)合计 10 个不同用例。
+- [首轮独立服](runs/lightning-fade/server.log) 4/5。即时松键样本曾只清理玩家脚边，整列取首朵云又可能选到上一场残留。已改为本人 UUID 和完整高度，先补足下一次施法魔力再验冷却。[撤回清理修复](runs/lightning-fade/cleanup-proof.log)命中残留，恢复后 1/1。[长按](runs/lightning-fade/server-hold.log) 1/1，连同首轮不变的伤害、双雨区、实际移速共 5 项通过。
+- 英文长句在 320 宽面板越界，中文旧句在 390 宽书页出现行首逗号。精简后中文 18 组通过，英文 18 组来自此前仅中文报错场的已完成渲染记录。[36 组明细](runs/lightning-fade/panel-verified.tsv)已逐项与正式包核对。[两种提示回退](runs/lightning-fade/hints.log)均触发 3 秒缺失，恢复通过。
+- [双雷实机](runs/stormTimingCheck/c3e7cdce-f24f-4ea7-a33f-9f310fbc455f/windows.log) 9 个窗口分别清零并检查绘制，雷光和豪雷各落一次。豪雷背景会遮盖退云后的晴空，另用[单云 13 段](runs/lightningSolo/481e1b4f-9424-4870-bab1-d3cdda8a0875/windows.log)核对[暗区缩小](runs/lightning-fade/visual.log)和[同机位截图](runs/lightning-fade/lightning-fade.png)。雷后只剩焦痕时云雨和风均停止绘制。
+
+---
+
+## 以下为原主线交接
+
 # HANDOFF · 两支已合入本地 main｜2026-12-30
 
 ## 当前状态
