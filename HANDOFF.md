@@ -1,3 +1,34 @@
+# HANDOFF · 火断与冰霜刃准星射击｜2026-12-30
+
+## 当前状态
+
+**完成，未合并、未推送。** 独立工作树 D:/Develop/mtr-blade-crosshair，分支 fix/blade-crosshair，基线 main@7db6736b。功能与检查 a26df1fb，取分支最新提交含交接。用户已定两术从眼前沿发动时准星直行，转头不改弹道。无待裁决项。进度见 [NOTES](NOTES.md)，规则见 [RULES](RULES.md) 首节与现行法术表。
+
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `e2102033e303647515ac3e8bc7ddaa0debfc075af459816e0686de8858a7c90b`。客户端与服务端使用同一版。起手协议 v5、存档、注册和法术数值未变。
+- [源码及 JAR 契约](runs/blade/jar.log)、[构建与全 GameTest 源编译](runs/blade/release.log)、[对账](runs/blade/audit.log)通过。共 23 个不同单测，独立服首批 [33 个场景](runs/blade/games.log)加 4 项隔离恢复，共 37 个。未重跑未变的主线全套。证据、脚本和构建产物仅在本机。
+- [火断实机](runs/blade/fire-world.log)仰射偏心洞口、远端与遮挡、三档和旁观俯射。前方、侧翼、远端、实墙后血量 15/15/15/20。魔力 100→96→92→88。[冰霜刃实机](runs/blade/edge-backing.log)仰射切高处木板掉落 5 件、遇厚墙碎裂、旁观俯射和魔力 100→88。首次[画面检查](runs/blade/edge-pixels.log)正侧 20/19 帧连续旋转，后层修正未改渲染，最终实机取图见[指南对账](runs/blade/media.log)。
+- [火断](runs/blade/flameSliceOnly.log)和[冰霜刃](runs/blade/edgePages.log)共 72 组中英文 K、书页、三档和 R/F8 改键，宽 320、390、640。实机[十格](runs/blade/guide.log)同时预览第八格火断和第九格冰霜刃，原选水弹不变。388 个产品类和 229 份资源与最终冰刃客户端及独立服完全一致。面板、火断、十格的实测版本只差冰霜刃后层判断相关类，资源相同。
+
+## 已改文件
+
+- `CastGeometry` 提取真空波已有的偏航和俯仰计算。火断与真空波使用同一个弧刃方向函数。火断复用原俯仰同步位，实墙按三维刃心判断，目标按倾斜刃面回查遮挡。冰霜刃在同步字段末尾追加俯仰，从眼位发射，碰撞按前进方向和横向刃宽裁剪。穿界沿用施法者发动位置。
+- `ClientFlameSlice`、`IcicleEdgeRenderer` 同步掌中和飞行方向。中英语言、[README](README.md)、两张游戏图已更新。保留十格、现行 HUD、原咏唱与材料保护。
+- [源码契约](tests/contracts.py)、两术单测与 GameTest、[火断驱动](dev/flame-slice/java/SliceCheck.java)及[冰霜刃驱动](dev/edge/java/EdgeCheck.java)保留回归。定向独立服的本机脚本 `runs/blade/select_games.py` 只筛选场景注册，保留用例正文和测试风术注册。
+
+## 待办
+
+仅保留分支，未经用户另行指示不要合并或推送。[只读预检](runs/blade/preflight.log)中 main@7db6736b 与本支无冲突。同期真空波、爆音冲击波、冰结领域和沙暴的工作树按各自当时的本地文件对比，重叠冲突限文档。快照会变，后续集成先核对实际提交。未进入个人存档，旁观基于临时世界和模拟施法者，未验证公网多人、第三方保护模组或外置光影。
+
+## 踩过的坑
+
+- [隔离副本](runs/blade/proof.log)固定检查，分别仅撤火断俯仰、冰霜刃俯仰、冰霜刃眼位。快检和独立服均退出 1，命中释放准星偏差或眼位断言，每次还原 900 份输入后原命令通过。[双语旧提示](runs/blade/hints-proof.log)触发四个缺口，复原后为零。
+- 斜射过第二层时，高度可能尚未跨格，也可能刚跨格。首版按俯仰四舍五入会削掉厚墙前层。[斜率 0.51 首次复现](runs/blade/backing-first.log)，改为检查实际轨迹相交的后层。保留 0.51 与 0.30 两组样本，[单撤后层修复](runs/blade/backproof.log)命中目标断言，还原 900 份文件后 1/1。
+- 水平零分量使用零容差数值比较以接受 -0.0。临时定向源集切回全量后 Gradle 增量编译漏掉测试辅助类，已用 Wrapper 的 `cleanCompileGameTestJava compileGameTestJava` 恢复。首次独立服自动生成 server.properties。编译和环境提示均未作为回归反证。
+
+---
+
+以下为原主线历史交接，路径和验收数字属于各自工作树。
+
 # HANDOFF · 七门新术与灼热手集成｜2026-12-30
 
 ## 当前状态
