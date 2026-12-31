@@ -20,6 +20,7 @@
 
 - `C:/Users/AZHI/.codex/worktrees/da5a/mushoku-tensei-reborn` 当前是 detached HEAD，实际开发必须在 `D:/Develop/mtr-ice-fortress`。
 - `FIELD_ICE` 绑定冰结领域的冻结/伤害和持久数据，不能直接拿来当冰砦墙体而误触冰结领域逻辑。
+- `D:/Develop/orbital-laser` 的 MIT 代码与受限 Art 已分开。本支只沿用项目已有合规的冰晶生长代码适配与许可声明，不复制其 Art。
 
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
