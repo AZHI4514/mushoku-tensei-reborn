@@ -156,15 +156,19 @@ record BookEffects(Component left, Component right) {
                     projectile(HedgehogPlan.STONE_RADIUS, HedgehogPlan.SPEED),
                     row(blocks("thorn_radius", HedgehogPlan.AREA), time("rise", HedgehogPlan.RISE)),
                     row(time("last_rise", HedgehogPlan.LAST_RISE), time("duration", HedgehogPlan.END)));
-            case Spell.HEALING -> List.of(
-                    row(value("healed", Healing.HEALTH, RANGE), blocks("range", Healing.RANGE)),
-                    row(field("graft", text("minutes", Healing.MINUTES), TIME), Component.empty()));
+            case Spell.HEALING -> healing(value("healed", Healing.HEALTH, RANGE));
+            case Spell.EX_HEALING -> healing(field("healed", text("full_health"), RANGE));
             case Spell.CONFINEMENT -> List.of(
                     row(blocks("range", Confinement.RANGE), permanent()),
                     row(blocks("radius", Confinement.RADIUS), blocks("diameter", 2 * Confinement.RADIUS)),
                     row(blocks("clearance", Confinement.CLEARANCE), blocks("seal_height", Confinement.HEIGHT)));
             default -> List.of();
         };
+    }
+
+    private static List<BookEffects> healing(Component amount) {
+        return List.of(row(amount, blocks("range", Healing.RANGE)),
+                row(field("graft", text("minutes", Healing.MINUTES), TIME), Component.empty()));
     }
 
     private static List<BookEffects> storm(StormParams p, boolean lightning) {

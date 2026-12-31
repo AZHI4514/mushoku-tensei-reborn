@@ -9,7 +9,7 @@ public enum SpellMode {
     public static SpellMode initial(String spell) {
         if (Spell.FIREBALL.equals(spell)) return ATTACK;
         if (Spell.FORTRESS.equals(spell)) return WALL;
-        if (Spell.HEALING.equals(spell)) return SELF;
+        if (Spell.HEALING.equals(spell) || Spell.EX_HEALING.equals(spell)) return SELF;
         return DEFAULT;
     }
 

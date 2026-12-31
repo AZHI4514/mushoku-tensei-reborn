@@ -38,6 +38,7 @@ def verify(directory):
             raise SystemExit("Outdated Healing HUD label in the player guide: " + name)
     print("PASS three guide labels match current game font")
 
+    ex = report.startswith("PASS Ex Healing ")
     damage = report.startswith("PASS survival leaf and creative log")
     for index, name in enumerate(("self", "other", "tree")):
         if damage and name != "tree":
@@ -70,7 +71,11 @@ def verify(directory):
         charge = light(name + "-palm", palm)
         pulse, sparks, after = [light(name + "-" + stage, area) for stage in ("flash", "stars", "after")]
         print(name, "palm", charge, "flash", pulse, "stars", sparks, "after", after)
-        if charge < 500 or pulse < 5000 or not pulse > sparks > 400 or after >= 150:
+        if ex and name != "tree":
+            # Local, steady contact light fades without the beginner's field of rising stars.
+            if charge < 500 or pulse < 1200 or not pulse > sparks > 100 or after >= 150:
+                raise SystemExit("Missing Ex Healing glow or failed fade at " + name)
+        elif charge < 500 or pulse < 5000 or not pulse > sparks > 400 or after >= 150:
             raise SystemExit("Healing light missing or failed to fade at " + name)
     if light("third", centre) < 300 or light("cancelled", centre) >= 150:
         raise SystemExit("Third-person palm or cancellation mismatch")

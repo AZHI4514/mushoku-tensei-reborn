@@ -57,7 +57,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.FORTRESS, "11 5 5 7 4 4"),
             Map.entry(Spell.SANDSTORM, "2 23 46 3 2 48 24 12 3 2 48"),
             Map.entry(Spell.HEDGEHOG, "20 48 0.5 30 5 0.3 0.55 1.8"),
-            Map.entry(Spell.HEALING, "6 5 5"),
+            Map.entry(Spell.HEALING, "6 5 5"), Map.entry(Spell.EX_HEALING, "5 5"),
             Map.entry(Spell.CONFINEMENT, "24 4 8 1 4"));
     private static final List<String> log = new ArrayList<>(), errors = new ArrayList<>();
     private static String pending;
@@ -137,7 +137,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(1).contains(MagicUi.text(entry.learned() ? "known" : "unknown").getString()), "learned");
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
-        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
+        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING, Spell.EX_HEALING,
                 Spell.FLOOD).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
@@ -175,8 +175,9 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                     && stats.contains(zh ? "防冻时长 12秒" : "Warmth 12s")
                     && !colors.contains(0xFF817B), "wrong warmth or melt range " + stats);
         }
-        if (entry.id().equals(Spell.HEALING)) {
-            require(stats.contains(zh ? "回复生命 6" : "Heal 6")
+        if (entry.id().equals(Spell.HEALING) || entry.id().equals(Spell.EX_HEALING)) {
+            String amount = entry.id().equals(Spell.HEALING) ? "6" : zh ? "回满" : "Full";
+            require(stats.contains((zh ? "回复生命 " : "Heal ") + amount) && !colors.contains(0xFF817B)
                     && stats.contains(zh ? "射程 5格" : "Range 5m")
                     && stats.contains(zh ? "接树时限 5 分钟" : "Rejoin tree 5 min"), "wrong Healing units " + stats);
         }

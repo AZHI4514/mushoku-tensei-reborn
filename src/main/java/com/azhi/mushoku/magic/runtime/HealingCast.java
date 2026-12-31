@@ -14,8 +14,8 @@ import net.minecraft.world.phys.Vec3;
 final class HealingCast {
     private HealingCast() {}
 
-    static boolean cast(ServerPlayer caster, SpellMode mode) {
-        if (mode == SpellMode.SELF) return heal(caster, caster);
+    static boolean cast(ServerPlayer caster, SpellMode mode, boolean fullHeal) {
+        if (mode == SpellMode.SELF) return heal(caster, caster, fullHeal);
         var level = caster.serverLevel();
         var eye = caster.getEyePosition();
         // Both block and box clips exclude the endpoint.
@@ -39,20 +39,22 @@ final class HealingCast {
                 target = entity;
             }
         }
-        if (target != null) return heal(caster, target);
+        if (target != null) return heal(caster, target, fullHeal);
         PlayerSpells.message(caster, "heal_aim");
         return false;
     }
 
-    private static boolean heal(ServerPlayer caster, LivingEntity target) {
+    private static boolean heal(ServerPlayer caster, LivingEntity target, boolean fullHeal) {
         float before = target.getHealth();
-        if (before >= target.getMaxHealth()) {
+        float maximum = target.getMaxHealth();
+        if (before >= maximum) {
             PlayerSpells.message(caster, "heal_full");
             return false;
         }
-        target.heal(Healing.HEALTH);
+        // Keep native heal cancellation and modifiers for both ranks.
+        target.heal(fullHeal ? Healing.toFull(before, maximum) : Healing.HEALTH);
         if (target.getHealth() <= before) return false;
-        HealingBloom.send(caster.serverLevel(), target.getId(), target.getBoundingBox().getCenter());
+        HealingBloom.send(caster.serverLevel(), target.getId(), target.getBoundingBox().getCenter(), fullHeal);
         return true;
     }
 }

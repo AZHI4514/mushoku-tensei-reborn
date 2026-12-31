@@ -248,7 +248,8 @@ public final class PlayerChants {
 
     static boolean activateHealing(ServerPlayer player) {
         var session = ACTIVE.get(player.getUUID());
-        return session != null && session.owner == player && HealingCast.cast(player, session.mode);
+        return session != null && session.owner == player
+                && HealingCast.cast(player, session.mode, Spell.EX_HEALING.equals(session.spell.effect()));
     }
 
     static boolean activateConfinement(ServerPlayer player) {

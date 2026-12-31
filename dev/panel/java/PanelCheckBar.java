@@ -89,7 +89,7 @@ final class PanelCheckBar extends GuiGraphics {
                 Map.entry(Spell.PILLAR, 10), Map.entry(Spell.HEDGEHOG, 20),
                 Map.entry(Spell.FLAMETHROWER, 10),
                 Map.entry(Spell.HEAT_HAND, 10),
-                Map.entry(Spell.HEALING, 10),
+                Map.entry(Spell.HEALING, 10), Map.entry(Spell.EX_HEALING, 10),
                 Map.entry(Spell.SONIC_BOOM, 10),
                 Map.entry(Spell.FLOOD, 10),
                 Map.entry(Spell.ICE_SMASH, 10),

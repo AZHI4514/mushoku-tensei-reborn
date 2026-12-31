@@ -51,6 +51,7 @@ public record Spell(String id, String name, School school, Rank rank, int mana, 
 
     public static final String SONIC_BOOM = "mushoku_tensei_reborn:wind_sonic_boom";
 
+    public static final String EX_HEALING = "mushoku_tensei_reborn:healing_ex_healing";
     public static final String HEALING = "mushoku_tensei_reborn:healing_healing";
     public static final String CONFINEMENT = "mushoku_tensei_reborn:barrier_confinement_barrier";
 

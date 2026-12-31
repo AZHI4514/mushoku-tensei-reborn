@@ -1,21 +1,20 @@
 package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.magic.core.SpellMode;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 
-/** World-local choices, keyed by the initial mode of each spell, never by hotbar position. */
+/** World-local choices, keyed by spell ID. Both healing spells start in SELF. */
 final class ModeSelection {
-    private final Map<SpellMode, SpellMode> choices = new EnumMap<>(SpellMode.class);
+    private final Map<String, SpellMode> choices = new HashMap<>();
 
     SpellMode current(String spell) {
-        var first = SpellMode.initial(spell);
-        return choices.getOrDefault(first, first);
+        return choices.getOrDefault(spell, SpellMode.initial(spell));
     }
 
     void toggle(String spell) {
-        var first = SpellMode.initial(spell);
-        if (first != SpellMode.DEFAULT) choices.put(first, current(spell).alternate());
+        var mode = current(spell);
+        if (mode != SpellMode.DEFAULT) choices.put(spell, mode.alternate());
     }
 
     void reset() { choices.clear(); }

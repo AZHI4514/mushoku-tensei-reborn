@@ -58,18 +58,24 @@ public final class HealingCheck {
     private static BlockPos base, root;
     private static Pig pig;
     private static int treeSize;
+    private static final boolean EX = Boolean.getBoolean("mushoku.healing.ex");
+    private static final String SPELL = EX ? Spell.EX_HEALING : Spell.HEALING;
+    private static final int CAP = EX ? 48 : 20;
+    private static final int COST = EX ? 12 : 4;
     private static final boolean DAMAGE = Boolean.getBoolean("mushoku.healing.damage");
     private static volatile BlockPos leaf;
     private static volatile int verified;
 
     @SubscribeEvent public static void bloom(HealingBloom.Received event) {
+        if (event.bloom.fullHeal() != (EX && event.bloom.target() >= 0))
+            failure = "Incorrect healing variant for target " + event.bloom.target();
         hits++;
         trace.add("bloom " + event.bloom.target() + " " + event.bloom.centre());
     }
 
     @SubscribeEvent public static void state(ChantPackets.StateReceived event) {
         var s = event.state;
-        if (!s.spell().toString().equals(Spell.HEALING)) return;
+        if (!s.spell().toString().equals(SPELL)) return;
         if (s.phase() == ChantPackets.Phase.INTERRUPTED) cancelled++;
         if (s.phase() == ChantPackets.Phase.COMPLETED) completed++;
         trace.add(ticks + " " + s.phase() + " " + s.remainingTicks() + "/" + s.totalTicks());
@@ -95,10 +101,10 @@ public final class HealingCheck {
             level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
         p.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 8);
         p.setHealth(9);
-        PlayerMana.setCap(p, 20);
+        PlayerMana.setCap(p, CAP);
         PlayerMana.fill(p);
-        SpellCommands.grant(p, SpellData.catalog().find(Spell.HEALING));
-        PlayerSpells.editBar(p, net.minecraft.resources.ResourceLocation.parse(Spell.HEALING), true);
+        SpellCommands.grant(p, SpellData.catalog().find(SPELL));
+        PlayerSpells.editBar(p, net.minecraft.resources.ResourceLocation.parse(SPELL), true);
         if (DAMAGE) {
             root = base.south(4);
             plant(p, root);
@@ -123,7 +129,7 @@ public final class HealingCheck {
     }
 
     private static void animal(ServerPlayer p) {
-        if (p.getHealth() != 15) throw new AssertionError("Self " + p.getHealth());
+        if (p.getHealth() != (EX ? p.getMaxHealth() : 15)) throw new AssertionError("Self " + p.getHealth());
         pig = EntityType.PIG.create(p.serverLevel());
         pig.setNoAi(true);
         pig.moveTo(base.getX() + .5, base.getY(), base.getZ() + 3.5, 180, 0);
@@ -133,7 +139,7 @@ public final class HealingCheck {
     }
 
     private static void fell(ServerPlayer p) {
-        if (pig.getHealth() != 8) throw new AssertionError("Pig " + pig.getHealth());
+        if (pig.getHealth() != (EX ? pig.getMaxHealth() : 8)) throw new AssertionError("Pig " + pig.getHealth());
         pig.discard();
         root = base.south(4);
         plant(p, root);
@@ -183,7 +189,7 @@ public final class HealingCheck {
                 next();
             }
             case 1 -> {
-                if (mana != 20 || !Spell.HEALING.equals(MagicUi.selectedSpell()) || age < 32) return;
+                if (mana != CAP || !SPELL.equals(MagicUi.selectedSpell()) || age < 32) return;
                 shot = "self";
                 next();
             }
@@ -192,7 +198,7 @@ public final class HealingCheck {
                 if (age == 6) press();
                 if (age == 62) shot = "third";
                 if (age == 70) KeyMapping.set(R, false);
-                if (age > 91 && cancelled == 1 && hits == 0 && mana == 20) {
+                if (age > 91 && cancelled == 1 && hits == 0 && mana == CAP) {
                     shot = "cancelled";
                     next();
                 }
@@ -203,8 +209,8 @@ public final class HealingCheck {
                 if (age == 1) mc.options.setCameraType(CameraType.FIRST_PERSON);
                 if (age == 9) press();
                 if (age == 32) KeyMapping.click(ALT); // Locked during the chant.
-                if (age == 81 && ClientChant.progress(p, 0) > 0) shot = name + "-palm";
-                if (hits == index && completed == index && mana == 20 - index * 4) {
+                if (age == (EX ? 127 : 81) && ClientChant.progress(p, 0) > 0) shot = name + "-palm";
+                if (hits == index && completed == index && mana == CAP - index * COST) {
                     KeyMapping.set(R, false);
                     next();
                 }
@@ -221,7 +227,8 @@ public final class HealingCheck {
                                     || TreeHistory.get(caster.serverLevel(), root) != null
                                     || PlayerSpells.current(caster).practice(Spell.School.HEALING) != 3)
                                 throw new AssertionError("Tree or practice missing");
-                            success = "self 9→15, pig 2→8, oak " + treeSize + " blocks, mana 20→16→12→8";
+                            success = EX ? "Ex Healing self 9→20, pig 2→10, oak " + treeSize + " blocks, mana 48→36→24→12"
+                                    : "self 9→15, pig 2→8, oak " + treeSize + " blocks, mana 20→16→12→8";
                         });
                         next();
                         return;

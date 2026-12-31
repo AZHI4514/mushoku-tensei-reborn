@@ -1,4 +1,5 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/healingCheck -I dev/healing/check.gradle runClient
+// -PexHealing checks Ex Healing on self, another entity and a tree, including rendered HUD and bloom.
 // -PtreeDamage mines one leaf in survival, then one log in creative.
 // Add -Pforest (trunk) or -PforestLeaf (one leaf) to save a damaged tree and a pair of water sources. Then use -PreopenForest=<sample UUID>.
 allprojects { project ->
@@ -6,6 +7,9 @@ allprojects { project ->
     def reopen = providers.gradleProperty('reopenForest').orNull
     def singleLeaf = project.hasProperty('forestLeaf')
     def forest = reopen || singleLeaf || project.hasProperty('forest')
+    def ex = project.hasProperty('exHealing')
+    if (ex && (forest || project.hasProperty('treeDamage')))
+        throw new GradleException('Run -PexHealing separately from the beginner tree probes')
     def run = file("runs/healingCheck/${reopen ? UUID.fromString(reopen) : UUID.randomUUID()}")
     def report = new File(run, reopen ? 'reopened.txt' : 'result.txt')
     afterEvaluate {
@@ -13,6 +17,7 @@ allprojects { project ->
         tasks.named('jar') { doFirst { throw new GradleException('HUD probe is for development only') } }
         neoForge.runs.client {
             gameDirectory = run
+            systemProperty 'mushoku.healing.ex', ex.toString()
             systemProperty 'mushoku.healing.report', report.absolutePath
             systemProperty 'mushoku.healing.forest', forest.toString()
             systemProperty 'mushoku.healing.leaf', singleLeaf.toString()
@@ -45,6 +50,17 @@ fullscreen:false
                 if (!report.isFile()) throw new GradleException("No healing samples in $run")
                 println report.getText('UTF-8')
                 if (!report.getText('UTF-8').startsWith("PASS ")) throw new GradleException("Healing failed. See $report")
+                if (ex) {
+                    def pixels = project.providers.exec {
+                        ignoreExitValue = true
+                        commandLine 'python', file('dev/healing/verify.py').absolutePath, run.absolutePath
+                    }
+                    println pixels.standardOutput.asText.get()
+                    if (pixels.result.get().exitValue != 0) {
+                        println pixels.standardError.asText.get()
+                        throw new GradleException("Ex Healing pixel check failed in $run")
+                    }
+                }
             }
         }
     }

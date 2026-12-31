@@ -33,6 +33,7 @@ public final class PanelChants {
         check(Spell.SANDSTORM, null, 8, 400);
         check(Spell.HEDGEHOG, ModEntities.HEDGEHOG.get().getDescriptionId(), 5, 240);
         check(Spell.HEALING, null, 4, 100);
+        check(Spell.EX_HEALING, null, 4, 160);
         check(Spell.CONFINEMENT, null, 8, 600);
         check(Spell.FIREBALL, ModEntities.FIREBALL.get().getDescriptionId(), 7, 100);
         var shortened = ChantResources.lookup(ResourceLocation.parse(Spell.FIREBALL), ChantMode.SHORTENED);

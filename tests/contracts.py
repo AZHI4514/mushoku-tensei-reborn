@@ -51,7 +51,7 @@ SHADERS = {
 GAME_PACKAGE = re.compile(r"(?<![\w$])net\s*\.\s*(minecraft|neoforged)\s*\.")
 
 
-def validate_chant(rows, duration: int, count: int):
+def validate_chant(rows, duration: int, count: int, *, spell: str = ""):
     if not isinstance(rows, list) or len(rows) != count:
         raise ValueError(f"应有 {count} 组双语咒文")
     end = 0
@@ -63,7 +63,10 @@ def validate_chant(rows, duration: int, count: int):
         end = row["end"]
         if not all(isinstance(row.get(k), str) for k in ("lead", "stress", "tail", "zh")):
             raise ValueError(f"第 {i} 组缺少词段")
-        if not re.search("[a-zA-Z]", row["stress"]) or not re.search("[一-鿿]", row["zh"]):
+        # The source uses the Latin name, including the hyphen, in the Chinese closing line too.
+        x_healing = (spell == "healing_ex_healing" and i == count
+                     and row["stress"] == "X-Healing." and row["zh"] == "X-Healing。")
+        if not re.search("[a-zA-Z]", row["stress"]) or not (x_healing or re.search("[一-鿿]", row["zh"])):
             raise ValueError(f"第 {i} 组缺英文重读或中文")
     if end != duration:
         raise ValueError("咒文未覆盖咏唱全程")
@@ -560,7 +563,7 @@ DESCRIPTION_HINTS = {
     "SONIC_BOOM": "sonic_boom_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
     "SANDSTORM": "sandstorm_hint",
-    "HEALING": "healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
+    "HEALING": "healing_hint", "EX_HEALING": "ex_healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
 }
 
 
@@ -574,7 +577,7 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
     hints = set()
     for spell, key in DESCRIPTION_HINTS.items():
         hint = translations.get(f"ui.{MOD_ID}.{key}", "")
-        slots = 2 if spell in ("FORTRESS", "FIREBALL", "HEALING") else 1
+        slots = 2 if spell in ("FORTRESS", "FIREBALL", "HEALING", "EX_HEALING") else 1
         if (not isinstance(hint, str) or hint.count("%s") != slots or hint.count("%") != slots
                 or not re.fullmatch(r"[^。.!?！？\n]+[。.!?！？]", hint)):
             errors.append(f"{locale} {key} 应为一句介绍，含 {slots} 个按键占位符")
@@ -654,7 +657,7 @@ def check_description_sources(panel: str, primer: str, paper: str, ui: str) -> l
     if f'chant=Component.keybind("key.{MOD_ID}.chant")' not in ui or 'text("intro",hint)' not in ui:
         errors.append("统一介绍未使用介绍标签或可重绑的咏唱键")
     for spell, key in DESCRIPTION_HINTS.items():
-        mode = f'Component.keybind("key.{MOD_ID}.fortress_mode"),' if spell in ("FORTRESS", "FIREBALL", "HEALING") else ""
+        mode = f'Component.keybind("key.{MOD_ID}.fortress_mode"),' if spell in ("FORTRESS", "FIREBALL", "HEALING", "EX_HEALING") else ""
         if f'caseSpell.{spell}->text("{key}",{mode}chant)' not in ui:
             errors.append(f"{spell} 的介绍未接入 {key} 和对应按键")
     return errors
@@ -735,7 +738,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "earth_sandstorm",
     "fire_flamethrower",
     "fire_heat_hand",
-    "healing_healing",
+    "healing_healing", "healing_ex_healing",
     "water_flood_flush",
     "water_ice_smash",
     "water_icicle_break",
@@ -1814,6 +1817,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
             ("fire_heat_hand", "HEAT_HAND", "HeatHandCast::activate"),
             ("healing_healing", "HEALING", "PlayerChants::activateHealing"),
+            ("healing_ex_healing", "EX_HEALING", "PlayerChants::activateHealing"),
             ("wind_sonic_boom", "SONIC_BOOM", "SonicBoomEntity::launch"),
             ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
             ("fire_flamethrower", "FLAMETHROWER", "FlamethrowerEntity::launch"),
@@ -2075,23 +2079,28 @@ def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[st
     """Pin Healing to its own source verse and the three distinct control paths."""
     errors = []
     name = "healing_healing"
-    key = f"{MOD_ID}:{name}"
     try:
-        spell = json.loads((data / f"spell/{name}.json").read_text(encoding="utf-8"))
-        if spell != dict(id=key, name=f"spell.{MOD_ID}.{name}", school="healing", rank="beginner", mana=4,
-                         chant_ticks=100, recovery_ticks=0, activation="chant", effect=key):
-            errors.append("治愈必须为初级、4 魔、完整 100/0 tick，与治愈效果同名")
-        rows = json.loads((assets / f"chant/{name}.json").read_text(encoding="utf-8"))
-        line = next(s for s in (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").splitlines()
-                    if s.startswith("- Healing："))
-        english = " ".join(row[field] for row in rows for field in ("lead", "stress", "tail") if row[field])
-        chinese = "".join(row["zh"] for row in rows)
-        if english != line.split('"')[1] or chinese != line.split("「")[1].split("」")[0]:
-            errors.append("治愈双语咒文必须逐字遵循 Healing 原文")
+        bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").splitlines()
+        for stem, verse, rank, cost, ticks, recovery in (
+                (name, "Healing", "beginner", 4, 100, 0),
+                ("healing_ex_healing", "X-Healing", "intermediate", 12, 160, 10)):
+            key = f"{MOD_ID}:{stem}"
+            definition = json.loads((data / f"spell/{stem}.json").read_text(encoding="utf-8"))
+            if definition != dict(id=key, name=f"spell.{MOD_ID}.{stem}", school="healing", rank=rank, mana=cost,
+                                  chant_ticks=ticks, recovery_ticks=recovery, activation="chant", effect=key):
+                errors.append(f"{verse} 须为 {rank}、{cost} 魔、完整 {ticks}/{recovery} tick，与治愈效果同名")
+            rows = json.loads((assets / f"chant/{stem}.json").read_text(encoding="utf-8"))
+            line = next(s for s in bible if s.startswith(f"- {verse}："))
+            english = " ".join(row[field] for row in rows for field in ("lead", "stress", "tail") if row[field])
+            chinese = "".join(row["zh"] for row in rows)
+            if english != line.split('"')[1] or chinese != line.split("「")[1].split("」")[0]:
+                errors.append(f"治愈双语咒文必须逐字遵循 {verse} 原文")
+            if verse == "X-Healing" and (rows[-1]["stress"], rows[-1]["zh"]) != ("X-Healing.", "X-Healing。"):
+                errors.append("中级治愈截短咒文须保留独立末句 X-Healing")
         for locale, label, modes in [("zh_cn", "治愈", ("自己", "他人", "植物")),
                                      ("en_us", "Healing", ("Self", "Other", "Tree"))]:
             lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
-            if lang.get(spell["name"]) != label or not all(lang.get(f"magic.{MOD_ID}.{k}") for k in
+            if lang.get(f"spell.{MOD_ID}.{name}") != label or not all(lang.get(f"magic.{MOD_ID}.{k}") for k in
                     ("heal_full", "heal_aim", "tree_aim", "tree_untracked", "tree_no_damage", "tree_blocked")):
                 errors.append(f"{locale} 治愈术名或失败提示缺失")
             hint = lang.get(f"ui.{MOD_ID}.healing_hint", "")
@@ -2102,7 +2111,14 @@ def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[st
                 actual = lang.get(f"magic.{MOD_ID}.{mode}")
                 if actual != expected:
                     errors.append(f"{locale} 治愈 Alt 标签 {mode} 应为「{expected}」，实际「{actual}」")
-        for stem, size in [(name, (96, 96)), ("healing_modes", (54, 36))]:
+            ex_label, full, action = (("中级治愈", "回满", "回满生命") if locale == "zh_cn"
+                                      else ("Ex Healing", "Full", "fully heal"))
+            ex_hint = lang.get(f"ui.{MOD_ID}.ex_healing_hint", "")
+            if (lang.get(f"spell.{MOD_ID}.healing_ex_healing") != ex_label
+                    or lang.get(f"tooltip.{MOD_ID}.full_health") != full
+                    or not all(word in ex_hint for word in (*modes, *parts, action))):
+                errors.append(f"{locale} 中级治愈须说明回满、三模式和接树")
+        for stem, size in [(name, (96, 96)), ("healing_ex_healing", (96, 96)), ("healing_modes", (54, 36))]:
             png = (assets / f"textures/gui/magic/{stem}.png").read_bytes()
             if png[16:24] != b"".join(n.to_bytes(4, "big") for n in size):
                 errors.append(f"治愈图集大小不符 {stem}")
@@ -2117,13 +2133,19 @@ def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[st
         "Mushoku": ["GrownTrees.register(NeoForge.EVENT_BUS)"],
         "magic/runtime/GrownTrees": ["publicstaticvoidregister(IEventBus", "BlockPlacement.commit(caster,",
                                       "memory.owner(pos)", "caster.mayInteract(level,pos)"],
-        "magic/runtime/HealingCast": ["target.heal(Healing.HEALTH)", "getHealth()<=before", "GrownTrees.restore(caster,hit)"],
-        "client/ChantResources": ["Spell.HEALING"],
-        "client/ui/PaperScreen": ['HEALING_ART=art("healing_healing")', "caseSpell.HEALING->HEALING_ART"],
-        "client/ui/BookEffects": ['value("healed",Healing.HEALTH,RANGE)', 'text("minutes",Healing.MINUTES)'],
+        "magic/runtime/HealingCast": ["maximum=target.getMaxHealth()", "target.heal(fullHeal?Healing.toFull(before,maximum):Healing.HEALTH)",
+                                      "getHealth()<=before", "GrownTrees.restore(caster,hit)"],
+        "magic/runtime/PlayerChants": ["HealingCast.cast(player,session.mode,Spell.EX_HEALING.equals(session.spell.effect()))"],
+        "client/ChantResources": ["Spell.HEALING", "Spell.EX_HEALING"],
+        "client/ClientChant": ["(HEALING_EFFECT.equals(motion.effect())||EX_HEALING_EFFECT.equals(motion.effect()))"],
+        "client/ui/PaperScreen": ['HEALING_ART=art("healing_healing")', "caseSpell.HEALING->HEALING_ART",
+                                  'EX_HEALING_ART=art("healing_ex_healing")', "caseSpell.EX_HEALING->EX_HEALING_ART"],
+        "client/ui/BookEffects": ['value("healed",Healing.HEALTH,RANGE)', 'text("minutes",Healing.MINUTES)',
+                                  'caseSpell.EX_HEALING->healing(field("healed",text("full_health"),RANGE))'],
         "client/ModeHud": ['caseSELF->"heal_self"', 'caseOTHER->"heal_other"', 'caseTREE->"heal_tree"',
                            "healing_modes.png"],
-        "client/vfx/ClientHealing": ["ClientChant.healing(player)", "HealingBloom.Received", "LEQUAL_DEPTH_TEST"],
+        "client/vfx/ClientHealing": ["ClientChant.healing(player)", "ClientChant.exHealing(player)",
+                                     "hit.fullHeal()", "HealingBloom.Received", "LEQUAL_DEPTH_TEST"],
     }.items():
         file = source / f"{path}.java"
         code = re.sub(r"\s+", "", file.read_text(encoding="utf-8")) if file.is_file() else ""
@@ -2139,6 +2161,12 @@ def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[st
                 errors.append("植物模式必须按树叶或树干实际损失记录首伤，不能要求玩家砍木")
             if "current.is(BlockTags.FIRE)" not in code:
                 errors.append("植物模式须允许原树缺口里的火被替换")
+    # The forest restart driver is compiled only by its own runClient. Catch stale
+    # two-argument tree casts before a build that compiles production sources alone.
+    forest = root / "dev/healing/java/ForestCheck.java"
+    driver = re.sub(r"\s+", "", forest.read_text(encoding="utf-8")) if forest.is_file() else ""
+    if "repaired=HealingCast.cast(p,SpellMode.TREE,false);" not in driver:
+        errors.append("ForestCheck 接树驱动须按当前签名调用初级治愈")
     return errors
 
 
@@ -2460,7 +2488,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for name, duration, count in (("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
-                                  ("healing_healing", 100, 4),
+                                  ("healing_healing", 100, 4), ("healing_ex_healing", 160, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
@@ -2473,7 +2501,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         chant = assets / "chant" / f"{name}.json"
         try:
             rows = json.loads(chant.read_text(encoding="utf-8"))
-            validate_chant(rows, duration, count)
+            validate_chant(rows, duration, count, spell=name)
             if name == spray:
                 en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
                 zh = "".join(row["zh"] for row in rows)
@@ -2905,6 +2933,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      "data/minecraft/tags/damage_type/is_projectile.json",
                      f"assets/{MOD_ID}/chant/fire_heat_hand.json",
                      f"assets/{MOD_ID}/chant/healing_healing.json",
+                     f"assets/{MOD_ID}/chant/healing_ex_healing.json",
                      f"assets/{MOD_ID}/shaders/core/healing.json",
                      f"{MOD_ID}.healing.mixins.json",
                      f"assets/{MOD_ID}/chant/fire_flame_slice.json",
@@ -2958,7 +2987,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         if shader not in names or archive.read(shader) != (shipped / shader).read_bytes():
             errors.append(f"正式 JAR 缺少或未更新 {shader}")
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
-        for art in ("gui/magic/healing_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
+        for art in ("gui/magic/healing_healing", "gui/magic/healing_ex_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/wind_sonic_boom", "gui/magic/wind_sonic_blast",
                     "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash",
                     "gui/magic/fire_fireball", "entity/fire_fireball",

@@ -37,7 +37,7 @@ public final class ChantResources {
                     Spell.FORTRESS, Spell.HEDGEHOG, Spell.SANDSTORM,
                     Spell.BURNING_PLACE, Spell.HEAT_HAND, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
                     Spell.EXODUS, Spell.SONIC_BOOM, Spell.SONIC_BLAST,
-                    Spell.HEALING, Spell.CONFINEMENT)) {
+                    Spell.HEALING, Spell.EX_HEALING, Spell.CONFINEMENT)) {
                 var spell = ResourceLocation.parse(id);
                 var path = spell.withPath("chant/" + spell.getPath() + ".json");
                 try (var reader = manager.openAsReader(path)) {
@@ -45,7 +45,7 @@ public final class ChantResources {
                     int duration = switch (id) {
                         case Spell.FORTRESS, Spell.HEDGEHOG, Spell.EXODUS, Spell.SONIC_BLAST -> 240;
                         case Spell.SONIC_BOOM, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
-                                Spell.EX_FLAME, Spell.FLAMETHROWER -> 160;
+                                Spell.EX_FLAME, Spell.FLAMETHROWER, Spell.EX_HEALING -> 160;
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM, Spell.SANDSTORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
@@ -54,7 +54,7 @@ public final class ChantResources {
                     };
                     int expectedLines = switch (id) {
                         case Spell.CONFINEMENT, Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING, Spell.SANDSTORM -> 8;
-                        case Spell.DEEP_MIST, Spell.HEALING, Spell.ICE_SMASH, Spell.ICICLE_BREAK, Spell.ICICLE_FIELD -> 4;
+                        case Spell.DEEP_MIST, Spell.HEALING, Spell.EX_HEALING, Spell.ICE_SMASH, Spell.ICICLE_BREAK, Spell.ICICLE_FIELD -> 4;
                         case Spell.FIREBALL -> 7;
                         case Spell.EX_FLAME, Spell.HEDGEHOG, Spell.SONIC_BLAST -> 5;
                         default -> 3;

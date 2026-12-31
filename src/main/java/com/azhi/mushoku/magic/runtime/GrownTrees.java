@@ -127,7 +127,7 @@ public final class GrownTrees implements INBTSerializable<CompoundTag> {
             return false;
         }
         TreeHistory.forget(level, root);
-        HealingBloom.send(level, -1, hit.getLocation());
+        HealingBloom.send(level, -1, hit.getLocation(), false);
         return true;
     }
 

@@ -35,6 +35,7 @@ class ModeHudTest {
             assertEquals(mode == DEFAULT, mode.matches(Spell.WATER));
             boolean healing = mode == SELF || mode == OTHER || mode == TREE;
             assertEquals(healing, mode.matches(Spell.HEALING));
+            assertEquals(healing, mode.matches(Spell.EX_HEALING));
             var twice = mode.alternate().alternate();
             assertEquals(mode, healing ? twice.alternate() : twice);
         }
@@ -52,6 +53,19 @@ class ModeHudTest {
         }
         selection.reset();
         assertEquals(SELF, selection.current(Spell.HEALING));
+    }
+
+    @Test void switchingHealingRanksNeverChangesTheOtherSpellsTarget() {
+        var choices = new ModeSelection();
+        choices.toggle(Spell.HEALING);
+        choices.toggle(Spell.HEALING);
+        assertEquals(SELF, choices.current(Spell.EX_HEALING), "Ex Healing inherited the beginner tree mode");
+        choices.toggle(Spell.EX_HEALING);
+        assertEquals(OTHER, choices.current(Spell.EX_HEALING));
+        assertEquals(TREE, choices.current(Spell.HEALING));
+        choices.reset();
+        assertEquals(SELF, choices.current(Spell.EX_HEALING));
+        assertEquals(SELF, choices.current(Spell.HEALING));
     }
 
     @Test void threeIconsFitAtEveryVanillaWidth() {

@@ -41,6 +41,7 @@ public final class ClientChant {
     private static final ResourceLocation ICE_SMASH = ResourceLocation.parse(Spell.ICE_SMASH);
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation HEAT_EFFECT = ResourceLocation.parse(Spell.HEAT_HAND);
+    private static final ResourceLocation EX_HEALING_EFFECT = ResourceLocation.parse(Spell.EX_HEALING);
     private static final ResourceLocation HEALING_EFFECT = ResourceLocation.parse(Spell.HEALING);
     private static final ResourceLocation BOOM_EFFECT = ResourceLocation.parse(Spell.SONIC_BOOM);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
@@ -237,7 +238,13 @@ public final class ClientChant {
 
     public static boolean healing(Player player) {
         var motion = CASTERS.get(player.getId());
-        return motion != null && player.level() == level && HEALING_EFFECT.equals(motion.effect());
+        return motion != null && player.level() == level
+                && (HEALING_EFFECT.equals(motion.effect()) || EX_HEALING_EFFECT.equals(motion.effect()));
+    }
+
+    public static boolean exHealing(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && player.level() == level && EX_HEALING_EFFECT.equals(motion.effect());
     }
 
     public static boolean sonicBoom(Player player) {

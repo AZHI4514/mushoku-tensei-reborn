@@ -1,3 +1,35 @@
+# NOTES · 中级治愈 Ex Healing｜2026-12-31
+
+## 当前
+
+D:/Develop/mtr-ex-healing 独立分支 feature/ex-healing，基于 main@4b9f814b。仅检查，不合并。下方旧批次记录对应原主树。
+
+### 本支进度
+
+- 独立服已验｜[380/380](runs/ex/games.log)通过，其中中级治愈新增 5 场。首次临时运行目录缺 server.properties，服务端写出默认配置并正常退出。
+
+- 实拍初次未启动｜[ForestCheck 仍用旧两参数入口](runs/ex/healing.log)。已同步三参数并加日常契约，待隔离只撤调用、命中契约再还原。编译失败不算反证。
+
+- 实机已验｜[K 与书页 36 组](runs/panelCheck/2b8f7399-077d-44c5-9f8f-2839c5d5560c/descriptions.tsv)含中英、三宽、三档和改键，[图标、翻页、十格及冷却](runs/ex/panel.log)通过。新增 -PexHealing 独立实拍驱动，待验。
+
+- 已加 5 个独立服场景｜施法时切换上限、同人两级切换、治疗否决重试、玩家/动物/怪物、5 格边界、占位后接树与三档练习。未验。
+
+- 已验｜[修正后源码契约](runs/ex/contracts-fixed.log)通过，[Wrapper build 与 verifyRuntimeResources](runs/ex/build.log)通过，240 项单测含布局、模式独立与小数上限均通过。待独立服、实机与隔离反证。
+
+- 初验两处未过｜旧契约把原文末句 X-Healing。判作缺中文，README 剩余数为 88。已改为仅允许此术精确末句、剩余 87，补齐治愈系咒文字色。发现 8.1/47.3 的单精度差值相加会少一档，已在原生 heal 前按需向上补一档。待反证和实测。
+
+- 已绘制｜96×96 金翼绿心十字插画和 64×64 青绿烫金封面，使用本项目书壳。待契约、JAR 和同版客户端核对。
+
+- 已实现未验｜按 X-Healing 前 30 帧的局部黄绿光与随后消退，手部和受治处共用柔光。适配 orbital-laser@bd5351c 的 strike.wgsl 第 1508 行光晕，沿用 MIT 声明。healing_bloom v2 传回满标志，植物保留原效果。
+
+- 已实现未验｜K 和教科书共用中英文介绍、改键、回满与 5 格和 5 分钟悬停字段。README、29 本书和面板/悬停实机驱动已接入。
+
+- 已实现未验｜法术、书、同名效果、设定原文四段、起手三模式与按术记忆、原生治疗事件按缺失生命结算、初级与中级共用 GrownTrees.restore。下一步双语 UI、插画及表现。
+
+- 裁决已定｜用 X-Healing，自己和 5 格内受伤玩家、动物、怪物回满，三模式 12 魔，无效不付费。D 盘空间有限，本工作树忽略的 build、.gradle 及四类运行目录接至 C:/Users/AZHI/mtr-ex-healing-outputs-4b9f814b。
+
+- 已查设定、初级三模式、书与 HUD 和 orbital-laser@bd5351c。原素材移至 done/，找到 Wind_Blast.webp 与 X-Healing.webp。已发裁决问题，待接入施法与界面。主树两份未提交的设定改动未触碰。
+
 # NOTES · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前

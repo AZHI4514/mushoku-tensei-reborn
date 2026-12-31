@@ -58,7 +58,7 @@ public final class ClientHealing extends RenderType {
         if (level == null || !level.dimension().location().equals(hit.dimension())) return;
         long now = level.getGameTime();
         if (now - hit.tick() >= Healing.BLOOM) return;
-        BLOOMS.add(new Bloom(hit, Math.min(now, hit.tick()), ClientWater.budget(28, true)));
+        BLOOMS.add(new Bloom(hit, Math.min(now, hit.tick()), hit.fullHeal() ? 0 : ClientWater.budget(28, true)));
     }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
@@ -88,7 +88,9 @@ public final class ClientHealing extends RenderType {
             var hand = first ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
                     : CastAnchor.hand(player, partial, ClientChant.pose(player, partial));
             var centre = hand.subtract(eye).add(player.getViewVector(partial).scale(first ? .06 : .1));
-            brush.gather(centre, p, p * ClientChant.duration(player), first ? .17 : .42);
+            double age = p * ClientChant.duration(player);
+            if (ClientChant.exHealing(player)) brush.radiance(centre, first ? .21 : .48, smooth(p * 5), age);
+            else brush.gather(centre, p, age, first ? .17 : .42);
         }
         for (var bloom : BLOOMS) {
             double age = mc.level.getGameTime() - bloom.start + partial;
@@ -107,12 +109,27 @@ public final class ClientHealing extends RenderType {
                 if (hit.target() < 0) centre = centre.add(0, .32, 0).subtract(centre.normalize().scale(.7));
             }
             if (brush == null) brush = new Brush(buffers.getBuffer(LIGHT), new Vec3(camera.getLeftVector()), new Vec3(camera.getUpVector()));
-            brush.release(centre, age, first ? .23 : hit.target() < 0 ? 1.4 : .89, bloom.count);
+            if (hit.fullHeal()) {
+                // Hold the light against the patient, then let it fall away in place.
+                double size = first ? .28 : target == null ? .9 : Math.clamp(target.getBbHeight() * .64, .72, 1.35);
+                double fade = 1 - smooth((age - 5) / (Healing.BLOOM - 5));
+                brush.radiance(centre, size * (1.12 - .24 * smooth(age / Healing.BLOOM)), fade, age);
+            } else {
+                brush.release(centre, age, first ? .23 : hit.target() < 0 ? 1.4 : .89, bloom.count);
+            }
         }
         if (brush != null) buffers.endBatch(LIGHT);
     }
 
     private record Brush(VertexConsumer out, Vec3 left, Vec3 up) {
+        // X-Healing's steady yellow-green contact light. No travelling particles or screen flash.
+        void radiance(Vec3 centre, double size, double gain, double age) {
+            double r = size * (.98 + .02 * Math.cos(age * .3));
+            spot(centre, 1.5 * r, 0x9ae765, .76 * gain, 6);
+            spot(centre, r, 0xc2ee88, .94 * gain, 6);
+            spot(centre.add(up.scale(.08 * r)), .57 * r, 0xe3ffac, .82 * gain, 6);
+        }
+
         void gather(Vec3 centre, double p, double age, double size) {
             double gain = smooth(p * 5);
             double breath = .94 + .06 * Math.sin(age * .36);

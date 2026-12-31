@@ -39,7 +39,7 @@ public final class HealingTrunkGameTests {
                 && states.keySet().stream().map(ChunkPos::new).distinct().count() == 4, "Missing cross-chunk sample");
         try {
             states.keySet().forEach(pos -> level.removeBlock(pos, false));
-            h.assertTrue(HealingCast.cast(p, SpellMode.TREE), "Missed diagonal base of four-chunk tree");
+            h.assertTrue(HealingCast.cast(p, SpellMode.TREE, false), "Missed diagonal base of four-chunk tree");
             h.assertTrue(states.entrySet().stream().allMatch(e -> level.getBlockState(e.getKey()) == e.getValue()),
                     "Incomplete dark oak restoration");
         } finally {
