@@ -2,7 +2,7 @@
 
 ## 当前｜feature/ice-fortress
 
-已从本地 `main@4b9f814b` 建立独立工作树 `D:/Develop/mtr-ice-fortress`，分支 `feature/ice-fortress`，尚未合并或推送。任务要求先裁决墙体尺寸、朝向、墙线实体占位、挖冰和灼热手融冰规则，已向用户发出问题，等待答复。原创中英文咒文也待确认。
+已从本地 `main@4b9f814b` 建立独立工作树 `D:/Develop/mtr-ice-fortress`，分支 `feature/ice-fortress`，尚未合并或推送。用户已裁决墙体宽 7 格、高 4 格、厚 1 格，墙面垂直于施法者水平视线，墙线占位格跳过且允许不连续生成，墙体按普通冰方块挖掘规则，灼热手逐块按原版熔冰逻辑处理。项目原创咒文已确认，中文「冰砦，起！」，英文 “Ice Fortress, Rise!”。
 
 ### 已实现
 
