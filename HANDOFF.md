@@ -2,6 +2,8 @@
 
 ## 当前
 
+- 技能已更新｜`D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 与 `references/merge-branch-runtime-checklist.md` 已记录本批物理障壁、跨术切换、直接依赖红例和驱动目录经验。
+
 - 最终反证已完成｜候选 `b2251f66` 的隔离副本已逐项撤回破障资格、冰刃近战、五类魔术射线、天气清理和冰刃驱动目录修复。每次红例退出 `1`，还原后独立服 `488/488` 且 1172 份受控文件字节一致。Confinement 的单文件回退会触发 5 个直接相关场景，按修正版证明脚本核对并恢复，详见 `runs/wave-1231/proof.log` 与 `runs/wave-1231/withdraw-Confinement-game-{red,green}-corrected.log`。
 
 - 已锁定本地 main@4b9f814b 与 15 份交付，五支用独立索引快照，排除原有日志。单支预检无冲突，累计 35 个冲突路径。逐项合并中，未验。[试合记录](runs/wave-1231/preview.log)。
