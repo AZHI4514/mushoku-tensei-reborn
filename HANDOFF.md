@@ -1,3 +1,31 @@
+# HANDOFF · 水矢 Water Arrow｜2026-12-31
+
+## 当前状态
+
+**feature/water-arrow 已完成，未合入 main，未推送。** 工作树 D:/Develop/mtr-water-arrow，产品提交 365f3e7c，基线 main@4b9f814b。仅作合并预检。用户确认的数值、双语原创咒文和灭火范围见 [RULES](RULES.md)。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实机对照](docs/player-media/water-arrow.png) · [六帧现场](runs/arrow/contact-sheet.jpg) · [实测接触点](runs/waterArrowCheck/181abe3d-b3de-41f9-958f-cafbe0182e52/contacts.txt) · [证据索引](NOTES.md)
+
+- [构建](runs/arrow/build.log)、[成品契约](runs/arrow/jar.log)、[239/239 单测和产物对账](runs/arrow/audit.log)通过。各实机运行的 393 个产品类和 229 份资源与 JAR 一致。无开发驱动或 GameTest 进入正式包。
+- 独立服分批覆盖 384 个不同用例。[首轮](runs/arrow/games.log) 381/382，修正举盾事件预期，保留精确断言后[撤修](runs/arrow/shield-negative.log)仅此例报错，[还原](runs/arrow/shield-restored.log)水矢 6/6。后加[斜射、贴墙与同人切术](runs/arrow/two-more.log) 2/2。为避免重复，仅在隔离副本按测试命名空间筛选，筛选已还原。未在最终提交整批重跑。
+- [真实客户端](runs/arrow/flight.log) 11 帧，[画面插值和轮廓](runs/arrow/frames-audit.log)通过。两术同位置各射正侧，按同一观测平面取帧。仅前排掠夺者损失 6，后排 0。玻璃板接触北面，完好且后方无伤。联机逻辑在本地集成服验证，本地客户端玩家正面盾耗 7 耐久、生命不降，转背受 6。未验公网、外置光影或第三方领地。
+- [书页](runs/panelCheck/273421cb-1c50-4eab-a01b-fca54901e94f/PrimerScreen.png)和 [K 面板](runs/panelCheck/273421cb-1c50-4eab-a01b-fca54901e94f/MagicPanel.png)新术中英三档共 36 项，[五尺寸中英十格和 HUD](runs/arrow/panel2.log)、[29 封面](runs/arrow/cover-pixels.log)及 [59 悬停](runs/arrow/hover-pixels.log)均过。
+
+## 已改文件
+
+- [水矢实体](src/main/java/com/azhi/mushoku/magic/runtime/WaterArrowEntity.java)从右掌朝准星首触点飞行。与水弹共用 SpellProjectile 的最近实体求交、WaterImpact 和第一视角接掌。水弹的凝固熔岩规则保留在原实体。水矢忽略熔岩，仅熄灭直接命中的普通火、灵魂火和着火生物。
+- [水矢网格](src/main/java/com/azhi/mushoku/client/vfx/WaterArrowMesh.java)负责聚水与箭形。Orbital Laser 的两处公式已在 [MIT 许可](src/main/resources/META-INF/licenses/orbital-laser.txt)注明来源。注册、结界、客户端咒文、双语单术教材、图标、介绍、悬停、十格和玩家说明均已接入。
+- [实机驱动](dev/water-arrow/check.gradle)使用独立临时世界。运行 Wrapper 的 --offline --project-cache-dir .gradle/waterArrowCheck -I dev/water-arrow/check.gradle runClient。可用 python dev/water-arrow/verify.py runs/waterArrowCheck/实际运行目录 对已有画面检查，无需重开客户端。面板定向驱动支持 -PwaterArrowPages。
+- [独立服场景](src/gameTest/java/com/azhi/mushoku/magic/runtime/WaterArrowGameTests.java)、结界穿行、[契约](tests/contracts.py)、面板与书架驱动已纳入。一级水术目前按冰击、水矢、水弹排列。单独授术使用 /mushoku spell learn @s water_water_arrow。
+
+## 待办
+
+用户未授权合并。当前 main 快照预检无冲突，主树既有种族与魔物设定改动未动。另有 14 支并行开发的本地工作树存在文本冲突，其中 10 支涉及 src，详见[逐文件三方比较](runs/arrow/conflicts.tsv)。该表取并行工作树当时的文件内容，包含未提交改动，不能代替未来合并目标的再检查。若安排集成，重点保留各术授术动作、同系翻页顺序、咒文清单、书架、悬停、快捷栏及相应实机入口。没有待定玩法。
+
+## 踩过的坑
+
+- 举盾成功仍触发一条 0 点的伤后事件。比较完整列表，玻璃为空，正盾为 0，背面或直接命中为 6。视线选点和掌心扫过的线段要分开。飞行取帧使用实际插值位移。
+- 中文 320 宽「火。」孤行、旧的水弹前页断言、README 数量都已补齐并在隔离副本反证。见 [文案](runs/arrow/proof-orphan.log)、[翻页](runs/arrow/proof-page-negative.log)、[恢复](runs/arrow/proof-page-restored.log)。
+- D 盘余量紧张，工作树的 build、.gradle、runs 是指向 C:/Users/AZHI/mtr-arrow-output-1231 的本机目录联接。runs/arrow 的日志在本工作树临时目录另存，备份见 C:/Users/AZHI/mtr-arrow-output-1231/evidence。其他分支从独立输出运行，避免读错工作树。下方为历史交接。
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态
