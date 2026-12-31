@@ -10,7 +10,7 @@ record ModeLayout(int left, int top, int width, boolean stacked, int keyWidth, b
         int width = Math.clamp(screenWidth - (screenWidth / 2 + 94) - 2, 64, ManaGauge.WIDTH);
         int left = Math.min(mana.left(), screenWidth - width - 2);
         int cap = Math.max(18, key + 4);
-        int size = count == 3 && width < 61 + cap ? 12 : 18;
+        int size = count >= 3 && width < count * 19 + 4 + cap ? 12 : 18;
         int span = (size + 1) * count - 1;
         boolean raised = span + 5 + cap > width;
         boolean stacked = span + 7 + label + cap > width;

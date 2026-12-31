@@ -34,6 +34,7 @@ public final class ModItems {
 
             book(Spell.School.WIND, Spell.SONIC_BOOM),
             book(Spell.School.WIND, Spell.SONIC_BLAST),
+            book(Spell.School.WIND, Spell.TORNADO),
 
             book(Spell.School.EARTH, Spell.ROCK_BULLET),
             book(Spell.School.EARTH, Spell.LANCE),

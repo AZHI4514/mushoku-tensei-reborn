@@ -44,6 +44,7 @@ SHADERS = {
                            {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "LightningCore", "Gust", "Ground"}),
     "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
     "storm_gust": ({"Surface"}, {"Center", "Gust", "Ground", "Layer"}),
+    "tornado": ({"SceneDepth"}, {"Vortex", "Wind", "Opacity"}),
     "sandstorm": ({"SceneDepth"}, {"StormCenter", "StormShape", "StormMotion"}),
     "deep_mist": ({"SceneDepth"}, {"MistCenter", "MistPhase", "MistMotion"}),
     "earth_dust": ({"SceneDepth", "Terrain"}, {"Base", "Dust", "Motion"}),
@@ -559,7 +560,7 @@ DESCRIPTION_HINTS = {
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
-    "SANDSTORM": "sandstorm_hint",
+    "TORNADO": "tornado_hint", "SANDSTORM": "sandstorm_hint",
     "HEALING": "healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
 }
 
@@ -574,7 +575,7 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
     hints = set()
     for spell, key in DESCRIPTION_HINTS.items():
         hint = translations.get(f"ui.{MOD_ID}.{key}", "")
-        slots = 2 if spell in ("FORTRESS", "FIREBALL", "HEALING") else 1
+        slots = 2 if spell in ("FORTRESS", "FIREBALL", "HEALING", "TORNADO") else 1
         if (not isinstance(hint, str) or hint.count("%s") != slots or hint.count("%") != slots
                 or not re.fullmatch(r"[^。.!?！？\n]+[。.!?！？]", hint)):
             errors.append(f"{locale} {key} 应为一句介绍，含 {slots} 个按键占位符")
@@ -654,7 +655,7 @@ def check_description_sources(panel: str, primer: str, paper: str, ui: str) -> l
     if f'chant=Component.keybind("key.{MOD_ID}.chant")' not in ui or 'text("intro",hint)' not in ui:
         errors.append("统一介绍未使用介绍标签或可重绑的咏唱键")
     for spell, key in DESCRIPTION_HINTS.items():
-        mode = f'Component.keybind("key.{MOD_ID}.fortress_mode"),' if spell in ("FORTRESS", "FIREBALL", "HEALING") else ""
+        mode = f'Component.keybind("key.{MOD_ID}.fortress_mode"),' if spell in ("FORTRESS", "FIREBALL", "HEALING", "TORNADO") else ""
         if f'caseSpell.{spell}->text("{key}",{mode}chant)' not in ui:
             errors.append(f"{spell} 的介绍未接入 {key} 和对应按键")
     return errors
@@ -741,10 +742,69 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "water_icicle_break",
     "wind_sonic_boom",
     "wind_sonic_blast",
+    "wind_tornado",
     "earth_rock_bullet",
     "water_icicle_edge",
     "water_icicle_field",
 )
+
+
+def check_tornado(root: Path) -> list[str]:
+    """A working weather flag alone neither overrides dry biomes nor makes warm snow settle."""
+    errors = []
+    source = root / "src/main/java" / PKG
+    resources = root / "src/main/resources"
+    assets = resources / "assets" / MOD_ID
+
+    def code(path):
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(
+            lambda m: "" if m[0].startswith("/") else m[0], path.read_text(encoding="utf-8")))
+
+    try:
+        spell = json.loads((resources / "data" / MOD_ID / "spell/wind_tornado.json").read_text(encoding="utf-8"))
+        key = f"{MOD_ID}:wind_tornado"
+        if spell != dict(id=key, name=f"spell.{MOD_ID}.wind_tornado", school="wind", rank="saint",
+                         mana=50, chant_ticks=400, recovery_ticks=60, activation="chant", effect=key):
+            errors.append("龙卷须为风圣级，耗魔 50，完整咏唱 400、冷却 60 刻")
+        for name, size in (("wind_tornado", (96, 96)), ("tornado_modes", (72, 36))):
+            png = (assets / f"textures/gui/magic/{name}.png").read_bytes()
+            if png[16:24] != struct.pack(">II", *size):
+                errors.append(f"龙卷插画或四档图集尺寸有误 {name}")
+        for loc, title in (("zh_cn", "龙卷"), ("en_us", "Tornado")):
+            lang = json.loads((assets / f"lang/{loc}.json").read_text(encoding="utf-8"))
+            modes = [lang.get(f"magic.{MOD_ID}.tornado_{m}") for m in ("rain", "clear", "thunder", "snow")]
+            if lang.get(spell["name"]) != title or not all(modes) or len(set(modes)) != 4:
+                errors.append(f"{loc} 龙卷术名或四档天候缺失")
+        config = f"{MOD_ID}.tornado.mixins.json"
+        hooks = json.loads((resources / config).read_text(encoding="utf-8"))
+        client = json.loads((resources / f"{MOD_ID}.mixins.json").read_text(encoding="utf-8"))
+        if (config not in (resources / MOD_METADATA).read_text(encoding="utf-8")
+                or not {"TornadoLevelMixin", "TornadoSnowMixin", "TornadoPrecipitationMixin"} <= set(hooks["mixins"])
+                or "TornadoRendererMixin" not in client["client"]):
+            errors.append("龙卷须同时接入原版积雪、降水、湿身和客户端天气")
+        weather = code(source / "magic/runtime/TornadoWeather.java")
+        if ("if(!weather.view.active())weather.original=Weather.capture(level);" not in weather
+                or "original.apply(level,view);" not in weather or 'getInt("ThunderTime")' not in weather):
+            errors.append("龙卷覆盖或重载必须保留第一场之前的天气和独立雷暴计时")
+        renderer = code(source / "client/mixin/TornadoRendererMixin.java")
+        if "hasPrecipitation()Z" not in renderer or '"tickRain"' not in renderer or '"renderSnowAndRain"' not in renderer:
+            errors.append("龙卷须在干区渲染降水并同步原版雨声")
+        snow = code(source / "mixin/TornadoSnowMixin.java")
+        if "caseSNOW->false;" not in snow or "warmEnoughToRain" not in snow:
+            errors.append("暖区降雪须覆盖温度判定并保留原版积雪规则")
+        for suffix in ("vsh", "fsh"):
+            shader = code(assets / f"shaders/core/tornado.{suffix}")
+            if "uniformvec4Wind;" not in shader or "uniformvec4Vortex;" not in shader:
+                errors.append(f"龙卷 {suffix} 缺少四分量风柱参数")
+            if suffix == "fsh" and ("texture(SceneDepth,uv).r" not in shader or "Opacity" not in shader):
+                errors.append("龙卷风柱必须保留场景遮挡与渐隐")
+        driver = (root / "dev/tornado/check.gradle").read_text(encoding="utf-8")
+        if ("dev/tornado/verify_tornado.py" not in driver or "pixels.result.get().exitValue" not in driver
+                or not (root / "dev/tornado/verify_tornado.py").is_file()):
+            errors.append("龙卷实机驱动须执行判图并传递失败")
+    except (KeyError, ValueError, OSError) as exc:
+        errors.append(f"龙卷注册或资源不完整 {exc}")
+    return errors
 
 
 def check_sandstorm(root: Path) -> list[str]:
@@ -1281,6 +1341,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
         errors.append("冰击须遵循初级表和登记数值")
     if rows.get("冰霜击") != ("12", "7 × 2", "1 秒"):
         errors.append("冰霜击历史设定应为 12 魔、两轮各 7 点；现行齐射按 RULES 另验")
+    shipped.append(("龙卷", "wind_tornado", "50", "—", "48"))
     shipped.append(("真空波", "wind_sonic_boom", "15", "11", "—"))
     # This table checks the archived design. The current 15-point override is tested in SonicBlastTest.
     shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
@@ -1448,6 +1509,12 @@ def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]
     prices = body.partition("void bookPricesSurviveOwnerSyncAndMatchCastingAtEveryMastery(")[2].partition("@GameTest")[0]
     if not prices or re.search(r"(?:TEXTBOOKS\.size\(\)|affordable)\s*==\s*\d+", prices):
         errors.append("教材价格 GameTest 应按正式目录比较书架和可用术式，不能写死旧数量")
+    # The in-game creative tab probe must not freeze a second copy of the current shelf.
+    probe = test.with_name("PlayerSpellGameTests.java")
+    code = JAVA_NON_CODE.sub(" ", probe.read_text(encoding="utf-8")) if probe.is_file() else ""
+    order = code.partition("void creativeBooksMatchShippedCatalogInOrder(")[2].partition("@GameTest")[0]
+    if not re.search(r"expected\s*=\s*SpellData\.catalog\(\)\.all\(\)\.stream\(\)\.map\(Spell::id\)", order):
+        errors.append("创造栏顺序 GameTest 必须按正式目录取书，禁止写死旧书架")
     # A surviving row from just one sister branch may still display a correct headline count.
     live = guide.partition("## 已实装的 ")[2].partition("## 未来的魔术")[0]
     visible = {}
@@ -1502,6 +1569,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
                 ("SONIC_BLAST", "wind_sonic_blast", "sonicBlast", "SonicWaveRenderer"),
                 ("ROCK_BULLET", "earth_rock_bullet", "rockBulletProgress", "RockBulletRenderer"),
                 ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
+                ("TORNADO", "wind_tornado", "tornadoProgress", "ClientTornado"),
                 ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
                 ("ICICLE_EDGE", "water_icicle_edge", "edgeProgress", "IcicleEdgeRenderer"),
                 ("ICICLE_FIELD", "water_icicle_field", "fieldProgress", "ClientField")):
@@ -1586,6 +1654,7 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
             ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
             ("ICICLE_EDGE", "冰霜刃", "11 32 5 32"),
             ("FLAME_SLICE", "火断", "5 24 4 25"),
+            ("TORNADO", "龙卷", "48 48"),
             ("SANDSTORM", "沙暴", "2 23 46 3 2 48 24 12 3 2 48")):
         if samples.get(spell) != expected:
             errors.append(f"{name}悬停样本应按显示顺序核对 {expected}，实际为 {samples.get(spell)}")
@@ -1821,6 +1890,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("water_icicle_break", "ICICLE_BREAK", "IcicleBreakEntity::launch"),
             ("earth_rock_bullet", "ROCK_BULLET", "RockBulletEntity::launch"),
             ("earth_stone_cannon", "STONE_CANNON", "StoneCannonEntity::launch"),
+            ("wind_tornado", "TORNADO", "PlayerChants::activateTornado"),
             ("earth_sandstorm", "SANDSTORM", "SandstormField::activate"),
             ("water_icicle_edge", "ICICLE_EDGE", "IcicleEdgeEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
@@ -1922,7 +1992,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
-                          ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
+                          ("TORNADO", "Tornado"), ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
                           ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
@@ -2164,7 +2234,7 @@ def check_spell_modes(root: Path, source: Path, assets: Path) -> list[str]:
     packets = code(source / "magic/runtime/ChantPackets.java")
     chants = code(source / "magic/runtime/PlayerChants.java")
     entity = code(source / "magic/runtime/FireballEntity.java")
-    if ('versioned("5").playToServer(Start.TYPE' not in packets or "packet.mode()" not in packets
+    if ('versioned("6").playToServer(Start.TYPE' not in packets or "packet.mode()" not in packets
             or "!mode.matches(spell.id())" not in chants or "session.mode==SpellMode.FIREWORKS" not in chants
             or "ball.fireworks=PlayerChants.fireworks(caster)" not in entity):
         errors.append("起手模式必须经服务端校验并随火球弹锁定")
@@ -2193,7 +2263,7 @@ def check_three_branch_merge(root: Path, source: Path, assets: Path) -> list[str
     chants = code(source / "magic/runtime/PlayerChants.java")
     if not all(token in client for token in ("MODES.toggle(", "newChantPackets.Start(mode)", "MODES.reset()")):
         errors.append("三支合并丢失 Alt 模式切换、起手请求或换世界清理")
-    if not all(token in packets for token in ('versioned("5").playToServer(Start.TYPE', "packet.mode()")):
+    if not all(token in packets for token in ('versioned("6").playToServer(Start.TYPE', "packet.mode()")):
         errors.append("三支合并丢失带模式的 start_chant 服务端协议")
     if not all(token in chants for token in ("!mode.matches(spell.id())", "this.mode=mode", "recordCast(spell,chant.mode())")):
         errors.append("三支合并丢失模式服务端校验、会话锁定或实际咏唱计数回写")
@@ -2464,7 +2534,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
-                                  ("wind_sonic_blast", 240, 5),
+                                  ("wind_sonic_blast", 240, 5), ("wind_tornado", 400, 8),
                                   ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
                                   ("earth_fortress", 240, 3), ("earth_lance", 160, 3), ("earth_pillar", 160, 3),
@@ -2508,6 +2578,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                     errors.append("冰霜击中英咒文与设定存档不符")
                 if rows[2]["start"] != 100 or not rows[2]["lead"].startswith("Strike down") or rows[3]["zh"] != "冰霜击！":
                     errors.append("冰霜击截短须保留最后 60 tick 的命令与术名")
+            if name == "wind_tornado" and (rows[-1]["stress"], rows[-1]["zh"]) != ("Tornado!", "龙卷！"):
+                errors.append("龙卷原创双语咒文必须以术名收尾")
             if name == sonic and (rows[-1]["stress"], rows[-1]["zh"]) != ("Sonic Blast!", "爆音冲击波！"):
                 errors.append("爆音冲击波原创咒文须以双语原名结尾")
             if name == barrier and (rows[-1]["stress"], rows[-1]["zh"]) != ("Confinement Barrier!", "封锁结界！"):
@@ -2522,6 +2594,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(spell.get(key)) is not type(value) or spell.get(key) != value:
             errors.append(f"water_waterball.json 的 {key} 应为 {value}")
     source = root / "src/main/java" / PKG
+    errors.extend(check_tornado(root))
     errors.extend(check_sandstorm(root))
     errors.extend(check_flood(root))
     errors.extend(check_mist_lifetime(root))
@@ -2922,6 +2995,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      *textbook_resources,
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
+                     f"assets/{MOD_ID}/chant/wind_tornado.json",
+                     f"{MOD_ID}.tornado.mixins.json",
                      f"assets/{MOD_ID}/chant/wind_sonic_blast.json",
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
                      f"assets/{MOD_ID}/chant/water_icicle_edge.json",
@@ -2960,6 +3035,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
         for art in ("gui/magic/healing_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/wind_sonic_boom", "gui/magic/wind_sonic_blast",
+                    "gui/magic/wind_tornado", "gui/magic/tornado_modes",
                     "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",

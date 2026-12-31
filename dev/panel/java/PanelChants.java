@@ -32,6 +32,7 @@ public final class PanelChants {
         check(Spell.PILLAR, ModEntities.EARTH_PILLAR.get().getDescriptionId(), 3, 160);
         check(Spell.SANDSTORM, null, 8, 400);
         check(Spell.HEDGEHOG, ModEntities.HEDGEHOG.get().getDescriptionId(), 5, 240);
+        check(Spell.TORNADO, null, 8, 400);
         check(Spell.HEALING, null, 4, 100);
         check(Spell.CONFINEMENT, null, 8, 600);
         check(Spell.FIREBALL, ModEntities.FIREBALL.get().getDescriptionId(), 7, 100);

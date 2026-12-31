@@ -55,6 +55,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.STONE_CANNON, "14 48 0.5 80"),
             Map.entry(Spell.PILLAR, "11 48 4 10 1.1 1"),
             Map.entry(Spell.FORTRESS, "11 5 5 7 4 4"),
+            Map.entry(Spell.TORNADO, "48 48"),
             Map.entry(Spell.SANDSTORM, "2 23 46 3 2 48 24 12 3 2 48"),
             Map.entry(Spell.HEDGEHOG, "20 48 0.5 30 5 0.3 0.55 1.8"),
             Map.entry(Spell.HEALING, "6 5 5"),
@@ -138,7 +139,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
         if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
-                Spell.FLOOD).contains(entry.id()))
+                Spell.FLOOD, Spell.TORNADO).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
@@ -174,6 +175,12 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                     && stats.contains(zh ? "取暖半径 2格" : "Heat radius 2m")
                     && stats.contains(zh ? "防冻时长 12秒" : "Warmth 12s")
                     && !colors.contains(0xFF817B), "wrong warmth or melt range " + stats);
+        }
+        if (entry.id().equals(Spell.TORNADO)) {
+            require(stats.contains(zh ? "射程 48格" : "Range 48m")
+                    && stats.contains(zh ? "持续 48秒" : "Lasts 48s")
+                    && stats.contains(zh ? "天候范围 整个主世界" : "Weather Overworld")
+                    && !colors.contains(0xFF817B), "wrong Tornado weather scope or units " + stats);
         }
         if (entry.id().equals(Spell.HEALING)) {
             require(stats.contains(zh ? "回复生命 6" : "Heal 6")

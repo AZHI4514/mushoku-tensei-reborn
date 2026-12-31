@@ -50,6 +50,7 @@ public final class MagicUi {
         var hint = switch (entry.id()) {
             case Spell.ICE_SMASH -> text("ice_smash_hint", chant);
             case Spell.WATER -> text("water_hint", chant);
+            case Spell.TORNADO -> text("tornado_hint", Component.keybind("key.mushoku_tensei_reborn.fortress_mode"), chant);
             case Spell.SONIC_BLAST -> text("sonic_hint", chant);
             case Spell.ROCK_BULLET -> text("rock_bullet_hint", chant);
             case Spell.SANDSTORM -> text("sandstorm_hint", chant);

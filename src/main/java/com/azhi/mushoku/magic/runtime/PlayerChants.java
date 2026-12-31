@@ -246,6 +246,11 @@ public final class PlayerChants {
         notifyViewers(phase);
     }
 
+    static boolean activateTornado(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        return session != null && session.owner == player && TornadoWeather.cast(player, session.mode);
+    }
+
     static boolean activateHealing(ServerPlayer player) {
         var session = ACTIVE.get(player.getUUID());
         return session != null && session.owner == player && HealingCast.cast(player, session.mode);

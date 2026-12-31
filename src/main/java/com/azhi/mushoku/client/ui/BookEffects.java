@@ -20,6 +20,7 @@ import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.magic.core.earth.PillarPlan;
 import com.azhi.mushoku.magic.core.earth.RockBullet;
 import com.azhi.mushoku.magic.core.earth.StoneCannon;
+import com.azhi.mushoku.magic.core.Tornado;
 import com.azhi.mushoku.magic.core.earth.Sandstorm;
 import com.azhi.mushoku.magic.core.fire.ExFlame;
 import com.azhi.mushoku.magic.core.fire.ExodusFlame;
@@ -144,6 +145,9 @@ record BookEffects(Component left, Component right) {
                     area(SonicBlast.DAMAGE, SonicBlast.RANGE),
                     row(blocks("max_width", SonicBlast.WIDTH), speed(SonicBlast.SPEED)),
                     row(value("wall_layers", SonicBlast.LAYERS, DETAIL), blocks("blast_lift", SonicBlast.LIFT_BLOCKS)));
+            case Spell.TORNADO -> List.of(
+                    row(blocks("range", Tornado.RANGE), time("duration", Tornado.LIFETIME)),
+                    row(field("weather_scope", text("overworld"), DETAIL), Component.empty()));
             case Spell.SANDSTORM -> List.of(
                     row(field("suffocation", text("hits", number(Sandstorm.DAMAGE), Sandstorm.MAX_HITS), DAMAGE),
                             value("cap", Sandstorm.DAMAGE * Sandstorm.MAX_HITS, DAMAGE)),

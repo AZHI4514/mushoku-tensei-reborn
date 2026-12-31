@@ -74,6 +74,10 @@ bands and halo glow from mod/shaders/strike.wgsl at the same revision.
 Flood Flush adapts TsGeo::lag from mod/src/strike/tsunami.rs and ts_prof from
 mod/shaders/tsunami.wgsl at the same revision for its staggered, breaking crest.
 
+Tornado adapts vx_axis, vx_radius, vx_den and the volume integration from
+mod/shaders/supercell.wgsl and the funnel phases from mod/src/strike/vortex.rs
+at the revision above. Terrain scour and destructive strike logic are omitted.
+
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
 

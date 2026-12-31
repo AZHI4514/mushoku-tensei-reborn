@@ -40,6 +40,7 @@ public final class Confinement {
             case Spell.STORM_EFFECT -> StormParams.DEFAULT.range();
             case Spell.WATER_EFFECT -> WaterBallFlight.RANGE;
             case Spell.ICE_SMASH -> IceSmash.RANGE;
+            case Spell.TORNADO -> Tornado.RANGE;
             case Spell.SONIC_BLAST -> SonicBlast.RANGE;
             case Spell.ICICLE_FIELD -> IcicleField.RANGE;
             case Spell.ICICLE_BREAK -> IcicleBreak.RANGE;

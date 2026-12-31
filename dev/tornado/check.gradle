@@ -1,0 +1,51 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/tornadoCheck -I dev/tornado/check.gradle runClient
+// Checks the saved frames with Python, Pillow and NumPy. To replay them offline:
+// python dev/tornado/verify_tornado.py runs/tornadoCheck/<run>
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/tornadoCheck'))
+    def run = file("runs/tornadoCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/tornado/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Tornado check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.tornado.report', report.absolutePath
+            programArguments.addAll '--username', 'SkyCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:7
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No Tornado sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Tornado failed. See $report")
+                def pixels = project.providers.exec {
+                    ignoreExitValue = true
+                    commandLine 'python', file('dev/tornado/verify_tornado.py').absolutePath, run.absolutePath
+                }
+                println pixels.standardOutput.asText.get()
+                if (pixels.result.get().exitValue != 0) {
+                    println pixels.standardError.asText.get()
+                    throw new GradleException("Tornado pixel check failed in $run")
+                }
+            }
+        }
+    }
+}

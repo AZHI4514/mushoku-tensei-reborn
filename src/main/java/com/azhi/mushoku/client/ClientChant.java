@@ -44,6 +44,7 @@ public final class ClientChant {
     private static final ResourceLocation HEALING_EFFECT = ResourceLocation.parse(Spell.HEALING);
     private static final ResourceLocation BOOM_EFFECT = ResourceLocation.parse(Spell.SONIC_BOOM);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
+    private static final ResourceLocation TORNADO_EFFECT = ResourceLocation.parse(Spell.TORNADO);
     private static final ResourceLocation BLAST_EFFECT = ResourceLocation.parse(Spell.SONIC_BLAST);
     private static final ResourceLocation SPRAY_EFFECT = ResourceLocation.parse(Spell.FLAMETHROWER);
     private static final ResourceLocation ROCK_BULLET = ResourceLocation.parse(Spell.ROCK_BULLET);
@@ -91,7 +92,7 @@ public final class ClientChant {
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
             if (BLIZZARD_EFFECT.equals(effect)) return CastingPose.blizzard(age, clock.duration());
             if (HEAT_EFFECT.equals(effect)) return HeatHand.gather(age, clock.duration());
-            if (BOOM_EFFECT.equals(effect)) return SonicBoom.pose(age, clock.duration());
+            if (BOOM_EFFECT.equals(effect) || TORNADO_EFFECT.equals(effect)) return SonicBoom.pose(age, clock.duration());
             if (SLICE_EFFECT.equals(effect)) return FlameSlice.pose(age, clock.duration());
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
@@ -203,6 +204,11 @@ public final class ClientChant {
     public static boolean stoneCannon(Player player) {
         var motion = CASTERS.get(player.getId());
         return motion != null && !motion.releasing() && CANNON_EFFECT.equals(motion.effect());
+    }
+
+    public static double tornadoProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && !motion.releasing() && TORNADO_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double sandstormProgress(Player player, float partial) {
