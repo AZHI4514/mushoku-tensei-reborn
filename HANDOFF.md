@@ -1,3 +1,33 @@
+# HANDOFF · 物理障壁与生物感知｜2026-12-31
+
+## 当前状态
+
+**已完成，未合并、未推送。** D:/Develop/mtr-physical-shield，分支 feature/physical-shield，基线 main@4b9f814b，功能 23260fa1。以本分支 [RULES 顶部](RULES.md) 为准。玩家用 `/mushoku spell learn @s barrier_physical_shield` 授术，需要 12 点魔力，初始上限为 10。按住 R 起手，射程 24 格，圆阵半径 4 格、封锁高度 4 格、只需 1 格净空。中级完整、截短、无咏唱依次 8、3、0.3 秒。只进不出、永久、不禁魔，玩家和怪物均可感知外侧目标。
+
+[玩法四格实拍](docs/player-media/guide/physical-shield.png) · [K 面板](runs/shield/MagicPanel.png) · [教科书](runs/shield/PrimerScreen.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [进度与证据](NOTES.md)
+
+## 已改文件
+
+- [施法](src/main/java/com/azhi/mushoku/magic/runtime/ConfinementCast.java)复用落点、预览、同术解除和起手锁定。成功后按实际类型检查破界门槛，内外中级及以上直接攻击或伤害术可破物理障壁，四种辅助术不破。封锁结界仍禁魔，王级起破。共存时优先保留王级限制。
+- [物理攻击](src/main/java/com/azhi/mushoku/magic/runtime/PhysicalShield.java)隔离跨壁近战、箭和普通爆炸，保留同侧伤害。BarrierRay 和 ConfinementSightMixin 仅让视线略过两术界壁，普通方块仍挡。魔术射线及术弹能穿过物理障壁，初级不破障。旧存档缺 PhysicalShield 标志仍读为封锁结界，预留整数同步类型，双端装同版。
+- 29 术与 29 本只读书。K、两种语言、快捷栏、悬停、书封、原创咒文、介绍和[独立阵纹生成器](dev/confinement/draw_shield.py)齐全。参考 Physical_Shield.webp 的紫光、掌前动作和地面尖瓣纹，游戏内按地面圆阵和掌前小阵实现。设定存档未改。
+- [构建](runs/shield/release.log)使用 Wrapper build -x test 并编译完整测试源集。先前[定向单测](runs/shield/unit.log)17/17。[独立服首轮](runs/shield/games.log)380/382，修测试后[只重验两场](runs/shield/target.log)2/2。产品未再变动。[成品契约](runs/shield/jar.log)和[对账](runs/shield/audit.log)通过，392 类和 230 资源与实机一致。SHA-256 为 `99c753e660e0df8a72b9a5bd952a8569775dccf23642c562e372c0586fab0045`。
+- 实机[首次](runs/shield/client.log)、[重启](runs/shield/reload.log)、[水下与石盖](runs/shield/pool.log)、[中英 K 与书页 36 组](runs/shield/descriptions.tsv)、[书架 29 格](runs/shield/covers.log)、[悬停 59 组](runs/shield/hover-fixed.log)均通过。证据在本机 runs/shield 与 runs/confinementCheck，未进个人世界，未测公网、第三方模组及光影。
+
+## 待办
+
+本次无剩余开发项。**仅预检，不自行合并。** [最终预检](runs/shield/final-preflight.log)列出本地主线和五个同期工作树逐文件冲突。同期分支含未提交内容，之后以实际交付为准。留意施法注册、阵外射程表、书序、咒文载入和两套悬停检查。主树既有两篇设定变更不在本支。若需接手，先读本分支 NOTES、RULES 和本节，再核对工作区。
+
+## 踩过的坑
+
+- 封锁结界的 COLLIDER 射线曾让阵内生物丢失玩家。新增[独立服检查](src/gameTest/java/com/azhi/mushoku/magic/runtime/PhysicalShieldGameTests.java)核对僵尸和狼、实墙、移墙后恢复和追击受阻。隔离树 C:/Users/AZHI/mtr-shield-proof-1231 中[逐个撤修与恢复](runs/shield/proof.log)覆盖视线、贴壁近战、中级破界。第一次调用脚本时副本未就绪，未计入验证。
+- 320 宽英文介绍曾占七行挤掉冷却，隔离[只放回旧英文](runs/shield/long-red.log)命中缺冷却，恢复为[36/36](runs/shield/pages-green.log)。[判图分类](runs/shield/hover-proof.log)、[HUD 图标和冷却](runs/shield/hud-proof.log)、[水弹时长与射程场地](runs/shield/lane-proof.log)各撤修后恢复通过。水弹等初级无咏唱实际 5 刻，真空波 32 格的射线须从模板内出发。
+- 实机命令为 `.\gradlew.bat --offline --project-cache-dir .gradle/confinementCheck -I dev/confinement/check.gradle -PphysicalShield -PbarrierSample=shieldNext runClient`，样本名只用字母数字或下划线。重启同名加 -PreopenBarrier，水下另取新名加 -PunderwaterBarrier。面板驱动使用 -PshieldPages。输入未变无需重跑。
+
+---
+
+## 原主线交接
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态
