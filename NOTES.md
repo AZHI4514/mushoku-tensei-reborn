@@ -2,7 +2,7 @@
 
 ## 当前
 
-- 本地 `main` 已快进到 `54543dd7`，集成提交 `6b8628d7` 的 15 个父提交均已进入主线，随后完成物理障壁修复、回退反证和交接记录。远端未推送。
+- 本地 `main` 已完成到 `2b51eca5`，集成提交 `6b8628d7` 的 15 个父提交均已进入主线，随后完成物理障壁修复、回退反证和交接记录。远端未推送。
 - 交付内容包含绝对零度、中级治愈、冰刃、冰砦、冰枪、冰柱、物理障壁、大雨、龙卷、水矢、水炮、水盾、水蒸、水瀑和强风。合并预检逐支无冲突，组合树记录 35 条共享路径，产品代码和资源没有未解决冲突标记。
 - 候选 `b2251f66` 与当前主树的产品代码和资源完全相同。候选独立服已通过 `488/488`，五尺寸 K 面板、1548 组双语介绍、43 本封面、87 份悬停、冰刃、龙卷和中级治愈实机驱动均通过。主树没有重复启动相同独立服和客户端。
 - 主树重新执行 `build`、`python tests/contracts.py` 和正式 JAR 契约均退出 0。当前正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar` 的 SHA-256 为 `C02052BE36C8AC6D527061C4D01DB34AF6E0F628F35C6452C3702D2FC560364A`。
@@ -3862,3 +3862,4 @@ C:/Users/AZHI/mtr-water-cannon · feature/water-cannon · 基于本地 main@4b9f
 - 候选验证｜Wrapper `test build` 通过，契约通过，独立 `runGameTestServer` 为 187/187 通过。JDK 21.0.13。仍有 Gradle 弃用提示与首次专服自动生成 `server.properties` 提示。
 - skill 已更新｜`D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 增加七支优化接线检查、撤修红绿证明和冲突合并记录规矩。
 - 最终主树复核｜`main` 干净，七支 tip 祖先核验全部为 0。主树正式 JAR `build/libs/mushoku_tensei_reborn-0.1.0.jar` SHA-256 为 `D5CE04EED3E82FA9BDA2E5FBBFD03FE6E4524865F43DA45BC45B40790630F9AC`。预检、冲突路径和验证结果见 `runs/merge-seven-optimization-preflight.log`、`runs/merge-seven-optimization-main-build.log`、`runs/merge-seven-optimization-main-contracts.log`、`runs/merge-seven-optimization-main-gametest.log`。
+
