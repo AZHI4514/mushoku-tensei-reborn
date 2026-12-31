@@ -112,75 +112,60 @@ public final class ClientSandstorm extends RenderType {
         }
     }
 
-    /** A compact clump of sand follows the actual casting hand until release or cancellation. */
-    @SubscribeEvent public static void gather(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        var mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null) return;
-        var camera = event.getCamera();
-        var buffers = mc.renderBuffers().bufferSource();
-        var type = RenderType.debugQuads();
-        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        boolean emitted = false;
-        for (var player : mc.level.players()) {
-            double progress = ClientChant.sandstormProgress(player, partial);
-            if (progress <= 0 || player.isInvisibleTo(mc.player) || player.isSpectator()) continue;
-            boolean first = player == camera.getEntity() && !camera.isDetached();
-            if (first && !FirstPersonCastEffects.localView()) continue;
-            var palm = first ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
-                    : CastAnchor.hand(player, partial, ClientChant.pose(player, partial));
-            double size = (first ? .14 : .24) * CastingPose.smooth(progress * 6);
-            var center = palm.add(player.getViewVector(partial).scale(size)).add(0, size * .35, 0);
-            double time = progress * ClientChant.duration(player);
-            var brush = new WaterCanvas(camera, buffers.getBuffer(type));
-            sandClump(brush, center, size, time);
-            emitted = true;
-        }
-        if (emitted) buffers.endBatch(type);
-    }
-
-    private static void sandClump(WaterCanvas brush, Vec3 center, double size, double time) {
-        // Overlap larger ochre grains at the palm, with loose sunlit grains above them.
-        for (int i = 0; i < 96; i++) {
-            double spread = (i % 12 + 1) / 12.0;
-            double angle = i * 2.4 + time * (.023 + .011 * spread);
-            double lift = Math.sin(i * 1.73 + time * .046);
-            double radius = size * spread * (.52 - .22 * lift * lift);
-            double y = size * (.42 + .41 * spread * lift);
-            var point = center.add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-            double grain = size * (.145 - .10 * spread);
-            int color = switch (i % 5) {
-                case 0 -> 0xffedaa;
-                case 1 -> 0xedaa62;
-                case 2 -> 0xd1843c;
-                default -> lift > 0 ? 0xffca78 : 0xad652e;
-            };
-            brush.drop(point, grain, color, .98 - .24 * spread * spread);
+    // A palm cloud is only a draw request. It never enters the paid field or wind lifecycle.
+    private record Cloud(Vec3 base, double radius, double age, long seed, float fade, boolean palm) {
+        double height() {
+            return palm ? 2 * radius : Sandstorm.HEIGHT;
         }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || shader == null) return;
-        if (FIELDS.isEmpty()) {
-            if (target != null) release();
-            return;
-        }
         var mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-        var camera = event.getCamera().getPosition();
-        double now = mc.level.getGameTime() + (double) event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        var views = new ArrayList<>(FIELDS.values());
-        views.sort(Comparator.comparingDouble((SandstormView v) -> v.origin().distanceToSqr(camera)).reversed());
-        for (var view : views) {
+        if (mc.level == null || mc.player == null) return;
+        var camera = event.getCamera();
+        var eye = camera.getPosition();
+        float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        var clouds = new ArrayList<Cloud>();
+        for (var player : mc.level.players()) {
+            double progress = ClientChant.sandstormProgress(player, partial);
+            if (progress <= 0 || player.isInvisibleTo(mc.player) || player.isSpectator()) continue;
+            boolean first = player == camera.getEntity() && !camera.isDetached();
+            if (first && !FirstPersonCastEffects.localView()) continue;
+            var pose = ClientChant.pose(player, partial);
+            var palm = first ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
+                    : CastAnchor.hand(player, partial, pose);
+            double radius = (first ? .115 : .20) * CastingPose.smooth(progress * 6);
+            if (radius < .003) continue;
+            // Lift in the hand camera's plane even when aiming vertically. Compensate for the
+            // low part of the earth pose so the cloud stays above the chant gauge.
+            var up = first ? new Vec3(camera.getUpVector()) : new Vec3(0, 1, 0);
+            double lift = 1.12 + (first ? Math.max(0, -pose.sky()) : 0);
+            var base = palm.add(player.getViewVector(partial).scale(radius))
+                    .add(up.scale(radius * lift)).subtract(0, radius, 0);
+            clouds.add(new Cloud(base, radius, progress * ClientChant.duration(player),
+                    player.getUUID().getLeastSignificantBits(), 1f, true));
+        }
+        double now = mc.level.getGameTime() + (double) partial;
+        for (var view : FIELDS.values()) {
             double age = now - view.born();
             double r = Sandstorm.radius(age);
             var center = view.origin();
-            if (r < .05 || age >= Sandstorm.LIFETIME || !center.closerThan(camera, 144)) continue;
-            if (!event.getFrustum().isVisible(new AABB(center.add(-r, 0, -r), center.add(r, Sandstorm.HEIGHT, r)))) continue;
-            float fade = (float) (CastingPose.smooth((144 - center.distanceTo(camera)) / 24)
+            if (r < .05 || age >= Sandstorm.LIFETIME || !center.closerThan(eye, 144)) continue;
+            float fade = (float) (CastingPose.smooth((144 - center.distanceTo(eye)) / 24)
                     * CastingPose.smooth((Sandstorm.LIFETIME - age) / 28));
-            volume(mc, camera, view, age, r, fade);
+            clouds.add(new Cloud(center, r, age, view.id().getLeastSignificantBits(), fade, false));
+        }
+        if (clouds.isEmpty()) {
+            if (target != null) release();
+            return;
+        }
+        clouds.sort(Comparator.comparingDouble((Cloud c) -> c.base.distanceToSqr(eye)).reversed());
+        for (var cloud : clouds) {
+            double r = cloud.radius;
+            var bounds = new AABB(cloud.base.add(-r, 0, -r), cloud.base.add(r, cloud.height(), r));
+            if (event.getFrustum().isVisible(bounds)) volume(mc, eye, cloud);
         }
     }
 
@@ -198,8 +183,7 @@ public final class ClientSandstorm extends RenderType {
         target = null;
     }
 
-    private static void volume(Minecraft mc, Vec3 camera, SandstormView view, double age,
-                               double radius, float fade) {
+    private static void volume(Minecraft mc, Vec3 camera, Cloud cloud) {
         var main = mc.getMainRenderTarget();
         int w = Math.max(1, main.width / 2), h = Math.max(1, main.height / 2);
         if (target == null || w != target.width || h != target.height) {
@@ -209,12 +193,16 @@ public final class ClientSandstorm extends RenderType {
             target.setClearColor(0, 0, 0, 0);
         }
         var buffers = mc.renderBuffers().bufferSource();
-        var origin = view.origin().subtract(camera);
-        float light = .46f + .54f * mc.level.getMaxLocalRawBrightness(BlockPos.containing(view.origin()).above(2)) / 15f;
+        var origin = cloud.base.subtract(camera);
+        float light = .46f + .54f * mc.level.getMaxLocalRawBrightness(
+                BlockPos.containing(cloud.base).above(cloud.palm ? 0 : 2)) / 15f;
+        // Compress the same seven blocks of flow and optical depth into the growing handful.
+        float scale = cloud.palm ? (float) (7 / cloud.radius) : 1f;
+        float spread = cloud.palm ? 1f : (float) (cloud.radius / Sandstorm.RADIUS);
         shader.setSampler("SceneDepth", main.getDepthTextureId());
-        shader.safeGetUniform("StormCenter").set((float) origin.x, (float) origin.y, (float) origin.z, (float) radius);
-        shader.safeGetUniform("StormShape").set((float) Sandstorm.HEIGHT, (float) (radius / Sandstorm.RADIUS));
-        shader.safeGetUniform("StormMotion").set((float) (age / 20), (float) (view.id().getLeastSignificantBits() & 255), light, fade);
+        shader.safeGetUniform("StormCenter").set((float) origin.x, (float) origin.y, (float) origin.z, (float) cloud.radius);
+        shader.safeGetUniform("StormShape").set((float) cloud.height(), spread, scale);
+        shader.safeGetUniform("StormMotion").set((float) (cloud.age / 20), (float) (cloud.seed & 255), light, cloud.fade);
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
         try {

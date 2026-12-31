@@ -724,7 +724,7 @@ def check_sandstorm(root: Path) -> list[str]:
         for path, terms in {
             "client/ui/PaperScreen": ['SANDSTORM_ART=art("earth_sandstorm")', "caseSpell.SANDSTORM->SANDSTORM_ART;"],
             "client/vfx/ClientSandstorm": ["FIELDS.put(view.id(),view)", "Sandstorm.radius(age)", "view.expired(",
-                    "FirstPersonCastEffects.projectedWorldPalm(", "CastAnchor.hand(", "brush.drop("],
+                    "FirstPersonCastEffects.projectedWorldPalm(", "CastAnchor.hand(", "ClientChant.sandstormProgress("],
             "magic/runtime/SandstormField": ["EarthTarget.acquire(caster,Sandstorm.RANGE)",
                     "Heightmap.Types.MOTION_BLOCKING,", "entity.hurt(", "mob.setTarget(null)",
                     "event.modifyVisibility(0)", "event.setNewAboutToBeSetTarget(null)"],
@@ -735,14 +735,29 @@ def check_sandstorm(root: Path) -> list[str]:
             for term in terms:
                 if term not in compact:
                     errors.append(f"沙暴接线缺失 {path} {term}")
-            if path == "client/vfx/ClientSandstorm" and ".line(" in compact:
-                errors.append("沙暴咏唱手部须为一团沙粒，不能恢复螺旋线条")
-        shader = (assets / "shaders/core/sandstorm.fsh").read_text(encoding="utf-8")
+            if path == "client/vfx/ClientSandstorm":
+                if any(term in compact for term in ("WaterCanvas", ".drop(", ".line(", "debugQuads(", "addParticle(")):
+                    errors.append("沙暴掌前不能恢复方片、线条或离散粒子")
+                if (compact.count("clouds.add(newCloud(") != 2 or "volume(mc,eye,cloud)" not in compact
+                        or 'safeGetUniform("StormShape").set((float)cloud.height(),spread,scale)' not in compact):
+                    errors.append("沙暴掌前和场地须共用同一体积沙尘材质")
+        program = assets / "shaders/core/sandstorm.json"
+        shape = next((u for u in json.loads(program.read_text(encoding="utf-8"))["uniforms"]
+                      if u["name"] == "StormShape"), {})
+        shader = program.with_suffix(".fsh").read_text(encoding="utf-8")
         shader = re.sub(r"\s+", "", JAVA_NON_CODE.sub("", shader))
         if "floatstreak=" in shader or "drift(total," in shader or "plane+=sign(ray.z)" in shader:
             errors.append("沙暴体积着色器不得恢复带状或晶格线条")
-        if "grains(total,o,ray,first,last);" not in shader or "length(offset)" not in shader:
-            errors.append("沙暴须在可见范围内绘制圆形飞砂")
+        if any(term in shader for term in ("grains(", "floatfleck=", "length(offset)")):
+            errors.append("沙暴内外禁止叠加圆点飞砂")
+        if (shape.get("count") != 3 or "uniformvec3StormShape;" not in shader or "p*=StormShape.z;" not in shader
+                or "density*StormShape.z" not in shader or "vec4dust=sand(" not in shader
+                or "texture(SceneDepth,uv).r" not in shader):
+            errors.append("沙暴材质须按体积比例采样流动沙尘和光学厚度，保留场景深度遮挡")
+        driver = (root / "dev/sandstorm/check.gradle").read_text(encoding="utf-8")
+        if ("dev/sandstorm/verify_sandstorm.py" not in driver or "pixels.result.get().exitValue" not in driver
+                or 'throw new GradleException("Sandstorm pixel check failed' not in driver):
+            errors.append("沙暴实机须自动检查画面并把失败传给 runClient")
     except (OSError, KeyError, IndexError, ValueError, TypeError) as exc:
         errors.append(f"沙暴资源或注册缺失 {exc}")
     return errors

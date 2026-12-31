@@ -1,3 +1,31 @@
+# HANDOFF · 沙暴纯沙尘｜2026-12-31
+
+## 当前状态
+
+**本支已完成，未合并、未推送。** 工作树 `D:/Develop/mtr-sandstorm-dust`，独立分支 `fix/sandstorm-dust` 从本地 `main@bfcbb31c` 建立。功能和防回退提交 `691a2bb8`，取分支最新提交含三账。用户本轮决定覆盖历史「去线」中保留圆粒的要求。无待裁决玩法。
+
+[新旧实拍对照](runs/dust/comparison.png) · [仰俯视角](runs/dust/angles.png) · [介绍图](docs/player-media/guide/sandstorm.png) · [本支成品](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [冲突预检](runs/dust/preflight.log)
+
+## 已改文件
+
+- `ClientSandstorm.java` 删去 96 个手部方片。第一人称按镜头向上托起，第三人称沿用手掌位置，和场地一起按距离合成。咏唱只提交画面，不会创建场地、风声或伤害。
+- `sandstorm.fsh` 删除附加五层圆粒。两处共用流动噪声、色彩、光学厚度和场景深度，掌前收成软边云团。`sandstorm.json` 与 `.vsh` 同步三分量形状参数，仅在掌前限制着色范围。保留深度遮挡、渐隐、场地扩张。README 已同步新手势和[四幅实拍](runs/dust/guide.log)。
+- `tests/contracts.py` 检查共用材质、方片、圆点、线条、着色器参数和验收接线。`dev/sandstorm/` 增加正面、流动和俯仰样本，自动将像素失败反馈给 Gradle。再查现有样本可用 `python dev/sandstorm/verify_sandstorm.py runs/sandstormCheck/ae8cc7a0-986f-4f1f-b268-0d8f3bd56bec`，需要 Pillow、NumPy。
+- [实机](runs/dust/client-hud.log)和[取帧记录](runs/sandstormCheck/ae8cc7a0-986f-4f1f-b268-0d8f3bd56bec/samples.txt)共 18 帧，含仰俯 70°、取消、露天两击、屋顶、退场和旁观。五个沙尘区未检出高反差点，手部有流动，六帧咏唱游标递进，冷却像素 136→96→0。
+- [构建](runs/dust/release.log)、[源码与成品契约](runs/dust/jar.log)、[成品核对](runs/dust/audit.log)通过。SHA-256 `164f364a3e8a2f205d958d08eb2a100d0d12b93f7b774a3a72f537b69ce88720`，390 个类、225 个资源与最终实机一致。未改服务端、魔术数据、咒文、网络、书、K 面板和 HUD 控件。沿用主线相同输入的 239 项单测、366 项独立服、36 组中英介绍和 2 组悬停。
+
+## 待办
+
+按本次指示停在独立分支。不要自动合并、推送或重复集成 `fix/sandstorm-vfx` 旧草稿。[最终预检](runs/dust/preflight.log)以同期 `fix/icicle-edge-survival@6e4052d8` 为准，README 和契约可自动合并，NOTES、RULES、HANDOFF 顶部需人工保留双方记录。[早期与历史草稿快照](runs/dust/concurrent.log)中旧沙暴的 ClientSandstorm.java、sandstorm.fsh 和 tests/contracts.py 都有冲突。主线或其他工作树变化后按新差异判断。未进个人世界，未验公网多人或外置光影。
+
+## 踩过的坑
+
+- 上一轮检查要求圆点和方片存在，已随用户改判撤换。[隔离撤修](runs/dust/withdraw.log)只恢复旧掌前、旧圆点、旧参数或旧检查接线时分别失败，还原均通过。另有 9 组错误截图命中，453 份输入及全部原图还原。
+- 第一版低手势时沙尘在咏唱条下方露出，已按镜头和手势补偿。首版 16 帧仅作反例。客户端离线资料查询超时未影响临时世界运行。
+- 末次客户端启动时自动判图接线尚未写入。之后取实际 `runClient` 末步[离线重放](runs/dust/hook.log)，单换旧内部帧检出 1377 个异常像素并退出 1，原样恢复后 18 帧退出 0。重放副本已移至 `runs/dust/` 同名目录，实机证据用上方指定目录。临时对账误读旧风术死亡键与英文软换行的情况见 [NOTES](NOTES.md)。
+
+---
+
 # HANDOFF · 五支优化集成｜2026-12-31
 
 ## 当前状态

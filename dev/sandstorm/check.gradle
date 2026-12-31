@@ -1,6 +1,7 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/sandstormCheck -I dev/sandstorm/check.gradle runClient
+// Checks the saved frames with Python, Pillow and NumPy. To replay them offline:
 // python dev/sandstorm/verify_sandstorm.py runs/sandstormCheck/<run>
-// -PwallOnly isolates the outer grit. Add --wall-only to the pixel check for this mode.
+// -PwallOnly isolates the outer wall. Add --wall-only to the pixel check for this mode.
 // A disposable flat world. The probe is never compiled into a release.
 allprojects { project ->
     layout.buildDirectory.set(file('build/sandstormCheck'))
@@ -37,6 +38,16 @@ fullscreen:false
                 def result = report.getText('UTF-8').trim()
                 println result
                 if (!result.startsWith('PASS ')) throw new GradleException("Sandstorm failed. See $report")
+                def pixels = project.providers.exec {
+                    ignoreExitValue = true
+                    commandLine 'python', file('dev/sandstorm/verify_sandstorm.py').absolutePath, run.absolutePath
+                    if (project.hasProperty('wallOnly')) args '--wall-only'
+                }
+                println pixels.standardOutput.asText.get()
+                if (pixels.result.get().exitValue != 0) {
+                    println pixels.standardError.asText.get()
+                    throw new GradleException("Sandstorm pixel check failed in $run")
+                }
             }
         }
     }
