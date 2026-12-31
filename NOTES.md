@@ -2,9 +2,18 @@
 
 ## 当前
 
-D:/Develop/mtr-ex-healing 独立分支 feature/ex-healing，基于 main@4b9f814b。仅检查，不合并。下方旧批次记录对应原主树。
+**中级治愈已完成，未合并、未推送。** D:/Develop/mtr-ex-healing，feature/ex-healing，基线 main@4b9f814b。实现 b21d7a4，光效修复 24e7f216。当前无待裁决或待修复项。只做预检，合并另候明确授权。
+
+[实机对照](runs/ex/ex-healing.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [交接](HANDOFF.md) · [预检](runs/ex/preview.log) · [版本对账](runs/ex/audit.log)
+
+- 最终验收｜240 项单测、独立服 380 场、成品和资源契约、K 与教材 36 组介绍、29 张封面、59 份悬停、22 帧施法均通过。原症状、撤修和恢复见下面进度。未验公网多人、第三方模组和外部光影，未进个人世界。
+- 下方旧批次记录对应原主树。新分支的检查入口与本地日志位置见本轮交接。
 
 ### 本支进度
+
+- 24e7f216 真实客户端已验｜[22 帧](runs/healingCheck/be51cc59-9d04-4a9c-afbc-38e12675db3e/result.txt)，自疗 9→20、猪 2→10、复原 61 格橡树，魔力 48→36→24→12。[两尺寸三模式标签、掌光、消退和第三人称取消](runs/ex/light-green.log)均通过。脸部从 [0/3000 还原到 2932/3000](runs/ex/lightproof.log)，判图与 Gradle 一同成功。
+
+- 已验｜[成品对账](runs/ex/audit.log)，389 个类与 229 个资源齐全，29 术与 29 本书。实拍和悬停使用最终客户端，先前 K 面板、书架、240 单测和 380 场独立服与成品仅差两份客户端光效类。仅重打改动后的成品，未重复旧套件。
 
 - 光效反证｜新判图保留，仅在隔离副本换回 b21d7a4 的 ClientHealing。实拍仍成功结算三次，[脸部 0/3000，Gradle 退出 1](runs/ex/light-red.log)。还原 910 份输入后正在本支复验。
 

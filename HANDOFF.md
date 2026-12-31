@@ -1,3 +1,31 @@
+# HANDOFF · 中级治愈 Ex Healing｜2026-12-31
+
+## 当前状态
+
+D:/Develop/mtr-ex-healing 的 `feature/ex-healing` 基于本地 main@4b9f814b，已完成并验收，**未合并、未推送**。本轮只预检。主树两份未提交的种族与魔物设定没有碰。以本支 [RULES](RULES.md) 顶部裁决为准，旧交接为历史。
+
+[实机对照](runs/ex/ex-healing.png) · [进度与证据](NOTES.md) · [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [冲突预检](runs/ex/preview.log)
+
+SHA-256 `d22c6eda265d2889a52938099d3c4bbf488c48b81172a4fe4057b270eada5172`。本地构建物和证据由 Git 忽略。本机 D 盘空间有限，本树 build、.gradle 和四类 runs 子目录为指向 C:/Users/AZHI/mtr-ex-healing-outputs-4b9f814b 的目录联接。
+
+## 已改文件
+
+- b21d7a4 新增 `healing_ex_healing` 和同名效果、`spell_book_healing_ex_healing`、插画、封面与中英咏文。三档 160/60/6 刻，冷却 10/10/20 刻。按 [玩法](README.md) 先提高魔力上限并补满，用 `/mushoku spell learn @s healing_ex_healing` 授术。K 加栏、V 选术、左 Alt 切模式、按住 R。两级按术记模式，共用练习。
+- [HealingCast](src/main/java/com/azhi/mushoku/magic/runtime/HealingCast.java) 按出手时目标的实际生命上限调用原生治疗，保留否决。自己与 5 格内瞄准的玩家、动物、怪物均一次回满。植物走初级 GrownTrees.restore。成功一次 12 魔。满血、无效、否决和中断均不付费。起手 v5 不变，healing_bloom v2 新增回满标志，联机双端同版。
+- 24e7f216 仅改客户端目标光位置、判图和契约。用户改判采用 done/X-Healing.webp。适配 orbital-laser@bd5351c 中 strike.wgsl 的柔光，沿用包内 MIT 声明。植物仍使用原接树表现。
+- [初次构建与单测](runs/ex/build.log) 240 项，[独立服](runs/ex/games.log) 380 项，含 [中级治愈五场](src/gameTest/java/com/azhi/mushoku/magic/runtime/ExHealingGameTests.java)。[最后重打](runs/ex/release.log) 只改客户端光效，未重跑未变单测和独立服。[对账](runs/ex/audit.log) 确认 389 类、229 资源及新旧包差异仅 ClientHealing 和内部 Brush。[正式包契约](runs/ex/jar.log)通过。
+- [K、教材 36 组和十格](runs/ex/panel.log) · [29 本只读封面](runs/ex/covers-pixels.log) · [59 份悬停](runs/ex/tooltips-pixels.log) · [三模式实机 22 帧](runs/ex/light-green.log)。均在隔离的开发客户端完成。
+
+## 待办
+
+无本轮实现或验证待办。未授权合并。以后主线或各分支变化要重新预检。预检日志的首段对 main，后续段仅为同期功能支两两对照。若整合，保留双方注册、共用目录、UI、模式与测试，不能整份覆盖。未测公网多人、第三方模组和外部光影，未进入个人世界。
+
+## 踩过的坑
+
+- [隔离反证](runs/ex/proof.log) 保留检查逐次单撤，命中旧 ForestCheck 调用、错误末句、旧目录数、缺治愈配色、两级串模式、小数未满和固定 6 点，逐次还原 910 份输入并复验。8.1 到 47.3 直接相减再回加仅 47.299995。不要绕开 LivingHealEvent。中文末句也用设定原文 X-Healing。仅此术最后一行允许这个拉丁术名。
+- [光效撤修与恢复](runs/ex/lightproof.log) 实机血量正确时仍可能只照亮猪头轮廓。检查光效与消退帧同一位置的 3000 像素，单撤后 0，恢复后 2932。复测从本树运行 `.\gradlew.bat --offline --project-cache-dir .gradle/healingCheck -I dev/healing/check.gradle -PexHealing runClient`，需 Pillow，Gradle 自动传递判图失败。面板用 dev/panel/check.gradle 加 -PexHealingPages。
+- 此前 [首次编译失败](runs/ex/healing.log) 和 [首次判图失败](runs/ex/healing-fixed.log) 都已修复。隔离副本在 C:/Users/AZHI/mtr-ex-healing-proof-4b9f814b 和 C:/Users/AZHI/mtr-ex-healing-light-4b9f814b，只用于反证，不是工作分支。
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态
