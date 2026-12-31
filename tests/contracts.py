@@ -10,9 +10,13 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
+import math
 import re
+import struct
 import sys
+import zlib
 from zipfile import ZipFile
 from pathlib import Path
 
@@ -63,6 +67,55 @@ def validate_chant(rows, duration: int, count: int):
             raise ValueError(f"第 {i} 组缺英文重读或中文")
     if end != duration:
         raise ValueError("咒文未覆盖咏唱全程")
+
+
+def check_water_test_lanes(root: Path) -> list[str]:
+    """Compare the two southbound GameTests with their actual structure sizes before launch."""
+    tests = root / "src/gameTest"
+    try:
+        java = (tests / "java" / PKG / "magic/runtime/PlayerSpellGameTests.java").read_text(encoding="utf-8")
+        flight = (root / "src/main/java" / PKG / "magic/core/WaterBallFlight.java").read_text(encoding="utf-8")
+    except OSError as exc:
+        return [f"水弹场地检查缺少输入 {exc}"]
+    # Keep template names while ignoring commented-out annotations.
+    code = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], java)
+    code = re.sub(r"\s+", "", code)
+    lane = code.partition("BlockPoswaterLane(")[2].partition("@GameTest")[0]
+    start = re.search(r"absolutePos\(newBlockPos\((-?\d+),(-?\d+),(-?\d+)\)\)", lane)
+    reach = re.search(r"\bRANGE\s*=\s*(\d+(?:\.\d+)?)\s*;", JAVA_NON_CODE.sub("", flight))
+    if not start or not reach or "isPositionEntityTicking(" not in lane or "getBounds().contains(" not in lane:
+        return ["水弹场地须保留实际起点、射程及模板内区块运行检查"]
+    x, y, z = map(int, start.groups())
+    # The hand can start one cell ahead of the caster. The server also checks the real endpoint.
+    end = math.ceil(float(reach[1])) + 1
+    errors = []
+    for name, mob in (("hitMissAndWallEachSettleOnce", "pig"), ("shieldBlockCountsOnce", "target")):
+        case = re.search(r'@GameTest\(template="(\w+)"\)publicstaticvoid' + name + r'\(', code)
+        body = code[case.end():].partition("@GameTest")[0] if case else ""
+        target = re.search(mob + r"\.setPos\(p\.position\(\)\.add\(0,\d+,(\d+)\)\)", body)
+        if not target or "waterLane(h)" not in body or f"getEntity({mob}.getId())=={mob}" not in body:
+            errors.append(f"水弹 {name} 须沿测试弹道放置并确认目标进入实体索引")
+            continue
+        path = tests / "resources/data" / MOD_ID / "structure" / f"{case[1]}.nbt"
+        try:
+            data = gzip.decompress(path.read_bytes())
+            # Structure NBT stores size as a TAG_List of three TAG_Int values.
+            tag = b"\x09\x00\x04size\x03\x00\x00\x00\x03"
+            width, height, depth = struct.unpack_from(">iii", data, data.index(tag) + len(tag))
+        except (OSError, EOFError, ValueError, struct.error, zlib.error) as exc:
+            errors.append(f"水弹 {name} 无法读取 {path.name} 的模板尺寸 {exc}")
+            continue
+        # Only chunks intersecting the template are guaranteed to tick, even when neighbors load.
+        def covered(distance):
+            return sum(i // 16 <= (i + x) // 16 <= (i + width - 1) // 16
+                       and j // 16 <= (j + z + distance) // 16 <= (j + depth - 1) // 16
+                       for i in range(-16, 0) for j in range(16))
+
+        counts = [covered(d) for d in (0, int(target[1]), end)]
+        if min(counts) != 256 or not 0 <= y < height - 1:
+            errors.append(f"水弹 {name} 的 {path.name} 未覆盖完整弹道，起点、目标、掌前射程端点"
+                          f"覆盖偏移 {counts}（各需 256），起点高度 {y}，模板高 {height}")
+    return errors
 
 
 def check_slice_recording(root: Path) -> list[str]:
@@ -2294,6 +2347,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     spell_id = f"{MOD_ID}:water_waterball"
     effect = f"{MOD_ID}:water_ball"
     spell_dir = data / "spell"
+    errors.extend(check_water_test_lanes(root))
     errors.extend(check_full_timing_sources(root, spell_dir))
     errors.extend(check_ex_flame(root))
     errors.extend(check_rock_bullet(root))

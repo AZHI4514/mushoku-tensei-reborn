@@ -41,6 +41,7 @@
 
 ## 合并和交接前的回归检查
 
+- 水弹命中与盾牌场地由 `python tests/contracts.py` 按实际模板尺寸核对 256 种区块偏移。遇到随机 `Pig not hit` 等失败，先查目标是否进入实体索引、掌心出发的真实终点是否仍在运行区块。保留检查，只撤一个场地的模板选择验证快检能定位该场，不靠换随机位置重跑。
 - 冰霜刃按当前生存空手采收连续破块，旧版单层断言已废止。先跑 `python tests/contracts.py`，再用独立服查玻璃板脱开后的铁栏杆停点、两端保护否决和三术同墙。沙暴的顶点与片元各查一次。实机分别运行 `.\gradlew.bat --offline --project-cache-dir .gradle/sandstormCheck -I dev/sandstorm/check.gradle runClient` 和 `.\gradlew.bat --offline --project-cache-dir .gradle/edgeCheck -I dev/edge/check.gradle runClient`。确认自动判图和任务都通过。两项需 Pillow，沙暴另需 NumPy。
 - 多支优化共用表现时，用同一玩家、同一面墙对比两术结算。斜射测偏航与俯仰，厚墙、并排薄墙和隔空薄墙分别断言。截图按同一张图核对效果与 HUD。改真空波取帧时先用 `python -B dev/sonic-boom/test_verify.py` 检查远帧冒用、同刻选帧和无有效样本，再用 `python dev/sonic-boom/verify.py runs/sonicBoomCheck/<运行目录>` 复核对应实拍。两项都需 Pillow 和 NumPy。
 - 多支同时新增法术时，先跑 `python tests/contracts.py`。核对同名动作、插画、短咒、攻击射程及各实机驱动的输出目录。真实客户端分开验证无悬停书架与逐格悬停，快速弹道按画面插值或同刻连续帧取证。独立服另查同人切术和交互场景。详见下方合并技能。

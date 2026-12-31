@@ -288,7 +288,8 @@ public class PlayerSpellGameTests {
         target.setNoAi(true); target.setNoGravity(true);
         target.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
         target.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.SHIELD));
-        h.getLevel().addFreshEntity(target);
+        h.assertTrue(h.getLevel().addFreshEntity(target) && h.getLevel().getEntity(target.getId()) == target,
+                "Shield target absent from entity index at " + target.blockPosition());
         target.startUsingItem(InteractionHand.MAIN_HAND);
         for (int i = 0; i < 6; i++) target.tick();
         target.setYRot(180); target.setYHeadRot(180);
@@ -340,7 +341,17 @@ public class PlayerSpellGameTests {
             advance(p, 2);
             var balls = level.getEntitiesOfClass(WaterBallEntity.class, new AABB(origin).inflate(3), b -> b.getOwner() == p);
             h.assertTrue(balls.size() == (stage == 2 ? 0 : 1), "Spawn count " + balls.size() + " stage " + stage);
-            for (var ball : balls) for (int i = 0; i < 27 && !ball.isRemoved(); i++) ball.tick();
+            for (var ball : balls) {
+                var start = ball.position();
+                for (int i = 0; i < 27 && !ball.isRemoved(); i++) ball.tick();
+                // The palm is ahead of the eye. A full-range miss can finish in the next cell.
+                if (stage == 0) {
+                    h.assertTrue(ball.isRemoved() && Math.abs(start.distanceTo(ball.position()) - WaterBallFlight.RANGE) < 1e-6,
+                            "Miss did not fly the full range from the palm");
+                    h.assertTrue(h.getBounds().contains(ball.position()) && level.isPositionEntityTicking(ball.blockPosition()),
+                            "Water Ball miss ended outside the ticking template at " + ball.position());
+                }
+            }
             if (stage == 1) h.assertTrue(pig.getHealth() == 4, "Pig not hit");
             pig.discard();
             h.assertTrue(p.getData(PlayerMana.MANA) == 33 - 4 * stage && PlayerSpells.current(p).practice(Spell.School.WATER) == stage + 1, "Duplicate or missing settlement");
