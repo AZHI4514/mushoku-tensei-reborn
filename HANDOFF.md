@@ -1,3 +1,37 @@
+# HANDOFF · 五支优化集成｜2026-12-31
+
+## 当前状态
+
+本批基线为本地 main@7db6736b，五支依次合至 31898ffe。870ea833 修复冰霜刃斜射穿墙并补合并回归，53c899f7 修复真空波跨帧判分，64226ac3 统一双语击杀提示。无待裁决玩法。术式与教材各 28，起手协议 v5，冰霜刃同步增加俯仰，联机需两端同版。下方各支交接仅代表各自交付时点。
+
+[五支版本](runs/five-1231/pin.json)单独预览均无冲突。62 条路径，9 条共改，叠加后[冲突](runs/five-1231/merges.json)涉及三账和 `dev/textbooks/java/TooltipCheck.java`，无游戏代码文本冲突。冰结领域与爆音冲击波相邻悬停行均保留。[逐支审计](runs/five-1231/review.log)对照两个父提交、48 份独立文件、9 份合并内容、5 处删除及中英各 308 键。
+
+| 分支 | 最新提交 | 合并提交 | 验收 |
+| --- | --- | --- | --- |
+| fix/sandstorm-grains | f244d551 | 4804816c | [沙墙去线、掌前聚沙、旁观与清理 14 帧](runs/five-1231/c-sand-pixels.log)，玩法不变 |
+| fix/icicle-field-damage | 3134f490 | 82949c46 | 冰封即受 1 点冻伤，此后每 20 刻 1 点，保暖期间免伤仍定身。[霜边与生命](runs/five-1231/c-frost-pixels.log)、[救援与保存](runs/five-1231/c-field.log)、[原盘消融](runs/five-1231/c-reopen.log) |
+| fix/blade-crosshair | f77a85b4 | aebb7afe | 眼前沿发动时准星射出，[火断](runs/five-1231/c-slice.log)可穿偏心小洞，[冰霜刃](runs/five-1231/c-edge-pixels.log)旋转、单层切割、厚墙挡停 |
+| feature/sonic-blast-optimization | 06f6ec15 | 11bc64d2 | 直接伤害 15，按生存徒手采收，每路径最多三层，[实机平射高抛 7.034 格](runs/five-1231/c-blast.final.log)，[破墙和收尾](runs/five-1231/c-blast.final-pixels.log) |
+| fix/sonic-boom-vfx | 317eec4b | 31898ffe | 共享掌风和波面，保留宽 4、不破墙、11 点伤害，[实退 3.985 格](runs/five-1231/c-boom.final.log)，[同帧 30/32](runs/five-1231/focus-ad726955-13fa-4012-9455-7a8842755a07.log) |
+
+## 已改文件
+
+- [现行规则](RULES.md)与 [README](README.md) 对齐五支。保留原咒文和独立图标，删除旧弧刃渲染器、三份旧着色器与旧破坏标签。最后只补真空波[六个死亡提示值](runs/five-1231/message-delta.log)，使用真空波术名。
+- [冰霜刃](src/main/java/com/azhi/mushoku/magic/core/IcicleEdge.java)检查后排实际可能经过的列和高度。[单测](src/test/java/com/azhi/mushoku/magic/core/IcicleEdgeTest.java)与[实服](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcicleEdgeGameTests.java)覆盖斜射、厚墙、并排和隔空薄墙。[同人同墙](src/gameTest/java/com/azhi/mushoku/magic/runtime/MergedSpellBookGameTests.java)先真空波，再爆音冲击波，核对墙、伤害与上抛。
+- [契约](tests/contracts.py)核对冻伤先后、悬停数值、施放与取帧。[双语悬停](dev/textbooks/java/TooltipCheck.java)核对同值异义标签。[真空波像素检查](dev/sonic-boom/verify.py)失败会传给 runClient，另有[三项离线图像检查](dev/sonic-boom/test_verify.py)。[AGENTS](AGENTS.md)和本机 merge-branch-runtime-repair 已更新，[格式与 22 处链接](runs/five-1231/skill-final.log)通过。
+- 临时世界及主菜单位于 C:/Users/AZHI/mtr-five-1231 和 mtr-five-proof-1231。候选 [239 项 JUnit](runs/five-1231/candidate-audit.log)、[独立服 366 项](runs/five-1231/candidate-games.log)、[12 组客户端及 8 套驱动对账](runs/five-1231/drivers.log)通过。含[双语五尺寸和十格 HUD](runs/five-1231/c-panel.final.log)、[1008 组介绍](runs/five-1231/c-pages.final.log)、[57 组悬停](runs/five-1231/c-hover.final-pixels.log)、[28 本书架](runs/five-1231/c-covers.final-pixels.log)。后续取帧用原实拍重放，死亡提示用单独客户端复核。
+
+## 待办
+
+候选已通过，待主树验收。保留五支与两个既有未提交草稿树。未进入个人存档，未验公网多人、第三方保护模组和外置光影。
+
+## 踩过的坑
+
+- [冰霜刃单撤](runs/five-1231/proof-yaw.log)只替回旧后排计算。两项单测和一个实服场景命中，偏航 30° 厚墙掉落 2 块且墙后生命值 20→9。还原 900 份文件后单测 9/9、独立服 366/366。
+- [准星与九项快检](runs/five-1231/proof-extra.log)单撤或单点注错均退出 1，还原 0。取消帧曾有 64 个亮点来自十字准星，仅排除可见笔画，旁边 41 个残留像素照样失败。[单撤掌风](runs/five-1231/proof-palm.log)两视角聚风像素均为 0，游戏脚本虽过，Gradle 仍正确失败。[悬停同值换标签](runs/five-1231/proof-label.log)重复宽度 4 格被拦截，恢复 57/57。
+- [近帧单撤](runs/five-1231/proof-focus.log)只替回 verify.py，契约及图像检查均退出 1，恢复 901 份输入后退出 0。旧实现用 8 格处的 31/32 替代 4 格处的 21/32。现对同一张近帧检查波面、亮度和 HUD，缺陷样本被拒，两组实拍均 30/32。
+- [单撤中英死亡提示](runs/five-1231/proof-message.log)源码契约和真实客户端翻译都退出 1。恢复 901 份输入后均退出 0，[六条结果](runs/five-1231/proof-message-client-green.log)均带正确术名及双方姓名。仅验证游戏翻译组件，未实际击杀玩家。
+
 # HANDOFF · 沙暴去线｜2026-12-30
 
 ## 当前状态
