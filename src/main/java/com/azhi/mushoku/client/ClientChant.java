@@ -38,6 +38,7 @@ import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
+    private static final ResourceLocation WATER_SHIELD = ResourceLocation.parse(Spell.WATER_SHIELD);
     private static final ResourceLocation ICE_SMASH = ResourceLocation.parse(Spell.ICE_SMASH);
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation HEAT_EFFECT = ResourceLocation.parse(Spell.HEAT_HAND);
@@ -86,6 +87,7 @@ public final class ClientChant {
                           Handoff transition, double since, ChantPackets.Phase phase, ChantVerse.Track verses) {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
         Pose sample(double age) {
+            if (WATER_SHIELD.equals(effect)) return Flood.pose(age, clock.duration());
             if (FLOOD_EFFECT.equals(effect)) return Flood.pose(age, clock.duration());
             if (MIST_EFFECT.equals(effect)) return DeepMist.pose(age, clock.duration());
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
@@ -288,6 +290,11 @@ public final class ClientChant {
     public static double waterProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && WATER_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double waterShieldProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && WATER_SHIELD.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double iceSmashProgress(Player player, float partial) {

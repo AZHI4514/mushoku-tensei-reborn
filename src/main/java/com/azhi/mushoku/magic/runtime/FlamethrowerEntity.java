@@ -127,7 +127,8 @@ public final class FlamethrowerEntity extends SpellProjectile {
         if (!level().hasChunksAt(BlockPos.containing(path.getMinPosition()), BlockPos.containing(path.getMaxPosition())))
             return 0;
         var hit = level().clip(new ClipContext(position(), point, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, this));
-        return hit.getType() == HitResult.Type.MISS ? Double.POSITIVE_INFINITY : position().distanceTo(hit.getLocation());
+        double terrain = hit.getType() == HitResult.Type.MISS ? Double.POSITIVE_INFINITY : position().distanceTo(hit.getLocation());
+        return Math.min(terrain, WaterShieldEntity.obstruction(level(), position(), point));
     }
 
     @Override public boolean isAttackable() { return false; }

@@ -34,6 +34,7 @@ JAVA_NON_CODE = re.compile(
 )
 STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorch")
 SHADERS = {
+    "water_shield": (set(), {"Center", "Motion", "Shape", "Impact"}),
     "sonic_blast": ({"SceneDepth", "SceneColor", "Cover"}, {"Base", "Axis", "Right", "Motion"}),
     "fireball_burst": (set(), set()),
     "flame_slice": (set(), {"Motion"}),
@@ -552,6 +553,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
+    "WATER_SHIELD": "water_shield_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
     "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
@@ -737,6 +739,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "fire_heat_hand",
     "healing_healing",
     "water_flood_flush",
+    "water_water_shield",
     "water_ice_smash",
     "water_icicle_break",
     "wind_sonic_boom",
@@ -970,6 +973,86 @@ def check_rock_bullet(root: Path) -> list[str]:
                 errors.append(f"石弹注册、掌前或图像接线缺失 {path}")
     except (OSError, ValueError, TypeError) as exc:
         errors.append(f"石弹资源或接线缺失 {exc}")
+    return errors
+
+
+def check_water_shield(root: Path) -> list[str]:
+    """A clean merge can keep the shield and silently bypass it in one fire spell."""
+    errors = []
+    src = root / "src/main/java" / PKG
+    res = root / "src/main/resources"
+    assets = res / "assets" / MOD_ID
+
+    def code(name):
+        path = src / (name + ".java")
+        if not path.is_file():
+            return ""
+        java = path.read_text(encoding="utf-8")
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], java))
+
+    try:
+        name = "water_water_shield"
+        ident = f"{MOD_ID}:{name}"
+        data = json.loads((res / "data" / MOD_ID / "spell" / f"{name}.json").read_text(encoding="utf-8"))
+        if data != dict(id=ident, name=f"spell.{MOD_ID}.{name}", school="water", rank="beginner",
+                        mana=4, chant_ticks=100, recovery_ticks=0, activation="chant", effect=ident):
+            errors.append("水盾必须绑定水初级同名效果、耗魔 4、咏唱 100 刻")
+        chant = json.loads((assets / "chant" / f"{name}.json").read_text(encoding="utf-8"))
+        if ("".join(row["zh"] for row in chant) != "大地深处的清泉啊，喷涌成墙，挡住烈焰。水盾！"
+                or "".join(row["zh"] for row in chant[-2:]) != "喷涌成墙，挡住烈焰。水盾！"
+                or " ".join(row[k] for row in chant for k in ("lead", "stress", "tail") if row[k]) !=
+                "O clear spring from the depths of the earth, rise in a wall and hold back the flames. Water Shield!"):
+            errors.append("水盾双语补写或截短末句有误")
+        for loc, title in (("zh_cn", "水盾"), ("en_us", "Water Shield")):
+            lang = json.loads((assets / "lang" / f"{loc}.json").read_text(encoding="utf-8"))
+            if (any(lang.get(f"{kind}.{MOD_ID}.{name}") != title for kind in ("entity", "spell"))
+                    or not lang.get(f"magic.{MOD_ID}.shield_ground")):
+                errors.append(f"{loc} 水盾名称或落地提示错误")
+        art = (assets / "textures/gui/magic" / f"{name}.png").read_bytes()
+        paper = code("client/ui/PaperScreen")
+        if (art[16:24] != (96).to_bytes(4, "big") * 2 or 'WATER_SHIELD_ART=art("water_water_shield");' not in paper
+                or "caseSpell.WATER_SHIELD->WATER_SHIELD_ART;" not in paper):
+            errors.append("水盾须接入独立 96×96 面板、书页和 HUD 插画")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        errors.append(f"水盾资源缺失或无效 {exc}")
+    shield = code("magic/core/WaterShield")
+    if not all(k in shield for k in ("OFFSET=2;", "WIDTH=7;", "HEIGHT=4;", "DURATION=240;")):
+        errors.append("水盾须在前方 2 格形成宽 7 高 4 的球面并持续 240 刻")
+    row = code("client/ui/BookEffects").partition("caseSpell.WATER_SHIELD->")[2].partition(";")[0]
+    if not all(k in row for k in ('blocks("shield_offset",WaterShield.OFFSET)', 'blocks("wall_width",WaterShield.WIDTH)',
+                                   'blocks("shield_height",WaterShield.HEIGHT)', 'time("duration",WaterShield.DURATION)')):
+        errors.append("水盾悬停须随真实距离、尺寸与持续时间更新")
+    for site, token in (("FireballEntity", "shield.stopsBefore(trace.time)"),
+                        ("ExFlameEntity", "shield.stopsBefore(hit.time())"),
+                        ("ExodusFlameEntity", "ExodusTerrain.carve(owner,start,bounds,sweep,shield.time())"),
+                        ("FlameSliceEntity", "WaterShieldEntity.slice("),
+                        ("FlamethrowerEntity", "WaterShieldEntity.obstruction("),
+                        ("BurningPlace", "WaterShieldEntity.blocks("),
+                        ("ExFlameImpact", "WaterShieldEntity.blocks(level,from,to)"),
+                        ("ExodusTerrain", "WaterShieldEntity.blocks(level,stop,to)"),
+                        ("FlameExplosion", "WaterShieldEntity.blocks("),
+                        ("HeatHandCast", "WaterShieldEntity.blocks(level,eye,hit.getLocation())")):
+        if token not in code("magic/runtime/" + site):
+            errors.append(f"{site} 遗漏水盾拦截")
+    hover = (root / "dev/textbooks/java/TooltipCheck.java").read_text(encoding="utf-8")
+    pixels = (root / "dev/textbooks/verify_tooltips.py").read_text(encoding="utf-8")
+    exempt = re.search(r"if\s*\(\s*!Set\.of\(([^)]+)\)\.contains\(entry\.id", hover)
+    if not exempt or "Spell.WATER_SHIELD" not in exempt[1]:
+        errors.append("水盾悬停 Java 驱动误要求红色伤害")
+    if not re.search(r'damaging\s*=\s*not spell.endswith\(\([^)]*"_water_shield"', pixels):
+        errors.append("水盾悬停判图误要求红色伤害")
+    exodus = code("magic/runtime/ExodusFlameEntity")
+    if not 0 < exodus.find("if(shield.stopsBefore(stop)){shield.extinguish();discard();return;}") < exodus.find("FlameExplosion.detonate("):
+        errors.append("狱炎撞水盾必须先熄灭，禁止进入爆炸与铺火分支")
+    driver = root / "dev/water-shield"
+    config = (driver / "check.gradle").read_text(encoding="utf-8") if (driver / "check.gradle").is_file() else ""
+    if (not (driver / "pixels.py").is_file() or "commandLine 'python', 'dev/water-shield/pixels.py'" not in config
+            or "pixels.standardOutput.asText.get()" not in config):
+        errors.append("水盾实机必须执行判图并向 Gradle 传回失败")
+    render = code("client/vfx/ClientWaterShield")
+    if not all(k in render for k in ("registerEntityRenderer(ModEntities.WATER_SHIELD.get()", "ClientChant.waterShieldProgress(",
+                                     "LEQUAL_DEPTH_TEST", 'safeGetUniform("Impact")', 'safeGetUniform("Shape")')):
+        errors.append("水盾缺少实体、掌心、深度遮挡或撞击渲染接线")
     return errors
 
 
@@ -1808,6 +1891,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     registry = code(source / "magic/runtime/SpellEffects.java")
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
+            ("water_water_shield", "WATER_SHIELD", "WaterShieldEntity::raise"),
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
             ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
@@ -2352,6 +2436,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_ex_flame(root))
     errors.extend(check_rock_bullet(root))
     errors.extend(check_icicle_field(root))
+    errors.extend(check_water_shield(root))
     errors.extend(check_ice_smash(root))
     errors.extend(check_fireball(root))
 
@@ -2457,7 +2542,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 errors.append(f"{loc} 缺少封锁结界提示 {key}")
     spell = resource(spell_dir / "water_waterball.json")
     timings = {}
-    for name, duration, count in (("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
+    for name, duration, count in (("water_water_shield", 100, 4), ("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("healing_healing", 100, 4),
@@ -2937,6 +3022,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_pillar.json",
                      f"assets/{MOD_ID}/chant/earth_sandstorm.json",
                      f"assets/{MOD_ID}/chant/earth_hedgehog.json",
+                     f"assets/{MOD_ID}/chant/water_water_shield.json",
                      f"assets/{MOD_ID}/chant/water_ice_smash.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_blizzard_storm.json",
@@ -2960,7 +3046,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
         for art in ("gui/magic/healing_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/wind_sonic_boom", "gui/magic/wind_sonic_blast",
-                    "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash",
+                    "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash", "gui/magic/water_water_shield",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
@@ -2994,6 +3080,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for cls in ("magic/core/earth/RockBullet", "magic/runtime/RockBulletEntity", "client/vfx/RockBulletRenderer"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少石弹实现 {cls}")
+        for cls in ("magic/core/WaterShield", "magic/runtime/WaterShieldEntity", "client/vfx/ClientWaterShield"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少水盾实现 {cls}")
         for cls in ("magic/core/IcicleEdge", "magic/runtime/IcicleEdgeEntity", "client/vfx/IcicleEdgeRenderer",
                     "magic/core/IcicleBreak", "magic/runtime/IcicleBreakEntity",
                     "client/vfx/IcicleBreakRenderer", "client/vfx/IceCrystal"):

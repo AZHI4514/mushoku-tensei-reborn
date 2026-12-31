@@ -14,6 +14,7 @@ public final class ModItems {
     // Registries freeze before the server loads spell data. Mirror SpellCatalog.all() for shipped spells.
     public static final List<DeferredItem<SpellBook>> TEXTBOOKS = List.of(
             book(Spell.School.WATER, Spell.ICE_SMASH),
+            book(Spell.School.WATER, Spell.WATER_SHIELD),
             book(Spell.School.WATER, Spell.WATER),
             book(Spell.School.WATER, Spell.DEEP_MIST),
             book(Spell.School.WATER, Spell.FLOOD),

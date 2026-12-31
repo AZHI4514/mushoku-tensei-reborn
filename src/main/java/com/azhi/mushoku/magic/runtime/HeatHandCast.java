@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.HitResult;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -62,7 +63,9 @@ public final class HeatHandCast {
 
     private boolean warms(ServerPlayer target) {
         return target.level() == level && target.isAlive() && !target.isSpectator()
-                && HeatHand.warms(caster.distanceToSqr(target));
+                && HeatHand.warms(caster.distanceToSqr(target))
+                && (target == caster || !WaterShieldEntity.blocks(level,
+                caster.getBoundingBox().getCenter(), target.getBoundingBox().getCenter()));
     }
 
     static boolean isWarm(ServerPlayer player) {
@@ -99,7 +102,7 @@ public final class HeatHandCast {
         var end = eye.add(player.getLookAngle().normalize().scale(HeatHand.RANGE + 1e-7));
         if (!level.hasChunksAt(BlockPos.containing(eye), BlockPos.containing(end))) return Optional.empty();
         var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
-        if (hit.getType() != HitResult.Type.BLOCK
+        if (hit.getType() != HitResult.Type.BLOCK || WaterShieldEntity.blocks(level, eye, hit.getLocation())
                 || eye.distanceToSqr(hit.getLocation()) > HeatHand.RANGE * HeatHand.RANGE + 1e-8)
             return Optional.empty();
         var centre = hit.getBlockPos();
@@ -117,7 +120,8 @@ public final class HeatHandCast {
             if (level.isOutsideBuildHeight(pos) || !level.hasChunkAt(pos)) continue;
             var state = level.getBlockState(pos);
             var replacement = product(level, pos, state, evaporates);
-            if (replacement == null || !player.mayInteract(level, pos)) continue;
+            if (replacement == null || !player.mayInteract(level, pos)
+                    || WaterShieldEntity.blocks(level, eye, Vec3.atCenterOf(pos))) continue;
             if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled()
                     || level.getBlockState(pos) != state) continue;
             changed |= level.setBlock(pos, replacement, Block.UPDATE_ALL);

@@ -13,6 +13,7 @@ import com.azhi.mushoku.magic.core.IcicleEdge;
 import com.azhi.mushoku.magic.core.IcicleField;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.core.WaterShield;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
@@ -55,6 +56,9 @@ record BookEffects(Component left, Component right) {
                     hit(IceSmash.DAMAGE, IceSmash.RANGE),
                     projectile(IceSmash.RADIUS, IceSmash.SPEED),
                     row(time("ice_fade", IceSmash.BLOOM_TICKS), Component.empty()));
+            case Spell.WATER_SHIELD -> List.of(
+                    row(blocks("shield_offset", WaterShield.OFFSET), blocks("wall_width", WaterShield.WIDTH)),
+                    row(blocks("shield_height", WaterShield.HEIGHT), time("duration", WaterShield.DURATION)));
             case Spell.WATER -> List.of(
                     hit(WaterBallFlight.DAMAGE, WaterBallFlight.RANGE),
                     row(speed(WaterBallFlight.SPEED), time("lifetime", WaterBallFlight.MAX_AGE_TICKS)));

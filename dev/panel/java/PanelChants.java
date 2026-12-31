@@ -11,6 +11,7 @@ public final class PanelChants {
 
     public static void checkSpells() {
         check(Spell.ICE_SMASH, ModEntities.ICE_SMASH.get().getDescriptionId(), 4, 100);
+        check(Spell.WATER_SHIELD, ModEntities.WATER_SHIELD.get().getDescriptionId(), 4, 100);
         check(Spell.WATER, null, 3, 100);
         check(Spell.DEEP_MIST, null, 4, 160);
         check(Spell.FLOOD, null, 3, 160);

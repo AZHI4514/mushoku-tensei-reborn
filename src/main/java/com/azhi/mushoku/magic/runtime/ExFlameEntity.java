@@ -1,5 +1,6 @@
 package com.azhi.mushoku.magic.runtime;
 
+import com.azhi.mushoku.magic.core.fire.ExodusFlame;
 import com.azhi.mushoku.magic.core.fire.ExFlame;
 import com.azhi.mushoku.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -116,6 +117,13 @@ public final class ExFlameEntity extends SpellProjectile implements GeoEntity {
         for (var target : level.getEntities(this, bounds, other -> other != caster && canHitEntity(other)))
             hit = hit.nearer(start, delta, target.getBoundingBox(), false);
 
+        var shield = WaterShieldEntity.trace(level, bounds, start,
+                new ExodusFlame.Sweep(delta.x, delta.y, delta.z, ExFlame.RADIUS, ExFlame.RADIUS));
+        if (shield.stopsBefore(hit.time())) {
+            shield.extinguish();
+            discard();
+            return;
+        }
         if (hit.point() == null) {
             setPos(position().add(delta));
             travelled += step;

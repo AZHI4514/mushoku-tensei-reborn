@@ -5,6 +5,7 @@ import com.azhi.mushoku.client.ClientChant;
 import com.azhi.mushoku.client.FirstPersonCastEffects;
 import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.runtime.BurningPlaceView;
+import com.azhi.mushoku.magic.runtime.WaterShieldEntity;
 import com.azhi.mushoku.magic.runtime.CastAnchor;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -49,7 +50,8 @@ public final class ClientBurningPlace {
                 double angle = (i + .5) * (2 * Math.PI / distances.length);
                 var to = from.add(FireRing.RADIUS * Math.cos(angle), 0, FireRing.RADIUS * Math.sin(angle));
                 var ray = new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
-                distances[i] = (float) from.distanceTo(level.clip(ray).getLocation());
+                distances[i] = (float) Math.min(from.distanceTo(level.clip(ray).getLocation()),
+                        WaterShieldEntity.obstruction(level, from, to));
             }
         }
     }

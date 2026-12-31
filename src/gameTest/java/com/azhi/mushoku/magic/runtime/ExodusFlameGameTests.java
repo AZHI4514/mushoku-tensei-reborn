@@ -118,7 +118,7 @@ public class ExodusFlameGameTests {
         var delta = new Vec3(0, 0, ExodusFlame.SPEED);
         double radius = ExodusFlame.radius(ExodusFlame.SPEED);
         var sweep = new ExodusFlame.Sweep(delta.x, delta.y, delta.z, ExodusFlame.radius(0), radius);
-        return ExodusTerrain.carve(player, start, new AABB(start, start.add(delta)).inflate(radius + 1e-7), sweep);
+        return ExodusTerrain.carve(player, start, new AABB(start, start.add(delta)).inflate(radius + 1e-7), sweep, ExodusFlame.MISS);
     }
 
     @GameTest(template = "gametest_exodus")

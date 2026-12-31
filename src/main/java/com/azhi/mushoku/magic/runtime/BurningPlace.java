@@ -65,6 +65,7 @@ public final class BurningPlace {
                 }
             }
             if (available == null) continue;
+            if (WaterShieldEntity.blocks(level, player.getBoundingBox().getCenter(), target.getBoundingBox().getCenter())) continue;
             var ray = new ClipContext(player.getBoundingBox().getCenter(), target.getBoundingBox().getCenter(),
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
             if (level.clip(ray).getType() != HitResult.Type.MISS) continue;

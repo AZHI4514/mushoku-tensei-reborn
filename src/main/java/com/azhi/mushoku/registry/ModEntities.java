@@ -13,6 +13,7 @@ import com.azhi.mushoku.magic.runtime.FlameSliceEntity;
 import com.azhi.mushoku.magic.runtime.FlamethrowerEntity;
 import com.azhi.mushoku.magic.runtime.SonicBlastEntity;
 import com.azhi.mushoku.magic.runtime.FireballEntity;
+import com.azhi.mushoku.magic.runtime.WaterShieldEntity;
 import com.azhi.mushoku.magic.runtime.IceSmashEntity;
 import com.azhi.mushoku.magic.runtime.IcicleBreakEntity;
 import com.azhi.mushoku.magic.runtime.SonicBoomEntity;
@@ -115,6 +116,12 @@ public final class ModEntities {
                     .<EarthHedgehogEntity>of(EarthHedgehogEntity::new, MobCategory.MISC)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(.5F, .5F).build(Mushoku.MOD_ID + ":earth_hedgehog"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WaterShieldEntity>> WATER_SHIELD =
+            TYPES.register("water_water_shield", () -> EntityType.Builder
+                    .<WaterShieldEntity>of(WaterShieldEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(20).noSave().noSummon().fireImmune()
+                    .sized(.1F, .1F).build(Mushoku.MOD_ID + ":water_water_shield"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<IceSmashEntity>> ICE_SMASH =
             TYPES.register("water_ice_smash", () -> EntityType.Builder

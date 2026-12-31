@@ -21,13 +21,17 @@ final class FlameExplosion extends SimpleExplosionDamageCalculator {
     private final ServerPlayer caster;
     private final Map<BlockPos, Boolean> permissions = new HashMap<>();
 
-    private FlameExplosion(ServerPlayer caster) {
+    private final Vec3 fireOrigin;
+
+    private FlameExplosion(ServerPlayer caster, Vec3 fireOrigin) {
         super(true, false, Optional.of(0f), Optional.empty());
         this.caster = caster;
+        this.fireOrigin = fireOrigin;
     }
 
     static void detonate(ServerPlayer caster, Projectile shot, Vec3 point, float power) {
-        caster.serverLevel().explode(shot, null, new FlameExplosion(caster), point, power, false,
+        caster.serverLevel().explode(shot, null, new FlameExplosion(caster,
+                shot instanceof ExFlameEntity || shot instanceof ExodusFlameEntity ? point : null), point, power, false,
                 Level.ExplosionInteraction.BLOCK);
     }
 
@@ -43,7 +47,9 @@ final class FlameExplosion extends SimpleExplosionDamageCalculator {
         // Many rays can reach the same cell. Ask protection handlers once per candidate.
         if (state.isAir()) return false;
         var level = caster.serverLevel();
-        return permissions.computeIfAbsent(pos, p -> caster.mayBuild() && caster.mayInteract(level, p)
+        return permissions.computeIfAbsent(pos, p -> (fireOrigin == null
+                || !WaterShieldEntity.blocks(level, fireOrigin, Vec3.atCenterOf(p)))
+                && caster.mayBuild() && caster.mayInteract(level, p)
                 && !level.captureBlockSnapshots && !level.restoringBlockSnapshots
                 && !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, p, state, caster)).isCanceled()
                 && level.getBlockState(p) == state);
