@@ -1,4 +1,5 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/edgeCheck -I dev/edge/check.gradle runClient
+// Runs the Pillow check on the same captures. Replay with python dev/edge/verify_frames.py runs/edgeCheck/<run>
 allprojects { project ->
     layout.buildDirectory.set(file('build/edgeCheck'))
     def run = file("runs/edgeCheck/${UUID.randomUUID()}")
@@ -33,6 +34,15 @@ fullscreen:false
                 def result = report.getText('UTF-8').trim()
                 println result
                 if (!result.startsWith('PASS ')) throw new GradleException("Edge failure in $report")
+                def pixels = project.providers.exec {
+                    ignoreExitValue = true
+                    commandLine 'python', file('dev/edge/verify_frames.py').absolutePath, run.absolutePath
+                }
+                println pixels.standardOutput.asText.get()
+                if (pixels.result.get().exitValue != 0) {
+                    println pixels.standardError.asText.get()
+                    throw new GradleException("Edge pixel check failed in $run")
+                }
             }
         }
     }

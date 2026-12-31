@@ -744,15 +744,24 @@ def check_sandstorm(root: Path) -> list[str]:
                         or 'safeGetUniform("StormShape").set((float)cloud.height(),spread,scale)' not in compact):
                     errors.append("沙暴掌前和场地须共用同一体积沙尘材质")
         program = assets / "shaders/core/sandstorm.json"
-        shape = next((u for u in json.loads(program.read_text(encoding="utf-8"))["uniforms"]
-                      if u["name"] == "StormShape"), {})
+        spec = json.loads(program.read_text(encoding="utf-8"))
+        shape = next((u for u in spec["uniforms"] if u["name"] == "StormShape"), {})
+        # The name union across stages also accepts an old full-screen vertex pass.
+        vertex = program.with_suffix(".vsh").read_text(encoding="utf-8")
+        vertex = re.sub(r"\s+", "", JAVA_NON_CODE.sub("", vertex))
+        if (any(spec.get(stage) != f"{MOD_ID}:sandstorm" for stage in ("vertex", "fragment"))
+                or shape.get("type") != "float" or shape.get("count") != 3 or len(shape.get("values", [])) != 3
+                or "uniformvec3StormShape;" not in vertex or "uniformvec4StormCenter;" not in vertex
+                or "if(StormShape.z>1.0)" not in vertex or "gl_Position=vec4(corner," not in vertex
+                or "uv=corner*" not in vertex or "corner*=max(" not in vertex):
+            errors.append("沙暴顶点阶段须绑定三分量 StormShape 并按掌前范围裁剪投影与采样坐标")
         shader = program.with_suffix(".fsh").read_text(encoding="utf-8")
         shader = re.sub(r"\s+", "", JAVA_NON_CODE.sub("", shader))
         if "floatstreak=" in shader or "drift(total," in shader or "plane+=sign(ray.z)" in shader:
             errors.append("沙暴体积着色器不得恢复带状或晶格线条")
         if any(term in shader for term in ("grains(", "floatfleck=", "length(offset)")):
             errors.append("沙暴内外禁止叠加圆点飞砂")
-        if (shape.get("count") != 3 or "uniformvec3StormShape;" not in shader or "p*=StormShape.z;" not in shader
+        if ("uniformvec3StormShape;" not in shader or "p*=StormShape.z;" not in shader
                 or "density*StormShape.z" not in shader or "vec4dust=sand(" not in shader
                 or "texture(SceneDepth,uv).r" not in shader):
             errors.append("沙暴材质须按体积比例采样流动沙尘和光学厚度，保留场景深度遮挡")
@@ -2325,6 +2334,11 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     render = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", renderer.read_text(encoding="utf-8"))) if renderer.is_file() else ""
     if "doubleturn=rotation(edge,partial);" not in render or "returnIcicleEdge.spin(edge.tickCount+partial);" not in render:
         errors.append("冰霜刃旋转须走客户端连续时钟，重复距离包不得倒转")
+    edge_run = (root / "dev/edge/check.gradle").read_text(encoding="utf-8")
+    if ("dev/edge/verify_frames.py" not in edge_run or "run.absolutePath" not in edge_run
+            or "pixels.result.get().exitValue" not in edge_run
+            or 'throw new GradleException("Edge pixel check failed' not in edge_run):
+        errors.append("冰霜刃实机须自动检查当次破口、旋转和 HUD 并把失败传给 runClient")
     ice = "water_icicle_break"
     if resource(spell_dir / f"{ice}.json") != dict(
             id=f"{MOD_ID}:{ice}", name=f"spell.{MOD_ID}.{ice}", school="water", rank="intermediate",
