@@ -1,3 +1,31 @@
+# HANDOFF · 冰霜刃连续破块｜2026-12-31
+
+## 当前状态
+
+独立工作树 D:/Develop/mtr-edge-survival，分支 **fix/icicle-edge-survival**，从本地 main@bfcbb31c 建立。玩法、实机图和检查提交 0000e634，交接请取本支最新提交。**未合并、未推送。** 本支 [进度](NOTES.md) 与 [用户裁决](RULES.md) 在各文件顶部。下方历史数字只代表原工作树。
+
+- 用户选择沿用爆音冲击波的空手采收标准。冰刃在射程内连续切开木、土、玻璃等，掉落用空手表。石材、矿石、黑曜石、容器和受保护方块挡住任一处时整刃碎裂。保留宽 5、射程 32、每秒 32 格、单目标一次 11 点、耗魔 12。阵外穿界及眼位准星方向不变。
+- [源码契约](runs/edge-survival/contracts.log)、[单测 8 项及独立服 21 项](runs/edge-survival/edge-tests.log)、[射程端点 1 项](runs/edge-survival/range.log)、[完整 GameTest 源集编译](runs/edge-survival/full-compile.log)、[构建和运行资源](runs/edge-survival/release.log)、[成品契约](runs/edge-survival/jar.log)通过。[发行包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `7bcee6aeb232433b049404dfe32759365c5f0413f42b1e218aa50fb26ff39500`。388 类、224 资源与两套客户端和恢复后的独立服[逐项一致](runs/edge-survival/audit.log)。
+- [36 组中英 K 与教材](runs/edge-survival/pages.log)含三档、改键和三种宽度。[临时生存客户端](runs/edge-survival/edge-client.log)切穿五排，15 份桦木掉落，魔力 100→88。[选术、图标、冷却、碎裂和清理](runs/edge-survival/pixels.log)通过。[墙面前中后](runs/edge-survival/wall.png) · [新介绍图](docs/player-media/guide/icicle-edge.png)。悬停四项未改，沿用已核对同输入的主线双语实拍。本轮未重跑无关测试。
+
+## 已改文件
+
+- `IcicleEdgeEntity` 按实际接触距离处理，逐格检查徒手采收、边界、权限与事件。火把等没有碰撞体的方块按选取轮廓判断，保留水源。删除 `IcicleEdge` 后排几何和 `icicle_edge_cuttable.json`，不影响风术的三层限制。中英介绍、README、[规格](docs/specs/2026-12-31-icicle-edge-survival.md)和[计划](docs/plans/2026-12-31-icicle-edge-survival.md)同步。
+- `IcicleEdgeTest`、`IcicleEdgeGameTests`、`tests/contracts.py` 和 `dev/edge` 保留防回退检查。新版实机只用临时世界。若后续确有改动，用 `.\gradlew.bat --offline --project-cache-dir .gradle/edgeCheck -I dev/edge/check.gradle runClient`，再用 `python dev/edge/verify_frames.py runs/edgeCheck/<本次目录>` 查同组截图。仅更新介绍时使用 `dev/panel/check.gradle` 和 `-PedgePages`。
+
+## 待办
+
+[主线只读预检](runs/edge-survival/preflight.log)以本分支最终提交为准，main@bfcbb31c 是本支直接基线，无合并冲突。[同期沙暴工作树](runs/edge-survival/peer.log)按含未提交改动的快照检查，同改 README 和 tests/contracts.py 均可自动合并，三份账本顶部需保留双方记录。
+
+无待裁决玩法，按本轮用户要求停留在独立分支。未进入个人世界，未验公网多人、第三方领地模组和外部光影。联网公钥请求曾失败，未影响离线临时世界和实服。
+
+## 踩过的坑
+
+- [首次玻璃板失败](runs/edge-survival/neighbors-initial.log)因上一块被打碎后相邻连接属性变化。只对同种方块重新算形状和顺序，保护事件后换块仍然挡停。隔离只撤[邻接处理、判厚、材料、轮廓及文案](runs/edge-survival/proof.log)或[需工具限制](runs/edge-survival/tool.log)，原场景逐一命中目标错误，恢复 902 份输入后通过。仅替回旧版退场帧和分别放回旧标签、旧类也有[实拍反证](runs/edge-survival/pixel-proof.log)和[包反证](runs/edge-survival/jar-proof.log)。
+- 旧版实拍原本就能通过旋转、碎裂和 HUD 检查。现在还核对中央石墙露出、两侧木板未动。斜射和俯射不再要求厚木墙完整。隔离筛选脚本仅在本机 runs 内，首次筛选实际执行了本术整类，随后只追加射程场及指定反证。默认构建已切回完整 GameTest 源集。
+
+---
+
 # HANDOFF · 五支优化集成｜2026-12-31
 
 ## 当前状态
