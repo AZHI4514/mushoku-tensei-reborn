@@ -2,6 +2,8 @@
 
 ## 当前
 
+- 最终反证已完成｜候选 `b2251f66` 的隔离副本中，Confinement、IceBladeCast、Waterfalls、IcePillarData、WaterSplashCast、WaterShieldEntity、TornadoWeather 和冰刃驱动各自只撤对应修复，红例均命中目标断言，恢复后独立服均为 `488/488`。Confinement 回退会直接触发 5 个相关场景，修正版 proof 接受这些直接依赖失败并拒绝无关错误，见 `runs/wave-1231/withdraw-Confinement-game-{red,green}-corrected.log`。
+
 - [书封 43 格](runs/wave-1231/covers-pixels.log)、[87 悬停](runs/wave-1231/hover-pixels.log)与[冰刃实机](runs/wave-1231/ice-blade.log)通过。组合场首编误导入 StormRain 已改正，独立服 487/488，龙卷实测落点 9.002856，局地仍大雨，全局已晴，余魔 25。咏唱者视向经游戏量化，改按真实视线与指定地表交点验至 1e-6，待验。
 
 - 首修已验｜[构建、单测和 486/486 独立服](runs/wave-1231/g1.log)通过。[实机双语五尺寸 K 与十格](runs/wave-1231/panel.log)、[1548 组中英介绍](runs/wave-1231/pages.log)通过。新增水盾跨物理障壁、同一施术者大雨→龙卷放晴→中初两级治愈，待验。
