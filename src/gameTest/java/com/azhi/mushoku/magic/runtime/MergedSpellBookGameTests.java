@@ -212,6 +212,56 @@ public class MergedSpellBookGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "gametest_exodus", batch = "sandstorm_edge")
+    public static void sameWallKeepsSandstormAnchorAndDistinctCutLimits(GameTestHelper h) {
+        var start = new BlockPos(13, 3, 2);
+        var p = ConfinementGameTests.player(h, Vec3.atBottomCenterOf(h.absolutePos(start)),
+                Spell.SANDSTORM, ChantMastery.EMPTY);
+        PlayerMana.setCap(p, 120);
+        PlayerMana.fill(p);
+        for (var id : List.of(Spell.SONIC_BLAST, Spell.ICICLE_EDGE)) {
+            SpellCommands.grant(p, SpellData.catalog().find(id));
+            PlayerSpells.editBar(p, ResourceLocation.parse(id), true);
+        }
+        var wall = start.south(8).above();
+        for (int z = 0; z < 5; ++z) h.setBlock(wall.south(z), Blocks.OAK_PLANKS);
+        h.setBlock(wall.south(5), Blocks.STONE);
+        PlayerChants.start(p);
+        ConfinementGameTests.advance(p, 400);
+        var storm = SandstormField.current(p).getFirst();
+        h.assertTrue(storm.origin().closerThan(p.getEyePosition().add(0, 0, 7.5), .001)
+                && h.getBlockState(wall).is(Blocks.OAK_PLANKS) && p.getData(PlayerMana.MANA) == 57,
+                "Sandstorm must lock the visible face without breaking it");
+
+        var level = h.getLevel();
+        var nearby = p.getBoundingBox().inflate(4);
+        PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.SONIC_BLAST)));
+        PlayerChants.start(p);
+        ConfinementGameTests.advance(p, 240);
+        var blast = level.getEntitiesOfClass(SonicBlastEntity.class, nearby, e -> e.getOwner() == p).getFirst();
+        for (int i = 0; i < 8; ++i) level.tickNonPassenger(blast);
+        blast.discard();
+        for (int z = 0; z < 5; ++z) {
+            var state = h.getBlockState(wall.south(z));
+            h.assertTrue(z < 3 ? state.isAir() : state.is(Blocks.OAK_PLANKS), "Wrong Sonic Blast depth at " + z);
+        }
+        // Rebuild only the three removed cells and switch during both other spells' recovery.
+        for (int z = 0; z < 3; ++z) h.setBlock(wall.south(z), Blocks.OAK_PLANKS);
+        PlayerSpells.select(p, Optional.of(ResourceLocation.parse(Spell.ICICLE_EDGE)));
+        PlayerChants.start(p);
+        ConfinementGameTests.advance(p, 160);
+        var edge = level.getEntitiesOfClass(IcicleEdgeEntity.class, nearby, e -> e.getOwner() == p).getFirst();
+        h.runAfterDelay(9, () -> {
+            for (int z = 0; z < 5; ++z)
+                h.assertTrue(h.getBlockState(wall.south(z)).isAir(), "Ice inherited wind layer limit at " + z);
+            h.assertTrue(edge.distance() == 12.5 && edge.stopped() >= 0 && h.getBlockState(wall.south(5)).is(Blocks.STONE)
+                    && SandstormField.current(p).equals(List.of(storm)) && p.getData(PlayerMana.MANA) == 13,
+                    "Cutting the anchor moved the storm, bypassed stone or shared spell costs");
+            PlayerChants.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "gametest_fortress")
     public static void bothIceSpellsSharePracticeButNotRecovery(GameTestHelper h) {
         var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(7, 4, 3)));

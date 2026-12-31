@@ -5,9 +5,8 @@ import com.azhi.mushoku.magic.core.CastGeometry;
 import com.azhi.mushoku.magic.core.IcicleEdge;
 import com.azhi.mushoku.magic.core.IcicleEdge.Sweep;
 import com.azhi.mushoku.registry.ModEntities;
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -144,38 +143,45 @@ public final class IcicleEdgeEntity extends SpellProjectile {
         var max = BlockPos.containing(bounds.getMaxPosition());
         if (!level.hasChunksAt(min, max)) return 0;
         var context = CollisionContext.of(this);
-        var cuts = new PriorityQueue<>(Comparator.comparingDouble(Cut::distance).thenComparing(Cut::pos));
-        double stop = IcicleEdge.MISS;
-        // Find the earliest obstruction across the entire width before allowing any removals.
+        var pending = new ArrayList<Cut>();
+        double magicStop = IcicleEdge.MISS;
         for (var cursor : BlockPos.betweenClosed(min, max)) {
             var pos = cursor.immutable();
             var magic = ConfinementData.collision(level, pos, context, EarthCollision.at(level, pos, Shapes.empty()));
-            for (var box : magic.toAabbs()) stop = Math.min(stop, contact(sweep, box.move(pos)));
+            for (var box : magic.toAabbs()) magicStop = Math.min(magicStop, contact(sweep, box.move(pos)));
             var state = level.getBlockState(pos);
             double distance = contact(level, sweep, context, pos, state);
-            if (distance == IcicleEdge.MISS) continue;
-            if (!canCut(level, owner, pos, state)) stop = Math.min(stop, distance);
-            else cuts.add(new Cut(distance, pos, state));
+            if (distance != IcicleEdge.MISS) pending.add(new Cut(distance, pos, state));
         }
-        while (!cuts.isEmpty()) {
-            var hit = cuts.remove();
-            if (hit.distance >= stop - EPS) break;
-            var current = level.getBlockState(hit.pos);
-            if (current != hit.state) {
-                // Breaking a neighbour can detach a torch or reshape a connected pane.
-                // Re-sort its actual contact, but never approve a replacement block.
-                if (current.isAir() || current == current.getFluidState().createLegacyBlock()) continue;
-                if (!current.is(hit.state.getBlock()) || !canCut(level, owner, hit.pos, current)) return hit.distance;
-                double distance = contact(level, sweep, context, hit.pos, current);
-                if (distance < stop) cuts.add(new Cut(distance, hit.pos, current));
-                continue;
+        // Only this tick's short sweep is pending. A cut can retract a neighbouring pane
+        // or iron bar, so refresh changed shapes on BOTH sides of the harvest rule.
+        while (!pending.isEmpty()) {
+            double stop = magicStop;
+            Cut hit = null;
+            for (int i = 0; i < pending.size(); ++i) {
+                var cell = pending.get(i);
+                var current = level.getBlockState(cell.pos);
+                if (current != cell.state) {
+                    if (current.isAir() || current == current.getFluidState().createLegacyBlock()) continue;
+                    if (!current.is(cell.state.getBlock())) {
+                        stop = Math.min(stop, cell.distance);
+                        continue;
+                    }
+                    double distance = contact(level, sweep, context, cell.pos, current);
+                    pending.set(i, cell = new Cut(distance, cell.pos, current));
+                }
+                if (cell.distance == IcicleEdge.MISS) continue;
+                if (!canCut(level, owner, cell.pos, current)) stop = Math.min(stop, cell.distance);
+                else if (hit == null || cell.distance < hit.distance) hit = cell;
             }
+            if (hit == null || hit.distance >= stop - EPS) return stop;
             if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, hit.pos, hit.state, owner)).isCanceled()
                     || level.getBlockState(hit.pos) != hit.state
                     || !canCut(level, owner, hit.pos, hit.state)
                     || !level.destroyBlock(hit.pos, true, owner)) return hit.distance;
+            pending.remove(hit);
         }
-        return stop;
+        return magicStop;
     }
 
     private static boolean canCut(ServerLevel level, ServerPlayer owner, BlockPos pos, BlockState state) {

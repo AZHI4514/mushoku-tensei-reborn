@@ -463,6 +463,30 @@ public class IcicleEdgeGameTests {
         });
     }
 
+    @GameTest(template = "gametest_exodus", batch = "edge_neighbors")
+    public static void edgeRechecksIronBarsAfterTheirConnectingPaneBreaks(GameTestHelper h) {
+        var p = caster(h, SILENT);
+        var bars = EYE_ROW.south(6);
+        var plank = bars.east(2);
+        h.setBlock(bars, Blocks.IRON_BARS);
+        h.setBlock(bars.north(), Blocks.GLASS_PANE);
+        h.setBlock(plank, Blocks.OAK_PLANKS);
+        h.setBlock(plank.south(), Blocks.DIRT);
+        h.assertTrue(h.getBlockState(bars).getValue(BlockStateProperties.NORTH), "Missing initial bars connection");
+        var shot = cast(h, p, 6);
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(h.getBlockState(bars.north()).isAir() && h.getBlockState(bars).is(Blocks.IRON_BARS)
+                    && !h.getBlockState(bars).getValue(BlockStateProperties.NORTH), "Bars did not retract");
+            // Both contacts occur in tick four. The arm at 5.5 has disappeared, leaving the post at 5 + 15/16.
+            h.assertTrue(shot.stopped() >= 0 && Math.abs(shot.distance() - 5.9375) < .0001
+                    && h.getBlockState(plank).isAir() && drops(h, plank, Items.OAK_PLANKS) == 1
+                    && h.getBlockState(plank.south()).is(Blocks.DIRT),
+                    "Edge stopped at a vanished iron bar arm: distance=" + shot.distance()
+                            + ", plank=" + h.getBlockState(plank));
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "gametest_exodus", batch = "edge_tip")
     public static void edgeBlockedTipStopsBothWingsAndNewCoverWins(GameTestHelper h) {
         var p = caster(h, SILENT);
