@@ -1,11 +1,13 @@
 package com.azhi.mushoku.magic.core.fire;
 
+import com.azhi.mushoku.magic.core.CastGeometry;
 import com.azhi.mushoku.magic.core.CastGeometry.Vector;
 import com.azhi.mushoku.magic.core.CastingPose;
 
+import static com.azhi.mushoku.magic.core.CastGeometry.near;
 import static com.azhi.mushoku.magic.core.CastingPose.smooth;
 
-/** Level slash with swept-back tips. Only the centre line needs to clear an opening. */
+/** Aimed slash with swept-back tips. Only the centre line needs to clear an opening. */
 public final class FlameSlice {
     public static final int RANGE = 24;
     public static final float DAMAGE = 5;
@@ -21,10 +23,9 @@ public final class FlameSlice {
         return Math.min(SPEED, RANGE - distance);
     }
 
-    public static Edge horizontal(double yaw) {
-        double angle = Math.toRadians(yaw);
-        double sin = Math.sin(angle), cos = Math.cos(angle);
-        return new Edge(new Vector(-sin, 0, cos), new Vector(-cos, 0, -sin), new Vector(0, 1, 0));
+    public static Edge aimed(double yaw, double pitch) {
+        var aim = CastGeometry.look(yaw, pitch);
+        return new Edge(aim.forward(), aim.right(), aim.up());
     }
 
     public static double opening(double distance) {
@@ -57,12 +58,13 @@ public final class FlameSlice {
             return span.times(HALF_SPAN * u).plus(forward.times(-LAG * u * u));
         }
 
-        /** A block obstructs the centre line if its projection onto the span contains zero. */
-        public boolean blocksPassage(double centreX, double centreZ) {
-            double side = Math.abs(centreX * span.x() + centreZ * span.z());
-            double radius = .5 * (Math.abs(span.x()) + Math.abs(span.z()));
-            // Include the boundary so a shot along the seam of two blocks cannot cross a wall.
-            return side <= radius + 1e-7;
+        /** Clip the centre ray to a full block relative to the current position. Only the
+         * leading edge has thickness here, so a clear shot grazing a jamb can still pass. */
+        public Hit block(double x, double y, double z, double step) {
+            double enter = Math.max(near(x, .5, forward.x()), Math.max(near(y, .5, forward.y()), near(z, .5, forward.z())));
+            double exit = -Math.max(near(-x, .5, forward.x()), Math.max(near(-y, .5, forward.y()), near(-z, .5, forward.z())));
+            if (exit <= 0 || enter > exit + 1e-9 || enter > step + THICKNESS) return Hit.MISS;
+            return new Hit(Math.max(0, enter - THICKNESS) / step, 0);
         }
 
         public Sweep sweep(double distance) {

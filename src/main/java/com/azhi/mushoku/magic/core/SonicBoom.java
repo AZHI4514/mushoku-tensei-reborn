@@ -1,6 +1,5 @@
 package com.azhi.mushoku.magic.core;
 
-import com.azhi.mushoku.magic.core.CastGeometry.Vector;
 import com.azhi.mushoku.magic.core.fire.FlameSlice;
 
 import static com.azhi.mushoku.magic.core.CastingPose.smooth;
@@ -20,12 +19,7 @@ public final class SonicBoom {
 
     /** Keep a horizontal span even when looking straight up or straight down. */
     public static FlameSlice.Edge edge(double yaw, double pitch) {
-        var level = FlameSlice.horizontal(yaw);
-        double angle = Math.toRadians(pitch);
-        double sin = Math.sin(angle), cos = Math.cos(angle);
-        Vector forward = level.forward().times(cos).plus(level.normal().times(-sin));
-        Vector normal = level.normal().times(cos).plus(level.forward().times(sin));
-        return new FlameSlice.Edge(forward, level.span(), normal);
+        return FlameSlice.aimed(yaw, pitch);
     }
 
     public static CastingPose.Pose pose(double age, int duration) {

@@ -276,39 +276,67 @@ public class FlameSliceGameTests {
     }
 
     @GameTest(template = "gametest_exodus")
-    public static void sliceIgnoresPitchAndFreezesLaunchHeading(GameTestHelper h) {
-        var p = caster(h);
-        for (int pitch : new int[]{-90, 65, 90}) {
-            p.setYRot(-90);
+    public static void sliceLocksTheEyeRayAtRelease(GameTestHelper h) {
+        for (int pitch : new int[]{-35, 25, -90, 90}) {
+            var p = caster(h);
+            SpellCommands.grant(p, SpellData.catalog().find(Spell.FLAME_SLICE));
+            chant(p, 99);
+            p.setYRot(-37);
             p.setXRot(pitch);
-            var blade = launch(h, p);
+            var expected = p.getEyePosition().add(p.getLookAngle().scale(3.75));
+            PlayerChants.tick(new PlayerTickEvent.Post(p));
+            var blade = blades(p).getFirst();
             p.setYRot(0);
             p.setXRot(0);
-            travel(h, blade, 7);
-            h.assertTrue(Math.abs(blade.getY() - p.getEyeY()) < .0001
-                    && Math.abs(blade.getZ() - p.getZ()) < .0001 && Math.abs(blade.getX() - p.getX() - 10) < .0001,
-                    "Pitch changed level flight or yaw drifted at " + pitch + " degrees: " + blade.position());
+            travel(h, blade, 2);
+            h.assertTrue(blade.distance() == 3.75 && blade.position().closerThan(expected, .001),
+                    "Flame Slice missed release crosshair at " + pitch + ": " + blade.position() + " vs " + expected);
             blade.discard();
         }
         h.succeed();
     }
 
     @GameTest(template = "gametest_fortress")
-    public static void sliceKeepsTrackingSlotsWithoutSendingPitch(GameTestHelper h) {
+    public static void sliceClimbsThroughOneBlockHoleButNotItsJambs(GameTestHelper h) {
+        var p = caster(h);
+        p.setXRot((float) -Math.toDegrees(Math.atan(.36)));
+        var gap = FEET.south(5).above(3);
+        for (int x = -2; x <= 2; x++) for (int y = -2; y <= 1; y++) {
+            if (x != 0 || y != 0) h.setBlock(gap.offset(x, y, 0), Blocks.STONE);
+        }
+        var through = target(h, 0, 3.8, 8);
+        var flank = target(h, 1, 3.8, 8);
+        var low = target(h, 0, 0, 3);
+        var blade = launch(h, p);
+        travel(h, blade, 7);
+        h.assertTrue(blade.distance() == 10 && through.getHealth() == 15
+                && flank.getHealth() == 20 && low.getHealth() == 20, "Inclined 1x1 path or cover lost");
+        blade.discard();
+        h.setBlock(gap, Blocks.GLASS);
+        var blocked = launch(h, p);
+        travel(h, blocked, 7);
+        h.assertTrue(blocked.stopped() >= 0 && blocked.distance() > 4.5 && blocked.distance() < 5,
+                "Oblique centre ray ignored a solid block");
+        blocked.discard();
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_fortress")
+    public static void sliceSendsPitchWithoutShiftingTrackingSlots(GameTestHelper h) {
         var p = caster(h);
         p.setYRot(-90);
-        p.setXRot(60);
+        p.setXRot(-30);
         h.setBlock(FEET.east().above(), Blocks.STONE);
         var blade = launch(h, p);
         h.assertTrue(blade.stopped() >= 0 && blade.sparks() != 0, "Missing impact sample");
         // A player entering tracking range receives only values that differ from defaults.
         var data = blade.getEntityData().getNonDefaultValues();
         int yaw = data.stream().filter(v -> v.value().equals(-90f)).findFirst().orElseThrow().id();
-        h.assertTrue(data.stream().noneMatch(v -> v.id() == yaw + 1)
+        h.assertTrue(data.stream().anyMatch(v -> v.id() == yaw + 1 && v.value().equals(-30f))
                 && data.stream().anyMatch(v -> v.id() == yaw + 2 && v.value().equals((float) blade.distance()))
                 && data.stream().anyMatch(v -> v.id() == yaw + 3 && v.value().equals(blade.stopped()))
                 && data.stream().anyMatch(v -> v.id() == yaw + 4 && v.value().equals(blade.sparks())),
-                "Pitch sent or Flame Slice tracking IDs shifted: " + data);
+                "Missing pitch or Flame Slice tracking IDs shifted: " + data);
         blade.discard();
         h.succeed();
     }

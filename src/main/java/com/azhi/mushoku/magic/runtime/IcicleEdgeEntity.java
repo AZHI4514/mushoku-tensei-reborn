@@ -1,6 +1,7 @@
 package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.CastGeometry;
 import com.azhi.mushoku.magic.core.IcicleEdge;
 import com.azhi.mushoku.magic.core.IcicleEdge.Sweep;
 import com.azhi.mushoku.registry.ModEntities;
@@ -51,6 +52,8 @@ public final class IcicleEdgeEntity extends SpellProjectile {
             SynchedEntityData.defineId(IcicleEdgeEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Long> STOPPED =
             SynchedEntityData.defineId(IcicleEdgeEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Float> PITCH =
+            SynchedEntityData.defineId(IcicleEdgeEntity.class, EntityDataSerializers.FLOAT);
     private static final double EPS = 1e-7;
     private final Set<UUID> struck = new HashSet<>();
     private long fired;
@@ -62,10 +65,10 @@ public final class IcicleEdgeEntity extends SpellProjectile {
     }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(YAW, 0f).define(TRAVEL, 0f).define(STOPPED, -1L);
+        builder.define(YAW, 0f).define(TRAVEL, 0f).define(STOPPED, -1L).define(PITCH, 0f);
     }
 
-    public float heading() { return entityData.get(YAW); }
+    public CastGeometry.Aim aim() { return CastGeometry.look(entityData.get(YAW), entityData.get(PITCH)); }
     public double distance() { return entityData.get(TRAVEL); }
     public long stopped() { return entityData.get(STOPPED); }
 
@@ -73,8 +76,9 @@ public final class IcicleEdgeEntity extends SpellProjectile {
         var level = caster.serverLevel();
         var edge = new IcicleEdgeEntity(ModEntities.ICICLE_EDGE.get(), level);
         edge.attackFrom(caster);
-        edge.setPos(caster.getBoundingBox().getCenter());
+        edge.setPos(caster.getEyePosition());
         edge.entityData.set(YAW, caster.getYRot());
+        edge.entityData.set(PITCH, caster.getXRot());
         edge.fired = level.getGameTime();
         if (!level.addFreshEntity(edge)) return false;
         level.playSound(null, edge.blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1, 1.3f);
@@ -97,16 +101,18 @@ public final class IcicleEdgeEntity extends SpellProjectile {
     }
 
     private double contact(Sweep sweep, AABB box) {
-        if (getY() < box.minY || getY() >= box.maxY) return IcicleEdge.MISS;
-        return sweep.contact(box.minX - getX(), box.minZ - getZ(), box.maxX - getX(), box.maxZ - getZ());
+        return sweep.contact(box.minX - getX(), box.minY - getY(), box.minZ - getZ(),
+                box.maxX - getX(), box.maxY - getY(), box.maxZ - getZ());
     }
 
     private void advance(ServerLevel level, ServerPlayer owner) {
-        var sweep = IcicleEdge.sweep(heading(), Math.min(IcicleEdge.SPEED, IcicleEdge.RANGE - travelled));
-        var forward = new Vec3(sweep.x(), 0, sweep.z());
+        var aim = aim();
+        var sweep = new Sweep(aim, Math.min(IcicleEdge.SPEED, IcicleEdge.RANGE - travelled));
+        var f = aim.forward();
+        var forward = new Vec3(f.x(), f.y(), f.z());
         var bounds = new AABB(position(), position().add(forward.scale(sweep.step()))).inflate(
-                Math.abs(sweep.z()) * IcicleEdge.WIDTH * .5 + EPS, EPS,
-                Math.abs(sweep.x()) * IcicleEdge.WIDTH * .5 + EPS);
+                Math.abs(aim.right().x()) * IcicleEdge.WIDTH * .5 + EPS, EPS,
+                Math.abs(aim.right().z()) * IcicleEdge.WIDTH * .5 + EPS);
         double stop = cut(level, owner, sweep, bounds);
         var damage = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(WATER), this, owner);
@@ -169,10 +175,14 @@ public final class IcicleEdgeEntity extends SpellProjectile {
                 || state.hasBlockEntity() || state.getDestroySpeed(level, pos) < 0 || !owner.mayBuild()
                 || !owner.mayInteract(level, pos) || !level.getWorldBorder().isWithinBounds(pos)
                 || level.captureBlockSnapshots || level.restoringBlockSnapshots) return false;
-        var behind = pos.offset(sweep.nextX(), 0, sweep.nextZ());
-        if (!level.hasChunkAt(behind) || !level.getWorldBorder().isWithinBounds(behind)) return false;
-        for (var part : level.getBlockState(behind).getCollisionShape(level, behind, context).toAabbs()) {
-            if (getY() >= behind.getY() + part.minY && getY() < behind.getY() + part.maxY) return false;
+        // Both cells fit within two block diagonals, even across a tick boundary.
+        var extended = new Sweep(sweep.aim(), sweep.step() + 2 * Math.sqrt(3));
+        for (var offset : sweep.backingLayer()) {
+            var behind = pos.offset(offset.x(), offset.y(), offset.z());
+            if (!level.hasChunkAt(behind) || !level.getWorldBorder().isWithinBounds(behind)) return false;
+            for (var part : level.getBlockState(behind).getCollisionShape(level, behind, context).toAabbs()) {
+                if (contact(extended, part.move(behind)) != IcicleEdge.MISS) return false;
+            }
         }
         return true;
     }

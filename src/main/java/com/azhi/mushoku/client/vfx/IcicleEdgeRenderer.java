@@ -3,6 +3,7 @@ package com.azhi.mushoku.client.vfx;
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.ClientChant;
 import com.azhi.mushoku.client.FirstPersonCastEffects;
+import com.azhi.mushoku.magic.core.CastGeometry;
 import com.azhi.mushoku.magic.core.IcicleEdge;
 import com.azhi.mushoku.magic.core.vfx.CrystalGrowth;
 import com.azhi.mushoku.magic.runtime.CastAnchor;
@@ -56,9 +57,7 @@ public final class IcicleEdgeRenderer extends EntityRenderer<IcicleEdgeEntity> {
             var palm = local ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
                     : CastAnchor.hand(player, partial, ClientChant.pose(player, partial));
             var aim = player.getViewVector(partial);
-            var right = aim.cross(new Vec3(0, 1, 0));
-            if (right.lengthSqr() < .001) right = new Vec3(1, 0, 0);
-            right = right.normalize();
+            var right = vec(CastGeometry.look(player.getViewYRot(partial), player.getViewXRot(partial)).right());
             var up = right.cross(aim);
             var canvas = new WaterCanvas(event.getCamera(), buffers.getBuffer(type));
             double radius = (local ? .17 : .57 * player.getScale()) * CrystalGrowth.growth(progress);
@@ -78,7 +77,7 @@ public final class IcicleEdgeRenderer extends EntityRenderer<IcicleEdgeEntity> {
         buffers.endBatch(type);
     }
 
-    private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static Vec3 vec(CastGeometry.Vector v) { return new Vec3(v.x(), v.y(), v.z()); }
 
     public static double rotation(IcicleEdgeEntity edge, float partial) {
         // The server can send two positions together or none for a client tick.
@@ -90,9 +89,10 @@ public final class IcicleEdgeRenderer extends EntityRenderer<IcicleEdgeEntity> {
                                  MultiBufferSource buffers, int light) {
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         var canvas = new WaterCanvas(camera, buffers.getBuffer(RenderType.debugQuads()));
-        var heading = IcicleEdge.sweep(edge.heading(), 0);
-        var forward = new Vec3(heading.x(), 0, heading.z());
-        var right = forward.cross(UP);
+        var aim = edge.aim();
+        var forward = vec(aim.forward());
+        var right = vec(aim.right());
+        var up = vec(aim.up());
         double radius = IcicleEdge.WIDTH * .5;
         if (edge.stopped() >= 0) {
             double age = Math.max(0, edge.level().getGameTime() - edge.stopped() + partial);
@@ -111,7 +111,7 @@ public final class IcicleEdgeRenderer extends EntityRenderer<IcicleEdgeEntity> {
         for (int i = 0; i < 12; i++) {
             double lag = (travel * .45 + i * .618) % 1;
             var chip = centre.add(right.scale(Math.cos(turn - lag + i) * size * .92))
-                    .add(forward.scale(-lag * size)).add(0, .18 * Math.sin(i + lag * 6), 0);
+                    .add(forward.scale(-lag * size)).add(up.scale(.18 * Math.sin(i + lag * 6)));
             IceMesh.chip(canvas, chip, .11 * (1 - lag), turn + i, 1 - lag);
         }
     }
@@ -155,11 +155,12 @@ public final class IcicleEdgeRenderer extends EntityRenderer<IcicleEdgeEntity> {
     private static void shatter(WaterCanvas c, Vec3 centre, Vec3 right, Vec3 forward, double age) {
         double fade = 1 - smooth(age / IcicleEdge.SHATTER_TICKS);
         if (fade <= 0) return;
+        var up = right.cross(forward);
         for (int i = 0; i < 38; i++) {
             var f = IcicleEdge.fragment(i, age);
             var tip = centre.add(right.scale((i / 37.0 - .5) * IcicleEdge.WIDTH))
                     .subtract(forward.scale(.1 + .65 * age / IcicleEdge.SHATTER_TICKS)).add(f.x(), f.y(), f.z());
-            var axis = right.scale(Math.cos(f.turn())).add(UP.scale(Math.sin(f.turn())));
+            var axis = right.scale(Math.cos(f.turn())).add(up.scale(Math.sin(f.turn())));
             IceCrystal.draw(c, tip, axis, (.18 + i % 6 * .09) * f.scale(), f.turn(), fade);
         }
     }

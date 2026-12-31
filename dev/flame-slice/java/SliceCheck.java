@@ -56,6 +56,7 @@ public final class SliceCheck {
     private static volatile boolean ready;
     private static int ticks, world, frames;
     private static BlockPos base;
+    private static final float PITCH = (float) -Math.toDegrees(Math.atan(2.0 / 9));
     private static Villager front, flank, distant, covered;
     private static volatile String settlement = "no sample";
     private static volatile boolean damage;
@@ -97,13 +98,13 @@ public final class SliceCheck {
                 PlayerMana.fill(player);
                 SpellCommands.grant(player, SpellData.catalog().find(Spell.FLAME_SLICE));
                 for (int x = -6; x <= 6; x++) for (int y = 0; y < 5; y++) {
-                    if (x == 0 && y == 1) continue;
+                    if (x == 0 && y == 3) continue;
                     level.setBlockAndUpdate(base.offset(x, y, 9),
                             (x % 3 == 0 ? Blocks.DEEPSLATE_TILES : Blocks.STONE_BRICKS).defaultBlockState());
                 }
                 front = dummy(level, 0, 4);
                 flank = dummy(level, 1.85, 6.4);
-                level.setBlockAndUpdate(base.offset(0, 1, 12), Blocks.GLASS_PANE.defaultBlockState());
+                level.setBlockAndUpdate(base.offset(0, 4, 12), Blocks.GLASS_PANE.defaultBlockState());
                 distant = dummy(level, 0, 18);
                 covered = dummy(level, 1, 18);
                 ready = true;
@@ -112,7 +113,7 @@ public final class SliceCheck {
         if (!ready) return;
         mc.setWindowActive(true);
         world++;
-        mc.player.setXRot(0);
+        mc.player.setXRot(world >= 165 && world <= 250 ? PITCH : 0);
         mc.player.setYRot(0);
         var key = InputConstants.getKey("key.keyboard.r");
         // Sidestep during the third-person cast to expose any detached palm effect.
@@ -139,7 +140,7 @@ public final class SliceCheck {
                     distant.discard();
                     covered.discard();
                     // Close the same window for the next two shots.
-                    p.serverLevel().setBlockAndUpdate(base.offset(0, 1, 9), Blocks.DEEPSLATE_TILES.defaultBlockState());
+                    p.serverLevel().setBlockAndUpdate(base.offset(0, 3, 9), Blocks.DEEPSLATE_TILES.defaultBlockState());
                     p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
                             .withMastery(Spell.School.FIRE, new ChantMastery(THRESHOLD, THRESHOLD, 0)));
                     PlayerSpells.sync(p);
@@ -164,9 +165,9 @@ public final class SliceCheck {
                 server.execute(() -> {
                     var level = server.overworld();
                     var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "Crossing"));
-                    other.setPos(Vec3.atBottomCenterOf(base.offset(5, 0, 5)));
+                    other.setPos(Vec3.atBottomCenterOf(base.offset(5, 1, 5)));
                     other.setYRot(90);
-                    other.setXRot(-60);
+                    other.setXRot(12);
                     if (hidden) {
                         for (int x = -6; x <= 6; x++) for (int y = 0; y < 6; y++)
                             level.setBlockAndUpdate(base.offset(x, y, 2), Blocks.STONE.defaultBlockState());
@@ -178,7 +179,7 @@ public final class SliceCheck {
                 boolean pass = CAPTURES.containsAll(Set.of("first", "third", "flight", "impact", "side", "silent",
                         "cancelled", "after", "covered", "third-flight", "through", "range")) && damage && displacement > 2
                         && cancelMana == 100 && fullMana == 96 && shortMana == 92 && mc.player.getData(PlayerMana.MANA) == 88
-                        && mc.level.getBlockState(base.offset(0, 1, 9)).is(Blocks.DEEPSLATE_TILES)
+                        && mc.level.getBlockState(base.offset(0, 3, 9)).is(Blocks.DEEPSLATE_TILES)
                         && mc.level.getEntitiesOfClass(FlameSliceEntity.class, mc.player.getBoundingBox().inflate(32)).isEmpty();
                 finish(mc, (pass ? "PASS" : "FAIL") + " key, cancel, first, third, silent, off-centre 1x1, pane, 24m, hit, side, obstruction, cleanup");
             }
@@ -187,7 +188,8 @@ public final class SliceCheck {
 
     private static Villager dummy(ServerLevel level, double x, double z) {
         var villager = new Villager(EntityType.VILLAGER, level);
-        villager.setPos(Vec3.atBottomCenterOf(base).add(x, 0, z));
+        villager.setPos(Vec3.atBottomCenterOf(base).add(x, .7 + z * 2 / 9, z));
+        villager.setNoGravity(true);
         villager.setNoAi(true);
         level.addFreshEntity(villager);
         return villager;
@@ -212,6 +214,20 @@ public final class SliceCheck {
             if (world >= AFTER) picture = "after";
         }
         if (shot != null) {
+            if (shot.distance() > 0 && (world < 251 || world >= 395)) {
+                boolean side = world >= 395;
+                var start = Vec3.atBottomCenterOf(side ? base.offset(5, 1, 5) : base)
+                        .add(side ? 0 : .25, mc.player.getEyeHeight(), 0);
+                var direction = (side ? new Vec3(-1, -Math.tan(Math.toRadians(12)), 0)
+                        : new Vec3(0, 2.0 / 9, 1)).normalize();
+                var expected = start.add(direction.scale(shot.distance()));
+                var f = shot.edge().forward();
+                if (!shot.position().closerThan(expected, .002)
+                        || !direction.closerThan(new Vec3(f.x(), f.y(), f.z()), .0001)) {
+                    finish(mc, "FAIL tilted flame " + shot.position() + " vs " + expected + " " + f);
+                    return;
+                }
+            }
             if (shot.stopped() < 0 && shot.distance() >= 3.75 && shot.distance() <= 6.25) {
                 if (world < 245) picture = "flight";
                 else if (world < 341) picture = "third-flight";

@@ -131,6 +131,31 @@ def check_sonic_boom(source: Path, data: Path, assets: Path) -> list[str]:
     return errors
 
 
+def check_blade_aim(source: Path) -> list[str]:
+    """在启动游戏前拦住单边回退到腰间、丢失俯仰同步或渲染仍平飞。"""
+    errors = []
+    for name, entity, view in (("火断", "FlameSliceEntity", "ClientFlameSlice"),
+                               ("冰霜刃", "IcicleEdgeEntity", "IcicleEdgeRenderer")):
+        try:
+            def code(path):
+                java = (source / f"{path}.java").read_text(encoding="utf-8")
+                return "".join(JAVA_NON_CODE.sub("", java).split())
+
+            server = code("magic/runtime/" + entity)
+            launch = server.partition("staticbooleanlaunch(")[2].partition("addFreshEntity(")[0]
+            if ".setPos(caster.getEyePosition())" not in launch:
+                errors.append(f"{name}发射起点须为施法者眼位")
+            if (".set(YAW,caster.getYRot())" not in launch or ".set(PITCH,caster.getXRot())" not in launch
+                    or "(entityData.get(YAW),entityData.get(PITCH))" not in server):
+                errors.append(f"{name}须在发动时同步并使用准星偏航和俯仰")
+            render = code("client/vfx/" + view)
+            if ("blade.edge()" if name == "火断" else "edge.aim()") not in render:
+                errors.append(f"{name}渲染须使用已同步的刃面方向")
+        except OSError as exc:
+            errors.append(f"{name}准星检查缺文件 {exc}")
+    return errors
+
+
 def check_flame_slice(source: Path, data: Path, assets: Path) -> list[str]:
     errors = []
     name = "fire_flame_slice"
@@ -512,10 +537,10 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
         errors.append(f"{locale} 土砦的书页与 K 面板须说明跳过占用格")
     # Both pages use the rebindable hint. Catch the former close-range text even when the key is valid.
     blade = str(translations.get(f"ui.{MOD_ID}.flame_slice_hint", ""))
-    passage = (r"平飞\s*24\s*格.*非整块.*(?<!\d)1×1\s*洞口" if locale == "zh_cn"
-               else r"\blevel\b.*\b24 blocks\b.*\bpartial blocks\b.*\b1×1 openings\b")
+    passage = (r"准星.*\b24\s*格.*非整块.*(?<!\d)1×1\s*洞口" if locale == "zh_cn"
+               else r"\b24 blocks\b.*\bcrosshair\b.*\bpartial blocks\b.*\b1×1 openings\b")
     if not re.search(passage, blade, re.I):
-        errors.append(f"{locale} 火断介绍须保留平飞 24 格、非整块和 1×1 洞口")
+        errors.append(f"{locale} 火断介绍须保留准星方向、24 格、非整块和 1×1 洞口")
     # Lightning has its own post-strike fade. The archived king-rank timer is not a player hint.
     fade = r"(?<![\d.])(?:3|三)\s*秒" if locale == "zh_cn" else r"(?<![\d.])3\s*s(?:econds?)?\b"
     if not re.search(fade, str(translations.get(f"ui.{MOD_ID}.lightning_hint", "")), re.I):
@@ -2196,12 +2221,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             id=f"{MOD_ID}:{edge}", name=f"spell.{MOD_ID}.{edge}", school="water", rank="intermediate",
             mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{edge}"):
         errors.append("冰霜刃应为水中级，耗魔 12、咏唱 160、冷却 10 tick")
-    for loc, title, terms in (("zh_cn", "冰霜刃", ("平飞", "单层", "掉落")),
-                              ("en_us", "Icicle Edge", ("spinning", "one layer", "drops"))):
+    for loc, title, terms in (("zh_cn", "冰霜刃", ("准星", "旋", "单层", "掉落")),
+                              ("en_us", "Icicle Edge", ("crosshair", "spinning", "one layer", "drops"))):
         lang = resource(lang_dir / f"{loc}.json")
         if (lang.get(f"spell.{MOD_ID}.{edge}") != title or lang.get(f"entity.{MOD_ID}.{edge}") != title
                 or not all(x in lang.get(f"ui.{MOD_ID}.edge_hint", "") for x in terms)):
-            errors.append(f"{loc} 冰霜刃名称、旋转、单层切割或掉落介绍缺失")
+            errors.append(f"{loc} 冰霜刃名称、准星方向、旋转、单层切割或掉落介绍缺失")
     renderer = root / "src/main/java" / PKG / "client/vfx/IcicleEdgeRenderer.java"
     render = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", renderer.read_text(encoding="utf-8"))) if renderer.is_file() else ""
     if "doubleturn=rotation(edge,partial);" not in render or "returnIcicleEdge.spin(edge.tickCount+partial);" not in render:
@@ -2391,6 +2416,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_exodus(source, data, assets, root))
     errors.extend(check_sonic_boom(source, data, assets))
     errors.extend(check_flame_slice(source, data, assets))
+    errors.extend(check_blade_aim(source))
     errors.extend(check_slice_recording(root))
     fire_id = f"{MOD_ID}:fire_burning_place"
     fire = resource(spell_dir / "fire_burning_place.json")
