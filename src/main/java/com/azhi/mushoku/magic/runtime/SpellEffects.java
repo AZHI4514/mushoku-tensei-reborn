@@ -13,6 +13,7 @@ public final class SpellEffects {
         register(Spell.CONFINEMENT, PlayerChants::activateConfinement);
         register(Spell.ICE_SMASH, IceSmashEntity::launch);
         register(Spell.WATER_EFFECT, WaterBallEntity::launch);
+        register(Spell.WATER_CANNON, WaterCannonEntity::launch);
         register(Spell.SONIC_BLAST, SonicBlastEntity::launch);
         register(Spell.ROCK_BULLET, RockBulletEntity::launch);
         register(Spell.SANDSTORM, SandstormField::activate);

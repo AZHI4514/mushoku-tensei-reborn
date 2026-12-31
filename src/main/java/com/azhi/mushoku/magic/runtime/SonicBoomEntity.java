@@ -23,7 +23,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
@@ -32,7 +31,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
-import net.neoforged.neoforge.common.CommonHooks;
 
 /** The centre passes through a single opening. Each hit must also clear its own lane. */
 public final class SonicBoomEntity extends SpellProjectile {
@@ -118,19 +116,8 @@ public final class SonicBoomEntity extends SpellProjectile {
         return Double.isFinite(wallFraction(level, start, end));
     }
 
-    // Wind is in no_knockback. Vanilla would otherwise add a second, sometimes random,
-    // horizontal impulse. Keep the NeoForge veto and the target's knockback resistance.
     private static void drive(LivingEntity target, Vec3 forward) {
-        var push = CommonHooks.onLivingKnockBack(target, (float) SonicBoom.IMPULSE, -forward.x, -forward.z);
-        if (push.isCanceled()) return;
-        double strength = push.getStrength() * (1 - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
-        if (strength <= 0) return;
-        // A resting mob retains a negative vertical velocity from its last gravity tick.
-        // Cancel only that ground reaction. Keep jumps and the momentum of falling targets.
-        double down = target.onGround() ? Math.min(0, target.getDeltaMovement().y) : 0;
-        double lift = (forward.y + SonicBoom.LIFT / SonicBoom.IMPULSE) * strength;
-        target.push(-push.getRatioX() * strength, lift - down, -push.getRatioZ() * strength);
-        target.hurtMarked = true;
+        drive(target, forward, SonicBoom.IMPULSE, SonicBoom.LIFT);
     }
 
     private void advance(ServerLevel level, ServerPlayer owner) {

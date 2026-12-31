@@ -1,3 +1,25 @@
+# HANDOFF · 水炮｜2026-12-31
+
+## 当前状态
+
+feature/water-cannon 位于 C:/Users/AZHI/mtr-water-cannon，基于 main@4b9f814b。水炮实现、检查和实机已完成。只读预检通过，不合并、不推送。
+
+正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar` SHA-256 为 `1be71c1847fd58037ec8501193c83517ee698ca94c028a8d41f95cdcb04c356f`。本支当前改动仍是未提交工作区，保留给用户审阅。
+
+## 已改文件
+
+见 [水炮进度](NOTES.md)、[裁决](RULES.md)、[最终成品对账](runs/cannon/final-audit.log) 和 [JAR 契约](runs/cannon/final-contract-jar.log)。产品新增 WaterCannon 核心与实体、客户端水柱网格和着色器、术式与独立伤害类型、双语咒文、只读教材、插画、封面、K 面板详情、十格快捷栏与 HUD。水柱从掌前 32 格、直径 1、每刻 2 格，首个目标一次 14 点并强推约 4 格，撞块或目标产生威力 2 无火破块爆炸，木土玻璃可连续穿透，石头及以上停下，沿用水弹灭火与熔岩源凝固规则。
+
+最终验证包括 Wrapper build、239 项单测、385/385 独立 GameTest、源码与正式 JAR 契约、36 组 K 详情、59 组悬停、29 本书架封面和实机 78df86ae。实机核对前后怪、墙后怪、高处目标，终点两端误差小于 0.002 格，伤害事件 1/0/1，每次 14 点。
+
+## 待办
+
+按 [本次规格](docs/specs/2026-12-31-water-cannon.md) 已完成实现、实机和冲突检查。隔离撤修红绿记录在 `runs/cannon/fast-proof.log` 与 `runs/cannon/withdrawal.log`，最终 JAR 与源码对账在 `runs/cannon/final-audit.log`，只读冲突预检在 `runs/cannon/preflight.log`。后续只等用户审阅，未经新指示不要合并或推送。
+
+## 踩过的坑
+
+主树设定资料有用户改动，勿覆盖。早期客户端 `a7ce2395` 曾复现固定汇聚点导致高处偏低，已由准星可见表面汇聚修复。最终客户端 `78df86ae` 通过，早期失败日志保留作反证。下文属原主线历史。
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

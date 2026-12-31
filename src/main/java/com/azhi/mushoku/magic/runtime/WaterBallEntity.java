@@ -114,14 +114,14 @@ public final class WaterBallEntity extends SpellProjectile implements GeoEntity 
         if (WaterBallFlight.remainingDistance(travelled) == 0) discard();
     }
 
-    private static BlockState quenched(BlockState state) {
+    static BlockState quenched(BlockState state) {
         if (state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE)) return Blocks.AIR.defaultBlockState();
         if (state.is(Blocks.LAVA) && state.getFluidState().isSource()) return Blocks.OBSIDIAN.defaultBlockState();
         return null;
     }
 
     // These two targets lack solid collision. Keep ordinary water and flowing lava transparent.
-    private static ClipContext waterRay(Vec3 start, Vec3 end, Entity source) {
+    static ClipContext waterRay(Vec3 start, Vec3 end, Entity source) {
         return new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source) {
             @Override public VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
                 if (quenched(state) == null) return super.getBlockShape(state, level, pos);

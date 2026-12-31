@@ -37,6 +37,7 @@ SHADERS = {
     "sonic_blast": ({"SceneDepth", "SceneColor", "Cover"}, {"Base", "Axis", "Right", "Motion"}),
     "fireball_burst": (set(), set()),
     "flame_slice": (set(), {"Motion"}),
+    "water_cannon": (set(), {"Motion"}),
     "confinement": ({"Sampler0"}, {"SealCenter", "SealPhase"}),
     "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
     "exodus_flame": ({"SceneDepth", "Profile"}, {"Base", "Axis", "Motion"}),
@@ -554,6 +555,7 @@ DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
+    "WATER_CANNON": "water_cannon_hint",
     "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "STONE_CANNON": "stone_cannon_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
@@ -739,6 +741,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "water_flood_flush",
     "water_ice_smash",
     "water_icicle_break",
+    "water_water_cannon",
     "wind_sonic_boom",
     "wind_sonic_blast",
     "earth_rock_bullet",
@@ -1288,6 +1291,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
     shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
+    shipped.append(("水炮", "water_water_cannon", "12", "14", "—"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
@@ -1477,6 +1481,12 @@ def check_book_counts(root: Path, definitions: dict, chinese: dict) -> list[str]
     cannon = live.partition("**岩炮弹（Stone Cannon）**")[2].partition("\n")[0]
     if not all(part in cannon for part in ("earth_stone_cannon", "`K`", "加入栏", "`V`", "`R`")):
         errors.append("README 岩炮弹应区分 K 装栏、V 换术和 R 施法")
+    water_row = next((line for line in rules.splitlines() if line.startswith("| 水系法术 → 效果 |")), "")
+    if "`water_water_cannon`" not in water_row:
+        errors.append("RULES 水系注册清单缺少 water_water_cannon")
+    water = live.partition("**水炮（Water Cannon）**")[2].partition("**水流（Flood Flush）**")[0]
+    if not all(x in water for x in ("water_water_cannon", "12 点魔力", "32 格", "14 点伤害", "威力 2", "遇石墙停下")):
+        errors.append("README 水炮须列出独立授术、魔力、射程、单体伤害与破墙边界")
     if visible != expected:
         errors.append(f"README 实装表的术名、系别或等级与正式数据不同 {set(visible.items()) ^ set(expected.items())}")
     return errors
@@ -1503,6 +1513,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
                 ("ROCK_BULLET", "earth_rock_bullet", "rockBulletProgress", "RockBulletRenderer"),
                 ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
                 ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
+                ("WATER_CANNON", "water_water_cannon", "waterCannonProgress", "ClientWaterCannon"),
                 ("ICICLE_EDGE", "water_icicle_edge", "edgeProgress", "IcicleEdgeRenderer"),
                 ("ICICLE_FIELD", "water_icicle_field", "fieldProgress", "ClientField")):
             body = chant.partition(f" {method}(")[2].partition("}")[0]
@@ -1581,6 +1592,7 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     samples = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], hover)
     samples = dict(re.findall(r'Map\.entry\(\s*Spell\.(\w+)\s*,\s*"([\d. ]+)"\s*\)', samples))
     for spell, name, expected in (
+            ("WATER_CANNON", "水炮", "14 32 1 40 4 2"),
             ("ICICLE_FIELD", "冰结领域", "1 1 32 6 5 24"),
             ("SONIC_BLAST", "爆音冲击波", "15 32 15 40 3 7"),
             ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
@@ -1647,6 +1659,11 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
             'blocks("max_width",SonicBlast.WIDTH)', 'speed(SonicBlast.SPEED)',
             'value("wall_layers",SonicBlast.LAYERS,DETAIL)', 'blocks("blast_lift",SonicBlast.LIFT_BLOCKS)')):
         errors.append("爆音冲击波悬停须绑定伤害、射程、宽度、速度、层数和平射高度")
+    water = effects.partition("caseSpell.WATER_CANNON->")[2].partition(";")[0]
+    if not all(token in water for token in ("hit(WaterCannon.DAMAGE,WaterCannon.RANGE)",
+            "projectile(WaterCannon.RADIUS,WaterCannon.SPEED)",
+            'blocks("wind_push",WaterCannon.PUSH_BLOCKS)', "power(WaterCannon.POWER)")):
+        errors.append("水炮悬停需取实际伤害、射程、直径、速度、推距和爆炸威力")
     burst = effects.partition("caseSpell.ICICLE_BREAK->")[2].partition(";")[0]
     if not all(field in burst for field in (
             "hit(IcicleBreak.DAMAGE,IcicleBreak.RANGE)", 'value("icicles",IcicleBreak.SHARDS,DETAIL)',
@@ -1818,6 +1835,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
             ("fire_flamethrower", "FLAMETHROWER", "FlamethrowerEntity::launch"),
             ("wind_sonic_blast", "SONIC_BLAST", "SonicBlastEntity::launch"),
+            ("water_water_cannon", "WATER_CANNON", "WaterCannonEntity::launch"),
             ("water_icicle_break", "ICICLE_BREAK", "IcicleBreakEntity::launch"),
             ("earth_rock_bullet", "ROCK_BULLET", "RockBulletEntity::launch"),
             ("earth_stone_cannon", "STONE_CANNON", "StoneCannonEntity::launch"),
@@ -1832,8 +1850,8 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # A branch-local projectile still compiles with setOwner(), but will hit the near wall.
     # Check the object actually spawned, before even the first aiming ray for a locked shot.
     runtime = source / "magic/runtime"
-    first_query = {"WaterBall": ".nearestHit(", "IcicleBreak": ".trace(", "EarthPillar": ".firstBlock("}
-    for name in ("WaterBall", "IceSmash", "IcicleBreak", "IcicleEdge", "SonicBoom", "Fireball", "FlameSlice", "Flamethrower",
+    first_query = {"WaterCannon": ".focus(", "WaterBall": ".nearestHit(", "IcicleBreak": ".trace(", "EarthPillar": ".firstBlock("}
+    for name in ("WaterBall", "WaterCannon", "IceSmash", "IcicleBreak", "IcicleEdge", "SonicBoom", "Fireball", "FlameSlice", "Flamethrower",
                  "ExFlame", "EarthHedgehog", "EarthPillar", "SonicBlast", "RockBullet", "StoneCannon"):
         entity = name + "Entity"
         body = code(runtime / (entity + ".java"))
@@ -1923,7 +1941,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
                           ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
-                          ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
+                          ("WATER_CANNON", "WaterCannon"), ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
             errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
@@ -2408,6 +2426,27 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             or "pixels.result.get().exitValue" not in edge_run
             or 'throw new GradleException("Edge pixel check failed' not in edge_run):
         errors.append("冰霜刃实机须自动检查当次破口、旋转和 HUD 并把失败传给 runClient")
+    cannon = "water_water_cannon"
+    if resource(spell_dir / f"{cannon}.json") != dict(
+            id=f"{MOD_ID}:{cannon}", name=f"spell.{MOD_ID}.{cannon}", school="water", rank="intermediate",
+            mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{cannon}"):
+        errors.append("水炮须为水中级，耗魔 12，完整咏唱 160、冷却 10 刻，指令授术")
+    for tag in ("is_projectile", "no_knockback"):
+        if f"{MOD_ID}:water_cannon" not in resource(data.parent / f"minecraft/tags/damage_type/{tag}.json").get("values", []):
+            errors.append(f"水炮伤害缺少 {tag}，需保留投射物格挡且只结算一次定向击退")
+    for loc, title in (("zh_cn", "水炮"), ("en_us", "Water Cannon")):
+        lang = resource(lang_dir / f"{loc}.json")
+        if any(lang.get(f"{key}.{MOD_ID}.{cannon}") != title for key in ("spell", "entity")):
+            errors.append(f"{loc} 水炮术名与实体名错误")
+    illustration = tex / f"gui/magic/{cannon}.png"
+    if not illustration.is_file() or illustration.read_bytes()[16:24] != (96).to_bytes(4, "big") * 2:
+        errors.append("缺少水炮 96×96 独立插画")
+    program = resource(assets / "shaders/core/water_cannon.json")
+    if any(program.get(stage) != f"{MOD_ID}:water_cannon" for stage in ("vertex", "fragment")):
+        errors.append("水炮着色器须加载水柱自己的顶点与片元程序")
+    if "Water Cannon adapts ts_ripple, ts_web and ts_lace" not in (
+            root / "src/main/resources/META-INF/licenses/orbital-laser.txt").read_text(encoding="utf-8"):
+        errors.append("水炮水面须标注 Orbital Laser 来源与许可")
     ice = "water_icicle_break"
     if resource(spell_dir / f"{ice}.json") != dict(
             id=f"{MOD_ID}:{ice}", name=f"spell.{MOD_ID}.{ice}", school="water", rank="intermediate",
@@ -2457,7 +2496,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 errors.append(f"{loc} 缺少封锁结界提示 {key}")
     spell = resource(spell_dir / "water_waterball.json")
     timings = {}
-    for name, duration, count in (("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
+    for name, duration, count in (("water_water_cannon", 160, 4), ("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("healing_healing", 100, 4),
@@ -2474,6 +2513,13 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         try:
             rows = json.loads(chant.read_text(encoding="utf-8"))
             validate_chant(rows, duration, count)
+            if name == "water_water_cannon":
+                verse = next(line for line in (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").splitlines()
+                             if line.startswith("- 水炮 Water Cannon："))
+                en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
+                zh = "".join(row["zh"] for row in rows)
+                if f'"{en}"' not in verse or f"「{zh}」" not in verse or rows[-2]["start"] != 100:
+                    errors.append("水炮须使用设定中的中英文水炮原句，截短取末 60 刻")
             if name == spray:
                 en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
                 zh = "".join(row["zh"] for row in rows)
@@ -2900,6 +2946,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
                      f"data/{MOD_ID}/spell_threshold/fire.json",
                      f"assets/{MOD_ID}/chant/wind_sonic_boom.json",
+                     f"data/{MOD_ID}/damage_type/water_cannon.json",
                      f"data/{MOD_ID}/damage_type/wind.json",
                      "data/minecraft/tags/damage_type/no_knockback.json",
                      "data/minecraft/tags/damage_type/is_projectile.json",
@@ -2923,6 +2970,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
                      f"assets/{MOD_ID}/chant/wind_sonic_blast.json",
+                     f"assets/{MOD_ID}/chant/water_water_cannon.json",
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
                      f"assets/{MOD_ID}/chant/water_icicle_edge.json",
                      f"assets/{MOD_ID}/chant/water_icicle_field.json",
@@ -2965,7 +3013,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
-                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
+                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_water_cannon", "gui/magic/water_icicle_break",
                     "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
@@ -2995,6 +3043,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少石弹实现 {cls}")
         for cls in ("magic/core/IcicleEdge", "magic/runtime/IcicleEdgeEntity", "client/vfx/IcicleEdgeRenderer",
+                    "magic/core/WaterCannon", "magic/runtime/WaterCannonEntity", "client/vfx/ClientWaterCannon", "client/vfx/WaterJetMesh",
                     "magic/core/IcicleBreak", "magic/runtime/IcicleBreakEntity",
                     "client/vfx/IcicleBreakRenderer", "client/vfx/IceCrystal"):
             if f"{PKG}/{cls}.class" not in names:

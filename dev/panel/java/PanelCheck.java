@@ -56,7 +56,8 @@ public final class PanelCheck {
             String outcome = null;
             if (Boolean.getBoolean("mushoku.panel.descriptions")) {
                 outcome = PanelCheckDescriptions.check(mc, spells, report.resolveSibling("descriptions.tsv"));
-                if (Spell.FLOOD.equals(PanelCheckDescriptions.chapter()) || Spell.SONIC_BLAST.equals(PanelCheckDescriptions.chapter())) {
+                if (Spell.WATER_CANNON.equals(PanelCheckDescriptions.chapter())
+                        || Spell.FLOOD.equals(PanelCheckDescriptions.chapter()) || Spell.SONIC_BLAST.equals(PanelCheckDescriptions.chapter())) {
                     PanelCheckRow.check(mc, PanelCheckDescriptions.load(spells));
                 } else checkFirePaging(mc, PanelCheckDescriptions.load(spells));
                 if (PanelCheckDescriptions.chapter() == null || (Boolean.getBoolean("mushoku.panel.zhOnly")

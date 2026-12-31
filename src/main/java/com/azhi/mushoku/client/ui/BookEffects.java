@@ -14,6 +14,7 @@ import com.azhi.mushoku.magic.core.IcicleField;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
+import com.azhi.mushoku.magic.core.WaterCannon;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
@@ -58,6 +59,10 @@ record BookEffects(Component left, Component right) {
             case Spell.WATER -> List.of(
                     hit(WaterBallFlight.DAMAGE, WaterBallFlight.RANGE),
                     row(speed(WaterBallFlight.SPEED), time("lifetime", WaterBallFlight.MAX_AGE_TICKS)));
+            case Spell.WATER_CANNON -> List.of(
+                    hit(WaterCannon.DAMAGE, WaterCannon.RANGE),
+                    projectile(WaterCannon.RADIUS, WaterCannon.SPEED),
+                    row(blocks("wind_push", WaterCannon.PUSH_BLOCKS), power(WaterCannon.POWER)));
             case Spell.FLOOD -> List.of(
                     row(blocks("range", Flood.RANGE), blocks("max_width", Flood.WIDTH)),
                     row(blocks("depth", Flood.DEPTH), time("hold", Flood.HOLD)));

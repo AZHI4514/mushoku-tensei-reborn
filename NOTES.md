@@ -1,3 +1,29 @@
+# NOTES · 水炮｜2026-12-31
+
+## 当前
+
+C:/Users/AZHI/mtr-water-cannon · feature/water-cannon · 基于本地 main@4b9f814b。水炮已完成，当前只读预检通过，不合并、不推送。见 [规格](docs/specs/2026-12-31-water-cannon.md)、[最终成品对账](runs/cannon/final-audit.log)、[JAR 契约](runs/cannon/final-contract-jar.log) 和 [交接](HANDOFF.md)。
+
+### 已实现
+
+- 水炮是水系中级术，耗魔 12，完整、截短和无咏唱分别为 160、60、6 tick，冷却为 10、10、20 tick。术式、同名效果、临时实体、独立伤害类型、命令授术和只读教材均已登记。
+- 水柱从掌前量 32 格，直径与碰撞直径均为 1 格，每刻推进 2 格。首个目标只受一次 14 点直击，平地普通目标实机强推约 4 格。撞块或命中目标产生威力 2 的无火破块爆炸，木土玻璃可连续穿透，石头及以上停下。灭火和熔岩源凝固沿用水弹规则。
+- 双语咒文使用设定中的水炮原句。教材、K 面板详情、十格快捷栏、HUD、悬停、独立插画、书架封面和 README 已同步。水柱与掌前水团共用立体材质，保留 Orbital Laser 的 MIT 许可。
+
+### 已验证
+
+- 最终战斗实机 [78df86ae](runs/waterCannonCheck/78df86ae-5567-466d-9563-67335074b8ad/result.txt) 通过。前后怪 6/20、墙后 20、高处 6，伤害事件数 1/0/1，每次 14，魔力 100→88→76→64。三发终点与服务端误差小于 0.002 格，旁观、取消、冷却、溅开和退场判图见 [pixels.log](runs/cannon/pixels.log)。
+- 独立 GameTest [385/385](runs/cannon/games.log) 通过，覆盖三档施法、前后目标、五层连穿、保护、容器、灭火、熔岩、硬墙、仰射、高处、抗性、射程、阵外穿界和 3.985 格强推。Wrapper build 和 239 项单测通过，跳过 0。
+- 面板实机 [c087868e](runs/panelCheck/c087868e-e433-4f07-81a2-4dee7e9c23a7) 通过 36 组双语详情、三宽、三档、改键、十格和冷却。书架 29/29、悬停和双语介绍像素均通过，汇总见 [covers.log](runs/cannon/covers.log) 和 [tooltip-pixels.log](runs/cannon/tooltip-pixels.log)。
+- 正式 JAR 契约和源码契约均通过，最终 JAR SHA-256 为 `1be71c1847fd58037ec8501193c83517ee698ca94c028a8d41f95cdcb04c356f`。395 个主类、233 份主资源和实机包逐项对账通过，见 [final-audit.log](runs/cannon/final-audit.log) 和 [final-contract-jar.log](runs/cannon/final-contract-jar.log)。
+- 五项契约隔离撤修均先报原错再恢复通过。shelf、guide、verse、selector、knockback 的红绿记录见 [fast-proof.log](runs/cannon/fast-proof.log)。视差修复和单体防重复伤害的 parallax-red/green、repeat-red/green 见 [withdrawal.log](runs/cannon/withdrawal.log)，恢复后受控输入哈希回到 `7f29f3557e64bed352185d8db2dee9582b50c76b9f7495f139bac9411bda0495`。
+- 早期实机 [a7ce2395](runs/waterCannonCheck/a7ce2395-8900-44fb-b690-e8dc076a4a7f/result.txt) 复现了固定汇聚点导致的高处偏低。实现改为向准星可见表面汇聚并在释放后锁向，最终实机已覆盖低线挡停和高线命中。
+- [只读冲突预检](runs/cannon/preflight.log) 显示本支与本地主线无冲突，基线和主线均为 `4b9f814b`。与同期功能分支的共享文件已列入预检，未合并也未改动其他工作树。`git diff --check` 通过。
+
+### 待办
+
+无实现或验证待办。保留未提交工作区，等待用户审阅。未合并、未推送，未验公网多人、第三方领地模组、外置光影和个人存档。
+
 # NOTES · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前

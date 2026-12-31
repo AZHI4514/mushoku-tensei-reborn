@@ -1,3 +1,15 @@
+# RULES · 水炮｜2026-12-31
+
+- 用户最终裁决｜撞块或直接命中怪物都产生威力 2 的破块爆炸。石头及以上硬墙必停，木土玻璃炸开可穿。无火、无爆炸伤害和额外推力，容器与保护照旧。取代按随机爆炸结果穿石及只撞块爆炸的选项。水炮使用独立 water_cannon 伤害类型，追加 is_projectile 与 no_knockback，水系其他术保持原规则。
+
+- 用户追加｜每刻 2 格，0.8 秒打满 32 格，破坏使用爆炸，沿途连续冲穿可破方块，直到硬墙或第一只怪。取代即时命中、首层即停和最多三层方案。爆炸不得追加对怪伤害。
+
+- 本轮用户裁决｜从掌前量 32 格，水柱直径和命中直径各 1 格。沿水柱强推普通目标约 4 格。沿用水弹的灭火和熔岩源凝固规则，另允许破坏方块，取代不改地形方案。仅限水炮，不改变水弹和水流。
+
+- 本轮用户指定水炮 Water Cannon。水系中级，耗魔 12，施法与冷却分别为 160/10、60/10、6/20 刻。只用《魔术设定》水炮双语公开原文。从掌前向准星一口气打出高压水柱，首个目标直击 14，全程不重复伤人。掌前收束、前冲和溅开仅参考 Flood_Flush.webp 的翻涌质感。与地面水流分开。
+- 取代水炮未实装的旧清单。沿用命令授术、单术只读教材、双语介绍、快捷栏、HUD 与现行结界规则。登记 water_water_cannon 同名术式、效果与临时实体，教材 spell_book_water_water_cannon。适配 orbital-laser 时保留原许可。
+- 从本地 main@4b9f814b 独立建树建支，90 轮内更新三账。已有验证只复核变化项，修错后保留检查并隔离撤修、恢复。仅检查完整性与冲突，不合并、不推送，上一批合并授权不适用。
+
 # RULES · 沙暴和冰霜刃集成｜2026-12-31
 
 - 用户本轮授权核对并修正 fix/sandstorm-dust 与 fix/icicle-edge-survival，保留回归检查，隔离撤修命中错误并恢复验证，更新本机 merge-branch-runtime-repair 后合入本地 main。取代下方两支仅预检的交付限制。未授权推送。新增玩法取舍由用户裁决。
@@ -558,15 +570,15 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
-| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 11、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_water_cannon`、`water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。水炮、冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
 | 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波按生存徒手采收判定，不再使用 `sonic_breakable` 标签 |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog`。石弹同名法术、效果与临时实体 `earth_rock_bullet`，岩炮弹同理为 `earth_stone_cannon`。沙暴同名法术和效果 `earth_sandstorm`，临时场地不存档 |
 | 治愈系法术 → 同名效果 | `healing_healing`，三种模式共用治愈系练习 |
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
-| 当前伤害类型 | `water`、`wind`；不把规划中的其他属性伤害或粒子当成已注册 |
+| 当前伤害类型 | `water`、`water_cannon`、`wind`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`vfx_sample` |
 | S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`sandstorm_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`flood_front`、`field_bloom`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
@@ -584,7 +596,7 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。28 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 新玩家未学任何术。29 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
 - 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
@@ -604,6 +616,7 @@
 | `water_waterball` 水弹 | 初级 | 4 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |
 | `water_icicle_break` 冰霜击 | 中级 | 12 | 160 / 10 | 32 格锁点，每秒 40 格，7 枚大冰锥齐射，每目标一次 14 点，命中威力 3 破块无火 |
 | `water_icicle_edge` 冰霜刃 | 中级 | 12 | 160 / 10 | 眼前沿准星射出，宽 5 格，射程 32 格，每秒 32 格，每目标 11 点一次。连续切开徒手可采的方块，按空手掉落，任一处遇阻整刃停下碎裂 |
+| `water_water_cannon` 水炮 | 中级 | 12 | 160 / 10 | 掌前 32 格，直径 1，每刻 2，单体直击 14，强推约 4，威力 2 仅破块，可穿软墙，遇石停 |
 | `water_icicle_field` 冰结领域 | 中级 | 12 | 160 / 10 | 准星 32 格内，半径 6 格、高约 5 格，实冰定身，生物立即冻伤 1 点，此后每秒 1 点，保暖免伤，挖开或融开可救，24 秒消融 |
 | `water_deep_mist` 浓雾 | 中级 | 15 | 160 / 10 | 原地扩散到半径 16 格，持续 24 秒 |
 | `water_flood_flush` 水流 | 中级 | 12 | 160 / 10 | 从身前第 1 格至第 20 格，避开原站位，最宽 17 格、深 5 格，每排临时水源保留 100 tick，首触推一次，无直接伤害 |

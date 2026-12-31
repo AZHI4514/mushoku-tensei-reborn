@@ -36,6 +36,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
             Map.entry(Spell.SONIC_BLAST, "15 32 15 40 3 7"),
             Map.entry(Spell.ICICLE_FIELD, "1 1 32 6 5 24"),
+            Map.entry(Spell.WATER_CANNON, "14 32 1 40 4 2"),
             Map.entry(Spell.ICICLE_BREAK, "14 32 7 40 3"),
             Map.entry(Spell.ICICLE_EDGE, "11 32 5 32"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),

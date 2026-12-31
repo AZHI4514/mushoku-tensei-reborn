@@ -18,6 +18,7 @@ import com.azhi.mushoku.magic.runtime.IcicleBreakEntity;
 import com.azhi.mushoku.magic.runtime.SonicBoomEntity;
 import com.azhi.mushoku.magic.runtime.IcicleEdgeEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
+import com.azhi.mushoku.magic.runtime.WaterCannonEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -133,6 +134,12 @@ public final class ModEntities {
                     .<IcicleEdgeEntity>of(IcicleEdgeEntity::new, MobCategory.MISC)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(.2F, .2F).build(Mushoku.MOD_ID + ":water_icicle_edge"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WaterCannonEntity>> WATER_CANNON =
+            TYPES.register("water_water_cannon", () -> EntityType.Builder
+                    .<WaterCannonEntity>of(WaterCannonEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(1, 1).build(Mushoku.MOD_ID + ":water_water_cannon"));
 
     private ModEntities() {}
 }
