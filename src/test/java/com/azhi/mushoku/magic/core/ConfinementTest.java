@@ -34,15 +34,23 @@ class ConfinementTest {
 
     @Test void newAimedAttacksUseTheirOwnRangeOnlyWhenEligible() {
         // A data pack may bind an existing effect at a different rank.
+        checkEffect(Spell.WATER_ARROW, Spell.School.WATER, 32);
         checkEffect(Spell.ICE_SMASH, Spell.School.WATER, 24);
+        checkEffect(Spell.ICE_FORTRESS, Spell.School.WATER, 24);
+        checkEffect(Spell.WATER_CANNON, Spell.School.WATER, 32);
+        checkEffect(Spell.WATER_SPLASH, Spell.School.WATER, 32);
+        checkEffect(Spell.WATERFALL, Spell.School.WATER, 32);
         checkEffect(Spell.ICICLE_FIELD, Spell.School.WATER, 32);
         checkEffect(Spell.ICICLE_BREAK, Spell.School.WATER, 32);
+        checkEffect(Spell.ICE_LANCE, Spell.School.WATER, 32);
         checkEffect(Spell.ICICLE_EDGE, Spell.School.WATER, 32);
+        checkEffect(Spell.ICE_PILLAR, Spell.School.WATER, 32);
         checkEffect(Spell.FLAMETHROWER, Spell.School.FIRE, 16);
         checkEffect(Spell.SONIC_BOOM, Spell.School.WIND, 32);
         checkEffect(Spell.SONIC_BLAST, Spell.School.WIND, 32);
         checkEffect(Spell.ROCK_BULLET, Spell.School.EARTH, 24);
         checkEffect(Spell.STONE_CANNON, Spell.School.EARTH, 48);
+        checkEffect(Spell.SQUALL, Spell.School.WATER, 64);
         checkEffect(Spell.SANDSTORM, Spell.School.EARTH, 48);
         checkEffect(Spell.FLAME_SLICE, Spell.School.FIRE, 24);
     }
@@ -52,6 +60,20 @@ class ConfinementTest {
             var spell = new Spell("test:attack", "test", school, rank, 1, 1, 1, "chant", effect);
             assertEquals(rank.compareTo(Spell.Rank.KING) >= 0 ? range : 0, attackRange(spell),
                     "Outside seal reach for " + effect + " at " + rank);
+        }
+    }
+
+    @Test void shieldsCheckBothDamageEffectAndRank() {
+        for (var rank : Spell.Rank.values()) {
+            var bolt = new Spell("test:bolt", "test", Spell.School.WATER, rank,
+                    1, 1, 1, "chant", Spell.WATER_EFFECT);
+            assertEquals(rank != Spell.Rank.BEGINNER, breaksShield(bolt));
+            assertEquals(rank == Spell.Rank.BEGINNER ? 0 : 24, shieldAttackRange(bolt));
+            for (var utility : java.util.List.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.FLOOD)) {
+                var spell = new Spell("test:support", "test", Spell.School.EARTH, rank,
+                        1, 1, 1, "chant", utility);
+                assertFalse(breaksShield(spell), utility + " at " + rank);
+            }
         }
     }
 

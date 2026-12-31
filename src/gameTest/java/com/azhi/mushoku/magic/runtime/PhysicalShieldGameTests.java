@@ -1,0 +1,282 @@
+package com.azhi.mushoku.magic.runtime;
+
+import com.azhi.mushoku.magic.core.ChantMastery;
+import com.azhi.mushoku.magic.core.ChantMode;
+import com.azhi.mushoku.magic.core.Confinement;
+import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.runtime.ConfinementView.Stage;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import static com.azhi.mushoku.magic.runtime.ConfinementGameTests.*;
+
+@GameTestHolder("mushoku_tensei_reborn")
+@PrefixGameTestTemplate(false)
+public class PhysicalShieldGameTests {
+    private static final BlockPos CENTRE = new BlockPos(13, 5, 16);
+
+    private static Vec3 centre(GameTestHelper h) {
+        return Vec3.atBottomCenterOf(h.absolutePos(CENTRE));
+    }
+
+    private static ConfinementView shield(GameTestHelper h, Vec3 pos) {
+        var level = h.getLevel();
+        var view = new ConfinementView(level.dimension().location(), UUID.randomUUID(), UUID.randomUUID(), pos,
+                level.getGameTime() - 1000000L, Stage.SEALED, ConfinementView.PHYSICAL_SHIELD, 0);
+        ConfinementData.publish(level, view);
+        return view;
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void sensesCrossBothSealsButStoneAndMovementStillBlock(GameTestHelper h) {
+        var at = centre(h);
+        var level = h.getLevel();
+        var target = player(h, at.add(0, 0, 7), Spell.WATER, SILENT);
+        var conditions = TargetingConditions.forNonCombat().range(16);
+        var wall = BlockPos.containing(at).above().south(5);
+        for (boolean physical : List.of(false, true)) {
+            var view = physical ? shield(h, at) : seal(h, at, UUID.randomUUID());
+            try {
+                for (var mob : List.of(h.spawn(EntityType.ZOMBIE, CENTRE), h.spawn(EntityType.WOLF, CENTRE))) {
+                    mob.setPos(at);
+                    h.assertTrue(mob.hasLineOfSight(target) && conditions.test(mob, target),
+                            "Seal hid player from " + mob.getType() + " physical=" + physical);
+                    level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                    mob.getSensing().tick();
+                    h.assertTrue(!conditions.test(mob, target), "Saw through real stone");
+                    level.removeBlock(wall, false);
+                    mob.getSensing().tick();
+                    h.assertTrue(conditions.test(mob, target), "Did not reacquire player");
+                    mob.move(MoverType.SELF, new Vec3(0, 0, 8));
+                    h.assertTrue(view.equals(ConfinementData.inside(mob)) && mob.getZ() > at.z + 3,
+                            "Visible target let mob escape or froze it in place");
+                    mob.discard();
+                }
+                target.move(MoverType.PLAYER, new Vec3(0, 0, -5));
+                target.move(MoverType.PLAYER, new Vec3(0, 0, 5));
+                h.assertTrue(view.equals(ConfinementData.inside(target)), "Entry/reversal incorrect");
+                target.setPos(at.add(0, 0, 7));
+            } finally {
+                level.removeBlock(wall, false);
+                remove(h, view);
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void blocksBlowsArrowsAndBlastsInBothDirections(GameTestHelper h) {
+        var at = centre(h);
+        var level = h.getLevel();
+        var view = shield(h, at);
+        try {
+            for (int sign : new int[]{-1, 1}) {
+                var enemy = h.spawn(EntityType.ZOMBIE, CENTRE);
+                enemy.setPos(at.add(0, 0, 4 - sign));
+                var victim = pig(h, at.add(0, 0, 4 + sign));
+                var attacker = player(h, enemy.position(), Spell.WATER, SILENT);
+                attacker.attack(victim);
+                h.assertTrue(!victim.hurt(level.damageSources().mobAttack(enemy), 3)
+                        && victim.getHealth() == 10, "Melee crossed shield " + sign);
+                var p = enemy.position().add(0, .5, 0);
+                var arrow = new Arrow(level, p.x, p.y, p.z, new ItemStack(Items.ARROW), null);
+                arrow.setOwner(enemy);
+                arrow.setNoGravity(true);
+                arrow.setDeltaMovement(0, 0, sign * 3);
+                h.assertTrue(level.addFreshEntity(arrow), "Missing arrow");
+                level.tickNonPassenger(arrow);
+                h.assertTrue(victim.getHealth() == 10 && Math.abs(arrow.getZ() - at.z - 4) < .4,
+                        "Arrow failed to stop at shield " + sign + " z=" + (arrow.getZ() - at.z));
+                arrow.discard();
+                level.explode(null, p.x, p.y, p.z, 2, Level.ExplosionInteraction.NONE);
+                h.assertTrue(victim.getHealth() == 10 && victim.getDeltaMovement().lengthSqr() == 0
+                        && view.equals(ConfinementData.get(level).find(view.id())), "Blast crossed or broke shield");
+                enemy.setPos(victim.position().add(1, 0, 0));
+                h.assertTrue(victim.hurt(level.damageSources().mobAttack(enemy), 3)
+                        && victim.getHealth() == 7, "Blocked same-side combat");
+                enemy.discard();
+                victim.discard();
+            }
+        } finally {
+            remove(h, view);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void beginnerWaterHitsAcrossBothFacesWithoutOpening(GameTestHelper h) {
+        var at = centre(h);
+        var view = shield(h, at);
+        try {
+            for (int start : new int[]{0, -8}) {
+                var caster = player(h, at.add(0, 0, start), Spell.WATER, SILENT);
+                var victim = h.spawn(EntityType.VILLAGER, CENTRE.south(7));
+                victim.setNoAi(true);
+                victim.setNoGravity(true);
+                PlayerChants.start(caster);
+                advance(caster, ChantMode.SILENT.timing(Spell.Rank.BEGINNER).chantTicks());
+                var level = h.getLevel();
+                var shots = level.getEntitiesOfClass(WaterBallEntity.class, caster.getBoundingBox().inflate(3),
+                        ball -> ball.getOwner() == caster);
+                h.assertTrue(shots.size() == 1 && caster.getData(PlayerMana.MANA) == 96, "Water cast failed");
+                var ball = shots.getFirst();
+                for (int i = 0; i < 25 && !ball.isRemoved(); ++i) level.tickNonPassenger(ball);
+                h.assertTrue(victim.getHealth() == 14 && view.equals(ConfinementData.get(level).find(view.id())),
+                        "Beginner water stopped or opened shield from " + start);
+                victim.discard();
+                ball.discard();
+            }
+        } finally {
+            remove(h, view);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void paidShieldPersistsAndOnlyItsOwnRecastOpensIt(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = centre(h);
+        var caster = player(h, at.add(0, 6, 0), Spell.PHYSICAL_SHIELD, ChantMastery.EMPTY);
+        level.setBlockAndUpdate(BlockPos.containing(at).below(), Blocks.STONE.defaultBlockState());
+        caster.setXRot(90);
+        var data = ConfinementData.get(level);
+        PlayerChants.start(caster);
+        advance(caster, 100);
+        PlayerChants.interrupt(caster);
+        h.assertTrue(data.at(at.add(0, 1, 0)) == null && caster.getData(PlayerMana.MANA) == 100, "Cancel charged");
+        PlayerChants.start(caster);
+        caster.setXRot(0);
+        advance(caster, 160);
+        var view = data.at(at.add(0, 1, 0));
+        h.assertTrue(view != null && view.physical() && view.origin().distanceTo(at) < .001
+                && caster.getData(PlayerMana.MANA) == 88 && PlayerSpells.current(caster).practice(Spell.School.BARRIER) == 1,
+                "Wrong shield site, type, price or practice");
+        var other = seal(h, at.add(8, 0, 0), UUID.randomUUID());
+        try {
+            var restored = ConfinementData.load(data.save(new CompoundTag(), level.registryAccess()), view.dimension());
+            h.assertTrue(view.equals(restored.find(view.id())) && other.equals(restored.find(other.id())),
+                    "Mixed old and new seals did not survive reload");
+            for (boolean physical : List.of(true, false)) {
+                var wrong = player(h, (physical ? other : view).origin().add(0, 0, -7),
+                        physical ? Spell.PHYSICAL_SHIELD : Spell.CONFINEMENT, SILENT);
+                PlayerChants.start(wrong);
+                advance(wrong, 14);
+                h.assertTrue(wrong.getData(PlayerMana.MANA) == 100 && data.find(view.id()) != null
+                        && data.find(other.id()) != null, "Cross-opened another kind of seal");
+            }
+            var opener = player(h, at, Spell.PHYSICAL_SHIELD, SILENT);
+            PlayerChants.start(opener);
+            advance(opener, 6);
+            h.assertTrue(data.find(view.id()) == null && opener.getData(PlayerMana.MANA) == 88
+                    && data.find(other.id()) != null, "Recast must open just the paid shield");
+        } finally {
+            remove(h, view);
+            remove(h, other);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void attackLocksAtStartAndOpensOnlyOnSuccess(GameTestHelper h) {
+        var at = centre(h);
+        var level = h.getLevel();
+        var data = ConfinementData.get(level);
+        var near = shield(h, at);
+        var far = shield(h, at.add(0, 0, 10));
+        var caster = player(h, at.add(0, 0, -8), Spell.SONIC_BOOM, ChantMastery.EMPTY);
+        try {
+            var spell = SpellData.catalog().find(Spell.SONIC_BOOM);
+            var wall = BlockPos.containing(at).above().north(6);
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            h.assertTrue(ConfinementCast.attackTarget(caster, spell) == null, "Aimed through stone");
+            level.removeBlock(wall, false);
+            h.assertTrue(near.id().equals(ConfinementCast.attackTarget(caster, spell)), "Missed first shield");
+            PlayerChants.start(caster);
+            advance(caster, 100);
+            PlayerChants.interrupt(caster);
+            h.assertTrue(data.find(near.id()) != null && caster.getData(PlayerMana.MANA) == 100, "Cancelled break");
+            PlayerChants.start(caster);
+            caster.setYRot(180);
+            advance(caster, 159);
+            h.assertTrue(data.find(near.id()) != null, "Opened before success");
+            advance(caster, 1);
+            h.assertTrue(data.find(near.id()) == null && data.find(far.id()) != null
+                    && caster.getData(PlayerMana.MANA) == 85, "Paid attack failed to break only initial target");
+        } finally {
+            remove(h, near);
+            remove(h, far);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void insideAttackAndSupportAreDistinct(GameTestHelper h) {
+        var at = centre(h);
+        var view = shield(h, at);
+        var level = h.getLevel();
+        var data = ConfinementData.get(level);
+        try {
+            var support = player(h, at, Spell.DEEP_MIST, SILENT);
+            PlayerChants.start(support);
+            advance(support, 6);
+            h.assertTrue(support.getData(PlayerMana.MANA) == 85 && data.find(view.id()) != null,
+                    "Mist was silenced or broke the shield");
+            var caster = player(h, at, Spell.STONE_CANNON, SILENT);
+            PlayerChants.start(caster);
+            advance(caster, 6);
+            h.assertTrue(data.find(view.id()) == null && caster.getData(PlayerMana.MANA) == 88,
+                    "Inside Intermediate attack did not open the shield");
+        } finally {
+            remove(h, view);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void shippedBreakersAndOverlappingPrisonStayDistinct(GameTestHelper h) {
+        var attacks = Set.of(Spell.ICICLE_BREAK, Spell.ICICLE_FIELD, Spell.ICICLE_EDGE, Spell.BLIZZARD,
+                Spell.STORM, Spell.LIGHTNING, Spell.SONIC_BOOM, Spell.SONIC_BLAST, Spell.EX_FLAME, Spell.EXODUS,
+                Spell.FLAMETHROWER, Spell.PILLAR, Spell.STONE_CANNON, Spell.HEDGEHOG, Spell.SANDSTORM);
+        var catalog = SpellData.catalog();
+        for (var spell : catalog.all()) {
+            h.assertTrue(Confinement.breaksShield(spell) == attacks.contains(spell.id()),
+                    "Wrong shield eligibility for " + spell.id());
+        }
+        // Keep the 32-block ray and both endpoints inside the 39-block template.
+        var at = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(13, 5, 37)));
+        var view = shield(h, at);
+        var prison = seal(h, at.add(6, 0, 0), UUID.randomUUID());
+        try {
+            var caster = player(h, at.add(3, 0, 0), Spell.SONIC_BOOM, SILENT);
+            h.assertTrue(ConfinementData.silenced(caster), "Shield hid stronger prison");
+            PlayerChants.start(caster);
+            h.assertTrue(!PlayerChants.active(caster), "Bypassed King restriction");
+            caster.setPos(at.add(0, 0, -36));
+            h.assertTrue(h.getLevel().getBlockState(caster.blockPosition()).isAir()
+                    && h.getLevel().getBlockState(caster.blockPosition().above()).isAir(), "Blocked range origin");
+            var attack = catalog.find(Spell.SONIC_BOOM);
+            h.assertTrue(view.id().equals(ConfinementCast.attackTarget(caster, attack)), "Missed exact range");
+            caster.setPos(at.add(0, 0, -36.001));
+            h.assertTrue(ConfinementCast.attackTarget(caster, attack) == null, "Extended attack range");
+        } finally {
+            remove(h, prison);
+            remove(h, view);
+        }
+        h.succeed();
+    }
+}

@@ -36,6 +36,9 @@ config="mushoku_tensei_reborn.earth.mixins.json"
 config="mushoku_tensei_reborn.storm.mixins.json"
 
 [[mixins]]
+config="mushoku_tensei_reborn.tornado.mixins.json"
+
+[[mixins]]
 config="mushoku_tensei_reborn.confinement.mixins.json"
 
 [[mixins]]

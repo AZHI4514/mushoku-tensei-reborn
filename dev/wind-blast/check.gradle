@@ -1,0 +1,53 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/windBlastCheck -I dev/wind-blast/check.gradle runClient
+// Add -PfollowUp to isolate the falling recast and observer in a fresh world.
+// Requires Python with Pillow and NumPy. Replay captured frames with:
+// python dev/wind-blast/verify.py runs/windBlastCheck/<run>
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/windBlastCheck'))
+    def run = file("runs/windBlastCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/wind-blast/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Wind check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.windBlast.report', report.absolutePath
+            if (project.hasProperty('followUp')) systemProperty 'mushoku.windBlast.followUp', 'true'
+            programArguments.addAll '--username', 'WindBlastCheck', '--width', '960', '--height', '540'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No wind sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Wind check failed. See $report")
+                def pixels = project.providers.exec {
+                    ignoreExitValue = true
+                    commandLine 'python', file('dev/wind-blast/verify.py').absolutePath, run.absolutePath
+                }
+                println pixels.standardOutput.asText.get()
+                if (pixels.result.get().exitValue != 0) {
+                    println pixels.standardError.asText.get()
+                    throw new GradleException("Wind Blast pixel check failed in $run")
+                }
+            }
+        }
+    }
+}

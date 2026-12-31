@@ -98,7 +98,9 @@ public final class StormRenderTypes extends RenderType {
         float convergence = v.state.retiredAt() < 0 ? (float) v.plan.convergence(age) : 0f;
         shader.safeGetUniform("CloudMotion").set((float)elapsed / 20f, (float)(v.state.seed() & 4095) / 4096f,
                 v.plan.hush(age) ? 1f - 0.3f * convergence : 1f, 0f);
-        shader.safeGetUniform("Finale").set(convergence, (float) (intensity * v.plan.finale().kind().strength));
+        float flash = intensity > 0 ? (float) (intensity * v.plan.finale().kind().strength) : 0f;
+        shader.safeGetUniform("Finale").set(convergence, flash);
+        shader.safeGetUniform("SquallRain").set(v.plan.params().rainOnly() ? (float) v.plan.rain(age) : 0f);
         shader.safeGetUniform("LightningCore").set((float) core.y(), (float) core.radius());
         volume.clear(Minecraft.ON_OSX);
         volume.bindWrite(true);
@@ -178,6 +180,7 @@ public final class StormRenderTypes extends RenderType {
         WEATHER.setupRenderState();
         rainCells.bind();
         try {
+            shader.safeGetUniform("Squall").set(v.plan.params().rainOnly() ? 1f : 0f);
             shader.safeGetUniform("RainFall").set((float)v.plan.rainFall(age));
             shader.safeGetUniform("Center").set((float)(v.cx - camera.x), (float)(v.base - camera.y),
                     (float)(v.cz - camera.z), (float)radius);

@@ -58,6 +58,7 @@ final class ExFlameImpact {
         var bounds = new AABB(from, to);
         if (!level.hasChunksAt(BlockPos.containing(bounds.getMinPosition()), BlockPos.containing(bounds.getMaxPosition())))
             return false;
+        if (WaterShieldEntity.blocks(level, from, to)) return false;
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER,
                 CollisionContext.empty())).getType() == HitResult.Type.MISS;
     }

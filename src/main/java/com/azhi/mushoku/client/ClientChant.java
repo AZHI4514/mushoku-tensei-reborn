@@ -7,6 +7,7 @@ import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.fire.HeatHand;
 import com.azhi.mushoku.magic.core.SonicBoom;
+import com.azhi.mushoku.magic.core.WindBlast;
 import com.azhi.mushoku.magic.core.fire.FlameSlice;
 import com.azhi.mushoku.magic.core.SpellMode;
 import com.azhi.mushoku.client.ui.MagicUi;
@@ -38,24 +39,37 @@ import org.lwjgl.glfw.GLFW;
 
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
+    private static final ResourceLocation WATER_SHIELD = ResourceLocation.parse(Spell.WATER_SHIELD);
     private static final ResourceLocation ICE_SMASH = ResourceLocation.parse(Spell.ICE_SMASH);
+    private static final ResourceLocation WATER_ARROW = ResourceLocation.parse(Spell.WATER_ARROW);
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation HEAT_EFFECT = ResourceLocation.parse(Spell.HEAT_HAND);
+    private static final ResourceLocation EX_HEALING_EFFECT = ResourceLocation.parse(Spell.EX_HEALING);
     private static final ResourceLocation HEALING_EFFECT = ResourceLocation.parse(Spell.HEALING);
+    private static final ResourceLocation WIND_BLAST = ResourceLocation.parse(Spell.WIND_BLAST);
     private static final ResourceLocation BOOM_EFFECT = ResourceLocation.parse(Spell.SONIC_BOOM);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
+    private static final ResourceLocation TORNADO_EFFECT = ResourceLocation.parse(Spell.TORNADO);
     private static final ResourceLocation BLAST_EFFECT = ResourceLocation.parse(Spell.SONIC_BLAST);
     private static final ResourceLocation SPRAY_EFFECT = ResourceLocation.parse(Spell.FLAMETHROWER);
     private static final ResourceLocation ROCK_BULLET = ResourceLocation.parse(Spell.ROCK_BULLET);
     private static final ResourceLocation CANNON_EFFECT = ResourceLocation.parse(Spell.STONE_CANNON);
     private static final ResourceLocation HEDGEHOG_EFFECT = ResourceLocation.parse(Spell.HEDGEHOG);
     private static final ResourceLocation EXODUS_EFFECT = ResourceLocation.parse(Spell.EXODUS);
+    private static final ResourceLocation ABSOLUTE_ZERO = ResourceLocation.parse(Spell.ABSOLUTE_ZERO);
+    private static final ResourceLocation ICE_PILLAR = ResourceLocation.parse(Spell.ICE_PILLAR);
+    private static final ResourceLocation WATER_CANNON = ResourceLocation.parse(Spell.WATER_CANNON);
+    private static final ResourceLocation SPLASH = ResourceLocation.parse(Spell.WATER_SPLASH);
     private static final ResourceLocation FIELD = ResourceLocation.parse(Spell.ICICLE_FIELD);
+    private static final ResourceLocation ICE_BLADE = ResourceLocation.parse(Spell.ICE_BLADE);
+    private static final ResourceLocation ICE_FORTRESS = ResourceLocation.parse(Spell.ICE_FORTRESS);
     private static final ResourceLocation ICICLE = ResourceLocation.parse(Spell.ICICLE_BREAK);
+    private static final ResourceLocation ICE_LANCE = ResourceLocation.parse(Spell.ICE_LANCE);
     private static final ResourceLocation EDGE = ResourceLocation.parse(Spell.ICICLE_EDGE);
     private static final ResourceLocation BLIZZARD_EFFECT = ResourceLocation.parse(Spell.BLIZZARD_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
     private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
+    private static final ResourceLocation WATERFALL = ResourceLocation.parse(Spell.WATERFALL);
     private static final ResourceLocation FLOOD_EFFECT = ResourceLocation.parse(Spell.FLOOD);
     private static final ResourceLocation MIST_EFFECT = ResourceLocation.parse(Spell.DEEP_MIST_EFFECT);
     private static final ResourceLocation SANDSTORM_EFFECT = ResourceLocation.parse(Spell.SANDSTORM);
@@ -65,7 +79,7 @@ public final class ClientChant {
     private static final ResourceLocation BURNING_PLACE_EFFECT = ResourceLocation.parse(Spell.BURNING_PLACE_EFFECT);
     private static final ResourceLocation FIREBALL_EFFECT = ResourceLocation.parse(Spell.FIREBALL_EFFECT);
     private static final ResourceLocation EX_FLAME_EFFECT = ResourceLocation.parse(Spell.EX_FLAME_EFFECT);
-    private static final Set<ResourceLocation> STORM_EFFECTS = Set.of(STORM_EFFECT, LIGHTNING_EFFECT);
+    private static final Set<ResourceLocation> STORM_EFFECTS = Set.of(STORM_EFFECT, LIGHTNING_EFFECT, ResourceLocation.parse(Spell.SQUALL));
     private static final KeyMapping KEY = new KeyMapping("key.mushoku_tensei_reborn.chant",
             GLFW.GLFW_KEY_R, "key.categories.gameplay");
     private static final KeyMapping NEXT = new KeyMapping("key.mushoku_tensei_reborn.next_spell",
@@ -86,17 +100,24 @@ public final class ClientChant {
                           Handoff transition, double since, ChantPackets.Phase phase, ChantVerse.Track verses) {
         boolean releasing() { return phase != ChantPackets.Phase.CHANTING; }
         Pose sample(double age) {
+            if (WATER_SHIELD.equals(effect)) return Flood.pose(age, clock.duration());
             if (FLOOD_EFFECT.equals(effect)) return Flood.pose(age, clock.duration());
             if (MIST_EFFECT.equals(effect)) return DeepMist.pose(age, clock.duration());
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
             if (BLIZZARD_EFFECT.equals(effect)) return CastingPose.blizzard(age, clock.duration());
             if (HEAT_EFFECT.equals(effect)) return HeatHand.gather(age, clock.duration());
-            if (BOOM_EFFECT.equals(effect)) return SonicBoom.pose(age, clock.duration());
+            if (WIND_BLAST.equals(effect)) return WindBlast.pose(age, clock.duration());
+            if (BOOM_EFFECT.equals(effect) || TORNADO_EFFECT.equals(effect)) return SonicBoom.pose(age, clock.duration());
             if (SLICE_EFFECT.equals(effect)) return FlameSlice.pose(age, clock.duration());
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
             return CastingPose.chant(age, clock.duration(),
-                    WATER_EFFECT.equals(effect) || ICE_SMASH.equals(effect) || ICICLE.equals(effect) || EDGE.equals(effect) || FIELD.equals(effect)
+                    WATER_EFFECT.equals(effect) || WATER_ARROW.equals(effect) || WATER_CANNON.equals(effect) ||
+                            WATERFALL.equals(effect) || ICE_SMASH.equals(effect) || ICE_BLADE.equals(effect) ||
+                            ICE_FORTRESS.equals(effect) || ICE_LANCE.equals(effect) || ICE_PILLAR.equals(effect) ||
+                            ICICLE.equals(effect) || EDGE.equals(effect) || FIELD.equals(effect)
+                            || ABSOLUTE_ZERO.equals(effect)
+                            || SPLASH.equals(effect)
                             || FIREBALL_EFFECT.equals(effect) || EX_FLAME_EFFECT.equals(effect)
                             || BLAST_EFFECT.equals(effect) || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect)
                             || HEDGEHOG_EFFECT.equals(effect) || ROCK_BULLET.equals(effect) || CANNON_EFFECT.equals(effect));
@@ -205,6 +226,11 @@ public final class ClientChant {
         return motion != null && !motion.releasing() && CANNON_EFFECT.equals(motion.effect());
     }
 
+    public static double tornadoProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && !motion.releasing() && TORNADO_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
     public static double sandstormProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && SANDSTORM_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
@@ -237,7 +263,18 @@ public final class ClientChant {
 
     public static boolean healing(Player player) {
         var motion = CASTERS.get(player.getId());
-        return motion != null && player.level() == level && HEALING_EFFECT.equals(motion.effect());
+        return motion != null && player.level() == level
+                && (HEALING_EFFECT.equals(motion.effect()) || EX_HEALING_EFFECT.equals(motion.effect()));
+    }
+
+    public static boolean exHealing(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && player.level() == level && EX_HEALING_EFFECT.equals(motion.effect());
+    }
+
+    public static boolean windBlast(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && !motion.releasing() && WIND_BLAST.equals(motion.effect());
     }
 
     public static boolean sonicBoom(Player player) {
@@ -285,9 +322,24 @@ public final class ClientChant {
                 STORM_EFFECTS.contains(motion.effect));
     }
 
+    public static double waterArrowProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && WATER_ARROW.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
     public static double waterProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && WATER_EFFECT.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double waterCannonProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && WATER_CANNON.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double waterShieldProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && WATER_SHIELD.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double iceSmashProgress(Player player, float partial) {
@@ -295,9 +347,39 @@ public final class ClientChant {
         return motion != null && ICE_SMASH.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
+    public static double iceBladeProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && ICE_BLADE.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double iceLanceProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && ICE_LANCE.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
     public static double edgeProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && EDGE.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double absoluteZeroProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && ABSOLUTE_ZERO.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double iceFortressProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && ICE_FORTRESS.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double icePillarProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && ICE_PILLAR.equals(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double splashProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && SPLASH.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double fieldProgress(Player player, float partial) {
@@ -318,6 +400,11 @@ public final class ClientChant {
     public static double stormProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && STORM_EFFECTS.contains(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double waterfallProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && WATERFALL.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double floodProgress(Player player, float partial) {

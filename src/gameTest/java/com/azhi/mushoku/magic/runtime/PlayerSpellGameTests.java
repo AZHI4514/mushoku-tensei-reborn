@@ -52,12 +52,10 @@ public class PlayerSpellGameTests {
         var tab = ModCreativeTabs.MAIN.get();
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(level.enabledFeatures(), false, level.registryAccess()));
         var books = tab.getDisplayItems().stream().map(ItemStack::getItem).toList();
-        var expected = List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
-                Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING,
-                Spell.BURNING_PLACE, Spell.FIREBALL, Spell.FLAME_SLICE, Spell.HEAT_HAND, Spell.EX_FLAME, Spell.FLAMETHROWER, Spell.EXODUS,
-                Spell.SONIC_BOOM, Spell.SONIC_BLAST,
-                Spell.ROCK_BULLET, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
-                Spell.FORTRESS, Spell.HEDGEHOG, Spell.SANDSTORM, Spell.HEALING, Spell.CONFINEMENT);
+        // Compare with the loaded catalog, independently of the item registry. Exclude only test data.
+        var expected = SpellData.catalog().all().stream().map(Spell::id)
+                .filter(id -> !id.equals(SpellTestContent.WIND) && !id.equals("mushoku_tensei_reborn:waterball_test_chapter"))
+                .toList();
         h.assertTrue(books.size() == expected.size() && books.size() == ModItems.ITEMS.getEntries().size(),
                 "Expected precisely one creative item per shipped spell");
         h.assertTrue(tab.getIconItem().is(books.get(expected.indexOf(Spell.WATER))), "Tab icon must be Water Ball");

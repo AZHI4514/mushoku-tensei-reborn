@@ -113,8 +113,8 @@ public final class IcicleEdgeEntity extends SpellProjectile {
             if (target == owner || !target.isAlive() || !target.isPickable() || target.isSpectator()
                     || target instanceof ArmorStand || owner.isAlliedTo(target)
                     || target instanceof Player p && (p.isCreative() || !owner.canHarmPlayer(p))) continue;
-            if (contact(sweep, target.getBoundingBox()) < stop - EPS && struck.add(target.getUUID()))
-                target.hurt(damage, IcicleEdge.DAMAGE);
+            if (contact(sweep, target.getBoundingBox()) < stop - EPS && struck.add(target.getUUID())
+                    && target.hurt(damage, IcicleEdge.DAMAGE)) WaterFilm.freezeWet(target);
         }
         double step = Math.min(stop, sweep.step());
         setPos(position().add(forward.scale(step)));

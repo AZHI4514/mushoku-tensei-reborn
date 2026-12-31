@@ -13,11 +13,15 @@ import com.azhi.mushoku.magic.runtime.FlameSliceEntity;
 import com.azhi.mushoku.magic.runtime.FlamethrowerEntity;
 import com.azhi.mushoku.magic.runtime.SonicBlastEntity;
 import com.azhi.mushoku.magic.runtime.FireballEntity;
+import com.azhi.mushoku.magic.runtime.WaterShieldEntity;
 import com.azhi.mushoku.magic.runtime.IceSmashEntity;
 import com.azhi.mushoku.magic.runtime.IcicleBreakEntity;
 import com.azhi.mushoku.magic.runtime.SonicBoomEntity;
+import com.azhi.mushoku.magic.runtime.IceLanceEntity;
 import com.azhi.mushoku.magic.runtime.IcicleEdgeEntity;
+import com.azhi.mushoku.magic.runtime.WaterArrowEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
+import com.azhi.mushoku.magic.runtime.WaterCannonEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -35,6 +39,12 @@ public final class ModEntities {
                     .updateInterval(1)
                     .sized(EntityType.SNOWBALL.getWidth(), EntityType.SNOWBALL.getHeight())
                     .build(Mushoku.MOD_ID + ":" + WATER_BALL_ID));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WaterArrowEntity>> WATER_ARROW =
+            TYPES.register("water_water_arrow", () -> EntityType.Builder
+                    .<WaterArrowEntity>of(WaterArrowEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(4).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.06f, .06f).build(Mushoku.MOD_ID + ":water_water_arrow"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ExFlameEntity>> EX_FLAME =
             TYPES.register("fire_ex_flame", () -> EntityType.Builder
@@ -116,6 +126,12 @@ public final class ModEntities {
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(.5F, .5F).build(Mushoku.MOD_ID + ":earth_hedgehog"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<WaterShieldEntity>> WATER_SHIELD =
+            TYPES.register("water_water_shield", () -> EntityType.Builder
+                    .<WaterShieldEntity>of(WaterShieldEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(20).noSave().noSummon().fireImmune()
+                    .sized(.1F, .1F).build(Mushoku.MOD_ID + ":water_water_shield"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<IceSmashEntity>> ICE_SMASH =
             TYPES.register("water_ice_smash", () -> EntityType.Builder
                     .<IceSmashEntity>of(IceSmashEntity::new, MobCategory.MISC)
@@ -128,11 +144,23 @@ public final class ModEntities {
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(.2F, .2F).build(Mushoku.MOD_ID + ":water_icicle_break"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<IceLanceEntity>> ICE_LANCE =
+            TYPES.register("water_ice_lance", () -> EntityType.Builder
+                    .<IceLanceEntity>of(IceLanceEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.2F, .2F).build(Mushoku.MOD_ID + ":water_ice_lance"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<IcicleEdgeEntity>> ICICLE_EDGE =
             TYPES.register("water_icicle_edge", () -> EntityType.Builder
                     .<IcicleEdgeEntity>of(IcicleEdgeEntity::new, MobCategory.MISC)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(.2F, .2F).build(Mushoku.MOD_ID + ":water_icicle_edge"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WaterCannonEntity>> WATER_CANNON =
+            TYPES.register("water_water_cannon", () -> EntityType.Builder
+                    .<WaterCannonEntity>of(WaterCannonEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(1, 1).build(Mushoku.MOD_ID + ":water_water_cannon"));
 
     private ModEntities() {}
 }

@@ -140,6 +140,12 @@ public final class FireballEntity extends SpellProjectile implements GeoEntity {
         for (var other : level.getEntities(this, bounds, e -> e != caster && canHitEntity(e)))
             trace.consider(other.getBoundingBox(), other, false);
 
+        var shield = WaterShieldEntity.trace(level, bounds, start, trace.sweep);
+        if (shield.stopsBefore(trace.time)) {
+            shield.extinguish();
+            discard();
+            return;
+        }
         if (!Double.isFinite(trace.time)) {
             setPos(end.add(0, -Fireball.RADIUS, 0));
             if (distance >= Fireball.RANGE - Fireball.RADIUS) {

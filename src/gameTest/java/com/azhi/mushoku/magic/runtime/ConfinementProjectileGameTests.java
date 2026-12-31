@@ -39,8 +39,18 @@ public class ConfinementProjectileGameTests {
     }
 
     @GameTest(template = "gametest_exodus")
+    public static void waterArrowHitsInsideAndBeyond(GameTestHelper h) {
+        checkHits(h, Spell.WATER_ARROW, 6);
+    }
+
+    @GameTest(template = "gametest_exodus")
     public static void waterBallAimsAndHitsInsideAndBeyond(GameTestHelper h) {
         checkHits(h, Spell.WATER, 6);
+    }
+
+    @GameTest(template = "gametest_exodus")
+    public static void waterCannonHitsInsideAndBeyond(GameTestHelper h) {
+        checkHits(h, Spell.WATER_CANNON, 14);
     }
 
     @GameTest(template = "gametest_exodus")

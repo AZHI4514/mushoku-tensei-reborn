@@ -189,7 +189,7 @@ public final class ForestCheck {
                     .findFirst().orElseThrow();
             var stand = Vec3.atBottomCenterOf(root.relative(side, 2));
             p.connection.teleport(stand.x, stand.y, stand.z, side.getOpposite().toYRot(), 0);
-            repaired = HealingCast.cast(p, SpellMode.TREE);
+            repaired = HealingCast.cast(p, SpellMode.TREE, false);
         }
         if (!repaired || level.getBlockState(loss) != states.get(loss))
             throw new AssertionError("Natural restoration or surviving provenance lost");

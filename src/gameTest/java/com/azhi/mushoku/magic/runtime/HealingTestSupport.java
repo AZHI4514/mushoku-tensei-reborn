@@ -27,14 +27,18 @@ final class HealingTestSupport {
     static final BlockPos BASE = new BlockPos(8, 3, 8);
 
     static ServerPlayer caster(GameTestHelper h) {
+        return caster(h, Spell.HEALING);
+    }
+
+    static ServerPlayer caster(GameTestHelper h, String spell) {
         var player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "Healer"));
         player.setPos(Vec3.atBottomCenterOf(h.absolutePos(BASE.north(3))));
         player.setXRot(0);
         player.setYRot(0);
-        SpellCommands.grant(player, SpellData.catalog().find(Spell.HEALING));
-        PlayerSpells.editBar(player, net.minecraft.resources.ResourceLocation.parse(Spell.HEALING), true);
+        SpellCommands.grant(player, SpellData.catalog().find(spell));
+        PlayerSpells.editBar(player, net.minecraft.resources.ResourceLocation.parse(spell), true);
         PlayerMana.fill(player);
-        h.assertTrue(Spell.HEALING.equals(PlayerSpells.current(player).selected()), "Healing not selected");
+        h.assertTrue(spell.equals(PlayerSpells.current(player).selected()), "Not selected: " + spell);
         return player;
     }
 

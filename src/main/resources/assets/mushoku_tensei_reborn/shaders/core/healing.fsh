@@ -6,6 +6,14 @@ in vec4 tint;
 out vec4 fragColor;
 
 void main() {
+    if (uv.x > 4.5) {
+        // Local lens bloom from strike.wgsl meteor_storm, without its full-screen whiteout.
+        vec2 offset = uv - vec2(6.0, 0.0);
+        float radius2 = dot(offset, offset);
+        float bloom = 1.0 / (1.0 + radius2 * 25.0);
+        fragColor = vec4(tint.rgb, tint.a * bloom * (1.0 - smoothstep(0.4, 1.0, radius2)));
+        return;
+    }
     float star = step(1.5, uv.x);
     vec2 p = uv - vec2(3.0 * star, 0.0);
     float d2 = dot(p, p);

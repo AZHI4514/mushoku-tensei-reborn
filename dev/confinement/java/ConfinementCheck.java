@@ -45,6 +45,8 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ConfinementCheck {
     private static final Path REPORT = Path.of(System.getProperty("mushoku.confinement.report"));
+    private static final boolean SHIELD = Boolean.getBoolean("mushoku.confinement.shield");
+    private static final String SPELL = SHIELD ? Spell.PHYSICAL_SHIELD : Spell.CONFINEMENT;
     private static final boolean UNDERWATER = Boolean.getBoolean("mushoku.confinement.underwater");
     private static final boolean REOPEN = Boolean.getBoolean("mushoku.confinement.reopen");
     private static final boolean RECORD = Boolean.getBoolean("mushoku.confinement.record");
@@ -83,11 +85,12 @@ public final class ConfinementCheck {
         if (REOPEN) {
             if (data.all().size() != 1) throw new AssertionError("Missing or duplicate saved seal");
             var seal = data.all().iterator().next();
-            if (!seal.toString().equals(Files.readString(REPORT.resolveSibling("sealed.txt"))))
+            if (seal.physical() != SHIELD || !seal.toString().equals(Files.readString(REPORT.resolveSibling("sealed.txt"))))
                 throw new AssertionError("Seal changed during restart");
             center = seal.origin();
             var catalog = SpellData.catalog();
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p).grant(catalog.find(Spell.WATER), catalog)
+                    .withMastery(Spell.School.WATER, SHIELD ? new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD) : ChantMastery.EMPTY)
                     .setSlot(Spell.WATER, true, catalog).select(Spell.WATER, catalog)
                     .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, THRESHOLD)));
         } else {
@@ -104,9 +107,9 @@ public final class ConfinementCheck {
                 if (!level.addFreshEntity(sheep)) throw new AssertionError("Missing moving subject");
                 sheepId = sheep.getUUID();
             }
-            SpellCommands.grant(p, SpellData.catalog().find(Spell.CONFINEMENT));
+            SpellCommands.grant(p, SpellData.catalog().find(SPELL));
             p.setData(PlayerSpells.KNOWN, PlayerSpells.current(p)
-                    .withMastery(Spell.School.BARRIER, new ChantMastery(THRESHOLD, THRESHOLD, 0)));
+                    .withMastery(Spell.School.BARRIER, SHIELD ? ChantMastery.EMPTY : new ChantMastery(THRESHOLD, THRESHOLD, 0)));
         }
         PlayerSpells.sync(p);
         p.connection.teleport(center.x, center.y + (UNDERWATER ? 10 : 0), center.z - 10, 0, pitch);
@@ -172,7 +175,7 @@ public final class ConfinementCheck {
                 var level = p.serverLevel();
                 var seals = ConfinementData.get(level).all();
                 verified = seals.size() == 1 && seals.iterator().next().origin().distanceTo(center) < .01
-                        && p.getData(PlayerMana.MANA) == 0 && level.getFluidState(floor.above(5)).is(FluidTags.WATER);
+                        && p.getData(PlayerMana.MANA) == (SHIELD ? 88 : 0) && level.getFluidState(floor.above(5)).is(FluidTags.WATER);
                 // The same camera must not see through a solid cover.
                 for (var pos : BlockPos.betweenClosed(floor.offset(-8, 6, -8), floor.offset(8, 6, 8)))
                     level.setBlock(pos, Blocks.STONE.defaultBlockState(), 2);
@@ -190,7 +193,7 @@ public final class ConfinementCheck {
                 else sheep.teleportTo(center.x + 2, center.y, center.z);
             });
             if (world == 170) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            if (world == 245) mc.options.setCameraType(CameraType.FIRST_PERSON);
+            if (world == (SHIELD ? 229 : 245)) mc.options.setCameraType(CameraType.FIRST_PERSON);
             if (world == 351) {
                 mc.options.hideGui = true;
                 pitch = -2;
@@ -200,7 +203,7 @@ public final class ConfinementCheck {
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
                     var data = ConfinementData.get(p.serverLevel());
-                    if (data.all().size() != 1 || p.getData(PlayerMana.MANA) != 0) {
+                    if (data.all().size() != 1 || p.getData(PlayerMana.MANA) != (SHIELD ? 88 : 0)) {
                         ERROR.set(new AssertionError("Failed cast or payment, count=" + data.all().size()));
                         return;
                     }
@@ -209,7 +212,7 @@ public final class ConfinementCheck {
                     catch (Exception e) { ERROR.set(e); }
                     p.serverLevel().setBlockAndUpdate(BlockPos.containing(center.add(0, 5, -6)), Blocks.STONE.defaultBlockState());
                     p.connection.teleport(center.x, center.y + 6, center.z - 6, 0, 49);
-                    verified = view.origin().distanceTo(center) < .01 && view.owner().equals(id);
+                    verified = view.physical() == SHIELD && view.origin().distanceTo(center) < .01 && view.owner().equals(id);
                 });
             }
             if (world == 443) {
@@ -250,7 +253,7 @@ public final class ConfinementCheck {
                 if (!crossed || z > 4 || z < 3) ERROR.set(new AssertionError("Client entry or reversal " + z));
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
-                    if (!ConfinementData.silenced(p)) ERROR.set(new AssertionError("Server escaped on reversal"));
+                    if (ConfinementData.inside(p) == null || ConfinementData.silenced(p) == SHIELD) ERROR.set(new AssertionError("Server escaped on reversal"));
                 });
             }
             if (world == 90) mc.options.keyUp.setDown(true);
@@ -258,18 +261,19 @@ public final class ConfinementCheck {
             if (world == 110) mc.options.keyUp.setDown(false);
             if (world == 150) pitch = AIM;
             if (world == 115) press(true);
-            if (world >= 115 && world <= 132 && ClientChant.duration(mc.player) != 0)
+            if (!SHIELD && world >= 115 && world <= 132 && ClientChant.duration(mc.player) != 0)
                 ERROR.set(new AssertionError("Client began a forbidden chant"));
             if (world == 132) {
                 press(false);
-                if (!denied) ERROR.set(new AssertionError("Client missed the failure message"));
+                if (denied == SHIELD) ERROR.set(new AssertionError("Wrong silence feedback"));
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
                     var progress = PlayerSpells.current(p);
-                    if (!Spell.WATER.equals(progress.selected()) || !ConfinementData.silenced(p)
-                            || PlayerChants.active(p) || p.getData(PlayerMana.MANA) != 100)
+                    if (!Spell.WATER.equals(progress.selected()) || ConfinementData.inside(p) == null
+                            || ConfinementData.silenced(p) == SHIELD || PlayerChants.active(p)
+                            || p.getData(PlayerMana.MANA) != (SHIELD ? 96 : 100))
                         ERROR.set(new AssertionError("Wrong spell, chant or payment during denial"));
-                    p.setData(PlayerSpells.KNOWN, progress.select(Spell.CONFINEMENT, SpellData.catalog()));
+                    p.setData(PlayerSpells.KNOWN, progress.select(SPELL, SpellData.catalog()));
                     PlayerSpells.sync(p);
                 });
             }
@@ -281,7 +285,7 @@ public final class ConfinementCheck {
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
                     double distance = p.getZ() - center.z;
-                    if (distance < 2.5 || distance > 4 || !ConfinementData.silenced(p))
+                    if (distance < 2.5 || distance > 4 || ConfinementData.inside(p) == null || ConfinementData.silenced(p) == SHIELD)
                         ERROR.set(new AssertionError("Server escaped from inside " + distance));
                 });
             }
@@ -293,11 +297,11 @@ public final class ConfinementCheck {
                 server.execute(() -> {
                     var p = server.getPlayerList().getPlayer(id);
                     verified = ConfinementData.get(p.serverLevel()).all().isEmpty()
-                            && p.getData(PlayerMana.MANA) == 0 && p.getZ() > center.z + 5;
+                            && p.getData(PlayerMana.MANA) == (SHIELD ? 84 : 0) && p.getZ() > center.z + 5;
                 });
             }
-            if (world >= 283) finish(mc, verified && CAPTURES.containsAll(Set.of("reload", "inside", "denied", "free"))
-                    ? "PASS disk reload, walked in, blocked reversal and exit, ordinary magic denied before chant, opened inside and walked out" : "FAIL open or walk");
+            if (world >= 283) finish(mc, verified && CAPTURES.containsAll(Set.of("reload", "inside", SHIELD ? "allowed" : "denied", "free"))
+                    ? "PASS disk reload, walked in, blocked reversal and exit, water " + (SHIELD ? "cast" : "denied") + ", opened inside and walked out" : "FAIL open or walk");
         }
     }
 
@@ -326,14 +330,15 @@ public final class ConfinementCheck {
         } else if (REOPEN) {
             if (world >= 20 && world < 30) label = "reload";
             if (world >= 110 && world < 115) label = "inside";
-            if (denied && world >= 122 && world < 132) label = "denied";
+            if ((SHIELD || denied) && world >= 122 && world < 132) label = SHIELD ? "allowed" : "denied";
             if (world >= 242 && world < 251) label = "free";
         } else {
             if (world >= 14 && world < 22) label = "before";
             if (world >= 74 && world < 92 && progress < 0) label = "cancel";
             if (world >= 151 && world < 164 && progress > .15) label = "first";
-            if (world >= 215 && world < 240 && progress > .4) label = "third";
+            if (world >= (SHIELD ? 192 : 215) && world < (SHIELD ? 224 : 240) && progress > .4) label = "third";
             if (progress > .86 && progress < .99) label = "closing";
+            if (SHIELD && world >= 258 && world < 262) label = "cooldown";
             if (world >= 368 && world < 383) label = "sealed";
             if (world >= 411 && world < 440) label = "high";
             if (world >= 470 && world < 490) label = "overhead";

@@ -1,0 +1,10 @@
+[
+  {"start": 0, "end": 50, "lead": "O", "stress": "spirits of the wind,", "tail": "", "zh": "四方的风之精灵啊，"},
+  {"start": 50, "end": 100, "lead": "leave the", "stress": "mountain passes,", "tail": "", "zh": "请离开群山的隘口，"},
+  {"start": 100, "end": 150, "lead": "race across the", "stress": "open sea.", "tail": "", "zh": "掠过辽阔的海面。"},
+  {"start": 150, "end": 200, "lead": "Meet here in a", "stress": "single spiral.", "tail": "", "zh": "在此汇作一道旋风。"},
+  {"start": 200, "end": 250, "lead": "Rise from the", "stress": "earth", "tail": "", "zh": "自大地升起，"},
+  {"start": 250, "end": 300, "lead": "and turn the", "stress": "clouds above.", "tail": "", "zh": "卷动天上的流云。"},
+  {"start": 300, "end": 350, "lead": "Let the", "stress": "skies", "tail": "heed my call!", "zh": "让天候应我所求！"},
+  {"start": 350, "end": 400, "lead": "", "stress": "Tornado!", "tail": "", "zh": "龙卷！"}
+]

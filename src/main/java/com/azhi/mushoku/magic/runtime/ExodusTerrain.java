@@ -47,10 +47,9 @@ final class ExodusTerrain {
                 && !level.restoringBlockSnapshots;
     }
 
-    static double carve(ServerPlayer owner, Vec3 start, AABB bounds, ExodusFlame.Sweep sweep) {
+    static double carve(ServerPlayer owner, Vec3 start, AABB bounds, ExodusFlame.Sweep sweep, double barrier) {
         var level = owner.serverLevel();
         var contacts = new ArrayList<Contact>();
-        double barrier = ExodusFlame.MISS;
         // Order by entry time, never by block iteration order. A denied break must
         // stop the front before any voxel on the other side can be changed.
         var min = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ);
@@ -131,6 +130,7 @@ final class ExodusTerrain {
             var pos = surface(level, origin.offset(x, 0, z));
             if (pos == null || !level.isEmptyBlock(pos) || !editable(owner, pos)) continue;
             var to = Vec3.atCenterOf(pos);
+            if (WaterShieldEntity.blocks(level, stop, to)) continue;
             if (!level.hasChunksAt(Math.min(origin.getX(), pos.getX()), Math.min(origin.getZ(), pos.getZ()),
                     Math.max(origin.getX(), pos.getX()), Math.max(origin.getZ(), pos.getZ())) || level.clip(new ClipContext(stop, to, ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.ANY, owner)).getType() != HitResult.Type.MISS) continue;

@@ -17,7 +17,7 @@ final class EarthTarget {
         Vec3 eye = caster.getEyePosition();
         // Both block and AABB clips exclude the far endpoint. Include first contact at the exact range.
         Vec3 end = eye.add(caster.getLookAngle().normalize().scale(range + 1e-7));
-        var block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        var block = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster)));
         Vec3 limit = block.getLocation();
         Vec3 aim = block.getType() == HitResult.Type.MISS ? null : limit;
         double nearest = eye.distanceToSqr(limit);

@@ -35,11 +35,34 @@ class ModeHudTest {
             assertEquals(mode == DEFAULT, mode.matches(Spell.WATER));
             boolean healing = mode == SELF || mode == OTHER || mode == TREE;
             assertEquals(healing, mode.matches(Spell.HEALING));
+            assertEquals(healing, mode.matches(Spell.EX_HEALING));
+            boolean weather = mode == RAIN || mode == CLEAR || mode == THUNDER || mode == SNOW;
+            assertEquals(weather, mode.matches(Spell.TORNADO));
             var twice = mode.alternate().alternate();
-            assertEquals(mode, healing ? twice.alternate() : twice);
+            assertEquals(mode, weather ? twice.alternate().alternate() : healing ? twice.alternate() : twice);
         }
         assertEquals(WALL, earth(FortressPlan.Mode.WALL));
         assertEquals(FORTRESS, earth(FortressPlan.Mode.FORTRESS));
+    }
+
+    @Test void weatherChoicesAreIndependentAndAllFourFitWithLongKeys() {
+        var choices = new ModeSelection();
+        for (var expected : new SpellMode[]{RAIN, CLEAR, THUNDER, SNOW, RAIN}) {
+            assertEquals(expected, choices.current(Spell.TORNADO));
+            choices.toggle(Spell.TORNADO);
+            assertEquals(SELF, choices.current(Spell.HEALING));
+        }
+        choices.reset();
+        assertEquals(RAIN, choices.current(Spell.TORNADO));
+        for (int w = 320; w <= 512; w++)
+            for (int reserved : new int[]{0, 29})
+                for (int key : new int[]{6, 18, 66, 109}) {
+                    var plate = ModeLayout.layout(w, ManaGauge.layout(w, 240, reserved, 54, 30), 44, key, 4);
+                    int end = plate.iconsX() + 4 * plate.iconSize() + 3;
+                    assertTrue(plate.iconsX() >= plate.left() + 2 && end <= plate.left() + plate.width() - 2);
+                    assertTrue(plate.stacked() && plate.keyY() >= 159);
+                    assertTrue(plate.raisedKey() ? plate.keyY() + plate.keyHeight() <= plate.top() : end <= plate.keyX());
+                }
     }
 
     @Test void healingCyclesThreeIndependentChoices() {
@@ -52,6 +75,19 @@ class ModeHudTest {
         }
         selection.reset();
         assertEquals(SELF, selection.current(Spell.HEALING));
+    }
+
+    @Test void switchingHealingRanksNeverChangesTheOtherSpellsTarget() {
+        var choices = new ModeSelection();
+        choices.toggle(Spell.HEALING);
+        choices.toggle(Spell.HEALING);
+        assertEquals(SELF, choices.current(Spell.EX_HEALING), "Ex Healing inherited the beginner tree mode");
+        choices.toggle(Spell.EX_HEALING);
+        assertEquals(OTHER, choices.current(Spell.EX_HEALING));
+        assertEquals(TREE, choices.current(Spell.HEALING));
+        choices.reset();
+        assertEquals(SELF, choices.current(Spell.EX_HEALING));
+        assertEquals(SELF, choices.current(Spell.HEALING));
     }
 
     @Test void threeIconsFitAtEveryVanillaWidth() {

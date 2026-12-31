@@ -10,6 +10,12 @@ public final class Healing {
 
     private Healing() {}
 
+    /** Native healing adds two floats before clamping. Avoid leaving a one-ULP gap at fractional caps. */
+    public static float toFull(float health, float maximum) {
+        float missing = maximum - health;
+        return health + missing < maximum ? Math.nextUp(missing) : missing;
+    }
+
     public static boolean fresh(long cut, long now) {
         return now >= cut && now - cut < WINDOW;
     }

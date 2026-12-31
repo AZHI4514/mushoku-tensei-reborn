@@ -80,12 +80,15 @@ public final class PlayerChants {
         var result = session.chant.start(player.getData(PlayerMana.MANA), player.isSpectator(), player.isAlive());
         if (result == Chant.Result.INSUFFICIENT_MANA) insufficientMana(player);
         if (result != Chant.Result.STARTED) return;
-        if (Spell.CONFINEMENT.equals(spell.effect())) {
-            session.confinement = ConfinementCast.begin(player, duration);
+        if (Spell.CONFINEMENT.equals(spell.effect()) || Spell.PHYSICAL_SHIELD.equals(spell.effect())) {
+            session.confinement = ConfinementCast.begin(player, duration, spell.effect());
             if (session.confinement == null) {
                 PlayerSpells.message(player, "barrier_aim");
                 return;
             }
+        } else if (Spell.SQUALL.equals(spell.effect())) {
+            session.formingCloud = CumulonimbusEntity.beginSquall(player, duration);
+            if (session.formingCloud == null) return;
         } else if (Spell.STORM_EFFECT.equals(spell.effect())) {
             session.formingCloud = CumulonimbusEntity.begin(player, duration);
             if (session.formingCloud == null) return;
@@ -169,7 +172,8 @@ public final class PlayerChants {
             finish(Phase.INTERRUPTED);
             return;
         }
-        if (Confinement.breakingAttack(spell)) ConfinementCast.breakSeal(owner, attackTarget);
+        if (Confinement.breakingAttack(spell) || Confinement.breaksShield(spell))
+            ConfinementCast.breakSeal(owner, attackTarget, spell);
         if (lance != null) {
             // EarthLance takes the payment and awards practice only on landing.
             notifyViewers(Phase.COMPLETED);
@@ -246,9 +250,15 @@ public final class PlayerChants {
         notifyViewers(phase);
     }
 
+    static boolean activateTornado(ServerPlayer player) {
+        var session = ACTIVE.get(player.getUUID());
+        return session != null && session.owner == player && TornadoWeather.cast(player, session.mode);
+    }
+
     static boolean activateHealing(ServerPlayer player) {
         var session = ACTIVE.get(player.getUUID());
-        return session != null && session.owner == player && HealingCast.cast(player, session.mode);
+        return session != null && session.owner == player
+                && HealingCast.cast(player, session.mode, Spell.EX_HEALING.equals(session.spell.effect()));
     }
 
     static boolean activateConfinement(ServerPlayer player) {
@@ -346,18 +356,24 @@ public final class PlayerChants {
         if (landing != null) landing.forEach(EarthLance::cancel);
     }
 
+    // A later interrupted chant must not cancel an already paid launch.
+    private static void leave(ServerPlayer player) {
+        WindBlastCast.clear(player);
+        abortAll(player);
+    }
+
     public static void death(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) abortAll(player);
+        if (event.getEntity() instanceof ServerPlayer player) leave(player);
     }
 
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            abortAll(player);
+            leave(player);
             RECOVERY.remove(player.getUUID());
         }
     }
 
     public static void dimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) abortAll(player);
+        if (event.getEntity() instanceof ServerPlayer player) leave(player);
     }
 }

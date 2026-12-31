@@ -32,21 +32,36 @@ final class PanelCheckDescriptions extends GuiGraphics {
     private static final Map<String, String> HINTS = Map.ofEntries(
             Map.entry(Spell.HEAT_HAND, "heat_hand_hint"),
             Map.entry(Spell.SONIC_BOOM, "sonic_boom_hint"),
+            Map.entry(Spell.WIND_BLAST, "wind_blast_hint"),
             Map.entry(Spell.FLAME_SLICE, "flame_slice_hint"),
             Map.entry(Spell.FIREBALL, "fireball_hint"),
             Map.entry(Spell.STONE_CANNON, "stone_cannon_hint"),
             Map.entry(Spell.PILLAR, "pillar_hint"),
+            Map.entry(Spell.TORNADO, "tornado_hint"),
             Map.entry(Spell.HEALING, "healing_hint"),
+            Map.entry(Spell.EX_HEALING, "ex_healing_hint"),
+            Map.entry(Spell.PHYSICAL_SHIELD, "physical_shield_hint"),
             Map.entry(Spell.CONFINEMENT, "confinement_hint"),
             Map.entry(Spell.ICE_SMASH, "ice_smash_hint"),
+            Map.entry(Spell.ICE_BLADE, "ice_blade_hint"),
+            Map.entry(Spell.WATER_ARROW, "water_arrow_hint"),
+            Map.entry(Spell.WATER_SHIELD, "water_shield_hint"),
             Map.entry(Spell.WATER, "water_hint"),
             Map.entry(Spell.STORM, "storm_hint"),
+            Map.entry(Spell.SQUALL, "squall_hint"),
             Map.entry(Spell.SONIC_BLAST, "sonic_hint"),
+            Map.entry(Spell.ICE_FORTRESS, "ice_fortress_hint"),
             Map.entry(Spell.ICICLE_FIELD, "field_hint"),
+            Map.entry(Spell.ABSOLUTE_ZERO, "absolute_zero_hint"),
+            Map.entry(Spell.WATER_CANNON, "water_cannon_hint"),
+            Map.entry(Spell.WATER_SPLASH, "splash_hint"),
             Map.entry(Spell.ICICLE_BREAK, "icicle_hint"),
+            Map.entry(Spell.ICE_LANCE, "ice_lance_hint"),
+            Map.entry(Spell.ICE_PILLAR, "ice_pillar_hint"),
             Map.entry(Spell.ICICLE_EDGE, "edge_hint"),
             Map.entry(Spell.BLIZZARD, "blizzard_hint"),
             Map.entry(Spell.EXODUS, "exodus_hint"),
+            Map.entry(Spell.WATERFALL, "waterfall_hint"),
             Map.entry(Spell.FLOOD, "flood_hint"),
             Map.entry(Spell.DEEP_MIST, "mist_hint"),
             Map.entry(Spell.LIGHTNING, "lightning_hint"),
@@ -81,11 +96,21 @@ final class PanelCheckDescriptions extends GuiGraphics {
     static String chapter() {
         return switch (System.getProperty("mushoku.panel.chapter", "")) {
             case "" -> null;
+            case "waterfall" -> Spell.WATERFALL;
             case "flood" -> Spell.FLOOD;
+            case "waterArrow" -> Spell.WATER_ARROW;
+            case "waterShield" -> Spell.WATER_SHIELD;
             case "iceSmash" -> Spell.ICE_SMASH;
+            case "iceBlade" -> Spell.ICE_BLADE;
             case "sonic" -> Spell.SONIC_BLAST;
+            case "iceFortress" -> Spell.ICE_FORTRESS;
             case "field" -> Spell.ICICLE_FIELD;
+            case "absoluteZero" -> Spell.ABSOLUTE_ZERO;
+            case "waterCannon" -> Spell.WATER_CANNON;
+            case "splash" -> Spell.WATER_SPLASH;
             case "icicle" -> Spell.ICICLE_BREAK;
+            case "iceLance" -> Spell.ICE_LANCE;
+            case "icePillar" -> Spell.ICE_PILLAR;
             case "edge" -> Spell.ICICLE_EDGE;
             case "lightning" -> Spell.LIGHTNING;
             case "exodus" -> Spell.EXODUS;
@@ -93,14 +118,19 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "exFlame" -> Spell.EX_FLAME;
             case "heatHand" -> Spell.HEAT_HAND;
             case "sonicBoom" -> Spell.SONIC_BOOM;
+            case "windBlast" -> Spell.WIND_BLAST;
             case "flameSlice" -> Spell.FLAME_SLICE;
             case "fireball" -> Spell.FIREBALL;
             case "stoneCannon" -> Spell.STONE_CANNON;
             case "pillar" -> Spell.PILLAR;
             case "rockBullet" -> Spell.ROCK_BULLET;
+            case "squall" -> Spell.SQUALL;
             case "sandstorm" -> Spell.SANDSTORM;
             case "hedgehog" -> Spell.HEDGEHOG;
+            case "tornado" -> Spell.TORNADO;
             case "healing" -> Spell.HEALING;
+            case "exHealing" -> Spell.EX_HEALING;
+            case "shield" -> Spell.PHYSICAL_SHIELD;
             case "barrier" -> Spell.CONFINEMENT;
             default -> throw new AssertionError("Unknown panel chapter");
         };
@@ -109,7 +139,9 @@ final class PanelCheckDescriptions extends GuiGraphics {
     static String check(Minecraft mc, Path directory, Path evidence) throws IOException {
         var catalog = load(directory);
         var chapter = chapter();
-        var samples = catalog.all().stream().filter(s -> chapter == null || chapter.equals(s.id())).toList();
+        var samples = catalog.all().stream().filter(s -> chapter == null || chapter.equals(s.id())
+                || Spell.WATER_SPLASH.equals(chapter) && (Spell.ICE_SMASH.equals(s.id()) || Spell.ICICLE_EDGE.equals(s.id())))
+                .toList();
         if (samples.isEmpty()) throw new AssertionError("No matching spells");
         var chant = mapping(mc, "chant");
         var mode = mapping(mc, "fortress_mode");
@@ -129,7 +161,8 @@ final class PanelCheckDescriptions extends GuiGraphics {
                     var progress = SpellProgress.EMPTY.grant(spell, catalog).withMastery(spell.school(), mastery);
                     MagicUi.view = SpellView.of(catalog, progress);
                     var cast = chant.getTranslatedKeyMessage();
-                    boolean hasMode = spell.id().equals(Spell.HEALING) || spell.id().equals(Spell.FORTRESS) || spell.id().equals(Spell.FIREBALL);
+                    boolean hasMode = spell.id().equals(Spell.HEALING) || spell.id().equals(Spell.EX_HEALING)
+                            || spell.id().equals(Spell.TORNADO) || spell.id().equals(Spell.FORTRESS) || spell.id().equals(Spell.FIREBALL);
                     var hint = hasMode ? text(HINTS.get(spell.id()), mode.getTranslatedKeyMessage(), cast)
                             : text(HINTS.get(spell.id()), cast);
                     var intro = text("intro", hint).getString();
@@ -146,9 +179,18 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             var trace = new PanelCheckDescriptions(mc, screen, spell, id);
                             screen.render(trace, -1, -1, 0);
                             trace.flush();
+                            // The seventh intro row at 320 pushes the last stat below the panel.
+                            if (screen instanceof MagicPanel && width == 320 && spell.id().equals(Spell.PHYSICAL_SHIELD)
+                                    && !trace.lines.contains(expected.getLast()))
+                                throw new AssertionError("Physical Shield lost the cooldown at 320: " + id + " " + trace.lines);
                             trace.assertRows(expected);
+                            if (spell.id().equals(Spell.SQUALL) && trace.lines.stream().noneMatch(
+                                    row -> row.contains(lang.equals("zh_cn") ? "36秒" : "36-second")))
+                                orphans.add("Squall duration split across lines: " + id + " " + trace.lines);
                             if (lang.equals("zh_cn")) {
                                 var introRows = trace.lines.subList(0, trace.lines.size() - 3);
+                                if (spell.id().equals(Spell.WATERFALL) && introRows.stream().noneMatch(line -> line.contains("24秒")))
+                                    orphans.add("Waterfall duration split across lines: " + id + " " + introRows);
                                 if (spell.id().equals(Spell.FLAMETHROWER) && introRows.size() > 2)
                                     orphans.add("Flamethrower intro exceeds two lines: " + id + " " + introRows);
                                 if (introRows.stream().anyMatch(row -> row.matches("^[，、。].*|^.$|^.。$")))

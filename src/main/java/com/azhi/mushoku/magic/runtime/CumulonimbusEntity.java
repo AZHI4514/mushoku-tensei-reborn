@@ -79,7 +79,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     private java.lang.ref.WeakReference<ServerPlayer> casterRef = new java.lang.ref.WeakReference<>(null);
     private int ownerId = -1;
     private LightningBolt spawned;
-    private boolean lightningVariant;
+    private StormView.Kind kind;
 
     public CumulonimbusEntity(EntityType<? extends CumulonimbusEntity> type, Level level) {
         super(type, level);
@@ -88,30 +88,35 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     }
 
     static CumulonimbusEntity begin(ServerPlayer caster, int chantTicks) {
-        return createCloud(caster, aim(caster), caster.serverLevel().random.nextLong(), chantTicks, false);
+        return createCloud(caster, aim(caster), caster.serverLevel().random.nextLong(), chantTicks, StormView.Kind.CUMULONIMBUS);
+    }
+
+    static CumulonimbusEntity beginSquall(ServerPlayer caster, int chantTicks) {
+        return createCloud(caster, aim(caster, StormParams.SQUALL), caster.serverLevel().random.nextLong(),
+                chantTicks, StormView.Kind.SQUALL);
     }
 
     static CumulonimbusEntity beginLightning(ServerPlayer caster, int chantTicks) {
         return createCloud(caster, aim(caster, StormParams.LIGHTNING), caster.serverLevel().random.nextLong(),
-                chantTicks, true);
+                chantTicks, StormView.Kind.LIGHTNING);
     }
 
     /** Spawns a cloud centred over {@code target}'s column. Visible to tests and the capture command. */
     public static CumulonimbusEntity summon(ServerPlayer caster, Vec3 target, long seed) {
-        var storm = createCloud(caster, target, seed, 0, false);
+        var storm = createCloud(caster, target, seed, 0, StormView.Kind.CUMULONIMBUS);
         return storm != null && storm.activate(caster) ? storm : null;
     }
 
     /** Test and capture entry point for the compact king-rank Lightning profile. */
     public static CumulonimbusEntity summonLightning(ServerPlayer caster, Vec3 target, long seed) {
-        var storm = createCloud(caster, target, seed, 0, true);
+        var storm = createCloud(caster, target, seed, 0, StormView.Kind.LIGHTNING);
         return storm != null && storm.activate(caster) ? storm : null;
     }
 
     private static CumulonimbusEntity createCloud(ServerPlayer caster, Vec3 target, long seed, int chantTicks,
-                                                  boolean lightningVariant) {
+                                                  StormView.Kind kind) {
         var level = caster.serverLevel();
-        var p = lightningVariant ? StormParams.LIGHTNING : StormParams.DEFAULT;
+        var p = kind.params;
         int x = Mth.floor(target.x), z = Mth.floor(target.z);
         var foot = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z));
         double ground = foot.getY();
@@ -133,7 +138,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         storm.chantTicks = chantTicks;
         storm.owner = caster.getUUID();
         storm.ownerId = caster.getId();
-        storm.lightningVariant = lightningVariant;
+        storm.kind = kind;
         storm.casterRef = new java.lang.ref.WeakReference<>(caster);
         storm.plan = new StormPlan(seed, p);
         if (!level.addFreshEntity(storm)) return null;
@@ -166,7 +171,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         double[] end = StormGeometry.rangeEnd(new double[] {eye.x, eye.y, eye.z}, new double[] {look.x, look.y, look.z},
                 params.range());
         var hit = caster.level().clip(new ClipContext(eye, new Vec3(end[0], end[1], end[2]),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster)));
         return hit.getType() == HitResult.Type.MISS ? new Vec3(end[0], end[1], end[2]) : Vec3.atBottomCenterOf(hit.getBlockPos());
     }
 
@@ -212,7 +217,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
 
     /** Stops striking now and breaks up over the normal clearing time. */
     public void retire() {
-        if (retiredAt() >= 0 || ageTicks() >= plan.params().finale()) return;
+        if (retiredAt() >= 0 || !plan.params().rainOnly() && ageTicks() >= plan.params().finale()) return;
         entityData.set(RETIRED_AT, ageTicks());
         broadcast(view());
     }
@@ -230,7 +235,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     private StormView view() {
         long end = isRemoved() && getRemovalReason().shouldDestroy() ? level().getGameTime() : expiresAt();
         return new StormView(level().dimension().location(), getUUID(), lockedFoot, base, wall, top, seed, born,
-                chantTicks, lightningVariant, entityData.get(ACTIVATED), cancelledAt(), retiredAt(), end, strikes());
+                chantTicks, kind, entityData.get(ACTIVATED), cancelledAt(), retiredAt(), end, strikes());
     }
 
     private void broadcast(CustomPacketPayload packet) {
@@ -242,31 +247,42 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
     }
 
     /** VISIBLE also covers rain at the edge when the cloud's own chunk is no longer ticking. */
-    static boolean rainsOn(LivingEntity target) {
-        if (VISIBLE.isEmpty()) return false;
+    static StormRain.Exposure exposure(LivingEntity target) {
+        var result = StormRain.Exposure.DRY;
+        if (VISIBLE.isEmpty()) return result;
         var level = target.level();
         var box = target.getBoundingBox();
+        int surface = Integer.MIN_VALUE;
         for (var storm : VISIBLE) {
             if (storm.level() != level || box.minY >= storm.base) continue;
             if (!storm.plan.rainsAt(storm.ageTicks(), storm.retiredAt(),
                     target.getX() - storm.getX(), target.getZ() - storm.getZ())) continue;
-            // Like StormSurface, clip rain to the column's first air block above its roof or fluid.
-            var pos = target.blockPosition();
-            if (!level.hasChunkAt(pos)) return false;
-            int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
-            if (surface < Math.min(box.maxY, storm.base)) return true;
+            if (surface == Integer.MIN_VALUE) {
+                var pos = target.blockPosition();
+                if (!level.hasChunkAt(pos)) return result;
+                surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ());
+            }
+            if (surface >= Math.min(box.maxY, storm.base)) continue;
+            // A thunderstorm may have been added first. Only Squall puts out fires.
+            if (storm.kind == StormView.Kind.SQUALL) return StormRain.Exposure.SQUALL;
+            result = StormRain.Exposure.THUNDERSTORM;
         }
-        return false;
+        return result;
     }
 
     @SubscribeEvent public static void refreshViews(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || VISIBLE.isEmpty() || !level.tickRateManager().runsNormally()) return;
         long now = level.getGameTime();
-        for (var iterator = VISIBLE.iterator(); iterator.hasNext();) {
-            var storm = iterator.next();
-            if (storm.level() != level) continue;
-            if (now >= storm.expiresAt()) iterator.remove();
-            else if (now > storm.born && (now - storm.born) % 20 == 0) storm.broadcast(storm.view());
+        // A fire protection listener can add or remove a cloud during this pass.
+        for (var storm : List.copyOf(VISIBLE)) {
+            if (storm.level() != level || !VISIBLE.contains(storm)) continue;
+            if (now >= storm.expiresAt()) {
+                VISIBLE.remove(storm);
+                continue;
+            }
+            if (now > storm.born && (now - storm.born) % 20 == 0) storm.broadcast(storm.view());
+            if (storm.kind == StormView.Kind.SQUALL && storm.plan.rain(storm.ageTicks()) > 0)
+                SquallFire.extinguish(level, storm.caster(level), storm.lockedFoot, storm.base);
         }
     }
 
@@ -282,7 +298,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
             return;
         }
         int age = ageTicks();
-        if (retiredAt() < 0 && strike == null && age == plan.finale().tick()) strike(level, age);
+        if (retiredAt() < 0 && strike == null && !plan.at(age).isEmpty()) strike(level, age);
         if (damageAt >= 0 && age >= damageAt) {
             damageAt = -1;
             damage(level);
@@ -322,7 +338,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         // Lightning's terrain burst is server-authoritative. The calculator destroys blocks while
         // suppressing vanilla entity damage and knockback, so the water hit above remains the only
         // spell damage and cannot be doubled by the explosion.
-        if (lightningVariant) {
+        if (kind == StormView.Kind.LIGHTNING) {
             var calculator = new SimpleExplosionDamageCalculator(true, false, Optional.empty(), Optional.empty());
             level.explode(caster(level), source, calculator, at, (float) plan.params().explosionRadius(), false,
                     Level.ExplosionInteraction.BLOCK);
@@ -374,7 +390,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         buf.writeDouble(top);
         buf.writeVarInt(ownerId);
         buf.writeVarInt(chantTicks);
-        buf.writeBoolean(lightningVariant);
+        buf.writeEnum(kind);
         buf.writeCollection(strikes(), (out, hit) -> hit.write(out));
     }
 
@@ -387,10 +403,10 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         top = buf.readDouble();
         ownerId = buf.readVarInt();
         chantTicks = buf.readVarInt();
-        lightningVariant = buf.readBoolean();
+        kind = buf.readEnum(StormView.Kind.class);
         for (var hit : buf.readList(Strike::read)) {
-            if (hit.index() == 0 && lockedFoot.equals(hit.foot())) strike = hit;
+            if (!kind.params.rainOnly() && hit.index() == 0 && lockedFoot.equals(hit.foot())) strike = hit;
         }
-        plan = new StormPlan(seed, lightningVariant ? StormParams.LIGHTNING : StormParams.DEFAULT);
+        plan = new StormPlan(seed, kind.params);
     }
 }

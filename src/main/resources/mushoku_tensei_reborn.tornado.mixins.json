@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.azhi.mushoku.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["TornadoLevelMixin", "TornadoSnowMixin", "TornadoPrecipitationMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

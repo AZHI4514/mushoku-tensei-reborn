@@ -1,14 +1,17 @@
 package com.azhi.mushoku.client;
 
 import com.azhi.mushoku.Mushoku;
+import com.azhi.mushoku.magic.core.WaterArrow;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
 import com.azhi.mushoku.client.mixin.HandCameraAccess;
+import com.azhi.mushoku.magic.runtime.WaterArrowEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -22,7 +25,7 @@ import org.joml.Matrix4f;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class FirstPersonCastEffects {
     private static final float HANDOFF_TICKS = 3;
-    private static final Map<WaterBallEntity, Launch> launches = new HashMap<>();
+    private static final Map<Projectile, Launch> launches = new HashMap<>();
 
     private static final class Launch {
         final Vec3 origin;
@@ -31,8 +34,8 @@ public final class FirstPersonCastEffects {
         Vec3 displayed;
         double firstFrame = Double.NaN;
 
-        Launch(WaterBallEntity ball, boolean fromScreen) {
-            this.origin = ball.position();
+        Launch(Projectile shot, boolean fromScreen) {
+            this.origin = shot.position();
             this.displayed = origin;
             this.fromScreen = fromScreen;
         }
@@ -48,14 +51,15 @@ public final class FirstPersonCastEffects {
 
     @SubscribeEvent
     public static void joined(EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof WaterBallEntity ball && event.getLevel().isClientSide()) {
-            launches.put(ball, new Launch(ball, localView() && ball.getOwner() == Minecraft.getInstance().player));
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof Projectile shot
+                && (shot instanceof WaterBallEntity || shot instanceof WaterArrowEntity)) {
+            launches.put(shot, new Launch(shot, localView() && shot.getOwner() == Minecraft.getInstance().player));
         }
     }
 
     @SubscribeEvent
     public static void left(EntityLeaveLevelEvent event) {
-        if (event.getLevel().isClientSide() && event.getEntity() instanceof WaterBallEntity ball) launches.remove(ball);
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof Projectile shot) launches.remove(shot);
     }
 
     @SubscribeEvent
@@ -74,13 +78,14 @@ public final class FirstPersonCastEffects {
         boolean local = localView();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (var entry : launches.entrySet()) {
-            var ball = entry.getKey();
+            var shot = entry.getKey();
             var launch = entry.getValue();
-            double now = ball.tickCount + (double) partial;
+            double now = shot.tickCount + (double) partial;
             if (Double.isNaN(launch.firstFrame)) launch.firstFrame = now;
             double age = Math.max(0, now - launch.firstFrame);
-            Vec3 velocity = ball.getDeltaMovement();
-            double distance = Math.min(age * velocity.length(), WaterBallFlight.RANGE);
+            Vec3 velocity = shot.getDeltaMovement();
+            double distance = shot instanceof WaterArrowEntity ? WaterArrow.distance(age)
+                    : Math.min(age * velocity.length(), WaterBallFlight.RANGE);
             launch.displayed = launch.origin.add(velocity.normalize().scale(distance));
             if (!local || age >= HANDOFF_TICKS) launch.fromScreen = false;
             if (launch.fromScreen) {
@@ -112,9 +117,9 @@ public final class FirstPersonCastEffects {
         return launch != null && launch.fromScreen;
     }
 
-    public static Vec3 displayed(WaterBallEntity ball, float partial) {
-        var launch = launches.get(ball);
-        return launch == null ? ball.getPosition(partial) : launch.displayed;
+    public static Vec3 displayed(Projectile shot, float partial) {
+        var launch = launches.get(shot);
+        return launch == null ? shot.getPosition(partial) : launch.displayed;
     }
 
     static Vec3 renderOffset(WaterBallEntity ball, float partial) {

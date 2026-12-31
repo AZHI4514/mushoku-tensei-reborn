@@ -16,8 +16,13 @@ allprojects { project ->
             systemProperty 'mushoku.panel.report', report.absolutePath
             systemProperty 'mushoku.panel.catalog', file('src/main/resources/data/mushoku_tensei_reborn/spell').absolutePath
             if (project.hasProperty('rowOnly')) systemProperty 'mushoku.panel.rowOnly', 'true'
-            def pages = ['exodusPages', 'fireballPages', 'hedgehogPages', 'flameSliceOnly', 'pillarOnly', 'barrierPages', 'flamethrowerOnly', 'heatHandOnly', 'healingPages', 'floodPages', 'iceSmashPages', 'iciclePages',
-                         'sonicBoomPages', 'sonicPages', 'rockBulletPages', 'stoneCannonPages', 'sandstormPages', 'edgePages', 'fieldPages']
+            def pages = ['exodusPages', 'fireballPages', 'hedgehogPages', 'flameSliceOnly', 'pillarOnly',
+                         'barrierPages', 'flamethrowerOnly', 'heatHandOnly', 'healingPages', 'exHealingPages',
+                         'floodPages', 'iceSmashPages', 'iciclePages', 'iceBladePages', 'shieldPages',
+                         'waterArrowPages', 'waterShieldPages', 'sonicBoomPages', 'sonicPages', 'rockBulletPages',
+                         'stoneCannonPages', 'sandstormPages', 'edgePages', 'fieldPages', 'absoluteZeroPages',
+                         'iceFortressPages', 'iceLancePages', 'icePillarPages', 'squallPages', 'tornadoPages',
+                         'waterCannonPages', 'splashPages', 'waterfallPages', 'windBlastPages']
             def chapters = ['exFlameOnly', 'exodusOnly', 'fireballOnly', 'hedgehogOnly', 'lightningOnly'] + pages
             def selected = chapters.findAll { project.hasProperty(it) }
             if (selected.size() > 1) throw new GradleException("Pick one panel chapter: $selected")
@@ -51,6 +56,12 @@ fullscreen:false
                 def result = report.getText('UTF-8').trim()
                 println result
                 if (!result.startsWith('PASS ')) throw new GradleException("K panel regression. See $report")
+                if (project.hasProperty('waterShieldPages') && !project.hasProperty('zhOnly')) {
+                    def rows = project.providers.exec {
+                        commandLine 'python', 'dev/water-shield/pages.py', new File(run, 'descriptions.tsv').absolutePath
+                    }
+                    println rows.standardOutput.asText.get()
+                }
             }
         }
     }

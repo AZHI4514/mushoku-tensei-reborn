@@ -2,6 +2,7 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.storm.StormPlan;
+import com.azhi.mushoku.magic.core.storm.StormParams;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -14,8 +15,18 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, double base, double wall, double top,
-                        long seed, long born, int chantTicks, boolean lightning, long activated, long cancelled, int retiredAt,
+                        long seed, long born, int chantTicks, Kind kind, long activated, long cancelled, int retiredAt,
                         long expiresAt, List<StormStrikes.Strike> strikes) implements CustomPacketPayload {
+    /** Both spawn data and recurring snapshots use this ordering. */
+    public enum Kind {
+        CUMULONIMBUS(StormParams.DEFAULT), LIGHTNING(StormParams.LIGHTNING), SQUALL(StormParams.SQUALL);
+
+        public final StormParams params;
+        Kind(StormParams params) { this.params = params; }
+    }
+
+    public boolean lightning() { return kind == Kind.LIGHTNING; }
+
     public static final long UNSET = Long.MIN_VALUE;
     public static final Type<StormView> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "storm_view"));
     static final StreamCodec<RegistryFriendlyByteBuf, StormView> CODEC = StreamCodec.ofMember(StormView::write, StormView::read);
@@ -63,7 +74,7 @@ public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, doub
         buf.writeLong(seed);
         buf.writeLong(born);
         buf.writeVarInt(chantTicks);
-        buf.writeBoolean(lightning);
+        buf.writeEnum(kind);
         buf.writeLong(activated);
         buf.writeLong(cancelled);
         buf.writeVarInt(retiredAt);
@@ -73,7 +84,7 @@ public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, doub
 
     private static StormView read(RegistryFriendlyByteBuf buf) {
         return new StormView(buf.readResourceLocation(), buf.readUUID(), buf.readBlockPos(), buf.readDouble(),
-                buf.readDouble(), buf.readDouble(), buf.readLong(), buf.readLong(), buf.readVarInt(), buf.readBoolean(), buf.readLong(),
+                buf.readDouble(), buf.readDouble(), buf.readLong(), buf.readLong(), buf.readVarInt(), buf.readEnum(Kind.class), buf.readLong(),
                 buf.readLong(), buf.readVarInt(), buf.readLong(), buf.readList(StormStrikes.Strike::read));
     }
 
@@ -85,7 +96,7 @@ public record StormView(ResourceLocation dimension, UUID id, BlockPos foot, doub
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToClient(TYPE, CODEC,
+        event.registrar("2").playToClient(TYPE, CODEC,
                 (packet, context) -> NeoForge.EVENT_BUS.post(new Received(packet)));
     }
 }

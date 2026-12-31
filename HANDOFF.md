@@ -1,3 +1,473 @@
+# HANDOFF · 十五支集成｜2026-12-31
+
+## 当前
+
+- 已锁定本地 main@4b9f814b 与 15 份交付，五支用独立索引快照，排除原有日志。单支预检无冲突，累计 35 个冲突路径。逐项合并中，未验。[试合记录](runs/wave-1231/preview.log)。
+
+## 本批分支记录与历史
+
+# HANDOFF · 绝对零度｜2026-12-31
+
+## 当前状态
+
+**feature/absolute-zero 已交付，保留原工作区未提交状态。** `D:/Develop/mtr-absolute-zero`，基线 `4b9f814b`。已确认[中英项目原创咒文和阵外锁定规则](RULES.md)。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实拍](docs/player-media/guide/absolute-zero.png) · [对账](runs/az/audit.log) · [过程](NOTES.md)。
+
+- [实机记录](runs/absoluteZeroCheck/7a4493cd-0825-4a06-953a-8e0a7efee8a0/server.txt)第 1093 刻同时命中近、远和墙后，1212 刻仍定身，1213 刻两只各走 0.25 格。+24 入场者自由。两轮重叠，保暖玩家到第二轮截止刻恢复。领域挖开后保留临时冻结但不再冻伤，未挖开者继续受领域限制。
+- [双语详情](runs/panelCheck/e517b471-05ff-40aa-81a7-95d7cd7469d2/descriptions.tsv)、[K](runs/panelCheck/e517b471-05ff-40aa-81a7-95d7cd7469d2/MagicPanel.png)、[教材](runs/panelCheck/e517b471-05ff-40aa-81a7-95d7cd7469d2/PrimerScreen.png)、[29 封面](runs/az/covers-final-pixels.log)、[59 悬停](runs/az/hover-pixels.log)通过。241 项单测通过。380 场独立服分批覆盖，首轮 379 过加[针对原失败场及同批场地的补验](runs/az/evidence/good-scope.log)。成品摘要见 NOTES。
+
+## 已改文件
+
+- 核心和登记为 AbsoluteZero、Spell、Confinement、ModItems、SpellEffects 与术式 JSON。AbsoluteZeroCast 单次按身体中心筛目标。FieldFreeze 按关卡保留较晚截止刻，实际领域冰另行计伤。ConfinementCast 阵外先过等级门槛，起手锁定 16 格内最近阵心，成功才破。
+- AbsoluteZeroBurst、ClientAbsoluteZero、ClientChant 接掌前冰晶、同帧落霜、输入和霜边。沿用 orbital-laser 的 MIT 适配。ChantResources 读 900 刻 5 组、截短 360 刻 2 组。教材、图标、K、HUD、双语、README 同步。
+- 新增单测、独立服场地、[实机驱动](dev/absolute-zero/)及契约。见[规格](docs/specs/2026-12-31-absolute-zero.md)、[复查入口](docs/plans/2026-12-31-absolute-zero.md)和[完整文件清单](runs/az/conflicts.log)。
+
+## 待办
+
+无本术待修项。按指示不合并、不推送，不动主树和其他会话。与本地 main 无冲突。同期提交若将来一起集成，冰枪、水矢、水蒸、水瀑共改咏唱或登记，物理障壁共改破界。另五支为文档或验收接线冲突。以[逐分支清单](runs/az/conflicts.log)为准，未检查他人未提交工作。未进个人世界、未验公网多人和外置光影。
+
+## 踩过的坑
+
+- 真实玩家完成施法可晚于本刻的关卡 Post。用玩家事件的游戏刻与包内 born 交叉核对，避免起点晚一刻。18 刻是闪光寿命，晚包仍要镜像剩余定身。[补充实拍](runs/az/views/0bdb127a-3d88-4e62-bfa5-e872d7a2c331/log.txt)模拟 50 刻延迟和 512+1 个 ID，并非 513 名真人。
+- 同批场地共享关卡，检查施法球内冰块与租约。只撤领域伤害的真实占冰判断，会在挖开后继续误伤。书封须与 32 像素创造栏对齐。见[三组撤修](runs/az/proof-run.log)及[快速反证](runs/az/fast.log)。
+- 测试世界和部分构建目录链接到本支专用的 `C:/Users/AZHI/mtr-az-evidence-4b9f814b`，各次日志只在本机。下方历史交接不代表本支进度。
+
+---
+
+# HANDOFF · 中级治愈 Ex Healing｜2026-12-31
+
+## 当前状态
+
+D:/Develop/mtr-ex-healing 的 `feature/ex-healing` 基于本地 main@4b9f814b，已完成并验收，**未合并、未推送**。本轮只预检。主树两份未提交的种族与魔物设定没有碰。以本支 [RULES](RULES.md) 顶部裁决为准，旧交接为历史。
+
+[实机对照](runs/ex/ex-healing.png) · [进度与证据](NOTES.md) · [正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [冲突预检](runs/ex/preview.log)
+
+SHA-256 `d22c6eda265d2889a52938099d3c4bbf488c48b81172a4fe4057b270eada5172`。本地构建物和证据由 Git 忽略。本机 D 盘空间有限，本树 build、.gradle 和四类 runs 子目录为指向 C:/Users/AZHI/mtr-ex-healing-outputs-4b9f814b 的目录联接。
+
+## 已改文件
+
+- b21d7a4 新增 `healing_ex_healing` 和同名效果、`spell_book_healing_ex_healing`、插画、封面与中英咏文。三档 160/60/6 刻，冷却 10/10/20 刻。按 [玩法](README.md) 先提高魔力上限并补满，用 `/mushoku spell learn @s healing_ex_healing` 授术。K 加栏、V 选术、左 Alt 切模式、按住 R。两级按术记模式，共用练习。
+- [HealingCast](src/main/java/com/azhi/mushoku/magic/runtime/HealingCast.java) 按出手时目标的实际生命上限调用原生治疗，保留否决。自己与 5 格内瞄准的玩家、动物、怪物均一次回满。植物走初级 GrownTrees.restore。成功一次 12 魔。满血、无效、否决和中断均不付费。起手 v5 不变，healing_bloom v2 新增回满标志，联机双端同版。
+- 24e7f216 仅改客户端目标光位置、判图和契约。用户改判采用 done/X-Healing.webp。适配 orbital-laser@bd5351c 中 strike.wgsl 的柔光，沿用包内 MIT 声明。植物仍使用原接树表现。
+- [初次构建与单测](runs/ex/build.log) 240 项，[独立服](runs/ex/games.log) 380 项，含 [中级治愈五场](src/gameTest/java/com/azhi/mushoku/magic/runtime/ExHealingGameTests.java)。[最后重打](runs/ex/release.log) 只改客户端光效，未重跑未变单测和独立服。[对账](runs/ex/audit.log) 确认 389 类、229 资源及新旧包差异仅 ClientHealing 和内部 Brush。[正式包契约](runs/ex/jar.log)通过。
+- [K、教材 36 组和十格](runs/ex/panel.log) · [29 本只读封面](runs/ex/covers-pixels.log) · [59 份悬停](runs/ex/tooltips-pixels.log) · [三模式实机 22 帧](runs/ex/light-green.log)。均在隔离的开发客户端完成。
+
+## 待办
+
+无本轮实现或验证待办。未授权合并。以后主线或各分支变化要重新预检。预检日志的首段对 main，后续段仅为同期功能支两两对照。若整合，保留双方注册、共用目录、UI、模式与测试，不能整份覆盖。未测公网多人、第三方模组和外部光影，未进入个人世界。
+
+## 踩过的坑
+
+- [隔离反证](runs/ex/proof.log) 保留检查逐次单撤，命中旧 ForestCheck 调用、错误末句、旧目录数、缺治愈配色、两级串模式、小数未满和固定 6 点，逐次还原 910 份输入并复验。8.1 到 47.3 直接相减再回加仅 47.299995。不要绕开 LivingHealEvent。中文末句也用设定原文 X-Healing。仅此术最后一行允许这个拉丁术名。
+- [光效撤修与恢复](runs/ex/lightproof.log) 实机血量正确时仍可能只照亮猪头轮廓。检查光效与消退帧同一位置的 3000 像素，单撤后 0，恢复后 2932。复测从本树运行 `.\gradlew.bat --offline --project-cache-dir .gradle/healingCheck -I dev/healing/check.gradle -PexHealing runClient`，需 Pillow，Gradle 自动传递判图失败。面板用 dev/panel/check.gradle 加 -PexHealingPages。
+- 此前 [首次编译失败](runs/ex/healing.log) 和 [首次判图失败](runs/ex/healing-fixed.log) 都已修复。隔离副本在 C:/Users/AZHI/mtr-ex-healing-proof-4b9f814b 和 C:/Users/AZHI/mtr-ex-healing-light-4b9f814b，只用于反证，不是工作分支。
+
+# HANDOFF · 水系初级冰刃（Ice Blade）｜2026-12-31
+
+## 当前状态
+
+**已完成，留在 `D:/Develop/mtr-ice-blade` 的 `feature/ice-blade`。** 本地 `main` 与分支 HEAD 同为 `4b9f814b`。交付内容仍在原工作区的已修改和未跟踪文件中。未合并、未推送，真实索引未暂存。原有未跟踪日志 `contract.out` 原样保留，不属于交付。
+
+[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `338d182ea429e49e4b774e5e455c865d42272595b321f2d40a46ed7647da1ca1`。客户端和服务器使用同版。用 `/mushoku spell learn @s water_ice_blade` 授术，按住 R 咏唱，瞄准近处实体按攻击键挥砍。[说明和实拍](README.md) · [进度](NOTES.md) · [冲突预检](runs/ice-blade/preflight.log) · [版本核对](runs/ice-blade/package-audit.log)
+
+## 已改文件与证据
+
+- [规格](docs/specs/2026-12-31-ice-blade.md)、[计划](docs/plans/2026-12-31-ice-blade.md)和[裁决](RULES.md)记录玩法。掌心凝剑，4 魔，三档咏唱 100/40/5 tick、冷却 0/4/10 tick。施法成功后维持 240 tick。每把剑对每个 UUID 仅一次 6 点水伤，重铸另计。
+- [服务端](src/main/java/com/azhi/mushoku/magic/runtime/IceBladeCast.java)用原版近战事件替代手持物伤害，绑定玩家、槽位、物品栈引用与数量。任何数量变化都会收剑。原物品仍由原版管理。无剑物品、投射物或新存档字段。冰霜刃仍是另一门术。
+- [客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientIceBlade.java)按咏唱进度长剑，跟随挥手，到期碎裂。碎片使用本项目已适配的 Crystal Bloom 晶面，保留 [orbital-laser 原许可](src/main/resources/META-INF/licenses/orbital-laser.txt)。[咏唱](runs/ice-blade/frames/chant.png) · [第一人称](runs/ice-blade/frames/active.png) · [第三人称挥砍](runs/ice-blade/frames/third-swing.png) · [碎裂](runs/ice-blade/frames/shatter.png) · [判图](runs/ice-blade/frames-pixels.log)
+- 数据、双语资源与 README 已标注项目原创咒文。新角色首次全授按 ID 顺序先选冰刃。29 门术、29 本只读教材。[书架](runs/ice-blade/creative.png)与[封面对账](runs/ice-blade/final-covers.log)、[59 个悬停](runs/ice-blade/hover-pixels.log)、[K 面板](runs/ice-blade/pages/MagicPanel.png)、[书页](runs/ice-blade/pages/PrimerScreen.png)、[36 组双语介绍及十格栏](runs/ice-blade/pages/result.txt)通过。
+- [生存实机记录](runs/ice-blade/lifecycle/result.txt)来自临时世界。驱动通过原版按键映射和真实准星选取目标，不直调攻击。三次服务端挥砍分别在 t222、244、271，第一只村民 20→14→14，另一只 20→14。t192 出剑，t432 碎裂。切槽、[Q 单丢](runs/ice-blade/lifecycle/drop.png)、捡回、下界往返、[同 UUID 重进](runs/ice-blade/lifecycle/rejoin.png)、[死亡](runs/ice-blade/lifecycle/death.png)和[重生](runs/ice-blade/lifecycle/respawn.png)通过。生存死亡未启用保留物品，原版掉落 3 钻石和 1 铁剑，无虚拟物品。
+- [构建和测试](runs/ice-blade/build.log)、[重新打包](runs/ice-blade/package.log)、[正式包契约](runs/ice-blade/package-contract.log)通过。244 个不同单测按输入合计 238＋4＋2，已核对复用类字节。独立服[生命周期 4/4](runs/ice-blade/target.log)和[新增施法及相关授术、存档栏位 6/6](runs/ice-blade/extra.log)通过。第二组只保留选中方法的 GameTest 注解，已与交付方法体对账。未跑无关的全量 GameTest。
+- 原始本机证据位于 `C:/mtr-iceblade-qa-1231-0940`，实机位于 `C:/mtr-iceblade-client-9bb8e6f6-c298-4488-b433-d2b77a31f920` 与 `C:/mtr-iceblade-client-3a186b79-b35d-490f-a488-dbb0284c3990`。工作树 `runs/ice-blade` 保留精选原始记录，构建物和取证文件由 Git 忽略。
+
+## 待办
+
+本任务无待裁决项。按用户要求停在交付和预检。主线或本分支变化后重新评估冲突与受影响检查。未验证公网多人、第三方保护模组与外置光影，未进入个人存档。
+
+## 踩过的坑
+
+- 旧 C 盘定向服是源码副本，不能直接复用。要编译本树新测试并核对路径。Q 只丢一件时栈引用不变，必须检查数量。原栈变为 2 的首个服务端 Post 和停剑包均为 t545，地面 1，捡回 3 不复活。[仅撤数量判断](runs/ice-blade/count-red.log)报丢一件仍有剑，[恢复](runs/ice-blade/count-green.log)通过。上轮到期超时检查的证据在 `C:/mtr-iceblade-proof-20261231-0909`。
+- 实机检查在 [dev/ice-blade](dev/ice-blade/check.gradle)。用 Wrapper 和文件顶部参数，另加 `-PbladeFrames` 可只取画面，判图需 Pillow、NumPy。旧驱动混用了攻击键与直接调用，曾误要求 Q 后整栈落地。现在按键和服务端事件双向对账，死亡用服务端 kill，重登用真实退出与重开。
+- [隔离回退记录](runs/ice-blade/visual-proof.txt)覆盖旧图、直调攻击、窄屏断句、咏唱无剑。新插图须与冰击、冰霜刃图像不同，封面每个 2×2 像素块必须同色。[旧封面报错](runs/ice-blade/binding-red.xml) · [恢复](runs/ice-blade/binding-green.xml) · [旧冰块报错](runs/ice-blade/thumbnail-red.xml) · [恢复](runs/ice-blade/thumbnail-green.xml)。最终书架样本与正式包的产品类全同，资源仅书模型 JSON 末尾少一空行。
+
+---
+
+以下为继承的主线历史，路径、验收结果和合并授权仅适用于当时的任务。
+
+# HANDOFF · 冰砦 Ice Fortress｜2026-12-31
+
+## 当前状态
+
+**完成并停在 `feature/ice-fortress`，未合并、未推送。** 原工作树 `D:/Develop/mtr-ice-fortress`，基线 `main@4b9f814b`。`9faacd7b` 含功能、资源、测试、驱动和指南，分支顶端另含本次交接。[完整进度](NOTES.md) · [实拍对照](runs/fort/acceptance.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [版本与逐项对账](runs/fort/audit.log)
+
+- 240 项单测通过。独立服按首轮、定向恢复与新增成品场次合计覆盖 383 项，详见 NOTES。正式包 `7952ba9893cebb4b1e2358378814e2fe7a337046c4bd1d5144fc11f96410a2ab`。
+- [实机 17 帧](runs/fort/client-final.log)实测箭和水弹在墙中央、边缘停下，从真实缺口穿至后靶。两墙各自维持 24 秒，无定身冻伤。交叠墙在[临时世界重开](runs/fort/reopen.log)后分别到期。UI 验收包括双语 36 组、29 本封面、59 份悬停、十格与 HUD。
+- [撤修与还原](runs/fort/withdraw.log)含 19 组。独立服保留 4 个目标断言，恢复后全过。未进入个人世界，未验公网多人、第三方保护模组或光影。
+
+## 已改文件
+
+- [核心](src/main/java/com/azhi/mushoku/magic/core/IceFortress.java)、[放置](src/main/java/com/azhi/mushoku/magic/runtime/IceFortressCast.java)、[存档](src/main/java/com/azhi/mushoku/magic/runtime/IceFortressData.java)及 [TreeBlockMixin](src/main/java/com/azhi/mushoku/mixin/TreeBlockMixin.java) 负责格线、事务和换块归属。保留治愈的树木追踪。灼热手继续处理普通冰。
+- [客户端生长](src/main/java/com/azhi/mushoku/client/vfx/ClientIceFortress.java)读实际墙顶，沿用已有许可。水中级和同名效果，原创双语各一句。`/mushoku spell learn @s water_ice_fortress` 授术，教材为只读。
+- 复查入口见 [AGENTS](AGENTS.md)。[驱动](dev/ice-fortress/check.gradle)用一次性世界，正常实机、存档、重开各有入口。已有证据按输入差异复用。开发驱动与测试均未入正式包。
+
+## 待办
+
+无玩法待裁决。用户只要求预检。不得按历史合并授权操作。对当前本地 main 零冲突。[逐支只读预检](runs/fort/preflight.log)取同基线已提交 tip 各自与本支比较。下表“全部”含文档、测试、开发驱动和产品，最后两列仅列 `src/main`。未包含其他会话的未提交编辑。
+
+| 同期分支（feature/） | 全部 | 产品 | 产品冲突文件 |
+| --- | ---: | ---: | --- |
+| `ex-healing@1bd1b4dc` | 7 | 1 | ChantResources.java |
+| `ice-lance@ad25cd94` | 12 | 5 | ChantResources.java, ClientChant.java, Spell.java, ModItems.java, orbital-laser.txt |
+| `physical-shield@2bba3f9e` | 5 | 0 | 无 |
+| `tornado@205027fe` | 7 | 0 | 无 |
+| `water-arrow@34fa9714` | 9 | 2 | ChantResources.java, ClientChant.java |
+| `water-shield@798de254` | 8 | 1 | ChantResources.java |
+| `water-splash@ffd49d81` | 20 | 9 | ChantResources.java, ClientChant.java, MagicUi.java, PaperScreen.java, Confinement.java, Spell.java, SpellEffects.java, en_us.json, zh_cn.json |
+| `waterfall@e8d9a76a` | 13 | 4 | ChantResources.java, ClientChant.java, Confinement.java, SpellEffects.java |
+| `wind-blast@6205ec30` | 6 | 0 | 无 |
+
+## 已知坑
+
+- 只比较编译或书架不足以检查旧书序，保留 [PlayerSpellGameTests](src/gameTest/java/com/azhi/mushoku/magic/runtime/PlayerSpellGameTests.java) 和日常契约对账。合并时特别核对两档单句、同名效果、书序、HUD、插画和存档回调。
+- 俯视脚下的射线远端可能低于世界下限。实际挖掘被否决时不能撤销归属。补冰可无邻居通知，到期遍历期间区块回调会同步释放格子。
+- 计时从放置事务开始，首次服务端 Post 观察可能晚一刻。终帧必须等客户端网格更新。保留[自动判图接线](runs/fort/hook.log)。
+- 设定存档 `魔术设定.md` 仅有原工作树换行提示，与 HEAD 原始字节相同，勿加入提交。取证期间 D 盘空间不足，临时借用 C 盘。构建、正式包和实机目录已按哈希拷回原树，隔离副本入口 `runs/fort/proof` 仍指向本次专用临时目录。
+
+---
+
+# HANDOFF · 冰枪 Ice Lance｜2026-12-31
+
+## 当前状态
+
+本地 `feature/ice-lance` 从 `main@4b9f814b` 独立开发，工作树位于 `C:/Users/AZHI/mtr-ice-lance`。只交付本分支，未合并、未推送。29 门术及 29 本教材，双端同版。详见 [NOTES](NOTES.md) 与 [RULES](RULES.md)。
+
+[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `57ea4c3cc931611ecc2ae265c9fb7603ea0c22a5c225e37d7acbdd22638e43f4`。[实拍对照](runs/lance/evidence.png) · [原始帧](runs/iceLanceCheck/5780fbf7-c541-424c-8f69-2d5011d52d65/frames.txt) · [成品对账](runs/lance/audit.log)。240 项单测，原有 375 场独立服与本支定向 10 场通过。未测独立旁观端、公网多人和外置模组。
+
+## 已改文件
+
+- [冰枪时钟和碰撞](src/main/java/com/azhi/mushoku/magic/core/IceLance.java)与[服务端实体](src/main/java/com/azhi/mushoku/magic/runtime/IceLanceEntity.java)在发动时锁定 32 格内落点，8 刻结霜后只让上升的枪尖命中一次，最高 4 格。走开可躲，换人可中，头顶半砖按真实碰撞面截停。不接吹雪。
+- [客户端](src/main/java/com/azhi/mushoku/client/vfx/IceLanceRenderer.java)与[冰面和碎冰](src/main/java/com/azhi/mushoku/client/vfx/IceLanceMesh.java)按同一时钟绘制。保留 [Orbital Laser 原许可](src/main/resources/META-INF/licenses/orbital-laser.txt)。
+- [README](README.md) 有授术命令、用户确认的中英文项目原创完整与截短咒文及四阶段实拍。法术、单术教材、插图、悬停、K、十格与 HUD 同步更新。新增单测、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/IceLanceGameTests.java)、[实机](dev/ice-lance/check.gradle)与[契约](tests/contracts.py)。
+
+## 待办
+
+[冲突预检](runs/lance/preflight.log)通过。功能提交 `6b9f0e7c`，后续仅收尾文档。无待办或裁决，等待用户明确下一步。原主树的种族和魔物设定有他人未提交改动，保持原样。若后续 main 前进，重新核对差异和冲突。运行日志是本树的本机证据，未跟踪到 Git。
+
+## 踩过的坑
+
+- 无咏唱样本原本就有 1095 练习。瞄空比较施法前后熟练度。地表落点用游戏实际视线向量求交，不可用摆位时的理想角度反推。定向服用独立构建目录，单改编译目标会加载旧类。见 [定向脚本](runs/lance/focus.gradle) 和 [10 场通过](runs/lance/focus3.log)。
+- 冰枪与土枪都以 `_lance` 结尾，只有土枪不查红色伤害。窄屏中文不能让句号独占一行。冰枪的截短咒文独立读取，禁止退回取完整咒文末两行。
+- 首轮实拍结算正确，判图误将瞄地楼板套用瞄生物俯角。保留原图，修正投影后用 [Gradle 复验](runs/lance/live-replay.log)。只撤俯角或换入无遮挡图均会失败。命令见 [AGENTS](AGENTS.md)。
+- 单撤已命中保护会伤及上层目标。[隔离反证](runs/lance/once-summary.log)命中目标断言后还原，复验 1/1。其余逐项记录见 NOTES。下面为旧交接。
+
+# HANDOFF · 冰柱 Ice Pillar｜2026-12-31
+
+## 当前状态
+
+**功能和验收已完成，未合并、未推送。** 保留在 `D:/Develop/mtr-ice-pillar` 的 `feature/ice-pillar`，基线与本地 main 均为 `4b9f814b`。所有改动保留为未暂存和未跟踪文件。当前以本节为准，下方是基线的历史交接。
+
+[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [六帧实拍](docs/player-media/guide/ice-pillar.png) · [规格](docs/specs/2026-12-31-ice-pillar.md) · [计划](docs/plans/2026-12-31-ice-pillar.md) · [过程记录](NOTES.md#ice-pillar-status) · [冲突预检](runs/pillar/preflight.log)
+
+- 水系中级 `water_ice_pillar`，耗魔 12。完整、截短、无咏唱 160/60/6 刻，冷却 10/10/20 刻。中英咒文由用户确认，项目原创。用 `/mushoku spell learn @s water_ice_pillar` 授术。
+- 地面朝上命中面，32 格内。准星指向底面的东南格。每刻升一层，底面 2×2，最高 4 层。原方块不替换。低顶或生物净空不足则整层停，首层失败不扣魔、不记练习。只清理本次尚存的冰，按首层落地起算 480 个游戏刻，退出世界期间计时随世界暂停。
+- [最终构建](runs/pillar/release.log)、[源码和包契约](runs/pillar/release-jar.log)、[240 项单测与包内文件对账](runs/pillar/package-audit.log)通过。正式包 SHA-256 `fbc0cd46f921d4335905339e2fc7977ec6333a3da1056e66ce7c70793613a16e`。[独立服 380/380](runs/pillar/games.log)在玩家连接修复前通过。真实玩家专用路径由下方修复后客户端覆盖，未重复整服。
+- [原世界三档](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/frames.txt)同一玩家实测平地、低顶、原版冰旁脚下分别升 4/2/4 层，箭停柱面、村民满血，玩家脚底逐刻升 4 格，挖去一格并换一格金块。[重进世界](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/reopened-frames.txt)分别核对第 479/480/481 刻，[最终像素检查](runs/pillar/frames-final.log)通过。最后一帧由同档再进[补拍](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/settled.png)。
+- [K 与 HUD](runs/pillar/panel.log)、[中英文三档 36 组描述](runs/pillar/pages3.log)、[书架 29 本](runs/pillar/final-shelf-pixels.log)、[59 张悬停](runs/pillar/hover-pixels.log)通过。书架单独核对无悬停封面，悬停走双语创造栏和生存背包。
+
+## 已改文件
+
+- [IcePillar](src/main/java/com/azhi/mushoku/magic/core/IcePillar.java)、[IcePillarData](src/main/java/com/azhi/mushoku/magic/runtime/IcePillarData.java)、[PillarIceBlock](src/main/java/com/azhi/mushoku/magic/runtime/PillarIceBlock.java)负责数值、逐层事务、顶升、存档和实际移除。使用独立方块 `ice_pillar` 和维度存档 `mushoku_tensei_reborn_ice_pillars`。
+- 更新法术、教材与方块注册、咏文、三档计时、射程、介绍、图标和书架。复用冰结领域材质、掌前冰晶和已获 MIT 许可的 Orbital Laser Crystal Bloom。来源见[许可](src/main/resources/META-INF/licenses/orbital-laser.txt)。
+- [独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcePillarGameTests.java)、[单测](src/test/java/com/azhi/mushoku/magic/core/IcePillarTest.java)、[契约](tests/contracts.py)、[生存世界驱动](dev/ice-pillar/check.gradle)、[逐刻和判图](dev/ice-pillar/verify.py)、面板与教材驱动一并维护。复验命令见 [AGENTS](AGENTS.md)。
+
+## 待办
+
+用户要求交付止于预检，当前无待定玩法。对本地 main 无直接冲突。其他同基线功能分支的已提交快照有共改，尤其冰枪的咏文、书序、语言与契约，详见[逐路径报告](runs/pillar/preflight.log)。未检查其他工作树的未提交改动。未验公网多人、第三方领地和外置光影，未进入个人世界。
+
+## 踩过的坑
+
+- 玩家在 doTick 内被顶升后须同步连接位置。世界 tick 末可能早于连接处理，按服务器整刻末记录首层。隔离[撤回位置同步](runs/icePillarCheck/df0bf855-cf18-453d-8950-8769854436fb/result.txt)实际报脚底退回 -60。[恢复](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/result.txt)后玩家和客户端均站在柱顶。
+- [隔离撤修](runs/pillar/fast-proof.log)逐一命中封面、断行、咒文、书序及动作。服务端分别撤回[升层](runs/pillar/owner-only.log)、[高度](runs/pillar/height-only.log)、[净空](runs/pillar/clearance-only.log)、[解绑](runs/pillar/release-only.log)，[原样恢复 5/5](runs/pillar/restore.log)。
+- 低于 64 MiB 时 Minecraft 会在重进前提示，已压缩本次生成的独立服临时区块并完成同档重进。客户端收到方块包后仍需等待区块画面更新。隔离退回旧末帧[判图报错](runs/pillar/frame-red.log)，恢复后[通过](runs/pillar/frame-green.log)。新驱动延后取帧，已成功验过到期的存档可用 `-PsettledOnly` 单独补拍。
+
+---
+
+# HANDOFF · 物理障壁与生物感知｜2026-12-31
+
+## 当前状态
+
+**已完成，未合并、未推送。** D:/Develop/mtr-physical-shield，分支 feature/physical-shield，基线 main@4b9f814b，功能 23260fa1。以本分支 [RULES 顶部](RULES.md) 为准。玩家用 `/mushoku spell learn @s barrier_physical_shield` 授术，需要 12 点魔力，初始上限为 10。按住 R 起手，射程 24 格，圆阵半径 4 格、封锁高度 4 格、只需 1 格净空。中级完整、截短、无咏唱依次 8、3、0.3 秒。只进不出、永久、不禁魔，玩家和怪物均可感知外侧目标。
+
+[玩法四格实拍](docs/player-media/guide/physical-shield.png) · [K 面板](runs/shield/MagicPanel.png) · [教科书](runs/shield/PrimerScreen.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [进度与证据](NOTES.md)
+
+## 已改文件
+
+- [施法](src/main/java/com/azhi/mushoku/magic/runtime/ConfinementCast.java)复用落点、预览、同术解除和起手锁定。成功后按实际类型检查破界门槛，内外中级及以上直接攻击或伤害术可破物理障壁，四种辅助术不破。封锁结界仍禁魔，王级起破。共存时优先保留王级限制。
+- [物理攻击](src/main/java/com/azhi/mushoku/magic/runtime/PhysicalShield.java)隔离跨壁近战、箭和普通爆炸，保留同侧伤害。BarrierRay 和 ConfinementSightMixin 仅让视线略过两术界壁，普通方块仍挡。魔术射线及术弹能穿过物理障壁，初级不破障。旧存档缺 PhysicalShield 标志仍读为封锁结界，预留整数同步类型，双端装同版。
+- 29 术与 29 本只读书。K、两种语言、快捷栏、悬停、书封、原创咒文、介绍和[独立阵纹生成器](dev/confinement/draw_shield.py)齐全。参考 Physical_Shield.webp 的紫光、掌前动作和地面尖瓣纹，游戏内按地面圆阵和掌前小阵实现。设定存档未改。
+- [构建](runs/shield/release.log)使用 Wrapper build -x test 并编译完整测试源集。先前[定向单测](runs/shield/unit.log)17/17。[独立服首轮](runs/shield/games.log)380/382，修测试后[只重验两场](runs/shield/target.log)2/2。产品未再变动。[成品契约](runs/shield/jar.log)和[对账](runs/shield/audit.log)通过，392 类和 230 资源与实机一致。SHA-256 为 `99c753e660e0df8a72b9a5bd952a8569775dccf23642c562e372c0586fab0045`。
+- 实机[首次](runs/shield/client.log)、[重启](runs/shield/reload.log)、[水下与石盖](runs/shield/pool.log)、[中英 K 与书页 36 组](runs/shield/descriptions.tsv)、[书架 29 格](runs/shield/covers.log)、[悬停 59 组](runs/shield/hover-fixed.log)均通过。证据在本机 runs/shield 与 runs/confinementCheck，未进个人世界，未测公网、第三方模组及光影。
+
+## 待办
+
+本次无剩余开发项。**仅预检，不自行合并。** [最终预检](runs/shield/final-preflight.log)列出本地主线和五个同期工作树逐文件冲突。同期分支含未提交内容，之后以实际交付为准。留意施法注册、阵外射程表、书序、咒文载入和两套悬停检查。主树既有两篇设定变更不在本支。若需接手，先读本分支 NOTES、RULES 和本节，再核对工作区。
+
+## 踩过的坑
+
+- 封锁结界的 COLLIDER 射线曾让阵内生物丢失玩家。新增[独立服检查](src/gameTest/java/com/azhi/mushoku/magic/runtime/PhysicalShieldGameTests.java)核对僵尸和狼、实墙、移墙后恢复和追击受阻。隔离树 C:/Users/AZHI/mtr-shield-proof-1231 中[逐个撤修与恢复](runs/shield/proof.log)覆盖视线、贴壁近战、中级破界。第一次调用脚本时副本未就绪，未计入验证。
+- 320 宽英文介绍曾占七行挤掉冷却，隔离[只放回旧英文](runs/shield/long-red.log)命中缺冷却，恢复为[36/36](runs/shield/pages-green.log)。[判图分类](runs/shield/hover-proof.log)、[HUD 图标和冷却](runs/shield/hud-proof.log)、[水弹时长与射程场地](runs/shield/lane-proof.log)各撤修后恢复通过。水弹等初级无咏唱实际 5 刻，真空波 32 格的射线须从模板内出发。
+- 实机命令为 `.\gradlew.bat --offline --project-cache-dir .gradle/confinementCheck -I dev/confinement/check.gradle -PphysicalShield -PbarrierSample=shieldNext runClient`，样本名只用字母数字或下划线。重启同名加 -PreopenBarrier，水下另取新名加 -PunderwaterBarrier。面板驱动使用 -PshieldPages。输入未变无需重跑。
+
+---
+
+## 原主线交接
+
+# HANDOFF · 大雨 Squall｜2026-12-31
+
+## 当前状态
+
+**已完成，未合并、未推送。** 原工作树 `C:/Users/AZHI/mtr-squall`，`feature/squall` 基于本地 main@4b9f814b。功能保留在工作区的 41 个已跟踪修改与 15 个新文件中，尚未提交。只看分支 HEAD 会漏掉本次实现。[裁决](RULES.md)与[规格](docs/specs/2026-12-31-squall.md)均已落实，无待裁决项。[计划](docs/plans/2026-12-31-squall.md) · [玩家说明](README.md)
+
+[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar)　SHA-256 `e492112d6e7bea26a8fcffd21cfd6826b6ca5e6384a855956ad28735bedee241`。[实机九图](runs/sq/squall-review.jpg) · [K 面板](runs/pages-proof/runs/panelCheck/71bc4364-4178-4f46-8453-3cdb44d0228f/MagicPanel.png) · [教科书](runs/pages-proof/runs/panelCheck/71bc4364-4178-4f46-8453-3cdb44d0228f/PrimerScreen.png) · [逐支冲突](runs/sq/conflicts.md)
+
+- [临时世界实机](runs/squallCheck/7817ca4f-3a0f-48cf-a08a-ca76b40260cb/result.txt)采用指令授术，实际按 R 中断再起咏。完整咏唱发动时魔力 100 → 75，水系练习加 1。[911 刻原始记录](runs/squallCheck/7817ca4f-3a0f-48cf-a08a-ca76b40260cb/server.txt)中第 0–719 刻连续有大雨，第 720 刻只剩豪雷的雨，第 780 刻大雨云散尽。豪雷第 280 刻发动，第 840 刻仅它落一次末雷。第 500 刻引入的原版雨在第 910 刻仍在。露天、屋檐、区外和重叠移速倍率依次为 0.5、1、1、0.5。大雨无直接伤害、无雷、无焦痕。
+- [成品审计](runs/sq/audit.log)和[逐项清单](runs/sq/tested.txt)覆盖 243 项单测与 35 个不同的定向独立服场景。首轮 47 项单测、高楼单项和本次补验的 195 项没有重复。独立服[首轮](runs/sq/games.log) 27/29，[高空地面修正与反向重叠](runs/sq/floors.log) 3/3，[满栏保存、只读和共用云等](runs/sq/remaining-games.log) 5/5。未跑全部 380 场。
+- [Wrapper 构建](runs/sq/release.log)、运行资源、[源码与实际 JAR 契约](runs/sq/jar.log)通过。392 个类、230 份资源与最终面板客户端逐字节一致。实拍云雨只差后来调整的两条介绍，早期书架和悬停另差与读书无关的云高计算。[29 本封面](runs/sq/covers-jar.log)与成品相符。[59 张悬停](runs/sq/hover-pixels.log)、[最终双语 36 组介绍](runs/pages-proof/runs/panelCheck/71bc4364-4178-4f46-8453-3cdb44d0228f/descriptions.tsv)、改键、翻页、十格容量和冷却通过。
+
+## 已改文件
+
+- [法术数据](src/main/resources/data/mushoku_tensei_reborn/spell/water_squall.json)、Spell、SpellEffects、PlayerChants、ModItems 与 Confinement 接入水系上级大雨。用 `/mushoku spell learn @s water_squall` 授术，书只读。耗魔 25，三档咏唱 240/100/8 刻、冷却 20/20/40 刻。独立读取用户确认的[完整](src/main/resources/assets/mushoku_tensei_reborn/chant/water_squall.json)和[截短](src/main/resources/assets/mushoku_tensei_reborn/chant/shortened/water_squall.json)项目原创双语咒文。无咏唱不显示文字。
+- StormParams、StormPlan、StormGeometry、CumulonimbusEntity、StormRain 和 [SquallFire](src/main/java/com/azhi/mushoku/magic/runtime/SquallFire.java) 实现独立云雨。起咏锁定 64 格内首个碰撞列，瞄空取终点。半径 48 格，不含圆周。聚云无雨，发动即下满 720 刻，再退云 60 刻。逐列遮雨，半速不叠加。仅浇灭淋雨生物身上的火和露天普通火，检查权限、保护事件及事件后的方块与遮挡。
+- StormView 与实体同步三种云，`storm_view` v2，联机双方需同版。起咏协议不变。ClientStorm、StormRenderTypes 与着色器共用豪雷云底和雨幕，无雷核收束、不依赖龙卷。聚云曲线和远雨条带适配 orbital-laser@bd5351c 的 supercell.wgsl，包内保留[完整 MIT](src/main/resources/META-INF/licenses/orbital-laser.txt)。同步 ChantResources、ClientChant、MagicUi、PaperScreen、BookEffects、语言和纹理资源。
+- [契约](tests/contracts.py)、[单测](src/test/java/com/azhi/mushoku/magic/core/storm/SquallTest.java)、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/SquallGameTests.java)、[临时世界实机](dev/squall/check.gradle)、面板与书架检查均保留。改动后按 [AGENTS.md](AGENTS.md) 选择受影响的检查。
+
+## 待办
+
+按要求停在独立工作树，不合并、不推送。只读预检 main 无冲突，主树两份设定改动无重叠。同基线 14 支逐一比对时，12 支与 ChantResources.java 冲突，冰柱另涉及 PaperScreen.java，龙卷和水盾另涉及许可说明。物理障壁、强风两支只涉及开发驱动、检查和文档。[预检快照](runs/sq/preflight.log)不代表多支合并后的运行结果。未进个人世界，未验公网多人、第三方领地模组或外置光影。
+
+## 踩过的坑
+
+- 早期 36 组介绍不能代表成品。[拆行反例](runs/pages-proof/runs/panelCheck/48924842-53c1-42bb-90e5-26d8ead752e9/result.txt)和[三档孤字反例](runs/sq/orphan-red.log)都能拦住旧稿。还原 917 份输入后[两种实机检查均过](runs/sq/pages-final.log)。[日常快检](runs/sq/words-proof.log)分别撤回中文和英文时长连写，仅报对应语言。
+- 首次判图把带 age 的末雷包当成截图。[隔离撤修](runs/sq/sample-red.log)复现原错，另分别改坏首刻、屋檐、露天帧和停雨计数。逐项还原后[同批 19 帧 Gradle 离线判图](runs/sq/sample-green.log)通过。以服务器整刻结束取证，发动可晚于当刻实体更新，移动属性在下一次实体更新应用。停雨前后截图为约第 709、729 刻，精确边界查逐刻记录。
+- [隔离快检](runs/sq/proof.log)涵盖旧书数、展望重复、短咒、取雷、误落雷、穿屋和权限。第一次撤地面没重建筛选副本，结果作废。按修改后输入重新筛选，[隔离单撤与恢复](runs/sq/proof-second.log)分别命中高空地面两场、高楼和 720 刻边界，均已恢复通过。
+
+---
+
+# HANDOFF · 龙卷｜2026-12-31
+
+## 当前状态
+
+**本支已完成，未合并、未推送。** D:/Develop/mtr-tornado 的 feature/tornado 由本地 main@4b9f814b 派生。功能提交 ff142bde，最新提交含交接。请在本树读 [NOTES](NOTES.md)、[RULES](RULES.md) 首段，后续历史不代表本轮授权。四项用户裁决已落实，无待确认玩法。
+
+[实拍四种天气](runs/tornado/sky.jpg) · [咏唱、旋涡、散场与旁观](runs/tornado/phases.jpg) · [K 面板和书](runs/tornado/pages.png) · [模式栏](docs/player-media/guide/tornado-modes.png) · [操作](README.md) · [规格](docs/specs/2026-12-31-tornado.md)
+
+用 `/mushoku spell learn @s wind_tornado` 授术，K 加入栏，V 选术，左 Alt 选雨、晴、雷雨、雪。主世界按住 R，发动时瞄准 48 格内的露天地面，耗魔 50。主世界全境实效 48 秒，后施覆盖并重新计时，始终恢复首次施放前的天气。天候服从所选模式，雪保留光照、承托、层数。龙卷不伤人、不吸人、不破块，原版雷雨可自然落雷。风系无公开咒文，已按用户授权补写八段中英咒文。
+
+## 已改文件
+
+- 29 术与 29 本书。Spell、SpellMode、SpellEffects、ModItems、PlayerChants 与 ChantPackets 接入风圣级，起手 v6，原有枚举次序保留，联机双方须同版。完整／截短／无咏唱为 400／160／10 刻，冷却 60／40／100 刻。MagicUi、PaperScreen、BookEffects、ModeHud、ModeLayout、ChantResources 与三幅新像素图接入 K、书、悬停与 HUD。
+- [TornadoWeather](src/main/java/com/azhi/mushoku/magic/runtime/TornadoWeather.java) 保存初始天气、独立计时与强度，主世界 SavedData 标识 mushoku_tensei_reborn_tornado。[TornadoView](src/main/java/com/azhi/mushoku/magic/runtime/TornadoView.java) 传模式、位置和起始刻，附在 Level 实例。四个 Tornado Mixin 仅在龙卷生效时调整原版降水、积雪温度门槛、雨声与画面。
+- [ClientTornado](src/main/java/com/azhi/mushoku/client/vfx/ClientTornado.java) 与 [tornado.fsh](src/main/resources/assets/mushoku_tensei_reborn/shaders/core/tornado.fsh) 处理掌前旋涡、接地风柱、卷云、深度和散场。参考图已移至 D:/BlockbenchAssets/magic_animate_effect/done/Tornado.webp。参考 orbital-laser@bd5351c 的 mod 部分，保留 MIT 声明。
+- [独立服用例](src/gameTest/java/com/azhi/mushoku/magic/runtime/TornadoGameTests.java)、ModeHudTest、[日常契约](tests/contracts.py)、[临时生存客户端驱动](dev/tornado/check.gradle)、dev/panel、dev/textbooks 与 AGENTS 已更新。要复核照片可直接用 `python dev/tornado/verify_tornado.py runs/tornadoCheck/22123e09-b383-4e5b-83b1-361674196c56`，无需重启。Pillow、NumPy 判图失败会传给 Gradle。
+
+## 待办
+
+按用户要求停在本支。仅预检，禁止自行合并或推送。[本支对 main](runs/tornado/preflight.log) 干净，主树两份设定改动无重叠。[同期预检](runs/tornado/conflicts.json) 分开列出已提交与未提交草稿。水蒸、物理障壁、水盾、强风和中级治愈相关分支仍会共改若干文件，以各分支届时实际状态为准。联调时保留所有新增书目与驱动入口，重新统计目录。初级与中级治愈须各自记住模式并与龙卷四档并存，起手用 v6，检查风系动作与咒文路由。主树未动，未进个人存档。未验真实公网多人、第三方天气模组或光影，重载核对了服务器序列化往返和实机落盘，未重启个人世界。
+
+## 踩过的坑
+
+- [独立服首轮](runs/tornado/games.log) 377/378。旧 PlayerSpellGameTests 手写 28 本漏掉新书，改由 SpellData 正式目录剔除测试两术，保留注册名、绑定、页签及顺序检查。[单场复验](runs/tornado/shelf-game.log)通过。[书架撤修](runs/tornado/proof.log)只撤目录读取即被快检定位，925 份输入还原。另加[环境场](runs/tornado/limits.log)等亮度实际达到 10 再验，不让未更新的光照放行。共 379 个不同场景分批通过。
+- [独立服撤修](runs/tornado/weather-proof.log)只撤首次天气保护，验证覆盖及存档重载时原倒计时错误，恢复后通过。另有[六项源码与四组实拍反证](runs/tornado/withdraw.log)，保留检查单撤再还原。隔离目录 C:/Users/AZHI/mtr-tornado-proof-1231，生产树从未回退。
+- [构建](runs/tornado/first-build.log)、[源码与 JAR 契约](runs/tornado/contract-jar.log)、[逐项对账](runs/tornado/audit.log)通过。单测[布局与模式 12](runs/tornado/layout.log)及其余 227 分开执行。[16 帧](runs/tornado/client.log)、[双语 36 组](runs/tornado/pages.log)、[十格](runs/tornado/bar.log)、[29 本封面](runs/tornado/coverpixels.log)、[59 组悬停](runs/tornado/hoverpixels.log)通过。正式包 404 类、234 资源与三套实机输出一致。
+- D 盘余量较小，本树 build 是指向 C:/Users/AZHI/mtr-tornado-output-1231 的本机目录联接。[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 `9dfcb184f4921c99094c80c9ae35e14c5b01f434e0e16794234cd80b2140a314`。证据只在本机 runs 目录，玩家说明里的实拍已入库。
+
+---
+
+# HANDOFF · 水矢 Water Arrow｜2026-12-31
+
+## 当前状态
+
+**feature/water-arrow 已完成，未合入 main，未推送。** 工作树 D:/Develop/mtr-water-arrow，产品提交 365f3e7c，基线 main@4b9f814b。仅作合并预检。用户确认的数值、双语原创咒文和灭火范围见 [RULES](RULES.md)。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实机对照](docs/player-media/water-arrow.png) · [六帧现场](runs/arrow/contact-sheet.jpg) · [实测接触点](runs/waterArrowCheck/181abe3d-b3de-41f9-958f-cafbe0182e52/contacts.txt) · [证据索引](NOTES.md)
+
+- [构建](runs/arrow/build.log)、[成品契约](runs/arrow/jar.log)、[239/239 单测和产物对账](runs/arrow/audit.log)通过。各实机运行的 393 个产品类和 229 份资源与 JAR 一致。无开发驱动或 GameTest 进入正式包。
+- 独立服分批覆盖 384 个不同用例。[首轮](runs/arrow/games.log) 381/382，修正举盾事件预期，保留精确断言后[撤修](runs/arrow/shield-negative.log)仅此例报错，[还原](runs/arrow/shield-restored.log)水矢 6/6。后加[斜射、贴墙与同人切术](runs/arrow/two-more.log) 2/2。为避免重复，仅在隔离副本按测试命名空间筛选，筛选已还原。未在最终提交整批重跑。
+- [真实客户端](runs/arrow/flight.log) 11 帧，[画面插值和轮廓](runs/arrow/frames-audit.log)通过。两术同位置各射正侧，按同一观测平面取帧。仅前排掠夺者损失 6，后排 0。玻璃板接触北面，完好且后方无伤。联机逻辑在本地集成服验证，本地客户端玩家正面盾耗 7 耐久、生命不降，转背受 6。未验公网、外置光影或第三方领地。
+- [书页](runs/panelCheck/273421cb-1c50-4eab-a01b-fca54901e94f/PrimerScreen.png)和 [K 面板](runs/panelCheck/273421cb-1c50-4eab-a01b-fca54901e94f/MagicPanel.png)新术中英三档共 36 项，[五尺寸中英十格和 HUD](runs/arrow/panel2.log)、[29 封面](runs/arrow/cover-pixels.log)及 [59 悬停](runs/arrow/hover-pixels.log)均过。
+
+## 已改文件
+
+- [水矢实体](src/main/java/com/azhi/mushoku/magic/runtime/WaterArrowEntity.java)从右掌朝准星首触点飞行。与水弹共用 SpellProjectile 的最近实体求交、WaterImpact 和第一视角接掌。水弹的凝固熔岩规则保留在原实体。水矢忽略熔岩，仅熄灭直接命中的普通火、灵魂火和着火生物。
+- [水矢网格](src/main/java/com/azhi/mushoku/client/vfx/WaterArrowMesh.java)负责聚水与箭形。Orbital Laser 的两处公式已在 [MIT 许可](src/main/resources/META-INF/licenses/orbital-laser.txt)注明来源。注册、结界、客户端咒文、双语单术教材、图标、介绍、悬停、十格和玩家说明均已接入。
+- [实机驱动](dev/water-arrow/check.gradle)使用独立临时世界。运行 Wrapper 的 --offline --project-cache-dir .gradle/waterArrowCheck -I dev/water-arrow/check.gradle runClient。可用 python dev/water-arrow/verify.py runs/waterArrowCheck/实际运行目录 对已有画面检查，无需重开客户端。面板定向驱动支持 -PwaterArrowPages。
+- [独立服场景](src/gameTest/java/com/azhi/mushoku/magic/runtime/WaterArrowGameTests.java)、结界穿行、[契约](tests/contracts.py)、面板与书架驱动已纳入。一级水术目前按冰击、水矢、水弹排列。单独授术使用 /mushoku spell learn @s water_water_arrow。
+
+## 待办
+
+用户未授权合并。当前 main 快照预检无冲突，主树既有种族与魔物设定改动未动。另有 14 支并行开发的本地工作树存在文本冲突，其中 10 支涉及 src，详见[逐文件三方比较](runs/arrow/conflicts.tsv)。该表取并行工作树当时的文件内容，包含未提交改动，不能代替未来合并目标的再检查。若安排集成，重点保留各术授术动作、同系翻页顺序、咒文清单、书架、悬停、快捷栏及相应实机入口。没有待定玩法。
+
+## 踩过的坑
+
+- 举盾成功仍触发一条 0 点的伤后事件。比较完整列表，玻璃为空，正盾为 0，背面或直接命中为 6。视线选点和掌心扫过的线段要分开。飞行取帧使用实际插值位移。
+- 中文 320 宽「火。」孤行、旧的水弹前页断言、README 数量都已补齐并在隔离副本反证。见 [文案](runs/arrow/proof-orphan.log)、[翻页](runs/arrow/proof-page-negative.log)、[恢复](runs/arrow/proof-page-restored.log)。
+- D 盘余量紧张，工作树的 build、.gradle、runs 是指向 C:/Users/AZHI/mtr-arrow-output-1231 的本机目录联接。runs/arrow 的日志在本工作树临时目录另存，备份见 C:/Users/AZHI/mtr-arrow-output-1231/evidence。其他分支从独立输出运行，避免读错工作树。下方为历史交接。
+
+# HANDOFF · 水炮｜2026-12-31
+
+## 当前状态
+
+feature/water-cannon 位于 C:/Users/AZHI/mtr-water-cannon，基于 main@4b9f814b。水炮实现、检查和实机已完成。只读预检通过，不合并、不推送。
+
+正式包 `build/libs/mushoku_tensei_reborn-0.1.0.jar` SHA-256 为 `1be71c1847fd58037ec8501193c83517ee698ca94c028a8d41f95cdcb04c356f`。本支当前改动仍是未提交工作区，保留给用户审阅。
+
+## 已改文件
+
+见 [水炮进度](NOTES.md)、[裁决](RULES.md)、[最终成品对账](runs/cannon/final-audit.log) 和 [JAR 契约](runs/cannon/final-contract-jar.log)。产品新增 WaterCannon 核心与实体、客户端水柱网格和着色器、术式与独立伤害类型、双语咒文、只读教材、插画、封面、K 面板详情、十格快捷栏与 HUD。水柱从掌前 32 格、直径 1、每刻 2 格，首个目标一次 14 点并强推约 4 格，撞块或目标产生威力 2 无火破块爆炸，木土玻璃可连续穿透，石头及以上停下，沿用水弹灭火与熔岩源凝固规则。
+
+最终验证包括 Wrapper build、239 项单测、385/385 独立 GameTest、源码与正式 JAR 契约、36 组 K 详情、59 组悬停、29 本书架封面和实机 78df86ae。实机核对前后怪、墙后怪、高处目标，终点两端误差小于 0.002 格，伤害事件 1/0/1，每次 14 点。
+
+## 待办
+
+按 [本次规格](docs/specs/2026-12-31-water-cannon.md) 已完成实现、实机和冲突检查。隔离撤修红绿记录在 `runs/cannon/fast-proof.log` 与 `runs/cannon/withdrawal.log`，最终 JAR 与源码对账在 `runs/cannon/final-audit.log`，只读冲突预检在 `runs/cannon/preflight.log`。后续只等用户审阅，未经新指示不要合并或推送。
+
+## 踩过的坑
+
+主树设定资料有用户改动，勿覆盖。早期客户端 `a7ce2395` 曾复现固定汇聚点导致高处偏低，已由准星可见表面汇聚修复。最终客户端 `78df86ae` 通过，早期失败日志保留作反证。下文属原主线历史。
+
+# HANDOFF · 水盾｜2026-12-31
+
+## 当前状态
+
+**已完成，未合并、未推送。** D:/Develop/mtr-water-shield 的 feature/water-shield 从本地 main@4b9f814b 建立，功能提交 a5d5ab30，交接取分支最新提交。按用户要求仅预检，不沿用旧合并授权。主树的种族和魔物设定修改原样保留。没有待裁决项。[进度](NOTES.md) · [规则](RULES.md) · [玩家介绍](README.md) · [实拍](docs/player-media/guide/water-shield.png)
+
+[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `9b826288f481615f7585f0d4a46a22bb8178e1ff3139dff1920d993990faca33`。临时世界中用 `/mushoku spell learn @s water_water_shield` 授术。初级 4 点，5/2/0.25 秒咏唱，0/0.2/0.5 秒冷却。站在有地面的地方朝来火方向按住 R。前方 2 格为最前端，7×4 空心前半球，背后敞开，固定 12 秒，双向挡火。专属咒文是用户选定的项目补写。未做越级注魔和龙息。
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-31-water-shield.md)和[计划](docs/plans/2026-12-31-water-shield.md)与裁决一致。[几何](src/main/java/com/azhi/mushoku/magic/core/WaterShield.java)共用视线、变径球弹与宽刃检测。[运行实体](src/main/java/com/azhi/mushoku/magic/runtime/WaterShieldEntity.java)锚定地面并同步方向、出生时间、命中时间及相对命中点。无物理挡路、无水方块、无新增存档。七种火术在原有结算路径上处理接触和遮挡，灼热手自暖保留，外送热量、化雪也受遮挡。
+- [客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientWaterShield.java)共用掌心与场地水面。world-space 曲面和泡沫参考用户两段 WebP，MIT 改编自 orbital-laser@bd5351c9 的 mod/shaders/tsunami.wgsl，许可已随包。书架按冰击、水盾、水弹排序。正式术式、书、双语咒文各 29 份。同步 K、悬停、掌前浮字、十格与 HUD。
+- 分批验收只复测变更项。[243 项 JUnit](runs/ws/unit.log)后增相切，最终[水盾 6 项](runs/ws/tangent-fixed.log)通过，共 244 项不同测试。[独立服 384/384](runs/ws/games.log)后[定向追加 3/3](runs/ws/extra.log)，共 387 场，其中[水盾 12 场](src/gameTest/java/com/azhi/mushoku/magic/runtime/WaterShieldGameTests.java)。使用 Wrapper [构建和资源校验](runs/ws/final-build.log)，已单测故构建使用 -x test。另验[源码和 JAR 契约](runs/ws/jar.log)、[逐项对账](runs/ws/final-audit.log)。
+- [施法和 HUD](runs/ws/client2.log)共 19 帧，[原始样本](runs/waterShieldCheck/a0403904-8538-4e8a-b6f8-302d4128d236/samples.txt)含选术、移动、取消、第一与第三人称、外侧、重入、遮挡、接火、退场、冷却、魔力 12→8→4。实机与补测包仅缺最后的两条缩短提示，最终[中英 36 组介绍](runs/ws/pages3.log)与正式包 625 项完全一致。[无悬停书架](runs/ws/covers-pixels.log)29 本，另跑[逐格悬停](runs/ws/hover-pixels.log)59 张。实机命令见 AGENTS。
+
+## 待办
+
+本轮不再集成。与 main 的只读预览无冲突，合并预览树与本支完全一致。[最终冲突清单](runs/ws/final-preview.log)记录相同基线的同期分支及预检当时的提交。若用户以后授权集成，要保留每支新增术、咒文分组、教材排序、无伤害豁免、图标和驱动参数，按合并后实际目录重算数量。勿用某一支整份覆盖。未进个人存档，未测公网双端、其他保护模组或外置光影。
+
+## 踩过的坑
+
+- 水盾是球面，前壁离施放者 2 格，球心在身后 1.5 格、离地 0.5 格。后方开口没有封口平面。只查射线近根会漏掉从里面朝外的火术。相切时有限步长无法收敛，[单撤后 0.5 对 Infinity](runs/ws/withdraw.log)，恢复通过。火球错过 0.001 格应通过。
+- 狱炎先以水面时间限制熔地，再结算更早命中，最后于终爆前熄灭。单撤熄灭分支后[隔离服](runs/ws/flame-withdraw.log)收到真实爆炸事件，[还原 1/1](runs/ws/flame-restore.log)。冰霜击也调用 FlameExplosion，只在两枚火术上应用水幕地形遮挡。
+- [旧悬停](runs/ws/hover.log)误要求伤害红字，更新 Java 与 Python 两处。[8 项单撤](runs/ws/proof.log)分别拦截后已恢复。初次驱动拍完时判图脚本还未接齐，最终已让 Gradle 传回失败。[隔离移除脚本及替换 4 组帧](runs/ws/pixel-proof.log)逐一失败，恢复通过。中英初稿末行过短，水盾专用分页验证读取实测行，旧样本报[中文](runs/ws/pages-red-zh.log)及[英文](runs/ws/pages-red-en.log)，最终通过。
+
+---
+
+# HANDOFF · 水蒸｜2026-12-31
+
+## 当前状态
+
+**feature/water-splash 已交付，未合并、未推送。** 独立工作树 D:/Develop/mtr-water-splash，基于本地 main@4b9f814b。功能 bdc29a60，重进和旁观实测 00dd15b3。当前 main 可干净接收本支，主树两处设定资料编辑与本支不重叠。勿用下方历史任务的合并授权。
+
+[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [玩家说明](README.md) · [水蒸九帧](runs/splash/preview.png) · [旁观八帧](runs/splash/observer.png) · [最终冲突清单](runs/splash/preflight.log) · [规则](RULES.md)
+
+- 水中级 `water_splash`，消耗 12。完整、截短、无咏唱用时 8、3、0.3 秒，冷却 0.5、0.5、1 秒。中英只采用设定中公开的截短咒文，完整档同文变速。K 与书页按既定规则固定显示完整时间，悬停列三档，十格 HUD 沿用技能图标和冷却。
+- `K` 装栏。按住 `R` 瞄准 32 格内的地面或实体，半径 6 格内可见生物和其他玩家获得 24 秒水膜，重施刷新。实墙挡水，落空不扣魔，无直接伤害，不造水。施术者、旁观者、盔甲架、掉落物和弹射物不附膜。
+- `V` 换冰结领域，湿身目标所在列提前到第一轮，干目标按原速度。能挖开或融冰救人，原排期不回填。冰击或冰霜刃对湿身目标的正常伤害被接受后额外定身 40 刻，不附加伤害，水膜先结束也不提前解开定身。
+- [构建](runs/splash/release.log)、[源码与包契约](runs/splash/contract-jar.log)及 [238 项单测](runs/splash/release-audit.log)通过。独立服[初轮 383 项](runs/splash/games.log)过 382，唯一失败是禁 AI 村民的移动探针。改为真实位移后[定向 8/8](runs/splash/timed.log)，合计覆盖 383 个不同场景，未重跑未改的其余场。正式包 SHA-256 为 `96a41ce9b46f70c980d10ab0c4f2591269a0a94ead6a8c9382f4339713fada6b`。
+- [三术双语 108 组 K 与书页](runs/splash/pages-final.log)、[29 个封面](runs/splash/shelf-pixels.log)、[59 张悬停](runs/splash/hover-pixels.log)、[同帧 HUD 与特效](runs/splash/client-hud.log)、[生存受术](runs/splash/live2.log)、[重进](runs/splash/reentry-two-clocks.log)和[旁观](runs/splash/observer-restored.log)通过。最终水蒸、书架、重进、旁观实机的 399 类与 232 资源匹配正式包。面板样本仅早于一处水浪渲染调整，介绍、图标与 HUD 未变。[补测对账](runs/splash/handoff-audit.log)。
+
+## 已改文件
+
+- [服务端选点](src/main/java/com/azhi/mushoku/magic/runtime/WaterSplashCast.java)、[水膜与定身](src/main/java/com/azhi/mushoku/magic/runtime/WaterFilm.java)、[领域排期](src/main/java/com/azhi/mushoku/magic/runtime/IcicleFieldCast.java)、IceSmashEntity、IcicleEdgeEntity。一次性 `splash_burst` 与两个同步存档附件分离，追踪不重播，双端同版。
+- [水浪与水膜](src/main/java/com/azhi/mushoku/client/vfx/ClientWaterSplash.java)、SplashMesh、water_splash 着色器、霜边、K、读物、双语介绍、图标、封面及施法表。参考 WebP 现位于 D:/BlockbenchAssets/magic_animate_effect/done/，91 帧，3.83 秒。[原动画抽帧](runs/splash/ref.jpg)。适配 orbital-laser@bd5351c 的浪形和泡沫，[许可证](src/main/resources/META-INF/licenses/orbital-laser.txt)已随包保留。
+- [契约](tests/contracts.py)、[GameTest](src/gameTest/java/com/azhi/mushoku/magic/runtime/WaterSplashGameTests.java)、[实机入口](dev/splash/check.gradle)，命令在 [AGENTS](AGENTS.md)。原始施法实拍目录 `runs/splashCheck/c6a13e59-5c6b-4f2e-b8bb-8ad60542ab14`，重进副本 `runs/splashReturn/b077e7c7-29a0-4543-864a-8d806f1e8014`，旁观通过目录 `runs/splashObserver/16bebc11-09da-4804-a544-b94a3d268644`。runs 和 build 为本机证据。
+
+## 待办
+
+本支无待做功能或待裁决项。只报告冲突，等待用户另行授权。没有运行其他分支的组合版本。未进个人世界，未验独立公网多客户端、第三方领地与外置光影。
+
+- 同期五支均须人工整合记录、面板驱动与教材数值检查。水盾与本支同改 ChantResources 的咏文校验，须保留两术各自组数。强风与本支同改 ClientWater.live，须同时计入两术。逐支路径、提交和未提交快照见[只读预检](runs/splash/preflight.log)，其他工作树仍会变动。合入多支时按实际注册重算术数、书目与未来清单，不能沿用各自的 29 项。
+- 物理障壁的 `breaksShield` 用非零瞄准射程识别中级攻击。水蒸是无伤辅助术，因封锁结界的高阶数据包兼容而登记了 32 格。直接拼接可能误破物理障壁。后续集成须区分瞄准与攻击资格，按该支规则验证水蒸不破障，保留王级封锁结界判定。水蒸服务端及客户端的扩散射线也需区分物理障壁与实墙。与水盾同用时检查准星经过无碰撞水幕的定位实体是否误锁。以上仅是集成风险。
+
+## 踩过的坑
+
+- [介绍撤修](runs/splash/intro-final-proof.log)分别命中 22、30、24 字行宽。[快速撤修](runs/splash/fast-proof.log)覆盖两术命中接线、模拟施法者权限、真实移动探针。[独立服单撤](runs/splash/proof-audit.log)分别检出定身滑移和挖开后回填，均按字节恢复通过。
+- [首轮重进](runs/splash/reentry.log)只看客户端会误报早一刻。服务器第 360 刻附膜，839 仍湿、840 已干，客户端本地 839 收到解除时服务器已到 840。三名村民重进时可见附膜，后因领域冻伤死亡。完整到期边界取自玩家。重进后 0 个泼水包，过期定身未恢复，退出后存档无残留。[撤掉双时钟判断](runs/splash/clock-proof.log)实拍与单测均失败，恢复后通过。
+- 首次旁观传送后[关服卡在区块卸载](runs/splash/observer-threads2.log)，已结束该次临时客户端。测试只强加载场地，禁止旁观者生成远处区块。[撤回禁止生成](runs/splash/observer-removed.log)时新断言在传送前报错，恢复后首轮 81 人全部冻住，64+17 列无重复，三维度保存与 Gradle 退出均通过。
+- 临时 Git 索引不能用于枚举其他树的在改文件。[隔离反证](runs/splash/index-proof.log)误报 902 对 2，恢复原工作树索引后匹配。预检用临时对象目录和索引，不改真实分支或其他工作树。
+
+---
+
+# HANDOFF · 水瀑 Waterfall｜2026-12-31
+
+## 当前状态
+
+本地工作树 `C:/Users/AZHI/mtr-waterfall`，分支 `feature/waterfall`，基线 `main@4b9f814b`。功能与检查提交 `2848fb21`，共 47 条路径，含 19 份新增。**只交付分支，不合并、不推送。** 本术的玩法与两档中英原创咒文已经确认，见 [RULES 首段](RULES.md) 和 [规格](docs/specs/2026-12-31-waterfall.md)。进度按时间正序记在 [NOTES](NOTES.md) 第一段，以下主线历史不代表本次验收。
+
+- [玩家说明与指令](README.md) · [实机六格图](docs/player-media/guide/waterfall.png) · [本机正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)。SHA-256 为 `c60cd3a09d280d064dd4bfee3fb94d37aa543e88cfe6c275b3b620580acbc6b9`。构建物和 runs 下证据仅在本工作树保留。
+- 29 门术、29 本只读书，水系 11 门。指令授术，水瀑能单独施放。耗魔 12，咏唱 160 / 60 / 6 刻，冷却 10 / 10 / 20 刻。完整和截短各用一份项目原创双语咒文，无咏唱不显字。浓雾与水流原规则不变。
+- [构建与运行资源](runs/wf/release.log)、[240/240 单测和成品对账](runs/wf/audit.log)、[当时的源码与包契约](runs/wf/jar.log)通过。[独立服首轮](runs/wf/games.log) 380/381，瞄空场地修正后[定向 1/1](runs/wf/sky-proof.log)，另补池面末格[定向 1/1](runs/wf/sheet-proof.log)。分批验收，没有把首轮记为最终版整服全绿。
+- [中英 36 组](runs/wf/unsplit-client.log)含书页与 K 面板、三宽度、三种熟练度、改键、十格及 HUD。介绍按现有格式固定列完整时间，悬停列三档。[悬停 59 张](runs/wf/hover-pixels.log)和[无悬停 29 本封面](runs/wf/covers-pixels.log)通过。[版本对应](runs/wf/lineage.log)列明旧界面实机与成品仅差 4 个水路和表现类，最终池岸客户端与末格定向服各对齐成品 399 类、230 资源。
+- 临时生存世界 `bc78a17e` 以 R [施放五次](runs/wf/live.log)，魔力 100 → 40。高台、台阶、原有池旁和错时双口均在第 479 刻供水、第 480 刻关口，下游仍湿。[原盘重进](runs/wf/reopen.log)时两口年龄 425 / 154，第 1622、1893 刻先后停水。第 1948 刻记录全空，原 28 格水源仍在。[首次时钟](runs/waterfallCheck/bc78a17e-ebd4-45dd-a778-33caa063c69e/server.txt) · [重进时钟](runs/waterfallCheck/bc78a17e-ebd4-45dd-a778-33caa063c69e/reopen-server.txt) · [12 帧和 HUD](runs/wf/pixels.log)。
+- [池岸专项](runs/wf/bank.log) `55327e03` 验证水流到原池水面、110 格落差下方可见水束、熔岩源保留。施法者进水后[灭火并被轻推](runs/waterfallCheck/55327e03-3a1f-4f84-bc63-31bb72ef06ad/server.txt)。[专项判图](runs/wf/bank-pixels.log)通过。README 第三格来自该专项，其余五格来自上一个存档。
+
+## 已改文件
+
+- [核心](src/main/java/com/azhi/mushoku/magic/core/Waterfall.java)控制期限、射程与泡沫。[服务端](src/main/java/com/azhi/mushoku/magic/runtime/Waterfalls.java)按发动时 32 格内命中面外相邻格开口，落空和超热维度不扣魔、不计次。每口按维度存位置、发动刻和施法者，[水路](src/main/java/com/azhi/mushoku/magic/runtime/WaterfallFlow.java)仅读地形，下落优先、每层沿路径 7 格、遇墙绕流、入池止于水面、触熔岩蒸发。每格按传播延时退水。只经保护事件扑灭火块，无直接伤害。
+- [同步](src/main/java/com/azhi/mushoku/magic/runtime/WaterfallView.java)按整段水路通知附近玩家，以服务端原刻重建。[客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientWaterfall.java)绘掌前小瀑、固定翻浪、水束、泡沫和地表水。[原 MIT 许可与适配说明](src/main/resources/META-INF/licenses/orbital-laser.txt)保留 orbital-laser 的 ts_puff / ts_boil 来源。
+- [术式数据](src/main/resources/data/mushoku_tensei_reborn/spell/water_waterfall.json)、效果分发、书目、两档咒文、语言、独立插画与封面、书页和面板共用入口已接入。[单测](src/test/java/com/azhi/mushoku/magic/core/WaterfallTest.java)、[六项水瀑 GameTest](src/gameTest/java/com/azhi/mushoku/magic/runtime/WaterfallGameTests.java)、[契约](tests/contracts.py)及 [dev/waterfall](dev/waterfall/) 随分支保留。实机命令见 [AGENTS](AGENTS.md)。
+
+## 待办
+
+水瀑本支开发及专项验收已完。只读预检显示，对本地 main@4b9f814b 无冲突，主树未提交的种族、魔物设定均不与本支重叠。本次不处理其他分支。详见[逐支冲突表](runs/wf/conflicts.md)、[交付快照](runs/wf/preflight.log)及[原始工作区快照](runs/wf/preview.log)，预检包含暂存、未暂存和未跟踪内容。
+
+功能提交预检时，同期 14 支里有 10 支涉及产品冲突，另 4 支只涉及检查和文档。去重后有 7 条产品路径、8 条检查路径及 5 条文档路径。水瀑新增文件没有同名冲突。重点查看 ChantResources、ClientChant、BookEffects、Confinement、SpellEffects、ModItems 和 orbital-laser 许可说明。还需留意书目数量、顺序、独立短咒以及十格和悬停驱动。其他工作树仍可能更新，后续如获授权集成，按新变化复核。
+
+未进入个人存档，未测公网多人、独立旁观端、第三方保护模组或外置光影。保护否决使用本地 NeoForge 事件。已验且未变的内容不重复跑。没有待选的玩法或咒文。
+
+## 踩过的坑
+
+- [供水边界](runs/wf/boundary-proof.log)将 `<` 单撤为 `<=` 会在第 480 刻多供一次。实机观察晚一刻，须取存档的发动刻。[两次隔离撤回](runs/wf/regress.log)分别抓到误用观察刻和渲染漏末格。
+- [瞄空测试](runs/wf/sky-proof.log)要打开 skyAccess，否则夹具隐形屏障构成真实命中。[末格反证](runs/wf/sheet-proof.log)只撤水面分类，服务端准确报断流，恢复后通过。两项都保留原断言。
+- [中文排版](runs/wf/ui-proof.log)撤掉「24秒」连写会在 640 宽书页拆行。实机按实际分行检查。[错图反证](runs/wf/pixel-proof.log)专门覆盖池岸末格和旧口已退。[末步回放](runs/wf/bridge.log)用原图和替换图直接执行 Gradle 判图步骤，[单撤日志修复](runs/wf/bridge-proof.log)能拦住只报退出码的旧驱动。未以回放冒充重新启动游戏。
+- [高落差单撤](runs/wf/tall-proof.log)只回退服务端发包范围到口周围 96 格，客户端仍能验到池岸白沫，但 110 格高差水柱为 0 像素。快速检查和[隔离实机](runs/wf/tall-withdrawn.log)均命中。恢复原字节后定向契约与[同场实机](runs/wf/tall-restored.log)均通过，水柱 5176 像素，产品与正式包无差异。
+- 不用旧的 `runs/wf/preflight.py` 单查 HEAD。[快照脚本](runs/wf/snapshot.py)单独使用临时索引和对象目录。保留状态核对，隔离撤掉未跟踪文件的纳入逻辑后，[本树和同期树各明确报漏项](runs/wf/proof-snapshot.log)，恢复原字节后均通过。
+
+---
+
+## 以下为基线历史
+
+# HANDOFF · 强风 Wind Blast｜2026-12-31
+
+## 当前状态
+
+**已完成，未合并、未推送。** D:/Develop/mtr-wind-blast 的 feature/wind-blast 基于本地 main@4b9f814b。功能提交 12575286，交接取本支最新提交。无待裁决。主树种族、魔物两份设定原有改动未动。
+
+[说明及按键](README.md) · [实拍四格](docs/player-media/guide/wind-blast.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [构建与实机对账](runs/wind/audit.log) · [最后预检](runs/wind/final-preview.log)
+
+- 强风平地实移 7.996 格，直上 8.003 格，原高落地 20 血，低 6 格落地 17 血，玻璃挡停。空中重施按最新起点，16 格高台起飞后从 9.544 格处再起飞至 17.547 格，落地 13 血。跟踪旁观另一名测试玩家实移 8.000 格，拍到侧向风带并清场。
+- [日常契约](runs/wind/contracts.log)、[成品契约](runs/wind/jar.log)、[构建](runs/wind/release.log)通过。先测 5 项 PanelLayoutTest，随后 build 用本地 runs/wind/remaining.gradle 排除已测的 5 项，总计 242 项。独立 [381 场](runs/wind/games1.log)及后来新增的[结界中断单场](runs/wind/abort-green.log)通过。JAR 与最后一轮实机共 397 个产品类、229 份资源逐字节一致。SHA-256 为 d9738bb64752fe4bdb8d61dd928542516ad9eb480fe53d08c0a57755f280b52a。
+- [双语 36 组 K 和书页](runs/wind/pages.log)含三档、改键、三种宽度及独立图标和冷却。[双语悬停 59 张](runs/wind/hover-pixels.log)含生存背包，[29 本无悬停书架](runs/wind/cover-pixels.log)逐格对照成品。面板实拍后仅悬停多出最近起点一行，单独由悬停实机覆盖。未验公网多人、高延迟或第三方光影，未进个人世界。
+
+## 已改文件
+
+- [WindBlast](src/main/java/com/azhi/mushoku/magic/core/WindBlast.java)按地面阻力与瞄准角度确定一次推力，游戏负责运动和碰撞。[WindBlastCast](src/main/java/com/azhi/mushoku/magic/runtime/WindBlastCast.java)只作用于施法者，成功才重置坠距并替换起点。着地交给原版的距离不超过起点至落地的正落差。低顶、平移与重施不累加免摔。死亡、换维度、退出清理。骑乘和冰封不能借强风移动。
+- [WindGust](src/main/java/com/azhi/mushoku/magic/runtime/WindGust.java)单向发送发动位置与准星方向。双端同版，起手协议 v5 不改。[客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientWindBlast.java)使用 orbital-laser@bd5351c 的 MIT 风速积分和角速度，保留许可。三术共用掌风，只有强风在背后拉出尾迹。原创咒文见[资源](src/main/resources/assets/mushoku_tensei_reborn/chant/wind_wind_blast.json)，风书排在真空波和爆音冲击波之间。
+- [单测](src/test/java/com/azhi/mushoku/magic/core/WindBlastTest.java)、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/WindBlastGameTests.java)、[契约](tests/contracts.py)及[实机入口](dev/wind-blast/check.gradle)均已提交。版本与数值见[规则](RULES.md)，决策和失败过程见[进度](NOTES.md)。
+
+## 待办
+
+没有待补功能。**禁止自行合并。** 与本地 main 无冲突。同期五支逐一预览有文本冲突，未做任何集成。各支快照和路径取[最后清单](runs/wind/peers.json)，合并如另获授权，应保留以下行为。
+
+- 中级治愈、物理障壁、龙卷都与强风在 ChantResources 相邻。强风单独入列表，三行 160 刻，截短保留末句。龙卷另与 ClientChant 和创造页用例重叠，保留强风独立收臂和风书顺序。
+- 物理障壁的 Confinement 分拆破界判断时保留强风的非攻击排除，不能因风系或提级让它破界。水蒸的 ClientWater 存活预算需同时累加 ClientWindBlast.live() 和水蒸。水盾与龙卷需汇总契约，保留所有术式。
+- 另有文档、dev/panel/check.gradle、悬停采样与颜色检查等重叠。以合入时的正式目录重算书数和未来清单。强风悬停显示两个 8 和最新发动处，不应出现伤害色。
+
+## 踩过的坑
+
+- 只在离场时撤掉前一发保护，通用 abortAll 也用于新咏唱中途被封锁。[隔离单撤](runs/wind/proof.log)提前清理、保留首次起点、固定免 8 格都命中目标失败，逐一恢复通过。[五组快检](runs/wind/fast.log)和[五组替帧](runs/wind/frames.log)同样留有失败和恢复记录。临时副本与运行记录不入包。
+- 生存首轮 [389c7a2f](runs/windBlastCheck/389c7a2f-3065-4650-8c4b-09c22f5359f7/samples.txt)前四发有效。救坠传送前后持续仰视会让客户端省略转头，服务端实际平冲。现传送前回正、重新仰视并断言服务器方向。定向首轮又误查已跳过的落差，现限定到完整流程。仅补验救坠和旁观，[602208af](runs/windBlastCheck/602208af-eb68-416f-a4ff-a869de52d95a/result.txt)通过。前半段看 [frames.log](runs/wind/frames.log)，后半段看 [flight.log](runs/wind/flight.log) 与[轨迹](runs/wind/track.log)。没有将失败的首轮算作整体通过。
+- 后续只验救坠及旁观可用 `.\gradlew.bat --offline --project-cache-dir .gradle/windBlastCheck -I dev/wind-blast/check.gradle -PfollowUp runClient`，去掉该选项即完整流程。Pillow、NumPy 用于实拍判图。D 盘紧张，本树忽略的 build 是指向 C:/Users/AZHI/mtr-wind-build 的独占目录联接。链接和本机日志随工作树保留，其他树自行用 Wrapper 构建。
+
+---
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

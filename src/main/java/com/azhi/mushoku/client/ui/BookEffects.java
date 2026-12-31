@@ -5,21 +5,33 @@ import com.azhi.mushoku.magic.core.Confinement;
 import com.azhi.mushoku.magic.core.Healing;
 import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.Flood;
+import com.azhi.mushoku.magic.core.IceLance;
 import com.azhi.mushoku.magic.core.IceSmash;
+import com.azhi.mushoku.magic.core.IceBlade;
 import com.azhi.mushoku.magic.core.IcicleBreak;
 import com.azhi.mushoku.magic.core.SonicBoom;
+import com.azhi.mushoku.magic.core.WindBlast;
 import com.azhi.mushoku.magic.core.SonicBlast;
 import com.azhi.mushoku.magic.core.IcicleEdge;
 import com.azhi.mushoku.magic.core.IcicleField;
+import com.azhi.mushoku.magic.core.AbsoluteZero;
+import com.azhi.mushoku.magic.core.IceFortress;
+import com.azhi.mushoku.magic.core.IcePillar;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
+import com.azhi.mushoku.magic.core.WaterArrow;
+import com.azhi.mushoku.magic.core.WaterShield;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
+import com.azhi.mushoku.magic.core.WaterCannon;
+import com.azhi.mushoku.magic.core.WaterSplash;
+import com.azhi.mushoku.magic.core.Waterfall;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
 import com.azhi.mushoku.magic.core.earth.PillarPlan;
 import com.azhi.mushoku.magic.core.earth.RockBullet;
 import com.azhi.mushoku.magic.core.earth.StoneCannon;
+import com.azhi.mushoku.magic.core.Tornado;
 import com.azhi.mushoku.magic.core.earth.Sandstorm;
 import com.azhi.mushoku.magic.core.fire.ExFlame;
 import com.azhi.mushoku.magic.core.fire.ExodusFlame;
@@ -51,13 +63,30 @@ record BookEffects(Component left, Component right) {
 
     static List<BookEffects> rows(SpellView.Entry spell) {
         return switch (spell.id()) {
+            case Spell.ICE_BLADE -> List.of(
+                    row(value("damage", IceBlade.DAMAGE, DAMAGE), time("duration", IceBlade.DURATION_TICKS)),
+                    row(text("melee").withColor(RANGE), text("same_target").withColor(LABEL)),
+                    row(text("virtual_blade").withColor(DETAIL), text("slot_cancel").withColor(LABEL)));
             case Spell.ICE_SMASH -> List.of(
                     hit(IceSmash.DAMAGE, IceSmash.RANGE),
                     projectile(IceSmash.RADIUS, IceSmash.SPEED),
                     row(time("ice_fade", IceSmash.BLOOM_TICKS), Component.empty()));
+            case Spell.WATER_ARROW -> List.of(
+                    hit(WaterArrow.DAMAGE, WaterArrow.RANGE),
+                    row(blocks("arrow_length", WaterArrow.LENGTH), speed(WaterArrow.SPEED)));
+            case Spell.WATER_SHIELD -> List.of(
+                    row(blocks("shield_offset", WaterShield.OFFSET), blocks("wall_width", WaterShield.WIDTH)),
+                    row(blocks("shield_height", WaterShield.HEIGHT), time("duration", WaterShield.DURATION)));
             case Spell.WATER -> List.of(
                     hit(WaterBallFlight.DAMAGE, WaterBallFlight.RANGE),
                     row(speed(WaterBallFlight.SPEED), time("lifetime", WaterBallFlight.MAX_AGE_TICKS)));
+            case Spell.WATER_CANNON -> List.of(
+                    hit(WaterCannon.DAMAGE, WaterCannon.RANGE),
+                    projectile(WaterCannon.RADIUS, WaterCannon.SPEED),
+                    row(blocks("wind_push", WaterCannon.PUSH_BLOCKS), power(WaterCannon.POWER)));
+            case Spell.WATERFALL -> List.of(
+                    row(blocks("range", Waterfall.RANGE), time("outflow", Waterfall.DURATION)),
+                    row(blocks("per_level", Waterfall.SPREAD), text("no_damage").withColor(DETAIL)));
             case Spell.FLOOD -> List.of(
                     row(blocks("range", Flood.RANGE), blocks("max_width", Flood.WIDTH)),
                     row(blocks("depth", Flood.DEPTH), time("hold", Flood.HOLD)));
@@ -66,21 +95,42 @@ record BookEffects(Component left, Component right) {
                     row(blocks("above", DeepMistField.ABOVE), blocks("below", DeepMistField.BELOW)),
                     row(time("spread", DeepMist.SPREAD), time("fade", DeepMist.DISSIPATE)),
                     row(blocks("detection", DeepMistField.DETECTION_DISTANCE), Component.empty()));
+            case Spell.WATER_SPLASH -> List.of(
+                    row(blocks("range", WaterSplash.RANGE), blocks("radius", WaterSplash.RADIUS)),
+                    row(time("water_film", WaterSplash.DURATION), time("wet_freeze", WaterSplash.FREEZE)));
             case Spell.ICICLE_FIELD -> List.of(
                     row(value("freeze_damage", IcicleField.DAMAGE, DAMAGE), time("hit_interval", IcicleField.DAMAGE_INTERVAL)),
                     row(blocks("range", IcicleField.RANGE), blocks("radius", IcicleField.RADIUS)),
                     row(blocks("field_height", IcicleField.HEIGHT), time("duration", IcicleField.DURATION)));
+            case Spell.ABSOLUTE_ZERO -> List.of(
+                    row(blocks("radius", AbsoluteZero.RADIUS), time("freeze_duration", AbsoluteZero.DURATION)),
+                    row(field("damage", Component.literal("—"), DETAIL), Component.empty()));
+            case Spell.ICE_FORTRESS -> List.of(
+                    row(blocks("ice_width", IceFortress.WIDTH), blocks("ice_height", IceFortress.HEIGHT)),
+                    row(blocks("ice_thickness", IceFortress.THICKNESS), blocks("range", IceFortress.RANGE)),
+                    row(time("duration", IceFortress.DURATION), Component.empty()));
             case Spell.ICICLE_BREAK -> List.of(
                     hit(IcicleBreak.DAMAGE, IcicleBreak.RANGE),
                     row(value("icicles", IcicleBreak.SHARDS, DETAIL), speed(IcicleBreak.SPEED)),
                     row(power(IcicleBreak.POWER), Component.empty()));
+            case Spell.ICE_LANCE -> List.of(
+                    hit(IceLance.DAMAGE, IceLance.RANGE),
+                    row(blocks("field_height", IceLance.HEIGHT), time("lance_frost", IceLance.FROST_TICKS)));
             case Spell.ICICLE_EDGE -> List.of(
                     pierce(IcicleEdge.DAMAGE, IcicleEdge.RANGE),
                     row(blocks("blade", IcicleEdge.WIDTH), speed(IcicleEdge.SPEED)));
+            case Spell.ICE_PILLAR -> List.of(
+                    row(field("ice_pillar_size", text("prism", IcePillar.WIDTH, IcePillar.WIDTH, IcePillar.HEIGHT), RANGE),
+                            blocks("range", IcePillar.RANGE)),
+                    row(time("rise", IcePillar.RISE_TICKS), time("duration", IcePillar.DURATION)));
             case Spell.BLIZZARD -> List.of(
                     area(Blizzard.DAMAGE, Blizzard.RANGE),
                     row(time("flight", Blizzard.FLIGHT), time("duration", Blizzard.END)),
                     row(value("shards", Blizzard.SHARDS, DETAIL), speed((double) Blizzard.RANGE / Blizzard.FLIGHT)));
+            case Spell.SQUALL -> List.of(
+                    row(blocks("range", StormParams.SQUALL.range()), blocks("rain_radius", StormParams.SQUALL.radius())),
+                    row(time("duration", StormParams.SQUALL_RAIN_TICKS),
+                            field("slow", text("percent", number(-100 * StormRain.SPEED_MODIFIER)), DETAIL)));
             case Spell.STORM -> storm(StormParams.DEFAULT, false);
             case Spell.LIGHTNING -> storm(StormParams.LIGHTNING, true);
             case Spell.BURNING_PLACE -> List.of(
@@ -96,6 +146,9 @@ record BookEffects(Component left, Component right) {
             case Spell.HEAT_HAND -> List.of(
                     row(blocks("melt_range", HeatHand.RANGE), blocks("melt_radius", HeatHand.MELT_RADIUS)),
                     row(blocks("warm_radius", HeatHand.RADIUS), time("warm_duration", HeatHand.DURATION)));
+            case Spell.WIND_BLAST -> List.of(
+                    row(blocks("dash_distance", WindBlast.DISTANCE), blocks("dash_height", WindBlast.HEIGHT)),
+                    row(field("fall_from", text("last_launch"), RANGE), Component.empty()));
             case Spell.SONIC_BOOM -> List.of(
                     pierce(SonicBoom.DAMAGE, SonicBoom.RANGE),
                     row(blocks("wave_width", 2 * SonicBoom.HALF_SPAN), speed(SonicBoom.SPEED)),
@@ -144,6 +197,9 @@ record BookEffects(Component left, Component right) {
                     area(SonicBlast.DAMAGE, SonicBlast.RANGE),
                     row(blocks("max_width", SonicBlast.WIDTH), speed(SonicBlast.SPEED)),
                     row(value("wall_layers", SonicBlast.LAYERS, DETAIL), blocks("blast_lift", SonicBlast.LIFT_BLOCKS)));
+            case Spell.TORNADO -> List.of(
+                    row(blocks("range", Tornado.RANGE), time("duration", Tornado.LIFETIME)),
+                    row(field("weather_scope", text("overworld"), DETAIL), Component.empty()));
             case Spell.SANDSTORM -> List.of(
                     row(field("suffocation", text("hits", number(Sandstorm.DAMAGE), Sandstorm.MAX_HITS), DAMAGE),
                             value("cap", Sandstorm.DAMAGE * Sandstorm.MAX_HITS, DAMAGE)),
@@ -156,15 +212,19 @@ record BookEffects(Component left, Component right) {
                     projectile(HedgehogPlan.STONE_RADIUS, HedgehogPlan.SPEED),
                     row(blocks("thorn_radius", HedgehogPlan.AREA), time("rise", HedgehogPlan.RISE)),
                     row(time("last_rise", HedgehogPlan.LAST_RISE), time("duration", HedgehogPlan.END)));
-            case Spell.HEALING -> List.of(
-                    row(value("healed", Healing.HEALTH, RANGE), blocks("range", Healing.RANGE)),
-                    row(field("graft", text("minutes", Healing.MINUTES), TIME), Component.empty()));
-            case Spell.CONFINEMENT -> List.of(
+            case Spell.HEALING -> healing(value("healed", Healing.HEALTH, RANGE));
+            case Spell.EX_HEALING -> healing(field("healed", text("full_health"), RANGE));
+            case Spell.PHYSICAL_SHIELD, Spell.CONFINEMENT -> List.of(
                     row(blocks("range", Confinement.RANGE), permanent()),
                     row(blocks("radius", Confinement.RADIUS), blocks("diameter", 2 * Confinement.RADIUS)),
                     row(blocks("clearance", Confinement.CLEARANCE), blocks("seal_height", Confinement.HEIGHT)));
             default -> List.of();
         };
+    }
+
+    private static List<BookEffects> healing(Component amount) {
+        return List.of(row(amount, blocks("range", Healing.RANGE)),
+                row(field("graft", text("minutes", Healing.MINUTES), TIME), Component.empty()));
     }
 
     private static List<BookEffects> storm(StormParams p, boolean lightning) {

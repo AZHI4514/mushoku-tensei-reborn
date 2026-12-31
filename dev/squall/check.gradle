@@ -1,0 +1,56 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/squallCheck -I dev/squall/check.gradle runClient
+// Checks the saved frames with Python, Pillow and NumPy. To replay them offline:
+// python dev/squall/verify_squall.py runs/squallCheck/<run>
+// A disposable flat world. The probe is never compiled into a release.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/squallCheck'))
+    def run = file("runs/squallCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    def verifyCapture = { File directory ->
+        def resultFile = new File(directory, 'result.txt')
+        if (!resultFile.isFile()) throw new GradleException("No Squall sample in $directory")
+        def result = resultFile.getText('UTF-8').trim()
+        println result
+        if (!result.startsWith('PASS ')) throw new GradleException("Squall failed. See $resultFile")
+        def pixels = project.providers.exec {
+            ignoreExitValue = true
+            commandLine 'python', file('dev/squall/verify_squall.py').absolutePath, directory.absolutePath
+        }
+        println pixels.standardOutput.asText.get()
+        if (pixels.result.get().exitValue != 0) {
+            println pixels.standardError.asText.get()
+            throw new GradleException("Squall pixel check failed in $directory")
+        }
+    }
+    tasks.register('verifySquallCapture') {
+        doLast { verifyCapture(file(project.property('squallCapture'))) }
+    }
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/squall/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Squall check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.squall.report', report.absolutePath
+            programArguments.addAll '--username', 'SquallCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:9
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast { verifyCapture(run) }
+        }
+    }
+}

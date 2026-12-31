@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:healing_ex_healing",
+  "name": "spell.mushoku_tensei_reborn.healing_ex_healing",
+  "school": "healing",
+  "rank": "intermediate",
+  "mana": 12,
+  "chant_ticks": 160,
+  "recovery_ticks": 10,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:healing_ex_healing"
+}

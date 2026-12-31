@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:wind_tornado",
+  "name": "spell.mushoku_tensei_reborn.wind_tornado",
+  "school": "wind",
+  "rank": "saint",
+  "mana": 50,
+  "chant_ticks": 400,
+  "recovery_ticks": 60,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:wind_tornado"
+}

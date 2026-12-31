@@ -29,6 +29,8 @@ public final class Mushoku {
         modBus.addListener(com.azhi.mushoku.magic.runtime.EarthRise::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.BlizzardBurst::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.FieldBloom::register);
+        modBus.addListener(com.azhi.mushoku.magic.runtime.AbsoluteZeroBurst::register);
+        modBus.addListener(com.azhi.mushoku.magic.runtime.IceFortressBloom::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.FloodFront::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.StormStrikes::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.StormView::register);
@@ -41,6 +43,7 @@ public final class Mushoku {
         NeoForge.EVENT_BUS.addListener(PlayerChants::dimensionChanged);
         PlayerSpells.register(NeoForge.EVENT_BUS);
         com.azhi.mushoku.magic.runtime.GrownTrees.register(NeoForge.EVENT_BUS);
+        com.azhi.mushoku.magic.runtime.WaterFilm.register(NeoForge.EVENT_BUS);
         PlayerMana.ATTACHMENTS.register(modBus);
         NeoForge.EVENT_BUS.addListener(PlayerMana::onLogin);
         NeoForge.EVENT_BUS.addListener(PlayerMana::onRespawn);

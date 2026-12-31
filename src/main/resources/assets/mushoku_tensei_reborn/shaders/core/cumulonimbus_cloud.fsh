@@ -9,6 +9,7 @@ uniform vec4 CloudCenter; // base relative to camera, horizontal radius
 uniform vec4 CloudShape;  // deck height, wall drop, coverage, step budget
 uniform vec4 CloudMotion; // seconds since formation, seed, sky lighting
 uniform vec2 Finale;
+uniform float SquallRain;
 uniform vec2 LightningCore; // centre Y relative to deck base, radius (zero for Cumulonimbus)
 in vec2 uv;
 in vec4 nearPoint;
@@ -201,6 +202,17 @@ float airMist(vec3 origin, vec3 dir, float start, float end) {
         float density = smoothstep(0.18, 0.84, 0.62 * swell + 0.38 * detail);
         float sheetBand = 0.35 + 0.65 * exp(-pow((h - (0.18 + 0.58 * swell)) / 0.22, 2.0));
         float lift = smoothstep(0.02, 0.16, h) * (1.0 - smoothstep(0.84, 1.0, h));
+        // Supercell (MIT): layered, slowly drifting vertical bands behind the close streaks.
+        // Sample only the visible column above its actual roof, without forming a wall at the eye.
+        if (SquallRain > 0.0) {
+            vec2 drift = flow - vec2(0.6, 0.18) * CloudMotion.x;
+            float curtain = textureLod(Sampler0, drift / 26.0 + CloudMotion.y, 0.0).r;
+            float bands = textureLod(Sampler0, drift * vec2(0.19, 0.08), 0.0).r;
+            float fall = textureLod(Sampler0, vec2(drift.x * 0.35, (p.y + CloudMotion.x * 16.0) * 0.06), 0.0).r;
+            float veil = smoothstep(0.46, 0.64, curtain) * smoothstep(0.38, 0.62, bands)
+                       * (0.55 + 0.9 * smoothstep(0.45, 0.75, fall));
+            depth += SquallRain * edge * smoothstep(4.0, 16.0, t) * (0.12 + 2.2 * veil);
+        }
         depth += edge * lift * sheetBand * (0.06 + 0.72 * density) * exp(-0.006 * (t - start));
     }
     // The formation path is short and bright, so compensate gently at small radii.

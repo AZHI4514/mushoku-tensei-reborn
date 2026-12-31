@@ -15,12 +15,17 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
- * Only SEALED is persistent. The reserved -1 keeps the version 2 packet layout compatible
- * without looking up or following an entity during the preview.
+ * Only SEALED is persistent. Reuse the reserved VarInt for the kind, including on
+ * preview and removal. Existing confinement messages used -1.
  */
 @EventBusSubscriber(modid = Mushoku.MOD_ID)
 public record ConfinementView(ResourceLocation dimension, UUID id, UUID owner, Vec3 origin, long born,
-                              Stage stage, int reserved, int duration) implements CustomPacketPayload {
+                              Stage stage, int variant, int duration) implements CustomPacketPayload {
+    public static final int CONFINEMENT = -1;
+    public static final int PHYSICAL_SHIELD = 1;
+
+    public boolean physical() { return variant == PHYSICAL_SHIELD; }
+
     public enum Stage { DRAW, OPEN, CANCEL, SEALED, REMOVE }
     public static final Type<ConfinementView> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
             Mushoku.MOD_ID, "confinement_view"));
@@ -32,7 +37,7 @@ public record ConfinementView(ResourceLocation dimension, UUID id, UUID owner, V
     }
 
     ConfinementView stage(Stage next) {
-        return new ConfinementView(dimension, id, owner, origin, born, next, reserved, duration);
+        return new ConfinementView(dimension, id, owner, origin, born, next, variant, duration);
     }
 
     private void write(RegistryFriendlyByteBuf buf) {
@@ -42,7 +47,7 @@ public record ConfinementView(ResourceLocation dimension, UUID id, UUID owner, V
         buf.writeVec3(origin);
         buf.writeLong(born);
         buf.writeEnum(stage);
-        buf.writeVarInt(reserved);
+        buf.writeVarInt(variant);
         buf.writeVarInt(duration);
     }
 

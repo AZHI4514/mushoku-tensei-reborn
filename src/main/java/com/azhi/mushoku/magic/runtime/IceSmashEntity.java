@@ -159,7 +159,7 @@ public final class IceSmashEntity extends SpellProjectile {
                 || target.isSpectator() || caster.isAlliedTo(target)) return;
         if (target instanceof Player other && (other.isCreative() || !caster.canHarmPlayer(other))) return;
         var water = level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(WATER);
-        target.hurt(new DamageSource(water, this, caster, centre), IceSmash.DAMAGE);
+        if (target.hurt(new DamageSource(water, this, caster, centre), IceSmash.DAMAGE)) WaterFilm.freezeWet(target);
     }
 
     @Override public boolean isAttackable() { return false; }

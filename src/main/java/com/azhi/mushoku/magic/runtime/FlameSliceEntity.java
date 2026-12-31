@@ -138,6 +138,8 @@ public final class FlameSliceEntity extends SpellProjectile {
             }
         }
 
+        var shield = WaterShieldEntity.slice(level, bounds, position(), edge, distance());
+        double stop = Math.min(wall.time(), shield.time());
         int sparks = 0;
         var fire = new DamageSource(level.damageSources().inFire().typeHolder(), this, owner);
         for (var target : level.getEntitiesOfClass(LivingEntity.class, bounds)) {
@@ -145,11 +147,16 @@ public final class FlameSliceEntity extends SpellProjectile {
                     || target.fireImmune() || target.hasEffect(MobEffects.FIRE_RESISTANCE) || owner.isAlliedTo(target)
                     || target instanceof Player p && (p.isCreative() || !owner.canHarmPlayer(p))) continue;
             Hit hit = contact(sweep, target.getBoundingBox());
-            if (hit.time() < wall.time() && !covered(level, edge, forward, target)
+            if (hit.time() < stop && !covered(level, edge, forward, target)
                     && struck.add(target.getUUID()) && target.hurt(fire, FlameSlice.DAMAGE))
                 sparks |= spark(hit);
         }
 
+        if (shield.stopsBefore(wall.time())) {
+            shield.extinguish();
+            discard();
+            return;
+        }
         double fraction = Math.min(1, wall.time());
         setPos(position().add(delta.scale(fraction)));
         entityData.set(DISTANCE, (float) (distance() + fraction * step));

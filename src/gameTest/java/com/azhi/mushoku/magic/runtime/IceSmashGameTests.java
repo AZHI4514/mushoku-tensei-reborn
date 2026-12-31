@@ -137,7 +137,7 @@ public class IceSmashGameTests {
         h.assertTrue(shot.impactTime() == h.getLevel().getGameTime() && shot.normal().z < -.99
                 && Math.abs(shot.getZ() - front.getBoundingBox().minZ) < .001, "Missed front surface");
         h.assertTrue(front.getHealth() == front.getMaxHealth() - 6, "Expected one ice hit for 6 damage");
-        h.assertTrue(front.getTicksFrozen() == 0 && !front.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+        h.assertTrue(!WaterFilm.frozen(front) && front.getTicksFrozen() == 0 && !front.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
                 "Visual ice added control");
         front.invulnerableTime = 0;
         h.runAfterDelay(39, () -> {

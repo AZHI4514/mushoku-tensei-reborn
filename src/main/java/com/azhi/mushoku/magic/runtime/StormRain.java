@@ -25,6 +25,8 @@ public final class StormRain {
             ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "storm_rain"), SPEED_MODIFIER,
             AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
+    enum Exposure { DRY, THUNDERSTORM, SQUALL }
+
     private StormRain() {}
 
     @SubscribeEvent public static void tick(EntityTickEvent.Pre event) {
@@ -37,9 +39,10 @@ public final class StormRain {
 
     private static void update(Entity entity) {
         if (!(entity instanceof LivingEntity living)) return;
-        boolean wet = living.isAlive() && !(living instanceof Player player && player.isCreative())
-                && CumulonimbusEntity.rainsOn(living);
-        setSlowed(living, wet);
+        var rain = living.isAlive() ? CumulonimbusEntity.exposure(living) : Exposure.DRY;
+        if (rain == Exposure.SQUALL && living.getRemainingFireTicks() > 0) living.clearFire();
+        setSlowed(living, rain != Exposure.DRY && !living.isSpectator()
+                && !(living instanceof Player player && player.isCreative()));
     }
 
     @SubscribeEvent public static void leave(EntityLeaveLevelEvent event) {

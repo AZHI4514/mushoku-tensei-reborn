@@ -43,14 +43,14 @@ public final class HealingSourceGameTests {
         for (int i = 0; i < 4; i++) h.setBlock(BASE.above(i), Blocks.OAK_LOG);
         h.setBlock(BASE.above(4), Blocks.OAK_LEAVES);
         h.assertTrue(p.gameMode.destroyBlock(root) && level.isEmptyBlock(root), "Untracked trunk did not break");
-        h.assertTrue(!HealingCast.cast(p, SpellMode.TREE) && level.isEmptyBlock(root)
+        h.assertTrue(!HealingCast.cast(p, SpellMode.TREE, false) && level.isEmptyBlock(root)
                 && "magic.mushoku_tensei_reborn.tree_untracked".equals(p.last), "Missing tree provenance warning");
         for (int i = 1; i <= 4; i++) level.removeBlock(root.above(i), false);
         var states = grow(h, true);
-        h.assertTrue(!HealingCast.cast(p, SpellMode.TREE)
+        h.assertTrue(!HealingCast.cast(p, SpellMode.TREE, false)
                 && "magic.mushoku_tensei_reborn.tree_no_damage".equals(p.last), "Intact sapling reported untracked");
         h.assertTrue(p.gameMode.destroyBlock(root) && level.isEmptyBlock(root)
-                && HealingCast.cast(p, SpellMode.TREE) && level.getBlockState(root) == states.get(root),
+                && HealingCast.cast(p, SpellMode.TREE, false) && level.getBlockState(root) == states.get(root),
                 "Freshly grown tree rejected in previously untracked chunk");
         h.succeed();
     }

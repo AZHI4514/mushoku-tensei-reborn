@@ -65,8 +65,9 @@ public final class BurningPlace {
                 }
             }
             if (available == null) continue;
+            if (WaterShieldEntity.blocks(level, player.getBoundingBox().getCenter(), target.getBoundingBox().getCenter())) continue;
             var ray = new ClipContext(player.getBoundingBox().getCenter(), target.getBoundingBox().getCenter(),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(player));
             if (level.clip(ray).getType() != HitResult.Type.MISS) continue;
             if (target.hurt(source, FireRing.CONTACT_DAMAGE)) {
                 available.contacts().merge(target.getUUID(), 1, Integer::sum);

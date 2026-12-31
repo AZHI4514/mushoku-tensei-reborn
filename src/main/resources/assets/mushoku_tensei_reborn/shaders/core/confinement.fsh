@@ -51,7 +51,16 @@ vec4 groundSeal(vec2 p, float t, float f, float flash) {
 }
 
 void main() {
-    if (uv.x > 2.5) {
+    if (uv.x > 6.5) {
+        vec2 q = uv - vec2(8, 0);
+        float t = SealPhase.x * .65;
+        vec2 p = mat2(cos(t), sin(t), -sin(t), cos(t)) * q;
+        vec3 ink = texture(Sampler0, .5 + p * .5).rgb;
+        float light = ink.r + .65 * ink.g + exp(-dot(p, p) * 17.);
+        float glow = exp(-dot(p, p) * 3.) + ink.b;
+        fragColor = vec4(mix(vec3(.46, .06, .86), vec3(1., .85, 1.), min(1., light)),
+                         clamp(light + .44 * glow, 0., 1.) * (1. - smoothstep(.93, 1., length(q))));
+    } else if (uv.x > 2.5) {
         fragColor = palm(uv - vec2(4, 0), SealPhase.x);
     } else {
         fragColor = groundSeal(local.xz, SealPhase.x, SealPhase.y, SealPhase.z);

@@ -2,7 +2,6 @@ package com.azhi.mushoku.client.vfx;
 
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.magic.core.storm.BoltShape;
-import com.azhi.mushoku.magic.core.storm.StormParams;
 import com.azhi.mushoku.magic.core.storm.StormPlan;
 import com.azhi.mushoku.magic.core.storm.StormWind;
 import com.azhi.mushoku.magic.runtime.StormStrikes;
@@ -71,7 +70,7 @@ public final class ClientStorm {
         View(StormView snapshot, long now) {
             clock = new StormClock(now - snapshot.born());
             id = snapshot.id();
-            plan = new StormPlan(snapshot.seed(), snapshot.lightning() ? StormParams.LIGHTNING : StormParams.DEFAULT);
+            plan = new StormPlan(snapshot.seed(), snapshot.kind().params);
             cx = snapshot.foot().getX() + 0.5;
             cz = snapshot.foot().getZ() + 0.5;
             base = snapshot.base();
@@ -82,11 +81,11 @@ public final class ClientStorm {
         }
 
         void accept(StormStrikes batch) {
-            if (batch.age() == plan.finale().tick() && batch.strikes().size() == 1) accept(batch.strikes().getFirst());
+            if (!plan.at(batch.age()).isEmpty() && batch.strikes().size() == 1) accept(batch.strikes().getFirst());
         }
 
         private void accept(StormStrikes.Strike strike) {
-            if (lightning != null || strike.index() != 0 || !strike.foot().equals(state.foot())) return;
+            if (plan.params().rainOnly() || lightning != null || strike.index() != 0 || !strike.foot().equals(state.foot())) return;
             lightning = strike.lightning();
             impact = Vec3.atBottomCenterOf(strike.foot());
         }
@@ -339,7 +338,7 @@ public final class ClientStorm {
             var renderCloud = view.state.lightning() ? LightningCore.deck(cloud, view.plan.convergence(age)) : cloud;
             double cancelAge = view.state.cancelAge(elapsed, view.handoff);
             double breeze = 0.16 * cloud.windStrength() * (1 - 0.35 * Math.min(cancelAge / view.plan.params().cancelTicks(), 1));
-            double gust = Mth.lerp(activation, breeze, view.plan.gust(age) * visibility);
+            double gust = view.plan.params().rainOnly() ? 0 : Mth.lerp(activation, breeze, view.plan.gust(age) * visibility);
             double rain = view.frame.condensation() + view.plan.rain(age) * visibility;
             if (vapour > 0.002 || gust > 0.002 || rain > 0) view.surface.refresh(level, view, cam);
             StormRenderTypes.cloud(buffers, view, cam, intensity, full, renderCloud, core, elapsed, age, wind, vapour);

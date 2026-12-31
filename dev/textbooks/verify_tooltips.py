@@ -47,7 +47,10 @@ def verify(directory: Path) -> None:
             effects = tip.crop((0, (cost + 1) * 10 + 2, w, separator * 10 + 2))
             if ink(effects, "88e5a2") < 8:
                 raise SystemExit(f"{sample} missing green distances")
-            damaging = not spell.endswith(("_heat_hand", "_healing", "_flood_flush", "_deep_mist", "_fortress", "_lance", "_confinement_barrier"))
+            damaging = not spell.endswith((
+                "_heat_hand", "_healing", "_flood_flush", "_deep_mist", "_fortress", ":earth_lance",
+                "_confinement_barrier", "_physical_shield", "_absolute_zero", "_ice_pillar", "_squall",
+                "_tornado", "_water_shield", "_splash", "_waterfall", "_wind_blast"))
             if (ink(effects, "ff817b") >= 8) != damaging:
                 raise SystemExit(f"{sample} incorrect damage color")
             if ink(band(separator + 1), "b6b6c6") < 30:

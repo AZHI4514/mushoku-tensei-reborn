@@ -98,8 +98,14 @@ public final class ExodusFlameEntity extends Projectile implements GeoEntity {
         double radius = ExodusFlame.radius(travelled + step);
         var sweep = new ExodusFlame.Sweep(delta.x, delta.y, delta.z, ExodusFlame.radius(travelled), radius);
         var bounds = new AABB(start, start.add(delta)).inflate(radius + 1e-7);
-        double stop = ExodusTerrain.carve(owner, start, bounds, sweep);
+        var shield = WaterShieldEntity.trace(level, bounds, start, sweep);
+        double stop = ExodusTerrain.carve(owner, start, bounds, sweep, shield.time());
         strike(level, owner, start, bounds, sweep, stop);
+        if (shield.stopsBefore(stop)) {
+            shield.extinguish();
+            discard();
+            return;
+        }
         setPos(start.add(delta.scale(Math.min(1, stop))));
         travelled += step * Math.min(1, stop);
         if (stop != ExodusFlame.MISS || travelled >= ExodusFlame.RANGE) {

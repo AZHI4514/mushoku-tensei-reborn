@@ -8,6 +8,9 @@ MIT) to axial slices, and the shock shell edge falloff from mod/shaders/rod.wgsl
 at the same revision. Both are covered by the MIT notice below. No artwork,
 sounds or shader assets from the java/ distribution are included.
 
+Water Arrow adapts debris_angle and bh_fall from mod/shaders/strike.wgsl
+at the same revision for drops condensing along the shaft at the caster's palm.
+
 Rock Bullet adapts debris_angle, bh_fall and the seven-ray meteor_storm ejecta
 from mod/shaders/strike.wgsl at the same revision for gathering and scattering
 chips in a local frame around the casting hand and the impact normal.
@@ -20,6 +23,10 @@ cb_ease and cb_grow from mod/shaders/crystalbloom.wgsl at the same revision.
 
 Healing adapts the disk bloom and meteor head falloff from mod/shaders/strike.wgsl
 at the same revision for the palm and the healing light.
+
+Wind Blast adapts the integrated spin (hu_spin_int), radial velocity profile
+(hu_shape) and angular speed (hu_omega) of mod/shaders/hurricane.wgsl at the
+same revision for a short, locally oriented wake of tapered ribbons.
 
 Sonic Boom shares the Sonic Blast pressure shell and its edge falloff adapted
 from mod/shaders/rod.wgsl at the same revision.
@@ -34,11 +41,27 @@ mod/shaders/hurricane.wgsl (hu_volume) at the same revision.
 Ice Smash adapts the spire frame, offset apex and three-stage growth (cb_frame,
 cb_apex and cb_grow) from mod/shaders/crystalbloom.wgsl at the same revision.
 
+Absolute Zero reuses the Crystal Bloom facet frame and chip geometry from
+mod/shaders/crystalbloom.wgsl at the same revision for simultaneous frost.
+
 Blizzard Storm adapts the crystal growth curve and facet frame from
 mod/shaders/crystalbloom.wgsl at the same revision.
 
 Heat Hand adapts the vc_steam jet modulation and vc_fire_c temperature ramp from
 mod/shaders/volcano.wgsl at the same revision, sharing the fire volume renderer.
+
+Ice Blade reuses the Crystal Bloom facet frame via IceCrystal for its shatter
+fragments (mod/shaders/crystalbloom.wgsl at the same revision).
+
+Ice Fortress uses the same Crystal Bloom facet frame in IceCrystal.java
+for the palm and growing wall crest. The wall layout and artwork are original.
+
+Ice Lance shares the six-facet frame and growth from Crystal Bloom and adapts
+cb_piece_at and cb_piece_scale in mod/shaders/crystalbloom.wgsl at the same
+revision for tumbling pieces that fall from the upright spire.
+
+Ice Pillar reuses the Crystal Bloom facet frame and staged cb_grow curve
+from mod/shaders/crystalbloom.wgsl at the same revision for the ice rim.
 
 Icicle Edge reuses the Crystal Bloom growth and shard facets, adapting
 cb_chunk_at and cb_chunk_scale in mod/shaders/crystalbloom.wgsl at the same
@@ -71,8 +94,25 @@ meteor_storm in mod/shaders/strike.wgsl at the same revision for cold stone.
 Confinement Barrier adapts the godly sigil, alternating triangles, spinning rune
 bands and halo glow from mod/shaders/strike.wgsl at the same revision.
 
+Water Cannon adapts ts_ripple, ts_web and ts_lace from mod/shaders/tsunami.wgsl
+at the same revision for axial flow, crest highlights and cellular foam.
+
+Waterfall adapts ts_puff and ts_boil in mod/shaders/tsunami.wgsl at that
+revision for moving foam at the foot of a fixed cascade.
+
 Flood Flush adapts TsGeo::lag from mod/src/strike/tsunami.rs and ts_prof from
 mod/shaders/tsunami.wgsl at the same revision for its staggered, breaking crest.
+
+Squall adapts the relative starting radius and smooth cloud growth of sc_deck_r
+and the distant rain curtains (bands and falling noise) from mod/shaders/supercell.wgsl at the same revision, scaled to the spell's
+own chant clock and radius. No Java Edition shader or sound assets are used.
+
+Tornado adapts vx_axis, vx_radius, vx_den and the volume integration from
+mod/shaders/supercell.wgsl and the funnel phases from mod/src/strike/vortex.rs
+at the revision above. Terrain scour and destructive strike logic are omitted.
+
+Water Shield adapts ts_ripple, ts_web and ts_lace from mod/shaders/tsunami.wgsl
+at the same revision to the upflow and foam of a half-spherical water curtain.
 
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
@@ -98,3 +138,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Water Splash adapts pcg from mod/shaders/strike.wgsl and ts_web, ts_lace,
+ts_lag and ts_prof from mod/shaders/tsunami.wgsl at the same revision
+for cellular foam and the curved, staggered breaking wave.

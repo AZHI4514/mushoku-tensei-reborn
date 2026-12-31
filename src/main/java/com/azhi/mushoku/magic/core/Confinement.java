@@ -23,9 +23,20 @@ public final class Confinement {
 
     private Confinement() {}
 
-    /** The four elemental schools form the attack category. Rank alone cannot unseal. */
+    /** Utility spells never unseal a barrier, even with a rank override. */
     public static boolean breakingAttack(Spell spell) {
-        if (spell.rank().compareTo(Spell.Rank.KING) < 0) return false;
+        if (Spell.WIND_BLAST.equals(spell.effect())) return false;
+        return elemental(spell) && spell.rank().compareTo(Spell.Rank.KING) >= 0;
+    }
+
+    /** Shield breakers must be attacks in their own right. A school and rank alone
+     * would also let Deep Mist, Flood, Earth Lance or Earth Fortress open one. */
+    public static boolean breaksShield(Spell spell) {
+        return elemental(spell) && spell.rank().compareTo(Spell.Rank.INTERMEDIATE) >= 0
+                && (aimedRange(spell) > 0 || Spell.BURNING_PLACE.equals(spell.effect()));
+    }
+
+    private static boolean elemental(Spell spell) {
         return switch (spell.school()) {
             case WATER, FIRE, WIND, EARTH -> true;
             default -> false;
@@ -34,16 +45,33 @@ public final class Confinement {
 
     /** Rank comes from the spell definition, reach from its effect. Self-centred effects have no aim ray. */
     public static double attackRange(Spell spell) {
-        if (!breakingAttack(spell)) return 0;
+        return breakingAttack(spell) ? aimedRange(spell) : 0;
+    }
+
+    public static double shieldAttackRange(Spell spell) {
+        return breaksShield(spell) ? aimedRange(spell) : 0;
+    }
+
+    private static double aimedRange(Spell spell) {
         return switch (spell.effect()) {
             case Spell.LIGHTNING_EFFECT -> StormParams.LIGHTNING.range();
+            case Spell.SQUALL -> StormParams.SQUALL.range();
             case Spell.STORM_EFFECT -> StormParams.DEFAULT.range();
+            case Spell.WATER_ARROW -> WaterArrow.RANGE;
             case Spell.WATER_EFFECT -> WaterBallFlight.RANGE;
+            case Spell.WATER_CANNON -> WaterCannon.RANGE;
             case Spell.ICE_SMASH -> IceSmash.RANGE;
+            case Spell.TORNADO -> Tornado.RANGE;
             case Spell.SONIC_BLAST -> SonicBlast.RANGE;
+            case Spell.ICE_FORTRESS -> IceFortress.RANGE;
+            case Spell.WATER_SPLASH -> WaterSplash.RANGE;
+            case Spell.WATERFALL -> Waterfall.RANGE;
             case Spell.ICICLE_FIELD -> IcicleField.RANGE;
+            case Spell.ABSOLUTE_ZERO -> AbsoluteZero.RADIUS;
             case Spell.ICICLE_BREAK -> IcicleBreak.RANGE;
+            case Spell.ICE_LANCE -> IceLance.RANGE;
             case Spell.ICICLE_EDGE -> IcicleEdge.RANGE;
+            case Spell.ICE_PILLAR -> IcePillar.RANGE;
             case Spell.BLIZZARD_EFFECT -> Blizzard.RANGE;
             case Spell.FIREBALL_EFFECT -> Fireball.RANGE;
             case Spell.SONIC_BOOM -> SonicBoom.RANGE;

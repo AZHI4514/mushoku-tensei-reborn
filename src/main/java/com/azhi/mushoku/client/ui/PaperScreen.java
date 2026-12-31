@@ -21,10 +21,20 @@ import net.minecraft.resources.ResourceLocation;
 
 abstract class PaperScreen extends Screen {
     static final int INK = 0xff283c35, MUTED = 0xff526657, RULE = 0xffad9e7a, GREEN = 0xff375b50;
+    private static final ResourceLocation WATER_ARROW_ART = art("water_water_arrow");
+    private static final ResourceLocation WATER_SHIELD_ART = art("water_water_shield");
     private static final ResourceLocation ICE_SMASH_ART = art("water_ice_smash");
+    private static final ResourceLocation ICE_BLADE_ART = art("water_ice_blade");
     private static final ResourceLocation FIELD_ART = art("water_icicle_field");
+    private static final ResourceLocation ABSOLUTE_ZERO_ART = art("water_absolute_zero");
+    private static final ResourceLocation ICE_FORTRESS_ART = art("water_ice_fortress");
+    private static final ResourceLocation WATER_CANNON_ART = art("water_water_cannon");
+    private static final ResourceLocation SPLASH_ART = art("water_splash");
     private static final ResourceLocation ICICLE_ART = art("water_icicle_break");
+    private static final ResourceLocation ICE_LANCE_ART = art("water_ice_lance");
     private static final ResourceLocation EDGE_ART = art("water_icicle_edge");
+    private static final ResourceLocation ICE_PILLAR_ART = art("water_ice_pillar");
+    private static final ResourceLocation SQUALL_ART = art("water_squall");
     private static final ResourceLocation BLIZZARD_ART = art("blizzard_storm");
     static final ResourceLocation PAPER = art("paper"), CUBE = art("water_cube"), CUMULONIMBUS = art("cumulonimbus"),
             LIGHTNING_ART = art("lightning"), LANCE_ART = art("earth_lance"), FORTRESS_ART = art("earth_fortress"),
@@ -32,18 +42,23 @@ abstract class PaperScreen extends Screen {
             BURNING_ART = art("fire_burning_place"), FLAME_ART = art("fire_ex_flame"),
             BOOKMARK = art("bookmark"), ICONS = art("schools");
     private static final ResourceLocation HEAT_ART = art("fire_heat_hand");
+    private static final ResourceLocation EX_HEALING_ART = art("healing_ex_healing");
     private static final ResourceLocation HEALING_ART = art("healing_healing");
     private static final ResourceLocation BOOM_ART = art("wind_sonic_boom");
+    private static final ResourceLocation WIND_BLAST_ART = art("wind_wind_blast");
     private static final ResourceLocation SLICE_ART = art("fire_flame_slice");
     private static final ResourceLocation SPRAY_ART = art("fire_flamethrower");
     private static final ResourceLocation CANNON_ART = art("earth_stone_cannon");
     private static final ResourceLocation PILLAR_ART = art("earth_pillar");
     private static final ResourceLocation BLAST_ART = art("wind_sonic_blast");
     private static final ResourceLocation ROCK_BULLET_ART = art("earth_rock_bullet");
+    private static final ResourceLocation TORNADO_ART = art("wind_tornado");
     private static final ResourceLocation SANDSTORM_ART = art("earth_sandstorm");
     private static final ResourceLocation HEDGEHOG_ART = art("earth_hedgehog");
+    private static final ResourceLocation PHYSICAL_SHIELD_ART = art("barrier_physical_shield");
     private static final ResourceLocation CONFINEMENT_ART = art("barrier_confinement_barrier");
     private static final ResourceLocation EXODUS_ART = art("fire_exodus_flame");
+    private static final ResourceLocation WATERFALL_ART = art("water_waterfall");
     private static final ResourceLocation FLOOD_ART = art("flood_flush");
     private static final ResourceLocation MIST_ART = art("deep_mist");
     int left, top, w, h;
@@ -156,28 +171,43 @@ abstract class PaperScreen extends Screen {
     }
     static ResourceLocation spellArt(String id) {
         return switch (id) {
+            case Spell.WATER_SHIELD -> WATER_SHIELD_ART;
             case Spell.ICE_SMASH -> ICE_SMASH_ART;
+            case Spell.ICE_BLADE -> ICE_BLADE_ART;
+            case Spell.WATER_ARROW -> WATER_ARROW_ART;
             case Spell.WATER -> CUBE;
             case Spell.HEALING -> HEALING_ART;
+            case Spell.EX_HEALING -> EX_HEALING_ART;
             case Spell.SONIC_BLAST -> BLAST_ART;
             case Spell.ROCK_BULLET -> ROCK_BULLET_ART;
+            case Spell.TORNADO -> TORNADO_ART;
             case Spell.SANDSTORM -> SANDSTORM_ART;
             case Spell.HEDGEHOG -> HEDGEHOG_ART;
+            case Spell.PHYSICAL_SHIELD -> PHYSICAL_SHIELD_ART;
             case Spell.CONFINEMENT -> CONFINEMENT_ART;
             case Spell.EXODUS -> EXODUS_ART;
             case Spell.ICICLE_FIELD -> FIELD_ART;
+            case Spell.ABSOLUTE_ZERO -> ABSOLUTE_ZERO_ART;
+            case Spell.ICE_FORTRESS -> ICE_FORTRESS_ART;
+            case Spell.WATER_CANNON -> WATER_CANNON_ART;
+            case Spell.WATER_SPLASH -> SPLASH_ART;
             case Spell.ICICLE_BREAK -> ICICLE_ART;
+            case Spell.ICE_LANCE -> ICE_LANCE_ART;
             case Spell.ICICLE_EDGE -> EDGE_ART;
+            case Spell.ICE_PILLAR -> ICE_PILLAR_ART;
             case Spell.BLIZZARD -> BLIZZARD_ART;
+            case Spell.SQUALL -> SQUALL_ART;
             case Spell.STORM -> CUMULONIMBUS;
             case Spell.LIGHTNING -> LIGHTNING_ART;
             case Spell.DEEP_MIST -> MIST_ART;
+            case Spell.WATERFALL -> WATERFALL_ART;
             case Spell.FLOOD -> FLOOD_ART;
             case Spell.STONE_CANNON -> CANNON_ART;
             case Spell.PILLAR -> PILLAR_ART;
             case Spell.LANCE -> LANCE_ART;
             case Spell.HEAT_HAND -> HEAT_ART;
             case Spell.SONIC_BOOM -> BOOM_ART;
+            case Spell.WIND_BLAST -> WIND_BLAST_ART;
             case Spell.FLAME_SLICE -> SLICE_ART;
             case Spell.FLAMETHROWER -> SPRAY_ART;
             case Spell.FIREBALL -> FIREBALL_ART;

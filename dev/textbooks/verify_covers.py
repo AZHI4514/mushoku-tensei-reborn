@@ -12,6 +12,16 @@ from PIL import Image
 MOD = "mushoku_tensei_reborn"
 
 
+def check_sprite(name: str, art: Image.Image) -> None:
+    # At GUI scale 2 the atlas can sample any texel of a 2x2 group. Partial alpha
+    # also blends with the slot, so a source-only check can catch both before launch.
+    if art.size != (64, 64) or any(v not in (0, 255) for _, v in art.getchannel("A").getcolors()):
+        raise SystemExit(f"{name}: expected 64x64 with binary alpha")
+    half = art.resize((32, 32), Image.Resampling.NEAREST)
+    if half.resize(art.size, Image.Resampling.NEAREST).tobytes() != art.tobytes():
+        raise SystemExit(f"{name}: book pixels must align to the 2x2 grid")
+
+
 def compare(directory: Path, jar: Path) -> None:
     if not (directory / "result.txt").read_text(encoding="utf-8").startswith("PASS "):
         raise SystemExit("No successful client sample")
@@ -29,7 +39,9 @@ def compare(directory: Path, jar: Path) -> None:
             layer = json.loads(archive.read(name))["textures"]["layer0"]
             namespace, path = layer.split(":")
             sprite = archive.read(f"assets/{namespace}/textures/{path}.png")
-            art = Image.open(io.BytesIO(sprite)).convert("RGBA").resize((32, 32), Image.Resampling.NEAREST)
+            art = Image.open(io.BytesIO(sprite)).convert("RGBA")
+            check_sprite(book, art)
+            art = art.resize((32, 32), Image.Resampling.NEAREST)
             # Vanilla creative slots, GUI scale 2. The original bindings use 2x2 pixel blocks.
             x = 2 * (int(left) + 9 + 18 * (i % 9))
             y = 2 * (int(top) + 18 + 18 * (i // 9))
@@ -52,7 +64,18 @@ def compare(directory: Path, jar: Path) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path, help="runs/textbookCheck/<run>")
-    parser.add_argument("jar", type=Path)
+    parser.add_argument("directory", type=Path, nargs="?", help="runs/textbookCheck/<run>")
+    parser.add_argument("jar", type=Path, nargs="?")
+    parser.add_argument("--sources", type=Path, help="Check cover pixels below a project root without a client")
     args = parser.parse_args()
-    compare(args.directory, args.jar)
+    if args.sources:
+        covers = sorted((args.sources / "src/main/resources/assets" / MOD / "textures/item").glob("spell_book_*.png"))
+        if not covers:
+            parser.error("No spell book covers found")
+        for cover in covers:
+            check_sprite(cover.name, Image.open(cover).convert("RGBA"))
+        print(f"PASS {len(covers)} cover sprites")
+    elif args.directory and args.jar:
+        compare(args.directory, args.jar)
+    else:
+        parser.error("Pass --sources ROOT or a client directory and a jar")

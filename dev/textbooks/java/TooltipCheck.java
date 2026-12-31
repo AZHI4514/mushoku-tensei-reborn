@@ -31,14 +31,25 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
     // Check the visible values independently of the production stat selector. Use display units.
     private static final Map<String, String> EFFECTS = Map.ofEntries(
             Map.entry(Spell.ICE_SMASH, "6 24 1 20 2"),
+            Map.entry(Spell.ICE_BLADE, "6 12"),
+            Map.entry(Spell.WATER_ARROW, "6 32 0.2 32"),
+            Map.entry(Spell.WATER_SHIELD, "2 7 4 12"),
             Map.entry(Spell.WATER, "6 24 18 2"),
+            Map.entry(Spell.WATERFALL, "32 24 7"),
             Map.entry(Spell.FLOOD, "20 17 5 5"),
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
             Map.entry(Spell.SONIC_BLAST, "15 32 15 40 3 7"),
+            Map.entry(Spell.ICE_FORTRESS, "7 4 1 24 24"),
+            Map.entry(Spell.WATER_SPLASH, "32 6 24 2"),
             Map.entry(Spell.ICICLE_FIELD, "1 1 32 6 5 24"),
+            Map.entry(Spell.ABSOLUTE_ZERO, "16 6"),
+            Map.entry(Spell.WATER_CANNON, "14 32 1 40 4 2"),
             Map.entry(Spell.ICICLE_BREAK, "14 32 7 40 3"),
+            Map.entry(Spell.ICE_LANCE, "14 32 4 0.4"),
+            Map.entry(Spell.ICE_PILLAR, "2 2 4 32 0.2 24"),
             Map.entry(Spell.ICICLE_EDGE, "11 32 5 32"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
+            Map.entry(Spell.SQUALL, "64 48 36 50"),
             Map.entry(Spell.STORM, "38 1 128 6 256 28 28.1 4 48 50"),
             // Independent of the production profile. The strike is at 4 s and clearing ends at 7 s.
             Map.entry(Spell.LIGHTNING, "60 1 128 12 96 4 4.1 1.2 7 50 24"),
@@ -46,6 +57,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.FIREBALL, "5 24 0.5 20 3 0 2.4 144"),
             Map.entry(Spell.HEAT_HAND, "4 5 2 12"),
             Map.entry(Spell.SONIC_BOOM, "11 32 4 40 4"),
+            Map.entry(Spell.WIND_BLAST, "8 8"),
             Map.entry(Spell.FLAME_SLICE, "5 24 4 25"),
             Map.entry(Spell.FLAMETHROWER, "11 16 60 1.2 10"),
             Map.entry(Spell.EX_FLAME, "11 48 2 30 6 6 2"),
@@ -55,9 +67,11 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.STONE_CANNON, "14 48 0.5 80"),
             Map.entry(Spell.PILLAR, "11 48 4 10 1.1 1"),
             Map.entry(Spell.FORTRESS, "11 5 5 7 4 4"),
+            Map.entry(Spell.TORNADO, "48 48"),
             Map.entry(Spell.SANDSTORM, "2 23 46 3 2 48 24 12 3 2 48"),
             Map.entry(Spell.HEDGEHOG, "20 48 0.5 30 5 0.3 0.55 1.8"),
-            Map.entry(Spell.HEALING, "6 5 5"),
+            Map.entry(Spell.HEALING, "6 5 5"), Map.entry(Spell.EX_HEALING, "5 5"),
+            Map.entry(Spell.PHYSICAL_SHIELD, "24 4 8 1 4"),
             Map.entry(Spell.CONFINEMENT, "24 4 8 1 4"));
     private static final List<String> log = new ArrayList<>(), errors = new ArrayList<>();
     private static String pending;
@@ -137,9 +151,16 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(1).contains(MagicUi.text(entry.learned() ? "known" : "unknown").getString()), "learned");
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
-        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
-                Spell.FLOOD).contains(entry.id()))
+        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT,
+                Spell.HEAT_HAND, Spell.HEALING, Spell.EX_HEALING, Spell.ICE_FORTRESS,
+                Spell.PHYSICAL_SHIELD, Spell.FLOOD, Spell.ABSOLUTE_ZERO, Spell.ICE_PILLAR,
+                Spell.SQUALL, Spell.TORNADO, Spell.WATER_SHIELD, Spell.WATER_SPLASH,
+                Spell.WATERFALL, Spell.WIND_BLAST).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
+        if (entry.id().equals(Spell.SQUALL))
+            require(!colors.contains(0xFF817B), "Squall cannot advertise damage");
+        if (entry.id().equals(Spell.WATER_SHIELD))
+            require(!colors.contains(0xFF817B), "Water Shield must not advertise damage");
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
         if (header < 6 || header + 4 >= rows.size()) return;
@@ -150,6 +171,18 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                 .map(java.util.regex.MatchResult::group).toList();
         require(String.join(" ", values).equals(EFFECTS.get(entry.id())), "wrong effect values " + values);
         // Numeric order alone cannot detect swapped labels, especially when radius and height both equal 4.
+        if (entry.id().equals(Spell.ICE_LANCE)) {
+            require(stats.contains(zh ? "直击伤害 14" : "Direct dmg 14")
+                    && stats.contains(zh ? "射程 32格" : "Range 32m")
+                    && stats.contains(zh ? "最大高度 4格" : "Max height 4m")
+                    && stats.contains(zh ? "结霜 0.4秒" : "Frost 0.4s"), "wrong Ice Lance labels " + stats);
+        }
+        if (entry.id().equals(Spell.WIND_BLAST)) {
+            require(stats.contains(zh ? "平冲约 8格" : "Dash ≈ 8m")
+                    && stats.contains(zh ? "直上约 8格" : "Rise ≈ 8m")
+                    && stats.contains(zh ? "跌落起点 最近一次发动处" : "Fall from Last launch")
+                    && !colors.contains(0xFF817B), "wrong Wind Blast movement stats " + stats);
+        }
         if (entry.id().equals(Spell.SONIC_BOOM)) {
             require(stats.contains(zh ? "贯穿伤害 11" : "Pierce 11")
                     && stats.contains(zh ? "波宽 4格" : "Width 4m")
@@ -163,10 +196,45 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                     && stats.contains(zh ? "平射掀高约 7格" : "Lift ≈ 7m"),
                     "wrong Sonic Blast damage, width, breach or lift " + stats);
         }
+        if (entry.id().equals(Spell.ABSOLUTE_ZERO)) {
+            require(stats.contains(zh ? "半径 16格" : "Radius 16m")
+                    && stats.contains(zh ? "冻结时长 6秒" : "Freeze duration 6s")
+                    && stats.contains(zh ? "直击伤害 —" : "Direct dmg —") && !colors.contains(0xFF817B),
+                    "wrong Absolute Zero freeze or damage " + stats);
+        }
+        if (entry.id().equals(Spell.ICE_FORTRESS)) {
+            require(stats.contains(zh ? "墙宽 7格" : "Width 7m")
+                    && stats.contains(zh ? "墙高 4格" : "Height 4m")
+                    && stats.contains(zh ? "墙厚 1格" : "Thickness 1m")
+                    && stats.contains(zh ? "24格" : "24m") && stats.contains(zh ? "24秒" : "24s")
+                    && !colors.contains(0xFF817B), "wrong ice wall dimensions, range or duration " + stats);
+        }
+        if (entry.id().equals(Spell.ICE_PILLAR)) {
+            require(stats.contains(zh ? "冰柱尺寸 2×2×4" : "Size 2×2×4")
+                    && stats.contains(zh ? "射程 32格" : "Range 32m")
+                    && !colors.contains(0xFF817B), "wrong cover size, range or damage color " + stats);
+        }
+        if (entry.id().equals(Spell.WATER_SPLASH)) {
+            require(stats.contains(zh ? "射程 32格" : "Range 32m") && stats.contains(zh ? "半径 6格" : "Radius 6m")
+                    && stats.contains(zh ? "水膜 24秒" : "Water film 24s")
+                    && stats.contains(zh ? "冰术定身 2秒" : "Ice bind 2s") && !colors.contains(0xFF817B),
+                    "wrong Water Splash range, radius or film " + stats);
+        }
+        if (entry.id().equals(Spell.WATERFALL)) {
+            require(stats.contains(zh ? "出水 24秒" : "Flow 24s")
+                    && stats.contains(zh ? "每层 7格" : "Per level 7m")
+                    && stats.contains(zh ? "无直接伤害" : "No direct dmg")
+                    && !colors.contains(0xFF817B), "wrong Waterfall stats " + stats);
+        }
         if (entry.id().equals(Spell.ICICLE_FIELD)) {
             require(stats.contains(zh ? "冰冻伤害 1" : "Freeze damage 1")
                     && stats.contains(zh ? "间隔 1秒" : "Interval 1s"),
                     "wrong freeze damage or interval " + stats);
+        }
+        if (entry.id().equals(Spell.WATER_SHIELD)) {
+            require(stats.contains(zh ? "前方距离 2格" : "Ahead 2m") && stats.contains(zh ? "墙宽 7格" : "Wall 7m")
+                    && stats.contains(zh ? "盾高 4格" : "Height 4m") && stats.contains(zh ? "持续 12秒" : "Lasts 12s"),
+                    "wrong shield dimensions or duration " + stats);
         }
         if (entry.id().equals(Spell.HEAT_HAND)) {
             require(stats.contains(zh ? "瞄准距离 4格" : "Reach 4m")
@@ -175,17 +243,24 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                     && stats.contains(zh ? "防冻时长 12秒" : "Warmth 12s")
                     && !colors.contains(0xFF817B), "wrong warmth or melt range " + stats);
         }
-        if (entry.id().equals(Spell.HEALING)) {
-            require(stats.contains(zh ? "回复生命 6" : "Heal 6")
+        if (entry.id().equals(Spell.TORNADO)) {
+            require(stats.contains(zh ? "射程 48格" : "Range 48m")
+                    && stats.contains(zh ? "持续 48秒" : "Lasts 48s")
+                    && stats.contains(zh ? "天候范围 整个主世界" : "Weather Overworld")
+                    && !colors.contains(0xFF817B), "wrong Tornado weather scope or units " + stats);
+        }
+        if (entry.id().equals(Spell.HEALING) || entry.id().equals(Spell.EX_HEALING)) {
+            String amount = entry.id().equals(Spell.HEALING) ? "6" : zh ? "回满" : "Full";
+            require(stats.contains((zh ? "回复生命 " : "Heal ") + amount) && !colors.contains(0xFF817B)
                     && stats.contains(zh ? "射程 5格" : "Range 5m")
                     && stats.contains(zh ? "接树时限 5 分钟" : "Rejoin tree 5 min"), "wrong Healing units " + stats);
         }
-        if (entry.id().equals(Spell.CONFINEMENT)) {
+        if (Set.of(Spell.PHYSICAL_SHIELD, Spell.CONFINEMENT).contains(entry.id())) {
             require(stats.contains(zh ? "布阵净空 1格" : "Clearance 1m")
                     && stats.contains(zh ? "封锁高度 4格" : "Seal height 4m"), "wrong seal dimensions " + stats);
         }
         require(rows.get(1).contains(MagicUi.label(entry.rank()).getString()), "rank");
-        if (Set.of(Spell.FORTRESS, Spell.LANCE, Spell.CONFINEMENT).contains(entry.id()))
+        if (Set.of(Spell.FORTRESS, Spell.LANCE, Spell.PHYSICAL_SHIELD, Spell.CONFINEMENT).contains(entry.id()))
             require(rows.stream().anyMatch(row -> row.contains(TextbookTooltip.text("permanent").getString())), "permanent");
         boolean release = entry.id().equals(Spell.LIGHTNING) || entry.id().equals(Spell.LANCE);
         require(rows.stream().anyMatch(row -> row.contains(TextbookTooltip.text("on_release").getString())) == release,

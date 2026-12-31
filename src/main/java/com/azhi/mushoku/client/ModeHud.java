@@ -15,6 +15,8 @@ final class ModeHud {
             "textures/gui/magic/spell_modes.png");
     private static final ResourceLocation HEALING = ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID,
             "textures/gui/magic/healing_modes.png");
+    private static final ResourceLocation TORNADO = ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID,
+            "textures/gui/magic/tornado_modes.png");
     private static final int ATLAS = 96;
 
     private ModeHud() {}
@@ -28,6 +30,10 @@ final class ModeHud {
             case SELF -> "heal_self";
             case OTHER -> "heal_other";
             case TREE -> "heal_tree";
+            case RAIN -> "tornado_rain";
+            case CLEAR -> "tornado_clear";
+            case THUNDER -> "tornado_thunder";
+            case SNOW -> "tornado_snow";
             case DEFAULT -> throw new IllegalArgumentException("No spell mode");
         });
     }
@@ -37,9 +43,13 @@ final class ModeHud {
         var title = label(mode);
         // Keep the plate fixed across each mode cycle, even with custom bindings.
         boolean healing = mode.matches(com.azhi.mushoku.magic.core.Spell.HEALING);
-        int room = Math.max(font.width(title), font.width(label(mode.alternate())));
-        if (healing) room = Math.max(room, font.width(label(mode.alternate().alternate())));
-        var plate = ModeLayout.layout(g.guiWidth(), mana, room, font.width(key), healing ? 3 : 2);
+        boolean weather = mode.matches(com.azhi.mushoku.magic.core.Spell.TORNADO);
+        int count = 1, room = font.width(title);
+        for (var other = mode.alternate(); other != mode; other = other.alternate()) {
+            room = Math.max(room, font.width(label(other)));
+            count++;
+        }
+        var plate = ModeLayout.layout(g.guiWidth(), mana, room, font.width(key), count);
         int x = plate.left(), y = plate.top(), w = plate.width();
         int height = plate.stacked() ? 34 : 22;
         int row = plate.stacked() ? 58 : 36;
@@ -49,12 +59,12 @@ final class ModeHud {
         RenderSystem.enableBlend();
         g.blit(ART, x, y, 0, row, w - 8, height, ATLAS, ATLAS);
         g.blit(ART, x + w - 8, y, ATLAS - 8, row, 8, height, ATLAS, ATLAS);
-        if (healing) {
+        if (healing || weather) {
             int size = plate.iconSize();
-            var choice = SpellMode.SELF;
-            for (int i = 0; i < 3; i++, choice = choice.alternate()) {
-                g.blit(HEALING, plate.iconsX() + i * (size + 1), y + (22 - size) / 2, size, size,
-                        i * 18, mode == choice ? 0 : 18, 18, 18, 54, 36);
+            var choice = weather ? SpellMode.RAIN : SpellMode.SELF;
+            for (int i = 0; i < count; i++, choice = choice.alternate()) {
+                g.blit(weather ? TORNADO : HEALING, plate.iconsX() + i * (size + 1), y + (22 - size) / 2, size, size,
+                        i * 18, mode == choice ? 0 : 18, 18, 18, count * 18, 36);
             }
         } else {
             g.blit(ART, plate.iconsX(), y + 2, u, first ? 0 : 18, 18, 18, ATLAS, ATLAS);

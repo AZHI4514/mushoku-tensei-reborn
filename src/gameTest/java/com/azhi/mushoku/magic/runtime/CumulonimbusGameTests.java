@@ -288,7 +288,7 @@ public class CumulonimbusGameTests {
         long born = 100, activated = born + release;
         var plan = new StormPlan(4514, params);
         var view = new StormView(ResourceLocation.withDefaultNamespace("overworld"), UUID.randomUUID(), BlockPos.ZERO,
-                184, 184 - params.wallDrop(), 184 + params.thickness(), 4514, born, duration, lightning,
+                184, 184 - params.wallDrop(), 184 + params.thickness(), 4514, born, duration, lightning ? StormView.Kind.LIGHTNING : StormView.Kind.CUMULONIMBUS,
                 activated, StormView.UNSET, -1, activated + params.clearEnd(), List.of());
         String label = rank + " " + mode;
         for (long offset : new long[]{-1, 0, 3, params.rainStart() - 1}) {
@@ -314,10 +314,10 @@ public class CumulonimbusGameTests {
         long born = 100, stop = born + (mode == ChantMode.SILENT ? 2 : duration / 4);
         var plan = new StormPlan(4514, params);
         var forming = new StormView(ResourceLocation.withDefaultNamespace("overworld"), UUID.randomUUID(), BlockPos.ZERO,
-                184, 184 - params.wallDrop(), 184 + params.thickness(), 4514, born, duration, lightning,
+                184, 184 - params.wallDrop(), 184 + params.thickness(), 4514, born, duration, lightning ? StormView.Kind.LIGHTNING : StormView.Kind.CUMULONIMBUS,
                 StormView.UNSET, StormView.UNSET, -1, born + duration + params.cancelTicks(), List.of());
         var cancelled = new StormView(forming.dimension(), forming.id(), forming.foot(), forming.base(), forming.wall(),
-                forming.top(), forming.seed(), born, duration, lightning, StormView.UNSET, stop, -1,
+                forming.top(), forming.seed(), born, duration, lightning ? StormView.Kind.LIGHTNING : StormView.Kind.CUMULONIMBUS, StormView.UNSET, stop, -1,
                 stop + params.cancelTicks(), List.of());
         String label = rank + " " + mode + " ";
         double rain = forming.condensation(plan, stop, 0);
