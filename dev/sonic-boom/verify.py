@@ -1,68 +1,119 @@
-"""Check actual wind fragments in a completed dev/sonic-boom run. Requires Pillow and NumPy."""
-from pathlib import Path
+"""Check the shared pressure wave in a real 960×540 SonicBoomCheck run (Pillow, NumPy)."""
 import argparse
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
 
-def pixels(path):
+def read(path):
     with Image.open(path) as frame:
-        rgb = np.asarray(frame.convert("RGB"), dtype=np.int16)
-    h, w = rgb.shape[:2]
-    # Exclude hotbar, status bars and the very edge of the image.
-    r, g, b = rgb[h // 12:4 * h // 5, w // 16:-w // 16].transpose(2, 0, 1)
-    bright = (g >= 232) & (b > 220) & (r > 175) & (g > r + 3) & (abs(g - b) < 27)
-    mint = (g > 212) & (b > 206) & (r + 12 < g) & (abs(g - b) < 39)
-    return bright, bright | mint
+        if frame.size != (960, 540):
+            raise AssertionError(f"Unexpected frame size in {path.name}")
+        return np.asarray(frame.convert("RGB"), dtype=np.int16)
 
 
-def check(root):
-    for name, minimum in (("first", 350), ("third", 70), ("flight", 450),
-                          ("third-flight", 180), ("silent", 400), ("side", 65), ("impact", 70),
-                          ("cancelled", 0), ("after", 0), ("covered", 0)):
-        _, visible = pixels(root / (name + ".png"))
-        n = int(visible.sum())
-        print(f"{name} wind pixels {n}")
-        if (minimum and n < minimum) or (not minimum and n > 40):
-            raise AssertionError(f"{name} expected {'visible blade' if minimum else 'clear view'}, got {n}")
+def air(rgb, palm=False):
+    # Cool light over dark masonry. The refracted core is dimmer than the wave crest.
+    r, g, b = rgb.transpose(2, 0, 1)
+    if palm:
+        return (r >= 100) & (g > 125) & (b > 134) & (b >= r) & (b - r <= 80)
+    return (r >= 140) & (g > 161) & (b > 170) & (b - r >= -9) & (b - r <= 80)
 
-    # Use the widest bright front during the first real cast, not an assumed network delay.
-    stream = (root / "samples.txt").read_text(encoding="utf8").splitlines()
-    # Tie frames to the first cast and camera. Never substitute the later silent or side views.
-    paths = set()
-    for row in stream:
+
+def ring(mask):
+    # Count lit sectors around the reticle, away from the hotbar, hand and spell slot.
+    # A flat slash or a central hit puff can be very bright without enclosing the aim.
+    y, x = np.where(mask)
+    x, y = x - 480, y - 270
+    distance = np.hypot(x, y)
+    sector = np.floor(np.arctan2(y, x) * 16 / np.pi).astype(int) % 32
+    best = (0, 0, 0)
+    for radius in range(90, 181, 5):
+        rim = sector[(distance > .75 * radius) & (distance <= radius)]
+        if rim.size < 5000 or (distance < .45 * radius).sum() > rim.size / 3:
+            continue
+        coverage = int((np.bincount(rim, minlength=32) >= 14).sum())
+        best = max(best, (coverage, rim.size, radius))
+    return best
+
+
+def flight(root):
+    # Position packets can precede the visible front. Choose from the same 4–6 block
+    # interval as the driver, and use the very same image to verify the cooldown.
+    candidates, near = [], []
+    for row in (root / "samples.txt").read_text(encoding="utf8").splitlines():
         if "distance=" not in row or "FIRST_PERSON" not in row:
             continue
         frame, tick = map(int, row.split()[:2])
-        if 125 < tick < 315:
-            paths.add(root / f"tick-{tick}.png")
-            extra = root / f"front-{frame}.png"
-            if extra.is_file():
-                paths.add(extra)
-    if not paths:
-        raise AssertionError("No flight sample")
-    candidates = []
-    for path in sorted(paths):
-        bright, _ = pixels(path)
-        y, x = np.where(bright)
-        if x.size < 600:
-            continue
-        left, right = np.percentile(x, [.5, 99.5])
-        width = right - left
-        if width < .53 * bright.shape[1]:
-            continue
-        bands = [y[(x > left + z * width) & (x < left + (z + .10) * width)] for z in (.08, .45, .82)]
-        if min(map(len, bands)) < 12:
-            continue
-        a, mid, b = (np.percentile(s, 4) for s in bands)
-        candidates.append((width, ((a + b) * .5 - mid) / width, path.name))
-    if not candidates:
-        raise AssertionError("No unobstructed front to measure")
-    span, rise, label = max(candidates)
-    print(f"{label} luminous blade spans {span:.0f} px, arc rise {rise:.3f}")
-    if rise < .015:
-        raise AssertionError("Wind crest is flat when viewed along the cast")
-    print("PASS wind blade, curved crest, impact, cancellation, cleanup and wall occlusion")
+        distance = float(row.split("distance=")[1].split()[0])
+        if 125 < tick < 315 and distance <= 10:
+            path = root / f"front-{frame}.png"
+            mask = air(read(path))
+            score = ring(mask)
+            candidates.append((*score, path.name))
+            if 4 <= distance <= 6 and row.endswith(" flight"):
+                near.append((score, int(mask[50:395, 65:900].sum()), path))
+    if not near:
+        raise AssertionError("Missing 4–6 block first-cast flight samples")
+    coverage, count, radius, label = max(candidates)
+    selected = max(near)[-1]
+    print(f"{label} pressure ring {coverage}/32 sectors, {count} px, radius {radius}, flight={selected.name}")
+    return read(selected), coverage
+
+
+def check(root):
+    if not (root / "result.txt").read_text(encoding="utf8").startswith("PASS "):
+        raise AssertionError("Missing successful key, damage, mana and obstruction checks")
+    errors = []
+    frames = {name: read(root / (name + ".png")) for name in (
+        "first", "third", "third-flight", "silent", "side", "impact", "cancelled", "after", "covered")}
+
+    frames["flight"], coverage = flight(root)
+
+    # Sample the late charge, excluding the progress gauge and the casting text.
+    for name, x, y, dx, dy, minimum in (("first", 635, 265, 80, 75, 2150), ("third", 520, 240, 45, 45, 475)):
+        palm = air(frames[name], palm=True)[y-dy:y+dy, x-dx:x+dx]
+        quadrants = [int(q.sum()) for row in np.split(palm, 2) for q in np.split(row, 2, axis=1)]
+        print(f"{name} palm {palm.sum()} px, quadrants {quadrants}")
+        if palm.sum() < minimum or min(quadrants) < 25:
+            errors.append(f"{name} missing rounded pressure core at the palm")
+
+    for name, minimum in (("flight", 450), ("third-flight", 180), ("silent", 400), ("side", 65),
+                          ("impact", 70), ("cancelled", 0), ("after", 0), ("covered", 0)):
+        mask = air(frames[name])[50:395, 65:900]
+        n = int(mask.sum())
+        print(f"{name} wind pixels {n}")
+        if (minimum and n < minimum) or (not minimum and n > 40):
+            errors.append(f"{name} expected {'visible air' if minimum else 'clear view'}, got {n}")
+
+    if coverage < 26:
+        errors.append("No circular pressure front around the reticle in the first cast")
+
+    # GUI scale 2. The selected icon remains separate from Sonic Blast, even during recovery.
+    art = Path(__file__).resolve().parents[2] / "src/main/resources/assets/mushoku_tensei_reborn/textures/gui/magic"
+    icon = np.asarray(Image.open(art / "wind_sonic_boom.png").convert("RGBA").resize((40, 40), Image.Resampling.NEAREST))
+    opaque = icon[:, :, 3] == 255
+    for name, mana in (("cancelled", 100), ("first", 100), ("flight", 85),
+                       ("third", 85), ("third-flight", 70), ("silent", 55)):
+        rgb = frames[name]
+        slot = rgb[246:294, :64]
+        selected = np.all(slot == (255, 214, 119), axis=2).sum()
+        cooling = np.any(np.all(slot == (110, 232, 245), axis=2))
+        gauge = np.all(rgb[340:418, 300:665] == (216, 174, 112), axis=2).sum()
+        fill = (rgb[528, 706:824, 2] > 150).sum()
+        print(f"{name} slot={selected} cooldown={cooling} progress={gauge} mana={fill}/118")
+        if selected < 400 or cooling != (name in ("flight", "third-flight", "silent")):
+            errors.append(f"{name} selection or cooldown mismatch")
+        if not cooling:
+            same = (np.abs(slot[4:44, 14:54] - icon[:, :, :3]) <= 3).all(axis=2)
+            if opaque.sum() < 200 or (same & opaque).sum() < .82 * opaque.sum():
+                errors.append(f"{name} wrong Sonic Boom icon")
+        if (gauge > 500) != (name in ("first", "third")) or fill != 2 * round(59 * mana / 100):
+            errors.append(f"{name} cast gauge or mana mismatch")
+    if errors:
+        raise AssertionError("; ".join(errors))
+    print("PASS pressure core, circular front, side, impact, cancellation, cleanup, obstruction and HUD")
 
 
 if __name__ == "__main__":

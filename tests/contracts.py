@@ -32,7 +32,6 @@ STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorc
 SHADERS = {
     "sonic_blast": ({"SceneDepth", "SceneColor", "Cover"}, {"Base", "Axis", "Right", "Motion"}),
     "fireball_burst": (set(), set()),
-    "sonic_boom": (set(), {"Motion"}),
     "flame_slice": (set(), {"Motion"}),
     "confinement": ({"Sampler0"}, {"SealCenter", "SealPhase"}),
     "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
@@ -95,12 +94,13 @@ def check_sonic_boom(source: Path, data: Path, assets: Path) -> list[str]:
                 or " ".join(row[k] for row in words for k in ("lead", "stress", "tail") if row[k])
                 != "Swift winds, form a blade! Clear my path and drive back my foes! Sonic Boom!"):
             errors.append("真空波须保留项目原创三段双语咒文")
-        for loc, label, action in (("zh_cn", "真空波", ("风刃", "击退")), ("en_us", "Sonic Boom", ("wind blade", "knock"))):
+        for loc, label, action in (("zh_cn", "真空波", ("气浪", "击退", "不破墙")),
+                                   ("en_us", "Sonic Boom", ("wave", "knock", "leaves walls intact"))):
             lang = json.loads((assets / "lang" / f"{loc}.json").read_text(encoding="utf-8"))
             hint = lang.get(f"ui.{MOD_ID}.sonic_boom_hint", "")
             if (any(lang.get(f"{prefix}.{MOD_ID}.{name}") != label for prefix in ("spell", "entity"))
                     or not all(part in hint for part in action)):
-                errors.append(f"{loc} 真空波需正确术名、实体名与风刃击退介绍")
+                errors.append(f"{loc} 真空波需正确术名、实体名与气浪击退且不破墙的介绍")
             # At GUI widths 390 (book) and 320 (K), Minecraft wraps at the space after the key.
             # The narrower body line fits 16 full-width glyphs including the full stop.
             if loc == "zh_cn" and len(hint.partition("%s")[2].strip()) > 16:
@@ -116,16 +116,35 @@ def check_sonic_boom(source: Path, data: Path, assets: Path) -> list[str]:
         for path, needle in (
                 ("client/ui/PaperScreen", 'BOOM_ART=art("wind_sonic_boom")'),
                 ("client/ui/PaperScreen", "caseSpell.SONIC_BOOM->BOOM_ART"),
-                ("client/ui/BookEffects", 'blocks("wind_push",SonicBoom.PUSH_BLOCKS)'),
                 ("client/vfx/ClientSonicBoom", "registerEntityRenderer(ModEntities.SONIC_BOOM.get(),"),
-                ("client/vfx/WindBladeMesh", ".add(crest(normal,layer,u))"),
-                ("client/vfx/WindBladeMesh", ".add(crest(normal,layer,next))"),
+                ("client/vfx/ClientSonicBoom", "Math.min(SonicBoom.HALF_SPAN,SonicBlast.radius(distance))"),
+                ("client/vfx/ClientSonicBoom", "view.from.lerp(view.to,partial)"),
                 ("magic/runtime/SonicBoomEntity", "covered(level,edge,forward,target)"),
                 ("magic/runtime/SonicBoomEntity", "drive(target,forward);")):
             java = (source / f"{path}.java").read_text(encoding="utf-8")
             code = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], java)
             if needle not in re.sub(r"\s+", "", code):
                 errors.append(f"真空波缺少 {path} 接线 {needle}")
+        # A valid shader alone does not establish that both phases actually use it.
+        def wind_code(name):
+            raw = (source / f"client/vfx/{name}.java").read_text(encoding="utf-8")
+            return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], raw))
+
+        shared = wind_code("SonicWaveRenderer")
+        if ("if(!ClientChant.sonicBlast(player)&&!ClientChant.sonicBoom(player))continue;" not in shared
+                or "draw(mc,center,axis,radius,p*ClientChant.duration(player),smooth(p*3),first,0)" not in shared):
+            errors.append("真空波和爆音冲击波须共用掌前凝聚，均由本术咏唱触发")
+        if ('fromNamespaceAndPath(Mushoku.MOD_ID,"sonic_blast")' not in shared
+                or 'shader.setSampler("SceneDepth",' not in shared or 'shader.setSampler("Cover",' not in shared):
+            errors.append("两种风术须共用带场景深度和遮挡的爆音冲击波着色器")
+        for renderer in ("ClientSonicBoom", "ClientSonicBlast"):
+            body = wind_code(renderer)
+            if ("SonicWaveRenderer.draw(mc,center,axis," not in body or "SonicWaveRenderer.trail(" not in body
+                    or ".cover.sample(" not in body or ".cover.close()" not in body or "WindBladeMesh" in body):
+                errors.append(f"{renderer} 弹体须用共用折射波面、尾流和独立遮挡，退出追踪时释放纹理")
+        if ((source / "client/vfx/WindBladeMesh.java").exists()
+                or any((assets / "shaders/core").glob("sonic_boom.*"))):
+            errors.append("真空波不应再保留旧弧刃渲染器或着色器")
     except (OSError, ValueError, TypeError, KeyError) as exc:
         errors.append(f"真空波资源不完整 {exc}")
     return errors
@@ -1375,6 +1394,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
         client = source / "client"
         rock = (root / "dev/rock-bullet/java/RockBulletCheck.java").read_text(encoding="utf-8")
         wind = (root / "dev/sonic-boom/java/SonicBoomCheck.java").read_text(encoding="utf-8")
+        wind_pixels = (root / "dev/sonic-boom/verify.py").read_text(encoding="utf-8")
         raw = (client / "ui/PaperScreen.java").read_text(encoding="utf-8")
         paper = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], raw)
         chant = JAVA_NON_CODE.sub(" ", (client / "ClientChant.java").read_text(encoding="utf-8"))
@@ -1382,8 +1402,8 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
         images = dict(re.findall(r'\b(\w+)\s*=\s*art\("(\w+)"\)', paper))
         routes = dict(re.findall(r'case\s+Spell\.(\w+)\s*->\s*(\w+);', paper))
         for key, image, method, renderer in (
-                ("SONIC_BOOM", "wind_sonic_boom", "sonicBoom", "ClientSonicBoom"),
-                ("SONIC_BLAST", "wind_sonic_blast", "sonicBlast", "ClientSonicBlast"),
+                ("SONIC_BOOM", "wind_sonic_boom", "sonicBoom", "SonicWaveRenderer"),
+                ("SONIC_BLAST", "wind_sonic_blast", "sonicBlast", "SonicWaveRenderer"),
                 ("ROCK_BULLET", "earth_rock_bullet", "rockBulletProgress", "RockBulletRenderer"),
                 ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
                 ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
@@ -1409,7 +1429,11 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
             or 'getCameraType()==CameraType.FIRST_PERSON)picture="shortened";' not in camera):
         errors.append("石弹截短取帧须在第三人称蓄力留帧后切回第一人称，并按实际视角选帧")
     if 'if (front) frame.writeToFile(REPORT.resolveSibling("front-" + index' not in wind:
-        errors.append("真空波正面弧刃需保留同一刻内的连续帧，不能只拍每刻第一帧")
+        errors.append("真空波正面波形需保留同一刻内的连续帧，不能只拍每刻第一帧")
+
+    if not all(token in wind_pixels for token in ('4 <= distance <= 6 and row.endswith(" flight")',
+            'frames["flight"], coverage = flight(root)', 'selected = max(near)', 'ring(mask)')):
+        errors.append("真空波飞行像素和 HUD 须从首发 4 至 6 格的连续帧取证，不能固定读取最早的 flight.png")
 
     # Independent init scripts may use the same output even when Git reports no shared files.
     outputs = {}
@@ -1503,6 +1527,10 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
             "area(Flamethrower.DAMAGE,Flamethrower.RANGE)", 'field("angle",text("degrees",Flamethrower.ANGLE)',
             'time("flight",Flamethrower.FLIGHT)', 'blocks("end_height",Flamethrower.HEIGHT)'))):
         errors.append("火焰放射悬停分支须完整结束并绑定范围伤害、射程、扇角、飞行时间和末端高度")
+    boom = effects.partition("caseSpell.SONIC_BOOM->")[2].partition(";")[0]
+    if not all(field in boom for field in ("pierce(SonicBoom.DAMAGE,SonicBoom.RANGE)",
+            'blocks("wave_width",2*SonicBoom.HALF_SPAN)', 'speed(SonicBoom.SPEED)', 'blocks("wind_push",SonicBoom.PUSH_BLOCKS)')):
+        errors.append("真空波悬停须显示本术的伤害、射程、波宽、速度与击退，不能借用破墙数值")
     sonic = effects.partition("caseSpell.SONIC_BLAST->")[2].partition(";")[0]
     if not all(field in sonic for field in ("area(SonicBlast.DAMAGE,SonicBlast.RANGE)",
             'blocks("max_width",SonicBlast.WIDTH)', 'speed(SonicBlast.SPEED)',
@@ -2889,8 +2917,11 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "client/vfx/ClientHeatHand"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少灼热手实现 {cls}")
+        if (f"{PKG}/client/vfx/WindBladeMesh.class" in names
+                or any(n.startswith(f"assets/{MOD_ID}/shaders/core/sonic_boom.") for n in names)):
+            errors.append("正式 JAR 残留真空波旧弧刃资源")
         for cls in ("magic/runtime/SonicBoomEntity", "magic/core/SonicBoom",
-                    "client/vfx/ClientSonicBoom", "client/vfx/WindBladeMesh"):
+                    "client/vfx/ClientSonicBoom", "client/vfx/SonicWaveRenderer", "client/vfx/SonicWaveRenderer$Cover"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少真空波实现 {cls}")
         for cls in ("magic/runtime/FlameSliceEntity", "magic/core/fire/FlameSlice", "magic/core/fire/FlameSlice$Sweep",

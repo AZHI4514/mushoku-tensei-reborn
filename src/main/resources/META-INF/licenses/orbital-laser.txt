@@ -21,8 +21,8 @@ cb_ease and cb_grow from mod/shaders/crystalbloom.wgsl at the same revision.
 Healing adapts the disk bloom and meteor head falloff from mod/shaders/strike.wgsl
 at the same revision for the palm and the healing light.
 
-Sonic Boom adapts hash21 and vnoise from mod/shaders/strike.wgsl at the same
-revision for the shear and dispersal of the wind blade.
+Sonic Boom shares the Sonic Blast pressure shell and its edge falloff adapted
+from mod/shaders/rod.wgsl at the same revision.
 
 Sandstorm adapts the rotating ground dust and suspended haze (hu_dust) and
 bounded volume integration (hu_volume) from mod/shaders/hurricane.wgsl at
