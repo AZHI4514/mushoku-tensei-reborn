@@ -79,8 +79,8 @@ public final class WaterShieldEntity extends Entity {
         if (!level.hasChunksAt(BlockPos.containing(centre).offset(-4, 0, -4),
                 BlockPos.containing(centre).offset(4, 0, 4))
                 || level.clip(new ClipContext(eye, above, ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, caster)).getType() != HitResult.Type.MISS) return noGround(caster);
-        var hit = level.clip(new ClipContext(above, floor, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+                ClipContext.Fluid.NONE, BarrierRay.spell(caster))).getType() != HitResult.Type.MISS) return noGround(caster);
+        var hit = level.clip(new ClipContext(above, floor, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster)));
         if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != Direction.UP || hit.isInside()
                 || hit.getLocation().y + WaterShield.HEIGHT > level.getMaxBuildHeight()
                 || !level.getWorldBorder().isWithinBounds(hit.getBlockPos())) return noGround(caster);

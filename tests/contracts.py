@@ -2663,6 +2663,36 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
         if f"caseSpell.{effect}->{owner}.RANGE;" not in ranges or "returnbreakingAttack(spell)?aimedRange(spell):0;" not in seal:
             errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
 
+    # Placement reach is not permission to break a physical shield. The active effect,
+    # not the school or a display label, decides which path a cast follows.
+    breakers = seal.partition("booleanbreaksShield(Spellspell){")[2].partition("privatestaticboolean")[0]
+    attacks = set(re.findall(r"Spell\.(\w+)", breakers.partition("switch(spell.effect()){")[2].partition("->true;")[0]))
+    if ("aimedRange(" in breakers or "default->false;" not in breakers
+            or attacks & {"SQUALL", "TORNADO", "WATERFALL", "WATER_SPLASH", "ICE_FORTRESS", "ICE_PILLAR"}
+            or not {"ICE_LANCE", "WATER_CANNON"} <= attacks):
+        errors.append("物理障壁破界资格不可由射程推断，须区分冰枪、水炮与天气、造物和辅助术")
+    if "if(Spell.ABSOLUTE_ZERO.equals(spell.effect()))returnbreakingAttack(spell);" not in breakers:
+        errors.append("绝对零度破两类结界仍须先过王级门槛")
+    blade = code(runtime / "IceBladeCast.java")
+    if ("ConfinementData.shieldBetween(target,player.getBoundingBox().getCenter())" not in
+            blade.partition("booleanvalidTarget(")[2].partition("}")[0]
+            or not 0 <= blade.find("!validTarget(player,target)") < blade.find("!IceBlade.firstHit(")):
+        errors.append("冰刃必须在登记一次命中前拦截隔障挥剑")
+    for owner, rays in (("Waterfalls", 1), ("IcePillarData", 1), ("TornadoWeather", 1),
+                        ("WaterSplashCast", 1), ("WaterShieldEntity", 2)):
+        body = code(runtime / (owner + ".java"))
+        if body.count("ClipContext.Fluid.NONE,BarrierRay.spell(caster)") != rays:
+            errors.append(f"{owner} 魔术射线须穿过物理障壁并保留实墙碰撞，共 {rays} 段")
+    shield_tests = code(cases / "PhysicalShieldGameTests.java")
+    for test in ("iceBladeCannotCutAcrossEitherFace", "supportRaysSeeGroundBeyondShield",
+                 "splashCrossesShieldButStopsAtStone", "absoluteZeroLocksOnlyTheNearestOfBothKinds",
+                 "waterShieldCanRiseAcrossPhysicalShield", "clearTornadoLeavesLocalSquallAndHealingModesAlone"):
+        if f"void{test}(GameTestHelperh)" not in shield_tests:
+            errors.append(f"缺少物理障壁组合独立服用例 {test}")
+    blade_driver = (root / "dev/ice-blade/check.gradle").read_text(encoding="utf-8")
+    if "'build/iceBladeCheck'" not in blade_driver or '"runs/iceBladeCheck/' not in blade_driver:
+        errors.append("冰刃实机默认构建和运行目录必须属于当前工作树")
+
     lock = code(runtime / "ConfinementCast.java").partition("UUIDattackTarget(")[2].partition("staticConfinementCastbegin")[0]
     if ("caseSpell.ABSOLUTE_ZERO->AbsoluteZero.RADIUS;" not in seal
             or not 0 <= lock.find("if(range<=0") < lock.find("if(Spell.ABSOLUTE_ZERO.equals(spell.effect()))")

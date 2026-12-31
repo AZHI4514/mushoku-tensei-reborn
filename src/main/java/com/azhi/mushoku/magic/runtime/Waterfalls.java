@@ -126,7 +126,7 @@ public final class Waterfalls extends SavedData {
             if (world.hasChunkAt(pos) && !world.isOutsideBuildHeight(pos)) return null;
             return new AABB(pos).clip(eye, reach).orElse(eye).subtract(direction.scale(1e-5));
         }, world -> reach);
-        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster)));
         if (hit.getType() != HitResult.Type.BLOCK
                 || eye.distanceToSqr(hit.getLocation()) > Waterfall.RANGE * Waterfall.RANGE + 1e-8
                 || !caster.mayInteract(level, hit.getBlockPos())) return null;

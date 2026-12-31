@@ -23,17 +23,26 @@ public final class Confinement {
 
     private Confinement() {}
 
-    /** Utility spells never unseal a barrier, even with a rank override. */
+    /** Wind Blast is movement even with a rank override. */
     public static boolean breakingAttack(Spell spell) {
         if (Spell.WIND_BLAST.equals(spell.effect())) return false;
         return elemental(spell) && spell.rank().compareTo(Spell.Rank.KING) >= 0;
     }
 
-    /** Shield breakers must be attacks in their own right. A school and rank alone
-     * would also let Deep Mist, Flood, Earth Lance or Earth Fortress open one. */
+    /** Reach is also defined for utilities. Only damaging effects and Absolute Zero can open a shield. */
     public static boolean breaksShield(Spell spell) {
+        if (Spell.ABSOLUTE_ZERO.equals(spell.effect())) return breakingAttack(spell);
         return elemental(spell) && spell.rank().compareTo(Spell.Rank.INTERMEDIATE) >= 0
-                && (aimedRange(spell) > 0 || Spell.BURNING_PLACE.equals(spell.effect()));
+                && switch (spell.effect()) {
+                    case Spell.WATER_EFFECT, Spell.WATER_ARROW, Spell.WATER_CANNON, Spell.ICE_SMASH,
+                            Spell.ICE_LANCE, Spell.ICICLE_FIELD, Spell.ICICLE_EDGE, Spell.ICICLE_BREAK,
+                            Spell.BLIZZARD_EFFECT, Spell.STORM_EFFECT, Spell.LIGHTNING_EFFECT,
+                            Spell.FIREBALL_EFFECT, Spell.BURNING_PLACE, Spell.FLAME_SLICE, Spell.FLAMETHROWER,
+                            Spell.EX_FLAME_EFFECT, Spell.EXODUS, Spell.SONIC_BOOM, Spell.SONIC_BLAST,
+                            Spell.ROCK_BULLET, Spell.STONE_CANNON, Spell.PILLAR, Spell.HEDGEHOG,
+                            Spell.SANDSTORM -> true;
+                    default -> false;
+                };
     }
 
     private static boolean elemental(Spell spell) {

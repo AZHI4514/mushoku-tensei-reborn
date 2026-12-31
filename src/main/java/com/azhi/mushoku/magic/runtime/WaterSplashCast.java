@@ -32,7 +32,7 @@ final class WaterSplashCast {
             if (box.distanceToSqr(source) > radius * radius) continue;
             var middle = box.getCenter();
             if (!level.hasChunksAt(center, BlockPos.containing(middle))) continue;
-            var ray = new ClipContext(source, middle, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster);
+            var ray = new ClipContext(source, middle, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster));
             if (level.clip(ray).getType() != HitResult.Type.MISS) continue;
             WaterFilm.soak(target);
         }

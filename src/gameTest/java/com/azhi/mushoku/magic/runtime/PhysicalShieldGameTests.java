@@ -4,14 +4,18 @@ import com.azhi.mushoku.magic.core.ChantMastery;
 import com.azhi.mushoku.magic.core.ChantMode;
 import com.azhi.mushoku.magic.core.Confinement;
 import com.azhi.mushoku.magic.core.Spell;
+import com.azhi.mushoku.magic.core.SpellMode;
+import com.azhi.mushoku.magic.core.Tornado;
 import com.azhi.mushoku.magic.runtime.ConfinementView.Stage;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.targeting.TargetingConditions;
@@ -244,6 +248,90 @@ public class PhysicalShieldGameTests {
         } finally {
             remove(h, view);
         }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "shield_water")
+    public static void waterShieldCanRiseAcrossPhysicalShield(GameTestHelper h) {
+        var at = centre(h);
+        var view = shield(h, at);
+        var caster = player(h, at.add(0, 0, 3), Spell.WATER_SHIELD, SILENT);
+        try {
+            h.setBlock(CENTRE.south(5).below(), Blocks.STONE);
+            PlayerChants.start(caster);
+            advance(caster, 5);
+            var level = h.getLevel();
+            var screens = level.getEntitiesOfClass(WaterShieldEntity.class, caster.getBoundingBox().inflate(6));
+            h.assertTrue(screens.size() == 1 && caster.getData(PlayerMana.MANA) == 96
+                    && view.equals(ConfinementData.get(level).find(view.id())), "Water shield blocked by physical shield");
+            screens.getFirst().discard();
+        } finally {
+            remove(h, view);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus_sky", skyAccess = true, batch = "shield_sky")
+    public static void clearTornadoLeavesLocalSquallAndHealingModesAlone(GameTestHelper h) {
+        var at = centre(h);
+        var level = h.getLevel();
+        var view = shield(h, at);
+        var caster = player(h, at, Spell.SQUALL, SILENT);
+        var catalog = SpellData.catalog();
+        var weather = TornadoWeather.get(level);
+        var before = TornadoWeather.Weather.capture(level);
+        var column = caster.getBoundingBox().inflate(15, 380, 15);
+        try {
+            h.setBlock(CENTRE.south(9).below(), Blocks.STONE);
+            caster.setXRot((float) Math.toDegrees(Math.atan2(caster.getEyeHeight(), 9)));
+            for (String id : List.of(Spell.TORNADO, Spell.EX_HEALING, Spell.HEALING)) {
+                SpellCommands.grant(caster, catalog.find(id));
+                PlayerSpells.editBar(caster, ResourceLocation.parse(id), true);
+            }
+            PlayerChants.start(caster);
+            advance(caster, 8);
+            h.assertTrue(CumulonimbusEntity.exposure(caster) == StormRain.Exposure.SQUALL
+                    && caster.getData(PlayerMana.MANA) == 75, "Local Squall did not start inside the shield");
+            PlayerSpells.select(caster, Optional.of(ResourceLocation.parse(Spell.TORNADO)));
+            PlayerChants.start(caster, SpellMode.SELF);
+            h.assertTrue(!PlayerChants.active(caster), "Tornado accepted a healing mode");
+            PlayerChants.start(caster, SpellMode.CLEAR);
+            h.assertTrue(PlayerChants.active(caster) && Spell.TORNADO.equals(PlayerSpells.current(caster).selected()),
+                    "Missing CLEAR session, selected " + PlayerSpells.current(caster).selected());
+            advance(caster, 400);
+            var sky = TornadoView.of(level);
+            // The quantized game look vector does not pass exactly through the block centre.
+            var look = caster.getLookAngle();
+            var expected = caster.getEyePosition().add(look.scale((at.y - caster.getEyeY()) / look.y));
+            h.assertTrue(sky.mode() == SpellMode.CLEAR && !level.isRaining()
+                    && BlockPos.containing(expected).equals(h.absolutePos(CENTRE.south(9)))
+                    && sky.origin().distanceTo(expected) < 1e-6
+                    && CumulonimbusEntity.exposure(caster) == StormRain.Exposure.SQUALL
+                    && caster.getData(PlayerMana.MANA) == 25,
+                    "Clear Tornado " + sky + " relative=" + sky.origin().subtract(at)
+                            + " local=" + CumulonimbusEntity.exposure(caster)
+                            + " rain=" + level.isRaining() + " mana=" + caster.getData(PlayerMana.MANA)
+                            + " skyAccess=" + level.canSeeSky(h.absolutePos(CENTRE.south(9))));
+            for (String id : List.of(Spell.EX_HEALING, Spell.HEALING)) {
+                boolean full = id.equals(Spell.EX_HEALING);
+                PlayerSpells.select(caster, Optional.of(ResourceLocation.parse(id)));
+                caster.setHealth(1);
+                PlayerChants.start(caster, SpellMode.SNOW);
+                h.assertTrue(!PlayerChants.active(caster), "Healing accepted a weather mode");
+                PlayerChants.start(caster, SpellMode.SELF);
+                advance(caster, full ? 160 : 100);
+                h.assertTrue(caster.getHealth() == (full ? caster.getMaxHealth() : 7)
+                        && caster.getData(PlayerMana.MANA) == (full ? 13 : 9)
+                        && TornadoView.of(level) == sky, "Wrong healing or weather after switching to " + id);
+            }
+            h.assertTrue(view.equals(ConfinementData.get(level).find(view.id())), "Utility spell opened shield");
+        } finally {
+            weather.update(level, level.getGameTime() + Tornado.LIFETIME);
+            for (var cloud : level.getEntitiesOfClass(CumulonimbusEntity.class, column,
+                    c -> caster.getUUID().equals(c.owner()))) cloud.discard();
+            remove(h, view);
+        }
+        h.assertTrue(before.equals(TornadoWeather.Weather.capture(level)), "Previous weather lost");
         h.succeed();
     }
 

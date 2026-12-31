@@ -123,7 +123,7 @@ public final class IcePillarData extends SavedData {
             if (world.hasChunkAt(pos) && !world.isOutsideBuildHeight(pos)) return null;
             return new AABB(pos).clip(eye, reach).orElse(eye).subtract(direction.scale(1e-5));
         }, world -> reach);
-        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster)));
         if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != net.minecraft.core.Direction.UP) return null;
         var centre = hit.getBlockPos().above();
         return centre.offset(-IcePillar.WIDTH / 2, 0, -IcePillar.WIDTH / 2);

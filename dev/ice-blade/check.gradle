@@ -1,11 +1,10 @@
-// .\gradlew.bat --offline --project-cache-dir C:/mtr-iceblade-client-cache -I dev/ice-blade/check.gradle runClient
+// .\gradlew.bat --offline --project-cache-dir .gradle/iceBladeCheck -I dev/ice-blade/check.gradle runClient
 // -PbladeFrames checks only casting, the two camera views and expiry. Requires Pillow and NumPy.
-// The Windows defaults reuse the local check cache. Other platforms keep outputs in the worktree.
+// Default to a worktree-local build even when several Windows worktrees run the same probe.
 allprojects { project ->
-    def scratch = providers.gradleProperty('bladeScratch').getOrElse(System.getProperty('os.name').startsWith('Windows') ?
-            'C:/mtr-iceblade-client' : 'runs/iceBladeCheck/client')
-    layout.buildDirectory.set(file("${scratch}-build"))
-    def run = file("${scratch}-${UUID.randomUUID()}")
+    def scratch = providers.gradleProperty('bladeScratch').orNull
+    layout.buildDirectory.set(file(scratch ? "${scratch}-build" : 'build/iceBladeCheck'))
+    def run = file(scratch ? "${scratch}-${UUID.randomUUID()}" : "runs/iceBladeCheck/${UUID.randomUUID()}")
     def frames = providers.gradleProperty('bladeFrames').isPresent()
     def report = new File(run, 'result.txt')
     afterEvaluate {

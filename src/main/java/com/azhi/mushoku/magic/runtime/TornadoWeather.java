@@ -63,7 +63,7 @@ public final class TornadoWeather extends SavedData {
         }
         Vec3 eye = caster.getEyePosition();
         var end = eye.add(caster.getLookAngle().normalize().scale(Tornado.RANGE + 1e-7));
-        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster)));
         var pos = hit.getBlockPos();
         if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != Direction.UP || hit.isInside()
                 || !level.getWorldBorder().isWithinBounds(pos)

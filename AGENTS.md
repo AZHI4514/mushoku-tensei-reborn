@@ -41,6 +41,8 @@
 
 ## 合并和交接前的回归检查
 
+- 共用破界表时，先跑 `python tests/contracts.py`。区分射程与攻击资格，检查绝对零度在两类结界之间按最近阵心锁定、冰刃挡下不消耗命中、辅助术从障内射向阵外实墙。再跑 Wrapper 的 `test --tests "*ConfinementTest"` 和独立 `runGameTestServer`，核对 PhysicalShieldGameTests 的双向近战、落点、水蒸和同人切换天气与治愈。冰刃实机默认在当前工作树运行，用 `--project-cache-dir .gradle/iceBladeCheck -I dev/ice-blade/check.gradle runClient`，避免共用旧的 Windows 绝对路径。
+
 - 水弹命中与盾牌场地由 `python tests/contracts.py` 按实际模板尺寸核对 256 种区块偏移。遇到随机 `Pig not hit` 等失败，先查目标是否进入实体索引、掌心出发的真实终点是否仍在运行区块。保留检查，只撤一个场地的模板选择验证快检能定位该场，不靠换随机位置重跑。
 - 冰霜刃按当前生存空手采收连续破块，旧版单层断言已废止。先跑 `python tests/contracts.py`，再用独立服查玻璃板脱开后的铁栏杆停点、两端保护否决和三术同墙。沙暴的顶点与片元各查一次。实机分别运行 `.\gradlew.bat --offline --project-cache-dir .gradle/sandstormCheck -I dev/sandstorm/check.gradle runClient` 和 `.\gradlew.bat --offline --project-cache-dir .gradle/edgeCheck -I dev/edge/check.gradle runClient`。确认自动判图和任务都通过。两项需 Pillow，沙暴另需 NumPy。
 - 多支优化共用表现时，用同一玩家、同一面墙对比两术结算。斜射测偏航与俯仰，厚墙、并排薄墙和隔空薄墙分别断言。截图按同一张图核对效果与 HUD。改真空波取帧时先用 `python -B dev/sonic-boom/test_verify.py` 检查远帧冒用、同刻选帧和无有效样本，再用 `python dev/sonic-boom/verify.py runs/sonicBoomCheck/<运行目录>` 复核对应实拍。两项都需 Pillow 和 NumPy。

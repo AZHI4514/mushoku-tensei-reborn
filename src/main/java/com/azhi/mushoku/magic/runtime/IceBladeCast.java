@@ -109,6 +109,8 @@ public final class IceBladeCast {
 
     private static boolean validTarget(ServerPlayer player, Entity target) {
         if (target == null || target == player || !target.isAlive() || !target.isPickable() || target.isSpectator()) return false;
+        // Reject before recording a hit, regardless of melee listener order.
+        if (ConfinementData.shieldBetween(target, player.getBoundingBox().getCenter())) return false;
         if (target instanceof Player other && (other.isCreative() || !player.canHarmPlayer(other))) return false;
         return !(target instanceof LivingEntity living) || !player.isAlliedTo(living);
     }
