@@ -36,7 +36,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
 
-/** Fresh flat world. Exercise real R, the owner HUD and a crossing volley seen by a bystander. */
+/** Fresh flat world. Exercise real R, the owner HUD and a second caster's sand wall. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class SandstormCheck {
     private static final boolean WALL_ONLY = Boolean.getBoolean("mushoku.sandstorm.wallOnly");
@@ -152,6 +152,8 @@ public final class SandstormCheck {
                 finish(mc, VIEWS.contains("wall") ? "PASS" : "FAIL missing wall");
             return;
         }
+        if (t >= 372 && t < 410) mc.player.setXRot(-70);
+        if (t >= 410 && t < 446) mc.player.setXRot(70);
         if (t == 40 || t == 110) {
             KeyMapping.set(key, true);
             KeyMapping.click(key);
@@ -159,7 +161,8 @@ public final class SandstormCheck {
         if (t == 83 || t == 518) KeyMapping.set(key, false);
         if (t == 105) cancelled = storm == null && ClientMana.current().orElse(0) == 100 && !cooldown;
         if (t == 192) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        if (t == 274) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        if (t == 238) mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        if (t == 285) mc.options.setCameraType(CameraType.FIRST_PERSON);
         if (storm == null) return;
         long age = mc.level.getGameTime() - storm.born();
         if (age >= 130 && !entered) {
@@ -198,7 +201,7 @@ public final class SandstormCheck {
             boolean pass = cancelled && settled && cooldown && ClientMana.current().orElse(-1) == 37
                     && mc.player.getHealth() == 16 && storm.owner().equals(mc.player.getUUID())
                     && other != null && !other.owner().equals(storm.owner())
-                    && VIEWS.containsAll(List.of("cancel", "hand", "third", "before", "rise", "front", "wall",
+                    && VIEWS.containsAll(List.of("cancel", "hand", "third", "face", "drift", "up", "down", "before", "rise", "front", "wall",
                             "inside", "wind", "roof", "outside", "last", "clear", "observer"));
             finish(mc, pass ? "PASS" : "FAIL");
         }
@@ -212,8 +215,12 @@ public final class SandstormCheck {
         double age = storm == null ? -1 : mc.level.getGameTime() - storm.born() + partial;
         String picture = null;
         if (t > 94 && t < 109 && progress < 0) picture = "cancel";
-        if (t > 213 && t < 264 && progress > .1) picture = "third";
-        if (t > 312 && t < 369 && progress > .4) picture = "hand";
+        if (t > 213 && t < 238 && progress > .1) picture = "third";
+        if (t > 252 && t < 285 && progress > .3) picture = "face";
+        if (t > 312 && t < 343 && progress > .4) picture = "hand";
+        if (t > 345 && t < 370 && progress > .5) picture = "drift";
+        if (t > 388 && t < 410 && progress > .6) picture = "up";
+        if (t > 426 && t < 446 && progress > .7) picture = "down";
         if (t > 457 && t < 502 && progress > .8) picture = "before";
         if (age >= 9 && age < 19) picture = "rise";
         if (age >= 25 && age < 34) picture = "front";
@@ -231,7 +238,7 @@ public final class SandstormCheck {
         }
         LOG.add(t + " " + picture + " age=" + age + " progress=" + progress + " hp=" + mc.player.getHealth()
                 + " mana=" + ClientMana.current().orElse(-1) + " camera=" + mc.options.getCameraType()
-                + " position=" + mc.player.position());
+                + " pitch=" + mc.player.getXRot() + " position=" + mc.player.position());
         Files.write(REPORT.resolveSibling("samples.txt"), LOG);
     }
 

@@ -3,7 +3,7 @@
 // in Orbital Laser mod/shaders/hurricane.wgsl. See META-INF/licenses/orbital-laser.txt.
 uniform sampler2D SceneDepth;
 uniform vec4 StormCenter; // base relative to camera, expanding radius
-uniform vec2 StormShape;  // maximum height, expansion fraction
+uniform vec3 StormShape;  // height, expansion fraction, material scale (one for a full field)
 uniform vec4 StormMotion; // seconds, seed, daylight, fade (-1 composites the half-resolution layer)
 in vec2 uv;
 in vec4 nearPoint;
@@ -34,9 +34,10 @@ mat2 turn(float a) {
 // Unlike a hurricane there is no safe eye. A continuous core hides distant silhouettes.
 vec4 sand(vec3 p) {
     float time = StormMotion.x;
-    float r = length(p.xz);
-    float edge = r / StormCenter.w;
+    float edge = length(p.xz) / StormCenter.w;
     float h = p.y / StormShape.x;
+    p *= StormShape.z;
+    float r = length(p.xz);
     vec2 spiral = turn(-.32 * time + .68 * h - .043 * r) * p.xz;
     vec3 q = vec3(spiral * .208, .31 * p.y - .55 * time) + StormMotion.y;
     float swell = noise3d(q);
@@ -45,6 +46,12 @@ vec4 sand(vec3 p) {
     float n = .68 * swell + .32 * ripple;
     float rim = smoothstep(.48, .87, edge);
     float face = 1.0 - smoothstep(.84, 1.01, edge + .24 * (.51 - n));
+    // With no ground plane under the hand, taper the base and sides into loose billows.
+    if (StormShape.z > 1.0) {
+        float reach = length(vec2(edge, 2.0 * h - 1.0));
+        face = 1.0 - smoothstep(.12, .91, reach + .64 * (.52 - n));
+        face *= 1.0 - smoothstep(.84, 1.0, reach);
+    }
     float top = (.28 + .68 * swell + .24 * ripple + .11 * rim) * (.24 + .76 * StormShape.y);
     float foot = (1.0 - smoothstep(.08, .47, h)) * smoothstep(.38, .79, n) * (.4 + 1.4 * rim);
     float haze = (1.0 - smoothstep(.57 * top, top, h)) * (.6 + .8 * n);
@@ -53,33 +60,10 @@ vec4 sand(vec3 p) {
     // Dark ochre at ground level, amber along the leading face, pale sand on the crest.
     float sun = dot(normalize(p.xz + vec2(.0001)), vec2(-.81, .58));
     float lit = clamp(.13 + .64 * h + .57 * (n - .26) + .13 * sun * rim + .13 * crest, 0.0, 1.0);
-    vec3 grain = mix(vec3(.32, .155, .052), vec3(.81, .515, .208), smoothstep(.03, .56, lit));
-    grain = mix(grain, vec3(1.0, .838, .562), smoothstep(.49, .95, lit));
-    grain *= .82 + .22 * ripple;
-    return vec4(grain, density);
-}
-
-// Sample round grains at staggered depths in the first visible five blocks.
-// Each grain fits inside its cell, including at the edge of the bank.
-void grains(inout vec4 acc, vec3 o, vec3 ray, float first, float last) {
-    float entry = max(first, .65);
-    vec3 point = o + ray * entry;
-    float height = point.y / (StormShape.x * (.24 + .76 * StormShape.y));
-    float strength = (1.0 - smoothstep(.32, .75, height)) * smoothstep(0.0, 1.2, last - entry);
-    if (strength <= .001 || first > 48.0) return;
-    vec3 wind = vec3(-.85, .24, -.18) * StormMotion.x;
-    for (int i = 0; i < 5; i++) {
-        float depth = .5 + float(i);
-        if (entry + depth >= last) break;
-        vec3 p = (point + ray * depth + wind) / (.14 + .064 * depth);
-        vec4 seed = corners(dot(floor(p), vec3(1, 57, 113)) + vec4(1, 5, 71, 331));
-        vec3 offset = fract(p) - (.2 + .6 * seed.xyz);
-        float radius = .10 + .08 * seed.w;
-        float fleck = 1.0 - smoothstep(.4 * radius, radius, length(offset));
-        vec3 color = mix(vec3(.23,.10,.03), vec3(1.0,.87,.56), step(.36, seed.z));
-        float alpha = fleck * StormMotion.w * strength * (.75 - .08 * depth);
-        acc += vec4(color, 1.0) * alpha * (1.0 - acc.a);
-    }
+    vec3 tint = mix(vec3(.32, .155, .052), vec3(.81, .515, .208), smoothstep(.03, .56, lit));
+    tint = mix(tint, vec3(1.0, .838, .562), smoothstep(.49, .95, lit));
+    tint *= .82 + .22 * ripple;
+    return vec4(tint, density * StormShape.z);
 }
 
 void main() {
@@ -114,8 +98,8 @@ void main() {
     if (last <= first) discard;
 
     vec4 total = vec4(0);
-    grains(total, o, ray, first, last);
-    float jitter = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
+    // The short palm path is sampled densely enough to need no screen-space dither.
+    float jitter = StormShape.z > 1.0 ? .5 : fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
     // Bias samples toward the visible front. Long chords saturate before the far wall.
     float span = last - first;
     float at = first;
