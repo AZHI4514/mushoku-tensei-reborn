@@ -1,4 +1,5 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/sonicBoomCheck -I dev/sonic-boom/check.gradle runClient
+// Requires Python with Pillow and NumPy. Replay captured frames with:
 // python dev/sonic-boom/verify.py runs/sonicBoomCheck/<run>
 // A disposable flat world. The probe is never compiled into a release.
 allprojects { project ->
@@ -35,6 +36,15 @@ fullscreen:false
                 def result = report.getText('UTF-8').trim()
                 println result
                 if (!result.startsWith('PASS ')) throw new GradleException("Wind check failed. See $report")
+                def pixels = project.providers.exec {
+                    ignoreExitValue = true
+                    commandLine 'python', file('dev/sonic-boom/verify.py').absolutePath, run.absolutePath
+                }
+                println pixels.standardOutput.asText.get()
+                if (pixels.result.get().exitValue != 0) {
+                    println pixels.standardError.asText.get()
+                    throw new GradleException("Sonic Boom pixel check failed in $run")
+                }
             }
         }
     }

@@ -786,6 +786,14 @@ def check_icicle_field(root: Path) -> list[str]:
         if not all(token in pulse for token in ("!trapped(living)", "HeatHandCast.isWarm(player)",
                 "damageSources().freeze()", "IcicleField.DAMAGE", "now+IcicleField.DAMAGE_INTERVAL")):
             errors.append("冰结领域伤害须核对真实占位、灼热手保暖与原版冰冻伤害间隔")
+        # Paused entities do not advance their own clock. Damage must see this tick's
+        # new fronts and thawed cells before it decides whether a target is still trapped.
+        data_tick = (src / "magic/runtime/FieldIceData.java").read_text(encoding="utf-8")
+        data_tick = "".join(JAVA_NON_CODE.sub("", data_tick).split())
+        post = data_tick.partition("@SubscribeEventpublicstaticvoidtick(LevelTickEvent.Post")[2].partition("voidthaw(")[0]
+        if not (0 <= post.find("cast.advance(now)") < post.find("data.thaw(level,now)")
+                < post.find("data.freeze.damageTick(level,now)") and post.count(".damageTick(") == 1):
+            errors.append("冰结领域须在关卡 Post 更新冰层和消融后结算一次冻伤")
         for path, needle in (("client/ui/PaperScreen.java", "caseSpell.ICICLE_FIELD->FIELD_ART;"),
                              ("Mushoku.java", "FieldBloom::register"),
                              ("magic/runtime/HeatHandCast.java", "FieldIceData.get(level).thawed(pos,evaporates)")):
@@ -1395,6 +1403,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
         rock = (root / "dev/rock-bullet/java/RockBulletCheck.java").read_text(encoding="utf-8")
         wind = (root / "dev/sonic-boom/java/SonicBoomCheck.java").read_text(encoding="utf-8")
         wind_pixels = (root / "dev/sonic-boom/verify.py").read_text(encoding="utf-8")
+        wind_launch = (root / "dev/sonic-boom/check.gradle").read_text(encoding="utf-8")
         raw = (client / "ui/PaperScreen.java").read_text(encoding="utf-8")
         paper = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], raw)
         chant = JAVA_NON_CODE.sub(" ", (client / "ClientChant.java").read_text(encoding="utf-8"))
@@ -1435,6 +1444,11 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
             'frames["flight"], coverage = flight(root)', 'selected = max(near)', 'ring(mask)')):
         errors.append("真空波飞行像素和 HUD 须从首发 4 至 6 格的连续帧取证，不能固定读取最早的 flight.png")
 
+    if ("file('dev/sonic-boom/verify.py').absolutePath, run.absolutePath" not in wind_launch
+            or not re.search(r"if\s*\(pixels\.result\.get\(\)\.exitValue != 0\)\s*\{[^}]*throw new GradleException",
+                             wind_launch)):
+        errors.append("真空波实机须对本轮截图执行像素检查，并将失败传回 runClient")
+
     # Independent init scripts may use the same output even when Git reports no shared files.
     outputs = {}
     for path in sorted((root / "dev").glob("*/check.gradle")):
@@ -1474,10 +1488,19 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     stats = re.findall(r"Map\.entry\(\s*Spell\.(\w+)", JAVA_NON_CODE.sub(" ", hover))
     if sorted(ids.get(key, key) for key in stats) != sorted(definitions):
         errors.append("中英文悬停样本必须一一覆盖正式术式")
-    if 'Map.entry(Spell.SONIC_BLAST, "15 32 15 40 3 7")' not in hover:
-        errors.append("爆音冲击波悬停样本应核对 15 伤害、32 射程、15 宽度、每秒 40 格、3 层和约 7 格高度")
-    if 'Map.entry(Spell.ICICLE_EDGE, "11 32 5 32")' not in hover:
-        errors.append("冰霜刃悬停样本应按显示顺序核对 11 伤害、32 射程、5 刃宽和每秒 32 格")
+    # Adjacent entries can merge cleanly by ID while one keeps an old set of numbers.
+    # Ignore commented-out samples. The live client also checks labels for equal values.
+    samples = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], hover)
+    samples = dict(re.findall(r'Map\.entry\(\s*Spell\.(\w+)\s*,\s*"([\d. ]+)"\s*\)', samples))
+    for spell, name, expected in (
+            ("ICICLE_FIELD", "冰结领域", "1 1 32 6 5 24"),
+            ("SONIC_BLAST", "爆音冲击波", "15 32 15 40 3 7"),
+            ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
+            ("ICICLE_EDGE", "冰霜刃", "11 32 5 32"),
+            ("FLAME_SLICE", "火断", "5 24 4 25"),
+            ("SANDSTORM", "沙暴", "2 23 46 3 2 48 24 12 3 2 48")):
+        if samples.get(spell) != expected:
+            errors.append(f"{name}悬停样本应按显示顺序核对 {expected}，实际为 {samples.get(spell)}")
     # ModDevGradle's RunModel.systemProperty needs a String value, even for boolean switches.
     launch = dev / "textbooks/check.gradle"
     if not launch.is_file() or not re.search(

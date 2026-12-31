@@ -143,21 +143,32 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
         if (header < 6 || header + 4 >= rows.size()) return;
+        String stats = String.join(" ", rows.subList(3, header - 1));
+        boolean zh = pending.startsWith("zh_cn-");
         var values = java.util.regex.Pattern.compile("[0-9]+(?:\\.[0-9]+)?")
-                .matcher(String.join(" ", rows.subList(3, header - 1))).results()
+                .matcher(stats).results()
                 .map(java.util.regex.MatchResult::group).toList();
         require(String.join(" ", values).equals(EFFECTS.get(entry.id())), "wrong effect values " + values);
         // Numeric order alone cannot detect swapped labels, especially when radius and height both equal 4.
+        if (entry.id().equals(Spell.SONIC_BOOM)) {
+            require(stats.contains(zh ? "贯穿伤害 11" : "Pierce 11")
+                    && stats.contains(zh ? "波宽 4格" : "Width 4m")
+                    && stats.contains(zh ? "击退约 4格" : "Knockback ≈ 4m"),
+                    "wrong Sonic Boom damage, width or knockback " + stats);
+        }
+        if (entry.id().equals(Spell.SONIC_BLAST)) {
+            require(stats.contains(zh ? "范围伤害 15" : "Area dmg 15")
+                    && stats.contains(zh ? "最宽 15格" : "Max width 15m")
+                    && stats.contains(zh ? "破墙层数 3" : "Wall layers 3")
+                    && stats.contains(zh ? "平射掀高约 7格" : "Lift ≈ 7m"),
+                    "wrong Sonic Blast damage, width, breach or lift " + stats);
+        }
         if (entry.id().equals(Spell.ICICLE_FIELD)) {
-            String stats = String.join(" ", rows.subList(3, header - 1));
-            boolean zh = pending.startsWith("zh_cn-");
             require(stats.contains(zh ? "冰冻伤害 1" : "Freeze damage 1")
                     && stats.contains(zh ? "间隔 1秒" : "Interval 1s"),
                     "wrong freeze damage or interval " + stats);
         }
         if (entry.id().equals(Spell.HEAT_HAND)) {
-            String stats = String.join(" ", rows.subList(3, header - 1));
-            boolean zh = pending.startsWith("zh_cn-");
             require(stats.contains(zh ? "瞄准距离 4格" : "Reach 4m")
                     && stats.contains(zh ? "冰雪半径 5格" : "Thaw radius 5m")
                     && stats.contains(zh ? "取暖半径 2格" : "Heat radius 2m")
@@ -165,17 +176,13 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                     && !colors.contains(0xFF817B), "wrong warmth or melt range " + stats);
         }
         if (entry.id().equals(Spell.HEALING)) {
-            String stats = String.join(" ", rows.subList(3, header - 1));
-            boolean zh = pending.startsWith("zh_cn-");
             require(stats.contains(zh ? "回复生命 6" : "Heal 6")
                     && stats.contains(zh ? "射程 5格" : "Range 5m")
                     && stats.contains(zh ? "接树时限 5 分钟" : "Rejoin tree 5 min"), "wrong Healing units " + stats);
         }
         if (entry.id().equals(Spell.CONFINEMENT)) {
-            String sizes = String.join(" ", rows.subList(3, header - 1));
-            boolean zh = pending.startsWith("zh_cn-");
-            require(sizes.contains(zh ? "布阵净空 1格" : "Clearance 1m")
-                    && sizes.contains(zh ? "封锁高度 4格" : "Seal height 4m"), "wrong seal dimensions " + sizes);
+            require(stats.contains(zh ? "布阵净空 1格" : "Clearance 1m")
+                    && stats.contains(zh ? "封锁高度 4格" : "Seal height 4m"), "wrong seal dimensions " + stats);
         }
         require(rows.get(1).contains(MagicUi.label(entry.rank()).getString()), "rank");
         if (Set.of(Spell.FORTRESS, Spell.LANCE, Spell.CONFINEMENT).contains(entry.id()))

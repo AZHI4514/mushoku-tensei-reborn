@@ -81,8 +81,14 @@ def check(root):
 
     for name, minimum in (("flight", 450), ("third-flight", 180), ("silent", 400), ("side", 65),
                           ("impact", 70), ("cancelled", 0), ("after", 0), ("covered", 0)):
-        mask = air(frames[name])[50:395, 65:900]
-        n = int(mask.sum())
+        mask = air(frames[name])
+        if name in ("flight", "silent", "impact", "cancelled"):
+            # First person with HUD, 960×540 at GUI scale 2. The inverted vanilla
+            # crosshair can contribute up to 68 bright pixels over a villager.
+            # Mask only its two strokes. The hidden-HUD controls keep every pixel.
+            mask[260:278, 478:480] = False
+            mask[268:270, 470:488] = False
+        n = int(mask[50:395, 65:900].sum())
         print(f"{name} wind pixels {n}")
         if (minimum and n < minimum) or (not minimum and n > 40):
             errors.append(f"{name} expected {'visible air' if minimum else 'clear view'}, got {n}")

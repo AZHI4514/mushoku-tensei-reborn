@@ -99,6 +99,33 @@ class IcicleEdgeTest {
         }
     }
 
+    @Test void obliqueBackersIncludeStraightAndDiagonalCellsButNeverTheCurrentRow() {
+        for (int yaw = -180; yaw < 180; ++yaw) {
+            if (yaw % 45 == 0) continue; // Cardinal and exact diagonal directions have one grid step.
+            var sweep = level(yaw);
+            var f = sweep.aim().forward();
+            int x = (int) Math.signum(f.x()), z = (int) Math.signum(f.z());
+            var straight = Math.abs(f.x()) > Math.abs(f.z()) ? new Offset(x, 0, 0) : new Offset(0, 0, z);
+            var cells = sweep.backingLayer();
+            assertTrue(cells.contains(straight), "Missing straight backer at yaw " + yaw);
+            assertTrue(cells.contains(new Offset(x, 0, z)), "Missing diagonal backer at yaw " + yaw);
+            assertEquals(2, cells.size(), "Check only the next row at yaw " + yaw);
+        }
+    }
+
+    @Test void obliquePitchIncludesBothHorizontalCandidatesAcrossAHeightBoundary() {
+        for (int sign : new int[]{-1, 1}) {
+            var climb = new Sweep(CastGeometry.look(-30, -20 * sign), SPEED).backingLayer();
+            var dive = new Sweep(CastGeometry.look(-30, -70 * sign), SPEED).backingLayer();
+            for (int x = 0; x <= 1; ++x) {
+                assertTrue(climb.contains(new Offset(x, 0, 1)) && climb.contains(new Offset(x, sign, 1)));
+                assertTrue(dive.contains(new Offset(x, sign, 0)) && dive.contains(new Offset(x, sign, 1)));
+            }
+            assertEquals(4, climb.size());
+            assertEquals(4, dive.size());
+        }
+    }
+
     @Test void spinIsSmoothBetweenTicksAndFragmentsFallAndShrink() {
         assertTrue(spin(1.5) > spin(1) && spin(1.5) < spin(2));
         assertTrue(spin(20) > 2 * Math.PI);

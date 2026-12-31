@@ -2,6 +2,7 @@ package com.azhi.mushoku.magic.core;
 
 import com.azhi.mushoku.magic.core.CastGeometry.Aim;
 import com.azhi.mushoku.magic.core.CastGeometry.Vector;
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.azhi.mushoku.magic.core.CastGeometry.near;
@@ -48,25 +49,27 @@ public final class IcicleEdge {
         }
 
         /**
-         * Keep the original horizontal grid direction. On a slope the next layer can
-         * start before or after a height boundary, depending on the point of entry.
-         * Check both candidates against the real trajectory, including for steep shots
-         * where the blade reaches the next floor before it crosses a column boundary.
+         * Step one row along the dominant axis. A smaller component can either stay
+         * in the same cell or cross a grid line, depending on where the blade enters.
+         * The extended sweep in canCut then rejects cells outside the blade plane.
          */
         public List<Offset> backingLayer() {
             var f = aim.forward();
             double horizontal = Math.max(Math.abs(f.x()), Math.abs(f.z()));
-            int dy = (int) Math.signum(f.y());
-            if (horizontal < 1e-12) return List.of(new Offset(0, dy, 0));
-            int dx = neighbour(f.x() / horizontal), dz = neighbour(f.z() / horizontal);
-            var column = new Offset(dx, 0, dz);
-            if (dy == 0) return List.of(column);
-            var first = Math.abs(f.y()) > horizontal ? new Offset(0, dy, 0) : column;
-            return List.of(first, new Offset(dx, dy, dz));
+            boolean steep = Math.abs(f.y()) > horizontal + EPS;
+            // Preserve exact horizontal diagonals and the horizontal tie at 45° pitch.
+            var xs = steps(f.x(), !steep && Math.abs(f.x()) >= horizontal - EPS);
+            var ys = steps(f.y(), steep);
+            var zs = steps(f.z(), !steep && Math.abs(f.z()) >= horizontal - EPS);
+            var result = new ArrayList<Offset>(xs.length * ys.length * zs.length);
+            for (int x : xs) for (int y : ys) for (int z : zs) result.add(new Offset(x, y, z));
+            return result;
         }
 
-        private static int neighbour(double ratio) {
-            return (int) Math.copySign(Math.round(Math.abs(ratio)), ratio);
+        private static int[] steps(double component, boolean required) {
+            if (Math.abs(component) < 1e-12) return new int[]{0};
+            int step = (int) Math.signum(component);
+            return required ? new int[]{step} : new int[]{0, step};
         }
     }
 

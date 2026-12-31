@@ -294,6 +294,47 @@ public class IcicleEdgeGameTests {
         });
     }
 
+    @GameTest(template = "gametest_exodus", batch = "edge_yaw")
+    public static void obliqueEdgeKeepsBothPlanksOnTheSameRay(GameTestHelper h) {
+        var p = caster(h, SILENT);
+        p.setYRot(-30);
+        // At the shared face z = 3.5 the centre ray is x = 2.02, inside both planks.
+        // Rounding tan(30 degrees) to +1 only checks the empty diagonal cell.
+        var wall = EYE_ROW.offset(2, 0, 3);
+        h.setBlock(wall, Blocks.OAK_PLANKS);
+        h.setBlock(wall.south(), Blocks.OAK_PLANKS);
+        var behind = dummy(h, START.offset(4, 0, 7));
+        var edge = cast(h, p, 6);
+        h.runAfterDelay(6, () -> {
+            h.assertTrue(h.getBlockState(wall).is(Blocks.OAK_PLANKS)
+                    && h.getBlockState(wall.south()).is(Blocks.OAK_PLANKS)
+                    && drops(h, wall, Items.OAK_PLANKS) == 0 && behind.getHealth() == 20
+                    && edge.stopped() >= 0, "Yaw rounding cut through a two-block wall: "
+                    + h.getBlockState(wall) + " / " + h.getBlockState(wall.south())
+                    + ", drops=" + drops(h, wall, Items.OAK_PLANKS) + ", health=" + behind.getHealth());
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "edge_yaw")
+    public static void obliqueEdgeStillCutsThinRowsAcrossAnAirGap(GameTestHelper h) {
+        var p = caster(h, SILENT);
+        p.setYRot(-30);
+        var wall = EYE_ROW.offset(2, 0, 3);
+        h.setBlock(wall, Blocks.OAK_PLANKS);
+        h.setBlock(wall.east(), Blocks.OAK_PLANKS);
+        h.setBlock(wall.east().south(2), Blocks.OAK_PLANKS);
+        var target = dummy(h, START.offset(4, 0, 7));
+        var edge = cast(h, p, 6);
+        h.runAfterDelay(6, () -> {
+            h.assertTrue(h.getBlockState(wall).isAir() && h.getBlockState(wall.east()).isAir()
+                    && h.getBlockState(wall.east().south(2)).isAir()
+                    && drops(h, wall, Items.OAK_PLANKS) == 3 && target.getHealth() == 9
+                    && edge.stopped() < 0, "Side-by-side planks or separated rows counted as a thick wall");
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "gametest_fortress", batch = "edge_diagonal")
     public static void edgeDiagonalBackerAndSingleLayer(GameTestHelper h) {
         var p = caster(h, SILENT);

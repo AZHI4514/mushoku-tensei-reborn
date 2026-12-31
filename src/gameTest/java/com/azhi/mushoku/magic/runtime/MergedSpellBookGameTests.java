@@ -178,6 +178,40 @@ public class MergedSpellBookGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "gametest_exodus")
+    public static void sharedWindVisualsDoNotShareWallDamage(GameTestHelper h) {
+        var start = new BlockPos(13, 3, 2);
+        var p = ConfinementGameTests.player(h, Vec3.atBottomCenterOf(h.absolutePos(start)),
+                Spell.SONIC_BOOM, ChantMastery.EMPTY);
+        SpellCommands.grant(p, SpellData.catalog().find(Spell.SONIC_BLAST));
+        PlayerSpells.editBar(p, ResourceLocation.parse(Spell.SONIC_BLAST), true);
+        var wall = start.south(8).above();
+        h.setBlock(wall, Blocks.OAK_PLANKS);
+        var target = h.spawn(EntityType.VILLAGER, start.south(11));
+        target.setNoAi(true);
+        var level = h.getLevel();
+        var nearby = p.getBoundingBox().inflate(4);
+        PlayerChants.start(p);
+        ConfinementGameTests.advance(p, 160);
+        var boom = level.getEntitiesOfClass(SonicBoomEntity.class, nearby, e -> e.getOwner() == p).getFirst();
+        for (int i = 0; i < 6 && boom.stopped() < 0; ++i) level.tickNonPassenger(boom);
+        h.assertTrue(boom.stopped() >= 0 && Math.abs(boom.distance() - 7.5) < .001
+                && h.getBlockState(wall).is(Blocks.OAK_PLANKS) && target.getHealth() == 20,
+                "Sonic Boom must stop at the intact plank and spare the villager");
+        PlayerSpells.select(p, Optional.empty());
+        PlayerChants.start(p);
+        ConfinementGameTests.advance(p, 240);
+        var blast = level.getEntitiesOfClass(SonicBlastEntity.class, nearby, e -> e.getOwner() == p).getFirst();
+        for (int i = 0; i < 8; ++i) level.tickNonPassenger(blast);
+        h.assertTrue(h.getBlockState(wall).isAir() && target.getHealth() == 5
+                && target.getDeltaMovement().y > 1 && p.getData(PlayerMana.MANA) == 53,
+                "Sonic Blast must breach the same plank, deal 15 damage once and launch the villager");
+        boom.discard();
+        blast.discard();
+        PlayerChants.logout(new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent(p));
+        h.succeed();
+    }
+
     @GameTest(template = "gametest_fortress")
     public static void bothIceSpellsSharePracticeButNotRecovery(GameTestHelper h) {
         var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(7, 4, 3)));
