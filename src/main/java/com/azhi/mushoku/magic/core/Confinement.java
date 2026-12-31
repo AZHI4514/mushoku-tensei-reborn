@@ -41,6 +41,7 @@ public final class Confinement {
             case Spell.WATER_EFFECT -> WaterBallFlight.RANGE;
             case Spell.ICE_SMASH -> IceSmash.RANGE;
             case Spell.SONIC_BLAST -> SonicBlast.RANGE;
+            case Spell.WATERFALL -> Waterfall.RANGE;
             case Spell.ICICLE_FIELD -> IcicleField.RANGE;
             case Spell.ICICLE_BREAK -> IcicleBreak.RANGE;
             case Spell.ICICLE_EDGE -> IcicleEdge.RANGE;

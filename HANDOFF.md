@@ -1,3 +1,42 @@
+# HANDOFF · 水瀑 Waterfall｜2026-12-31
+
+## 当前状态
+
+本地工作树 `C:/Users/AZHI/mtr-waterfall`，分支 `feature/waterfall`，基线 `main@4b9f814b`。**只交付分支，不合并、不推送。** 本术的玩法与两档中英原创咒文已经确认，见 [RULES 首段](RULES.md) 和 [规格](docs/specs/2026-12-31-waterfall.md)。进度按时间正序记在 [NOTES](NOTES.md) 第一段，以下主线历史不代表本次验收。
+
+- [玩家说明与指令](README.md) · [实机六格图](docs/player-media/guide/waterfall.png) · [本机正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)。SHA-256 为 `c60cd3a09d280d064dd4bfee3fb94d37aa543e88cfe6c275b3b620580acbc6b9`。构建物和 runs 下证据仅在本工作树保留。
+- 29 门术、29 本只读书，水系 11 门。指令授术，水瀑能单独施放。耗魔 12，咏唱 160 / 60 / 6 刻，冷却 10 / 10 / 20 刻。完整和截短各用一份项目原创双语咒文，无咏唱不显字。浓雾与水流原规则不变。
+- [构建与运行资源](runs/wf/release.log)、[240/240 单测和成品对账](runs/wf/audit.log)、[当时的源码与包契约](runs/wf/jar.log)通过。[独立服首轮](runs/wf/games.log) 380/381，瞄空场地修正后[定向 1/1](runs/wf/sky-proof.log)，另补池面末格[定向 1/1](runs/wf/sheet-proof.log)。分批验收，没有把首轮记为最终版整服全绿。
+- [中英 36 组](runs/wf/unsplit-client.log)含书页与 K 面板、三宽度、三种熟练度、改键、十格及 HUD。介绍按现有格式固定列完整时间，悬停列三档。[悬停 59 张](runs/wf/hover-pixels.log)和[无悬停 29 本封面](runs/wf/covers-pixels.log)通过。[版本对应](runs/wf/lineage.log)列明旧界面实机与成品仅差 4 个水路和表现类，最终池岸客户端与末格定向服各对齐成品 399 类、230 资源。
+- 临时生存世界 `bc78a17e` 以 R [施放五次](runs/wf/live.log)，魔力 100 → 40。高台、台阶、原有池旁和错时双口均在第 479 刻供水、第 480 刻关口，下游仍湿。[原盘重进](runs/wf/reopen.log)时两口年龄 425 / 154，第 1622、1893 刻先后停水。第 1948 刻记录全空，原 28 格水源仍在。[首次时钟](runs/waterfallCheck/bc78a17e-ebd4-45dd-a778-33caa063c69e/server.txt) · [重进时钟](runs/waterfallCheck/bc78a17e-ebd4-45dd-a778-33caa063c69e/reopen-server.txt) · [12 帧和 HUD](runs/wf/pixels.log)。
+- [池岸专项](runs/wf/bank.log) `55327e03` 验证水流到原池水面、110 格落差下方可见水束、熔岩源保留。施法者进水后[灭火并被轻推](runs/waterfallCheck/55327e03-3a1f-4f84-bc63-31bb72ef06ad/server.txt)。[专项判图](runs/wf/bank-pixels.log)通过。README 第三格来自该专项，其余五格来自上一个存档。
+
+## 已改文件
+
+- [核心](src/main/java/com/azhi/mushoku/magic/core/Waterfall.java)控制期限、射程与泡沫。[服务端](src/main/java/com/azhi/mushoku/magic/runtime/Waterfalls.java)按发动时 32 格内命中面外相邻格开口，落空和超热维度不扣魔、不计次。每口按维度存位置、发动刻和施法者，[水路](src/main/java/com/azhi/mushoku/magic/runtime/WaterfallFlow.java)仅读地形，下落优先、每层沿路径 7 格、遇墙绕流、入池止于水面、触熔岩蒸发。每格按传播延时退水。只经保护事件扑灭火块，无直接伤害。
+- [同步](src/main/java/com/azhi/mushoku/magic/runtime/WaterfallView.java)按整段水路通知附近玩家，以服务端原刻重建。[客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientWaterfall.java)绘掌前小瀑、固定翻浪、水束、泡沫和地表水。[原 MIT 许可与适配说明](src/main/resources/META-INF/licenses/orbital-laser.txt)保留 orbital-laser 的 ts_puff / ts_boil 来源。
+- [术式数据](src/main/resources/data/mushoku_tensei_reborn/spell/water_waterfall.json)、效果分发、书目、两档咒文、语言、独立插画与封面、书页和面板共用入口已接入。[单测](src/test/java/com/azhi/mushoku/magic/core/WaterfallTest.java)、[六项水瀑 GameTest](src/gameTest/java/com/azhi/mushoku/magic/runtime/WaterfallGameTests.java)、[契约](tests/contracts.py)及 [dev/waterfall](dev/waterfall/) 随分支保留。实机命令见 [AGENTS](AGENTS.md)。
+
+## 待办
+
+水瀑本支开发及专项验收已完。只读预检显示，对本地 main@4b9f814b 无冲突，主树未提交的种族、魔物设定均不与本支重叠。本次不处理其他分支。详见[逐支冲突表](runs/wf/conflicts.md)、[交付快照](runs/wf/preflight.log)及[原始工作区快照](runs/wf/preview.log)，预检包含暂存、未暂存和未跟踪内容。
+
+同期水系分支之间，重点查看 ChantResources、ClientChant、BookEffects、Confinement、SpellEffects、ModItems 和 orbital-laser 许可说明。还需留意书目数量、顺序、独立短咒以及十格和悬停驱动。其他工作树仍可能更新，后续如获授权集成，按新变化复核。
+
+未进入个人存档，未测公网多人、独立旁观端、第三方保护模组或外置光影。保护否决使用本地 NeoForge 事件。已验且未变的内容不重复跑。没有待选的玩法或咒文。
+
+## 踩过的坑
+
+- [供水边界](runs/wf/boundary-proof.log)将 `<` 单撤为 `<=` 会在第 480 刻多供一次。实机观察晚一刻，须取存档的发动刻。[两次隔离撤回](runs/wf/regress.log)分别抓到误用观察刻和渲染漏末格。
+- [瞄空测试](runs/wf/sky-proof.log)要打开 skyAccess，否则夹具隐形屏障构成真实命中。[末格反证](runs/wf/sheet-proof.log)只撤水面分类，服务端准确报断流，恢复后通过。两项都保留原断言。
+- [中文排版](runs/wf/ui-proof.log)撤掉「24秒」连写会在 640 宽书页拆行。实机按实际分行检查。[错图反证](runs/wf/pixel-proof.log)专门覆盖池岸末格和旧口已退。[末步回放](runs/wf/bridge.log)用原图和替换图直接执行 Gradle 判图步骤，[单撤日志修复](runs/wf/bridge-proof.log)能拦住只报退出码的旧驱动。未以回放冒充重新启动游戏。
+- [高落差单撤](runs/wf/tall-proof.log)只回退服务端发包范围到口周围 96 格，客户端仍能验到池岸白沫，但 110 格高差水柱为 0 像素。快速检查和[隔离实机](runs/wf/tall-withdrawn.log)均命中。恢复原字节后定向契约与[同场实机](runs/wf/tall-restored.log)均通过，水柱 5176 像素，产品与正式包无差异。
+- 不用旧的 `runs/wf/preflight.py` 单查 HEAD。[快照脚本](runs/wf/snapshot.py)单独使用临时索引和对象目录。保留状态核对，隔离撤掉未跟踪文件的纳入逻辑后，[本树和同期树各明确报漏项](runs/wf/proof-snapshot.log)，恢复原字节后均通过。
+
+---
+
+## 以下为基线历史
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

@@ -56,6 +56,7 @@ public final class ClientChant {
     private static final ResourceLocation BLIZZARD_EFFECT = ResourceLocation.parse(Spell.BLIZZARD_EFFECT);
     private static final ResourceLocation STORM_EFFECT = ResourceLocation.parse(Spell.STORM_EFFECT);
     private static final ResourceLocation LIGHTNING_EFFECT = ResourceLocation.parse(Spell.LIGHTNING_EFFECT);
+    private static final ResourceLocation WATERFALL = ResourceLocation.parse(Spell.WATERFALL);
     private static final ResourceLocation FLOOD_EFFECT = ResourceLocation.parse(Spell.FLOOD);
     private static final ResourceLocation MIST_EFFECT = ResourceLocation.parse(Spell.DEEP_MIST_EFFECT);
     private static final ResourceLocation SANDSTORM_EFFECT = ResourceLocation.parse(Spell.SANDSTORM);
@@ -96,7 +97,7 @@ public final class ClientChant {
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
             return CastingPose.chant(age, clock.duration(),
-                    WATER_EFFECT.equals(effect) || ICE_SMASH.equals(effect) || ICICLE.equals(effect) || EDGE.equals(effect) || FIELD.equals(effect)
+                    WATER_EFFECT.equals(effect) || WATERFALL.equals(effect) || ICE_SMASH.equals(effect) || ICICLE.equals(effect) || EDGE.equals(effect) || FIELD.equals(effect)
                             || FIREBALL_EFFECT.equals(effect) || EX_FLAME_EFFECT.equals(effect)
                             || BLAST_EFFECT.equals(effect) || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect)
                             || HEDGEHOG_EFFECT.equals(effect) || ROCK_BULLET.equals(effect) || CANNON_EFFECT.equals(effect));
@@ -318,6 +319,11 @@ public final class ClientChant {
     public static double stormProgress(Player player, float partial) {
         var motion = CASTERS.get(player.getId());
         return motion != null && STORM_EFFECTS.contains(motion.effect()) ? progress(player, partial) : -1;
+    }
+
+    public static double waterfallProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && WATERFALL.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double floodProgress(Player player, float partial) {

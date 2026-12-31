@@ -32,6 +32,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
     private static final Map<String, String> EFFECTS = Map.ofEntries(
             Map.entry(Spell.ICE_SMASH, "6 24 1 20 2"),
             Map.entry(Spell.WATER, "6 24 18 2"),
+            Map.entry(Spell.WATERFALL, "32 24 7"),
             Map.entry(Spell.FLOOD, "20 17 5 5"),
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
             Map.entry(Spell.SONIC_BLAST, "15 32 15 40 3 7"),
@@ -138,7 +139,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
         if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
-                Spell.FLOOD).contains(entry.id()))
+                Spell.FLOOD, Spell.WATERFALL).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
@@ -162,6 +163,12 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                     && stats.contains(zh ? "破墙层数 3" : "Wall layers 3")
                     && stats.contains(zh ? "平射掀高约 7格" : "Lift ≈ 7m"),
                     "wrong Sonic Blast damage, width, breach or lift " + stats);
+        }
+        if (entry.id().equals(Spell.WATERFALL)) {
+            require(stats.contains(zh ? "出水 24秒" : "Flow 24s")
+                    && stats.contains(zh ? "每层 7格" : "Per level 7m")
+                    && stats.contains(zh ? "无直接伤害" : "No direct dmg")
+                    && !colors.contains(0xFF817B), "wrong Waterfall stats " + stats);
         }
         if (entry.id().equals(Spell.ICICLE_FIELD)) {
             require(stats.contains(zh ? "冰冻伤害 1" : "Freeze damage 1")

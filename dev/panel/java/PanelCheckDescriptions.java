@@ -47,6 +47,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.ICICLE_EDGE, "edge_hint"),
             Map.entry(Spell.BLIZZARD, "blizzard_hint"),
             Map.entry(Spell.EXODUS, "exodus_hint"),
+            Map.entry(Spell.WATERFALL, "waterfall_hint"),
             Map.entry(Spell.FLOOD, "flood_hint"),
             Map.entry(Spell.DEEP_MIST, "mist_hint"),
             Map.entry(Spell.LIGHTNING, "lightning_hint"),
@@ -81,6 +82,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
     static String chapter() {
         return switch (System.getProperty("mushoku.panel.chapter", "")) {
             case "" -> null;
+            case "waterfall" -> Spell.WATERFALL;
             case "flood" -> Spell.FLOOD;
             case "iceSmash" -> Spell.ICE_SMASH;
             case "sonic" -> Spell.SONIC_BLAST;
@@ -149,6 +151,8 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             trace.assertRows(expected);
                             if (lang.equals("zh_cn")) {
                                 var introRows = trace.lines.subList(0, trace.lines.size() - 3);
+                                if (spell.id().equals(Spell.WATERFALL) && introRows.stream().noneMatch(line -> line.contains("24秒")))
+                                    orphans.add("Waterfall duration split across lines: " + id + " " + introRows);
                                 if (spell.id().equals(Spell.FLAMETHROWER) && introRows.size() > 2)
                                     orphans.add("Flamethrower intro exceeds two lines: " + id + " " + introRows);
                                 if (introRows.stream().anyMatch(row -> row.matches("^[，、。].*|^.$|^.。$")))

@@ -92,6 +92,16 @@ final class PanelCheckRow extends GuiGraphics {
                 new PanelCheckRow(mc, panel).expectDetail(Spell.ROCK_BULLET);
                 require(Spell.PILLAR.equals(MagicUi.selectedSpell()), "Browsing Rock Bullet changed the active slot");
 
+                var withFalls = removed.grant(catalog.find(Spell.WATERFALL), catalog)
+                        .setSlot(Spell.WATERFALL, true, catalog);
+                MagicUi.view = SpellView.of(catalog, withFalls);
+                panel.refresh();
+                new PanelCheckRow(mc, panel).click(9, true);
+                new PanelCheckRow(mc, panel).expectDetail(Spell.WATERFALL);
+                new PanelCheckRow(mc, panel).click(withFalls.bar().indexOf(Spell.FLOOD), true);
+                new PanelCheckRow(mc, panel).expectDetail(Spell.FLOOD);
+                require(Spell.PILLAR.equals(MagicUi.selectedSpell()), "Browsing Waterfall changed the active slot");
+
                 MagicUi.view = SpellView.of(catalog, SpellProgress.EMPTY);
                 panel.refresh();
                 new PanelCheckRow(mc, panel).click(0, false);

@@ -13,6 +13,11 @@ public final class PanelChants {
         check(Spell.ICE_SMASH, ModEntities.ICE_SMASH.get().getDescriptionId(), 4, 100);
         check(Spell.WATER, null, 3, 100);
         check(Spell.DEEP_MIST, null, 4, 160);
+        check(Spell.WATERFALL, null, 6, 160);
+        var falls = ChantResources.lookup(ResourceLocation.parse(Spell.WATERFALL), ChantMode.SHORTENED);
+        if (falls.lines().size() != 3 || falls.lines().getLast().end() != 60
+                || !falls.lines().getFirst().zh().equals("清泉啊，") || !falls.lines().getFirst().lead().equals("Clear"))
+            throw new AssertionError("Waterfall lost its original shortened chant");
         check(Spell.FLOOD, null, 3, 160);
         check(Spell.SONIC_BLAST, ModEntities.SONIC_BLAST.get().getDescriptionId(), 5, 240);
         check(Spell.ICICLE_FIELD, null, 4, 160);

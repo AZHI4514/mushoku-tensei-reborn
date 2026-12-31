@@ -1,0 +1,60 @@
+// -PbankWaterfall isolates the pool lip, high fall and caster contact.
+// After the first successful run add -PreopenWaterfall=<UUID> to reopen the same temporary save.
+// .\gradlew.bat --offline --project-cache-dir .gradle/waterfallCheck -I dev/waterfall/check.gradle runClient
+allprojects { project ->
+    layout.buildDirectory.set(file('build/waterfallCheck'))
+    def reopen = providers.gradleProperty("reopenWaterfall").orNull
+    if (reopen && project.hasProperty('bankWaterfall')) throw new GradleException('Bank check needs its own fresh world')
+    def run = file("runs/waterfallCheck/${reopen ? UUID.fromString(reopen) : UUID.randomUUID()}")
+    def report = new File(run, reopen ? 'reopened.txt' : 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/waterfall/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Waterfall check is development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.waterfall.bank', project.hasProperty('bankWaterfall').toString()
+            systemProperty 'mushoku.waterfall.reopen', (reopen != null).toString()
+            systemProperty 'mushoku.waterfall.report', report.absolutePath
+            programArguments.addAll '--username', 'WaterfallCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                if (reopen && (report.exists() || !new File(run, 'saves/Waterfall/level.dat').isFile() || !new File(run, 'outlets.txt').isFile()))
+                    throw new GradleException('Use a previous waterfall check UUID')
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+guiScale:2
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderClouds:false
+renderDistance:5
+simulationDistance:5
+maxFps:48
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No client evidence in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Waterfall failure in $report")
+                if (reopen || project.hasProperty('bankWaterfall')) {
+                    def flags = reopen ? [] : ['--bank']
+                    def pixels = project.providers.exec {
+                        ignoreExitValue = true
+                        commandLine(['python', file('dev/waterfall/verify.py').absolutePath] + flags + [run.absolutePath])
+                    }
+                    println pixels.standardOutput.asText.get()
+                    if (pixels.result.get().exitValue != 0) {
+                        println pixels.standardError.asText.get()
+                        throw new GradleException("Waterfall pixel check failed in $run")
+                    }
+                }
+            }
+        }
+    }
+}

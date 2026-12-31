@@ -1,0 +1,8 @@
+[
+  {"start": 0, "end": 29, "lead": "Clear", "stress": "spring", "tail": "hidden", "zh": "深藏于"},
+  {"start": 29, "end": 56, "lead": "deep within", "stress": "the earth,", "tail": "", "zh": "大地的清泉啊，"},
+  {"start": 56, "end": 85, "lead": "heed", "stress": "my call.", "tail": "", "zh": "听从我的呼唤，"},
+  {"start": 85, "end": 105, "lead": "", "stress": "Rise here", "tail": "", "zh": "在此涌出，"},
+  {"start": 105, "end": 139, "lead": "and", "stress": "cascade", "tail": "down the cliffs.", "zh": "沿岩壁奔流而下。"},
+  {"start": 139, "end": 160, "lead": "", "stress": "Waterfall!", "tail": "", "zh": "水瀑！"}
+]

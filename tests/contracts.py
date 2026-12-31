@@ -551,6 +551,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 
 DESCRIPTION_HINTS = {
+    "WATERFALL": "waterfall_hint",
     "ROCK_BULLET": "rock_bullet_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
@@ -582,6 +583,8 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
             errors.append(f"{locale} {key} 缺少该术专属介绍")
         else:
             hints.add(hint)
+    if locale == "zh_cn" and "24秒" not in translations.get(f"ui.{MOD_ID}.waterfall_hint", ""):
+        errors.append("水瀑中文介绍的 24秒 不得在 K 或书页拆行")
     # Measure the text after the key. For this hint the 390-wide book fits 16 full-width
     # glyphs, the 320-wide K panel fits 17, the wide book 22, and the 390 K / 320 book 23.
     if locale == "zh_cn":
@@ -737,6 +740,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "fire_heat_hand",
     "healing_healing",
     "water_flood_flush",
+    "water_waterfall",
     "water_ice_smash",
     "water_icicle_break",
     "wind_sonic_boom",
@@ -1288,6 +1292,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
     shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
+    shipped.append(("水瀑", "water_waterfall", "12", "—", "24"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
@@ -1491,6 +1496,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
         wind = (root / "dev/sonic-boom/java/SonicBoomCheck.java").read_text(encoding="utf-8")
         wind_pixels = (root / "dev/sonic-boom/verify.py").read_text(encoding="utf-8")
         wind_launch = (root / "dev/sonic-boom/check.gradle").read_text(encoding="utf-8")
+        falls_launch = (root / "dev/waterfall/check.gradle").read_text(encoding="utf-8")
         raw = (client / "ui/PaperScreen.java").read_text(encoding="utf-8")
         paper = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], raw)
         chant = JAVA_NON_CODE.sub(" ", (client / "ClientChant.java").read_text(encoding="utf-8"))
@@ -1504,6 +1510,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
                 ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
                 ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
                 ("ICICLE_EDGE", "water_icicle_edge", "edgeProgress", "IcicleEdgeRenderer"),
+                ("WATERFALL", "water_waterfall", "waterfallProgress", "ClientWaterfall"),
                 ("ICICLE_FIELD", "water_icicle_field", "fieldProgress", "ClientField")):
             body = chant.partition(f" {method}(")[2].partition("}")[0]
             selectors = re.findall(r"(\w+)\.equals\(motion\.effect\(\)\)", body)
@@ -1515,6 +1522,22 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
     except OSError as exc:
         return [*errors, f"无法核对施法动作和插画 {exc}"]
 
+    falls = (root / "dev/waterfall/java/WaterfallCheck.java").read_text(encoding="utf-8")
+    if ("START[count] = data.startedAt(mouth(count));" not in falls or "age == 479 || age == 480" not in falls
+            or "data.wet(mouth(i), tick)" not in falls or "data.wet(mouth(i).below(), tick)" not in falls):
+        errors.append("水瀑实机须以真实出水刻查 479、480 和下游余水，不能从观察到的下一刻起算")
+
+    # The observer on the bank is inside the water path but over 96 blocks from the outlet.
+    service = (source / "magic/runtime/Waterfalls.java").read_text(encoding="utf-8")
+    delivery = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", service)).partition("newWaterfallView(")[2].partition("extinguish(")[0]
+    if ("flow.bounds().inflate(" not in delivery or "PacketDistributor.sendToPlayer(" not in delivery
+            or "PacketDistributor.sendToPlayersNear(" in delivery):
+        errors.append("水瀑高落差必须向水路附近的玩家同步，不能只按出水口距离发包")
+
+    falls_vfx = (source / "client/vfx/ClientWaterfall.java").read_text(encoding="utf-8")
+    if ("cell.sheet()" not in falls_vfx or "flow.at(below).sheet()" not in falls_vfx
+            or "getFluidState(below).getHeight" not in falls_vfx):
+        errors.append("水瀑末格须画到原池或熔岩液面，不能悬空断流")
     # Snapshot positions and rendered positions can differ by a full simulation step.
     if "shot.xOld + partial * (shot.getX() - shot.xOld)" not in rock or "Math.abs(renderedX -" not in rock:
         errors.append("石弹侧视取样须按画面插值位置判断，不能使用下一刻的坐标")
@@ -1536,6 +1559,14 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
             or not re.search(r"if\s*\(pixels\.result\.get\(\)\.exitValue != 0\)\s*\{[^}]*throw new GradleException",
                              wind_launch)):
         errors.append("真空波实机须对本轮截图执行像素检查，并将失败传回 runClient")
+
+    # A generic Python exit code hides which waterfall frame failed.
+    if (not all(part in falls_launch for part in ("reopen ? [] : ['--bank']", "ignoreExitValue = true",
+            "file('dev/waterfall/verify.py').absolutePath] + flags + [run.absolutePath]"))
+            or not re.search(r"if\s*\(pixels\.result\.get\(\)\.exitValue != 0\)\s*\{[^}]*"
+                             r"println pixels\.standardError\.asText\.get\(\)[^}]*throw new GradleException",
+                             falls_launch)):
+        errors.append("水瀑重进与池岸判图必须把具体失败原因和失败状态传回 runClient")
 
     # Independent init scripts may use the same output even when Git reports no shared files.
     outputs = {}
@@ -1810,6 +1841,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     for name, key, action in (
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
             ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
+            ("water_waterfall", "WATERFALL", "Waterfalls::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
             ("fire_heat_hand", "HEAT_HAND", "HeatHandCast::activate"),
@@ -1905,6 +1937,8 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     for owner, storage, column, read, write in (
             ("GrownTrees", 'ATTACHMENTS.register("grown_trees",', "trees", "getList", "put"),
             ("TreeHistory", 'ATTACHMENTS.register("tree_cuts",', "cuts", "getList", "put"),
+            ("Waterfalls", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_waterfalls")',
+             "Outlets", "getLongArray", "putLongArray"),
             ("FloodWater", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_flood_water")',
              "Sources", "getLongArray", "putLongArray"),
             ("FieldIceData", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_icicle_fields")',
@@ -1922,7 +1956,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
-                          ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
+                          ("WATERFALL", "Waterfall"), ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
                           ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
@@ -2462,7 +2496,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
-                                  ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
+                                  ("water_waterfall", 160, 6), ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
                                   ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
@@ -2481,6 +2515,16 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                         or zh != "愿这微小的残火，唤来盛大灼热的祝福。火焰放射！"
                         or rows[-1]["stress"] != "Flamethrower!" or rows[-1]["zh"] != "火焰放射！"):
                     errors.append("火焰放射双语原文或截短术名错误")
+            if name == "water_waterfall":
+                short = json.loads((assets / "chant/short/water_waterfall.json").read_text(encoding="utf-8"))
+                validate_chant(short, 60, 3)
+                for verse, zh, en in (
+                        (rows, "深藏于大地的清泉啊，听从我的呼唤，在此涌出，沿岩壁奔流而下。水瀑！",
+                         "Clear spring hidden deep within the earth, heed my call. Rise here and cascade down the cliffs. Waterfall!"),
+                        (short, "清泉啊，自此奔流而下。水瀑！", "Clear spring, cascade from here. Waterfall!")):
+                    if ("".join(line["zh"] for line in verse) != zh
+                            or " ".join(line[k] for line in verse for k in ("lead", "stress", "tail") if line[k]) != en):
+                        errors.append("水瀑两档项目原创中英咒文不符")
             if name == "earth_rock_bullet":
                 zh = "".join(line["zh"] for line in rows)
                 en = " ".join(line[k] for line in rows for k in ("lead", "stress", "tail") if line[k])
@@ -2754,6 +2798,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         ref = f"case Spell.{spell_key}"
         if ref not in paper_code:
             errors.append(f"PaperScreen 法术缩略图入口缺失 {ref}")
+    falls = source / "magic/runtime/Waterfalls.java"
+    if falls.exists():
+        service = JAVA_NON_CODE.sub(" ", falls.read_text(encoding="utf-8"))
+        if ("Blocks.WATER" in service or "Blocks.LAVA" in service or ".hurt(" in service
+                or "BlockTags.FIRE" not in service or "BlockEvent.BreakEvent" not in service):
+            errors.append("水瀑只能经保护检查扑灭火焰，不能改水源、熔岩或直接伤害")
     # The former player-wide timer compiled and passed every same-spell boundary test.
     # Guard the start, completion and personal HUD paths, plus the real cross-spell GameTest.
     checks = {
@@ -2930,6 +2980,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/models/block/field_ice.json",
                      f"assets/{MOD_ID}/chant/water_deep_mist.json",
                      f"assets/{MOD_ID}/chant/water_flood_flush.json",
+                     f"assets/{MOD_ID}/chant/water_waterfall.json",
+                     f"assets/{MOD_ID}/chant/short/water_waterfall.json",
                      f"assets/{MOD_ID}/chant/earth_fortress.json",
                      f"assets/{MOD_ID}/chant/earth_lance.json",
                      f"assets/{MOD_ID}/chant/earth_rock_bullet.json",
@@ -2965,7 +3017,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
-                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
+                    "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_waterfall", "gui/magic/water_icicle_break",
                     "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
@@ -3041,6 +3093,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "magic/runtime/FloodFront", "magic/runtime/FloodOrigin", "mixin/FloodSpreadMixin", "client/vfx/ClientFlood"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少水流类 {cls}")
+        for cls in ("magic/core/Waterfall", "magic/runtime/WaterfallFlow", "magic/runtime/Waterfalls",
+                    "magic/runtime/WaterfallView", "client/vfx/ClientWaterfall"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少水瀑实现 {cls}")
         for cls in ("magic/core/DeepMist", "magic/runtime/DeepMistField", "magic/runtime/DeepMistView",
                     "client/vfx/ClientDeepMist"):
             if f"{PKG}/{cls}.class" not in names:

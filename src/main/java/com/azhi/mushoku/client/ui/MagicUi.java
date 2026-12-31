@@ -62,6 +62,7 @@ public final class MagicUi {
             case Spell.BLIZZARD -> text("blizzard_hint", chant);
             case Spell.STORM -> text("storm_hint", chant);
             case Spell.LIGHTNING -> text("lightning_hint", chant);
+            case Spell.WATERFALL -> text("waterfall_hint", chant);
             case Spell.FLOOD -> text("flood_hint", chant);
             case Spell.DEEP_MIST -> text("mist_hint", chant);
             case Spell.STONE_CANNON -> text("stone_cannon_hint", chant);
