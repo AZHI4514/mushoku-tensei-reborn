@@ -1,3 +1,33 @@
+# HANDOFF · 龙卷｜2026-12-31
+
+## 当前状态
+
+**本支已完成，未合并、未推送。** D:/Develop/mtr-tornado 的 feature/tornado 由本地 main@4b9f814b 派生。功能提交 ff142bde，最新提交含交接。请在本树读 [NOTES](NOTES.md)、[RULES](RULES.md) 首段，后续历史不代表本轮授权。四项用户裁决已落实，无待确认玩法。
+
+[实拍四种天气](runs/tornado/sky.jpg) · [咏唱、旋涡、散场与旁观](runs/tornado/phases.jpg) · [K 面板和书](runs/tornado/pages.png) · [模式栏](docs/player-media/guide/tornado-modes.png) · [操作](README.md) · [规格](docs/specs/2026-12-31-tornado.md)
+
+用 `/mushoku spell learn @s wind_tornado` 授术，K 加入栏，V 选术，左 Alt 选雨、晴、雷雨、雪。主世界按住 R，发动时瞄准 48 格内的露天地面，耗魔 50。主世界全境实效 48 秒，后施覆盖并重新计时，始终恢复首次施放前的天气。天候服从所选模式，雪保留光照、承托、层数。龙卷不伤人、不吸人、不破块，原版雷雨可自然落雷。风系无公开咒文，已按用户授权补写八段中英咒文。
+
+## 已改文件
+
+- 29 术与 29 本书。Spell、SpellMode、SpellEffects、ModItems、PlayerChants 与 ChantPackets 接入风圣级，起手 v6，原有枚举次序保留，联机双方须同版。完整／截短／无咏唱为 400／160／10 刻，冷却 60／40／100 刻。MagicUi、PaperScreen、BookEffects、ModeHud、ModeLayout、ChantResources 与三幅新像素图接入 K、书、悬停与 HUD。
+- [TornadoWeather](src/main/java/com/azhi/mushoku/magic/runtime/TornadoWeather.java) 保存初始天气、独立计时与强度，主世界 SavedData 标识 mushoku_tensei_reborn_tornado。[TornadoView](src/main/java/com/azhi/mushoku/magic/runtime/TornadoView.java) 传模式、位置和起始刻，附在 Level 实例。四个 Tornado Mixin 仅在龙卷生效时调整原版降水、积雪温度门槛、雨声与画面。
+- [ClientTornado](src/main/java/com/azhi/mushoku/client/vfx/ClientTornado.java) 与 [tornado.fsh](src/main/resources/assets/mushoku_tensei_reborn/shaders/core/tornado.fsh) 处理掌前旋涡、接地风柱、卷云、深度和散场。参考图已移至 D:/BlockbenchAssets/magic_animate_effect/done/Tornado.webp。参考 orbital-laser@bd5351c 的 mod 部分，保留 MIT 声明。
+- [独立服用例](src/gameTest/java/com/azhi/mushoku/magic/runtime/TornadoGameTests.java)、ModeHudTest、[日常契约](tests/contracts.py)、[临时生存客户端驱动](dev/tornado/check.gradle)、dev/panel、dev/textbooks 与 AGENTS 已更新。要复核照片可直接用 `python dev/tornado/verify_tornado.py runs/tornadoCheck/22123e09-b383-4e5b-83b1-361674196c56`，无需重启。Pillow、NumPy 判图失败会传给 Gradle。
+
+## 待办
+
+按用户要求停在本支。仅预检，禁止自行合并或推送。[本支对 main](runs/tornado/preflight.log) 干净，主树两份设定改动无重叠。[同期预检](runs/tornado/conflicts.json) 分开列出已提交与未提交草稿。水蒸、物理障壁、水盾、强风和上级治愈相关分支仍会共改若干文件，以各分支届时实际状态为准。联调时保留所有新增书目与驱动入口，重新统计目录。治愈模式须与龙卷四档并存，起手用 v6，检查风系动作与咒文路由。主树未动，未进个人存档。未验真实公网多人、第三方天气模组或光影，重载核对了服务器序列化往返和实机落盘，未重启个人世界。
+
+## 踩过的坑
+
+- [独立服首轮](runs/tornado/games.log) 377/378。旧 PlayerSpellGameTests 手写 28 本漏掉新书，改由 SpellData 正式目录剔除测试两术，保留注册名、绑定、页签及顺序检查。[单场复验](runs/tornado/shelf-game.log)通过。[书架撤修](runs/tornado/proof.log)只撤目录读取即被快检定位，925 份输入还原。另加[环境场](runs/tornado/limits.log)等亮度实际达到 10 再验，不让未更新的光照放行。共 379 个不同场景分批通过。
+- [独立服撤修](runs/tornado/weather-proof.log)只撤首次天气保护，验证覆盖及存档重载时原倒计时错误，恢复后通过。另有[六项源码与四组实拍反证](runs/tornado/withdraw.log)，保留检查单撤再还原。隔离目录 C:/Users/AZHI/mtr-tornado-proof-1231，生产树从未回退。
+- [构建](runs/tornado/first-build.log)、[源码与 JAR 契约](runs/tornado/contract-jar.log)、[逐项对账](runs/tornado/audit.log)通过。单测[布局与模式 12](runs/tornado/layout.log)及其余 227 分开执行。[16 帧](runs/tornado/client.log)、[双语 36 组](runs/tornado/pages.log)、[十格](runs/tornado/bar.log)、[29 本封面](runs/tornado/coverpixels.log)、[59 组悬停](runs/tornado/hoverpixels.log)通过。正式包 404 类、234 资源与三套实机输出一致。
+- D 盘余量较小，本树 build 是指向 C:/Users/AZHI/mtr-tornado-output-1231 的本机目录联接。[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 `9dfcb184f4921c99094c80c9ae35e14c5b01f434e0e16794234cd80b2140a314`。证据只在本机 runs 目录，玩家说明里的实拍已入库。
+
+---
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

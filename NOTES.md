@@ -2,9 +2,15 @@
 
 ## 当前
 
-独立分支 feature/tornado，D:/Develop/mtr-tornado，main@4b9f814b。只预检，不合并、不推送。进度倒序，以下旧主线记录仅供追溯。
+**已完成，未合并、未推送。** 独立树 D:/Develop/mtr-tornado，分支 feature/tornado，基线本地 main@4b9f814b，功能 ff142bde。取分支最新提交含交接。四项裁决见 [RULES](RULES.md)。无待裁决或未完成的本支功能，等用户另行指示。以下旧主线记录仅供追溯。
+
+[四栏交接](HANDOFF.md) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [四种天候](runs/tornado/sky.jpg) · [施法阶段](runs/tornado/phases.jpg) · [K 与书](runs/tornado/pages.png) · [最终冲突预检](runs/tornado/preflight.log)
 
 ### 龙卷进度
+
+- 71/90｜[六项源码与四组图像反证](runs/tornado/withdraw.log)分别命中原目标，恢复后均通过。[只撤初始天候保护](runs/tornado/weather-proof.log)使真实独立服命中原天气与独立倒计时断言，恢复同场通过，928 份输入还原。未测试真实双人公网、第三方天气模组或外置光影，未进个人存档。
+
+- 71/90｜ff142bde 对 main@4b9f814b [无冲突](runs/tornado/preflight-initial.log)，主树未提交的种族、魔物设定不重叠。五个同期分支或草稿与本支共改，详见[逐文件清单](runs/tornado/conflicts.json)。[对账](runs/tornado/audit.log)确认 JAR 的 404 类、234 资源等同三套实机输出，239 单测、379 个独立服不同场景分批通过。
 
 - 60/90｜[补充场](runs/tornado/limits.log)通过，独立服累计 379 个不同场景。实测亮度≥10、空中无承托、积雪层数 0、重置天气、猪无位移伤害、下界及末地拒施。已补天候、材质和实拍契约，[成品对账](runs/tornado/contract-jar.log)通过。
 
