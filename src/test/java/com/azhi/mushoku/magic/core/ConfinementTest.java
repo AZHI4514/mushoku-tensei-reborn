@@ -69,7 +69,9 @@ class ConfinementTest {
                     1, 1, 1, "chant", Spell.WATER_EFFECT);
             assertEquals(rank != Spell.Rank.BEGINNER, breaksShield(bolt));
             assertEquals(rank == Spell.Rank.BEGINNER ? 0 : 24, shieldAttackRange(bolt));
-            for (var utility : java.util.List.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.FLOOD)) {
+            for (var utility : java.util.List.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.FLOOD,
+                    Spell.ICE_FORTRESS, Spell.ICE_PILLAR, Spell.WATER_SPLASH, Spell.WATERFALL,
+                    Spell.SQUALL, Spell.TORNADO, Spell.WIND_BLAST, Spell.WATER_SHIELD)) {
                 var spell = new Spell("test:support", "test", Spell.School.EARTH, rank,
                         1, 1, 1, "chant", utility);
                 assertFalse(breaksShield(spell), utility + " at " + rank);

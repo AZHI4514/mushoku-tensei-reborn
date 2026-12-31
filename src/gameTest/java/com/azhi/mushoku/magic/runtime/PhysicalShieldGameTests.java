@@ -247,9 +247,113 @@ public class PhysicalShieldGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "gametest_exodus", batch = "shield_melee")
+    public static void iceBladeCannotCutAcrossEitherFace(GameTestHelper h) {
+        var at = centre(h);
+        var view = shield(h, at);
+        try {
+            for (int sign : new int[]{-1, 1}) {
+                var caster = player(h, at.add(0, 0, 4 - sign), Spell.ICE_BLADE, SILENT);
+                var victim = pig(h, at.add(0, 0, 4 + sign));
+                PlayerChants.start(caster);
+                advance(caster, 5);
+                h.assertTrue(IceBladeCast.active(caster), "Missing paid blade");
+                caster.attack(victim);
+                // The blade handler can also run before the generic melee listener.
+                IceBladeCast.attack(new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(caster, victim));
+                h.assertTrue(victim.getHealth() == 10 && view.equals(ConfinementData.get(h.getLevel()).find(view.id())),
+                        "Ice Blade crossed physical shield " + sign);
+                victim.setPos(caster.position().add(1, 0, 0));
+                caster.attack(victim);
+                h.assertTrue(victim.getHealth() == 4, "Blocked swing consumed the same-side hit " + sign);
+                victim.discard();
+            }
+        } finally {
+            remove(h, view);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "shield_aim")
+    public static void supportRaysSeeGroundBeyondShield(GameTestHelper h) {
+        var at = centre(h);
+        var view = shield(h, at);
+        var caster = player(h, at, Spell.WATERFALL, SILENT);
+        var ground = h.absolutePos(CENTRE.south(9).below());
+        var level = h.getLevel();
+        try {
+            level.setBlockAndUpdate(ground, Blocks.STONE.defaultBlockState());
+            caster.setXRot((float) Math.toDegrees(Math.atan2(caster.getEyeHeight(), 9)));
+            h.assertTrue(ground.above().equals(Waterfalls.aim(caster)), "Waterfall locked on the physical shield");
+            h.assertTrue(ground.above().north().west().equals(IcePillarData.aim(caster)),
+                    "Ice Pillar lost the far ground to a physical shield");
+            PlayerChants.start(caster);
+            advance(caster, 6);
+            h.assertTrue(Waterfalls.get(level).supplying(ground.above(), level.getGameTime())
+                    && view.equals(ConfinementData.get(level).find(view.id())), "Paid waterfall lost outlet or broke shield");
+        } finally {
+            remove(h, view);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "shield_splash")
+    public static void splashCrossesShieldButStopsAtStone(GameTestHelper h) {
+        var at = centre(h);
+        var view = shield(h, at);
+        var caster = player(h, at, Spell.WATER_SPLASH, SILENT);
+        var victim = pig(h, at.add(0, 0, 6));
+        var hidden = pig(h, at.add(3, 0, 6));
+        try {
+            h.setBlock(CENTRE.south(2).below(), Blocks.STONE);
+            h.setBlock(CENTRE.south(5).east(2), Blocks.STONE);
+            caster.setXRot((float) Math.toDegrees(Math.atan2(caster.getEyeHeight(), 2)));
+            PlayerChants.start(caster);
+            advance(caster, 6);
+            h.assertTrue(WaterFilm.wet(victim) && !WaterFilm.wet(hidden), "Splash confused shield with stone");
+            h.assertTrue(view.equals(ConfinementData.get(h.getLevel()).find(view.id())), "Splash broke physical shield");
+        } finally {
+            remove(h, view);
+            victim.discard();
+            hidden.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "zero_seal")
+    public static void absoluteZeroLocksOnlyTheNearestOfBothKinds(GameTestHelper h) {
+        var at = centre(h);
+        var data = ConfinementData.get(h.getLevel());
+        for (boolean closerShield : List.of(false, true)) {
+            var caster = player(h, at, Spell.ABSOLUTE_ZERO, SILENT);
+            PlayerMana.setCap(caster, 300);
+            PlayerMana.fill(caster);
+            var wall = shield(h, at.add(0, 0, closerShield ? -8 : -14));
+            var prison = seal(h, at.add(0, 0, closerShield ? 14 : 8), UUID.randomUUID());
+            var near = closerShield ? wall : prison;
+            var far = closerShield ? prison : wall;
+            try {
+                h.setBlock(CENTRE.north(3).above(), Blocks.OBSIDIAN);
+                h.setBlock(CENTRE.south(3).above(), Blocks.OBSIDIAN);
+                PlayerChants.start(caster);
+                advance(caster, 19);
+                h.assertTrue(data.find(near.id()) != null && data.find(far.id()) != null, "Premature unseal");
+                caster.setPos(at.add(0, 0, closerShield ? 4 : -4));
+                advance(caster, 1);
+                h.assertTrue(data.find(near.id()) == null && data.find(far.id()) != null
+                        && caster.getData(PlayerMana.MANA) == 150, "Wrong nearest origin, physical=" + closerShield);
+            } finally {
+                remove(h, wall);
+                remove(h, prison);
+            }
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "gametest_exodus")
     public static void shippedBreakersAndOverlappingPrisonStayDistinct(GameTestHelper h) {
-        var attacks = Set.of(Spell.ICICLE_BREAK, Spell.ICICLE_FIELD, Spell.ICICLE_EDGE, Spell.BLIZZARD,
+        var attacks = Set.of(Spell.WATER_CANNON, Spell.ICE_LANCE, Spell.ABSOLUTE_ZERO,
+                Spell.ICICLE_BREAK, Spell.ICICLE_FIELD, Spell.ICICLE_EDGE, Spell.BLIZZARD,
                 Spell.STORM, Spell.LIGHTNING, Spell.SONIC_BOOM, Spell.SONIC_BLAST, Spell.EX_FLAME, Spell.EXODUS,
                 Spell.FLAMETHROWER, Spell.PILLAR, Spell.STONE_CANNON, Spell.HEDGEHOG, Spell.SANDSTORM);
         var catalog = SpellData.catalog();
