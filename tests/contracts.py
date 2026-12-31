@@ -36,6 +36,7 @@ STORM_ART = ("gui/magic/cumulonimbus", "storm/cloud", "storm/rain", "storm/scorc
 SHADERS = {
     "sonic_blast": ({"SceneDepth", "SceneColor", "Cover"}, {"Base", "Axis", "Right", "Motion"}),
     "fireball_burst": (set(), set()),
+    "water_splash": (set(), set()),
     "flame_slice": (set(), {"Motion"}),
     "confinement": ({"Sampler0"}, {"SealCenter", "SealPhase"}),
     "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
@@ -554,7 +555,7 @@ DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
-    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
+    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "WATER_SPLASH": "splash_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "STONE_CANNON": "stone_cannon_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
@@ -596,11 +597,14 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
             for surface, width in (("书页 390", 16), ("K 面板 320", 17), ("书页 640", 22)):
                 if len(rock) % width == 1 or any(rock[i] in "，、。" for i in range(width, len(rock), width)):
                     errors.append(f"石弹中文{surface} 宽有孤字或行首标点")
-        edge = translations.get(f"ui.{MOD_ID}.edge_hint", "").partition("%s")[2].strip()
-        if re.fullmatch(r"[一-鿿，、。]+", edge) and any(
-                len(edge) % width in (1, 2) or any(c in "，、。" for c in edge[width::width])
-                for width in (16, 17, 22, 23)):
-            errors.append("冰霜刃中文 K 面板或书页可能遗留孤字或标点")
+        # The longer combo text wraps after the key. Measured at 640 (22/30), 390
+        # (16/24) and 320 (24/17) in the book and K panel, both R and F8.
+        for key, name in (("splash_hint", "水蒸"), ("edge_hint", "冰霜刃")):
+            suffix = translations.get(f"ui.{MOD_ID}.{key}", "").partition("%s")[2].strip()
+            if re.fullmatch(r"[一-鿿，、。]+", suffix):
+                for width in (16, 17, 22, 23, 24, 30):
+                    if len(suffix) % width in (1, 2) or any(c in "，、。" for c in suffix[width::width]):
+                        errors.append(f"{name}中文介绍在每行 {width} 字时有孤字或行首标点")
         # On the 320-wide K panel 17 CJK glyphs fit after the key moves to its own line.
         icicles = translations.get(f"ui.{MOD_ID}.icicle_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", icicles) and len(icicles) % 17 in (1, 2):
@@ -744,6 +748,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "earth_rock_bullet",
     "water_icicle_edge",
     "water_icicle_field",
+    "water_splash",
 )
 
 
@@ -824,6 +829,50 @@ def check_sandstorm(root: Path) -> list[str]:
             errors.append("沙暴实机须自动检查画面并把失败传给 runClient")
     except (OSError, KeyError, IndexError, ValueError, TypeError) as exc:
         errors.append(f"沙暴资源或注册缺失 {exc}")
+    return errors
+
+
+def check_water_splash(root: Path) -> list[str]:
+    """Keep the short cast, combo routes and actual-client fixtures in step."""
+    errors = []
+    src = root / "src/main/java" / PKG
+    assets = root / "src/main/resources/assets" / MOD_ID
+
+    def code(path):
+        return "".join(JAVA_NON_CODE.sub(" ", path.read_text(encoding="utf-8")).split())
+
+    try:
+        key = f"{MOD_ID}:water_splash"
+        data = json.loads((root / f"src/main/resources/data/{MOD_ID}/spell/water_splash.json").read_text("utf-8"))
+        if data != dict(id=key, name=f"spell.{MOD_ID}.water_splash", school="water", rank="intermediate",
+                        mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=key):
+            errors.append("水蒸应为水中级，12 魔、160/10 刻、同名效果")
+        art = (assets / "textures/gui/magic/water_splash.png").read_bytes()
+        if art[16:24] != (96).to_bytes(4, "big") * 2:
+            errors.append("水蒸插图须为 96×96")
+        effects = (src / "client/ui/BookEffects.java").read_text("utf-8")
+        detail = "".join(effects.split()).partition("caseSpell.WATER_SPLASH->")[2].partition(";")[0]
+        if not all(token in detail for token in ('blocks("range",WaterSplash.RANGE)', 'blocks("radius",WaterSplash.RADIUS)',
+                'time("water_film",WaterSplash.DURATION)', 'time("wet_freeze",WaterSplash.FREEZE)')):
+            errors.append("水蒸悬停须区分射程、半径、水膜时长和冰术定身时长")
+        for owner in ("IceSmashEntity", "IcicleEdgeEntity"):
+            route = code(src / f"magic/runtime/{owner}.java")
+            if not re.search(r"target[.]hurt[(][^;]+[)][)]WaterFilm[.]freezeWet[(]target[)];", route):
+                errors.append(f"{owner} 应仅在伤害被接受后触发水膜定身")
+        if "WaterFilm::wet" not in code(src / "magic/runtime/IcicleFieldCast.java"):
+            errors.append("冰结领域缺少水膜优先冻结入口")
+        # A normal NeoForge FakePlayer always denies PvP, so the positive sample would
+        # silently exercise only the no-hit branch. Keep the denial as a separate control.
+        probe = code(root / "dev/splash/java/SplashCheck.java")
+        if not all(part in probe for part in ("booleancanHarmPlayer(Playertarget){returntarget==p;}",
+                "other.canHarmPlayer(p)&&IceSmashEntity.launch(other)", "&&denied&&permitted&&sawBind&&released")):
+            errors.append("水蒸实机缺少允许攻击本机玩家的测试施法者或拒绝对照")
+        tests = code(root / "src/gameTest/java" / PKG / "magic/runtime/WaterSplashGameTests.java")
+        bind = tests.partition("voidsplashSmashBindsExactlyFortyTicks(")[2].partition("@GameTest")[0]
+        if bind.count("wet.move(MoverType.SELF,") != 2 or "wet.distanceToSqr(anchor)>.001" not in bind:
+            errors.append("禁 AI 的村民不按速度行走，须在定身中和解冻后实际移动并核对位置")
+    except (OSError, ValueError) as exc:
+        errors.append(f"水蒸资源或实机检查缺失 {exc}")
     return errors
 
 
@@ -1288,6 +1337,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
     shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
+    shipped.append(("水蒸", "water_splash", "12", "—", "24"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
@@ -1394,7 +1444,7 @@ def check_chant_reload(source: Path, expected: set[str], timings: dict) -> list[
     compact = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", loader))
     choice = compact.partition("loaded.put(spell,")[2].partition("?newChantWords(text,text):ChantWords.of(text)")[0]
     intact = set(re.findall(r"id\.equals\(Spell\.(\w+)\)", choice))
-    required = {"FLOOD", "ICICLE_EDGE", "ICICLE_FIELD"}
+    required = {"FLOOD", "ICICLE_EDGE", "ICICLE_FIELD", "WATER_SPLASH"}
     if intact != required or "?newChantWords(text,text):ChantWords.of(text)" not in compact:
         errors.append(f"两档共用截短咒文应为 {sorted(required)}，实际 {sorted(intact)}")
     # A listed spell can still be skipped at reload if its line count or clock fell back to default.
@@ -1504,6 +1554,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
                 ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
                 ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
                 ("ICICLE_EDGE", "water_icicle_edge", "edgeProgress", "IcicleEdgeRenderer"),
+                ("WATER_SPLASH", "water_splash", "splashProgress", "ClientWaterSplash"),
                 ("ICICLE_FIELD", "water_icicle_field", "fieldProgress", "ClientField")):
             body = chant.partition(f" {method}(")[2].partition("}")[0]
             selectors = re.findall(r"(\w+)\.equals\(motion\.effect\(\)\)", body)
@@ -1581,6 +1632,7 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     samples = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], hover)
     samples = dict(re.findall(r'Map\.entry\(\s*Spell\.(\w+)\s*,\s*"([\d. ]+)"\s*\)', samples))
     for spell, name, expected in (
+            ("WATER_SPLASH", "水蒸", "32 6 24 2"),
             ("ICICLE_FIELD", "冰结领域", "1 1 32 6 5 24"),
             ("SONIC_BLAST", "爆音冲击波", "15 32 15 40 3 7"),
             ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
@@ -1809,6 +1861,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
+            ("water_splash", "WATER_SPLASH", "WaterSplashCast::activate"),
             ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
@@ -1923,6 +1976,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
                           ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
+                          ("WATER_SPLASH", "WaterSplash"),
                           ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
@@ -2351,6 +2405,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_full_timing_sources(root, spell_dir))
     errors.extend(check_ex_flame(root))
     errors.extend(check_rock_bullet(root))
+    errors.extend(check_water_splash(root))
     errors.extend(check_icicle_field(root))
     errors.extend(check_ice_smash(root))
     errors.extend(check_fireball(root))
@@ -2462,6 +2517,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
+                                  ("water_splash", 160, 3),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
@@ -2494,6 +2550,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 if (zh != "微火啊，聚于掌心。融去积雪，驱散寒意。灼热手！"
                         or en != "Little flame, gather in my palm. Melt the snow and banish the chill. Heat Hand!"):
                     errors.append("灼热手应使用项目补写的三句双语咒文")
+            if name == "water_splash":
+                en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
+                zh = "".join(row["zh"] for row in rows)
+                bible = (root / "docs/setting-bible/魔术设定.md").read_text(encoding="utf-8").replace(chr(160), " ")
+                if f'水蒸 Water Splash（截短咏唱）："{en}" →「{zh}」' not in bible:
+                    errors.append("水蒸双语咏文须与设定原文一致")
             if name == "water_icicle_edge":
                 en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
                 zh = "".join(row["zh"] for row in rows)
@@ -2925,6 +2987,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/wind_sonic_blast.json",
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
                      f"assets/{MOD_ID}/chant/water_icicle_edge.json",
+                     f"assets/{MOD_ID}/chant/water_splash.json",
                      f"assets/{MOD_ID}/chant/water_icicle_field.json",
                      f"assets/{MOD_ID}/blockstates/field_ice.json",
                      f"assets/{MOD_ID}/models/block/field_ice.json",
@@ -2966,7 +3029,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
-                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/water_splash", "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
                     "gui/magic/earth_pillar", "entity/earth_pillar",

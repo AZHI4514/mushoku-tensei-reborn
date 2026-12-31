@@ -3,6 +3,9 @@ package com.azhi.mushoku.magic.runtime;
 import com.azhi.mushoku.magic.core.IcicleField;
 import com.azhi.mushoku.registry.ModBlocks;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +30,7 @@ final class IcicleFieldCast {
     private final ServerLevel level;
     private final BlockPos center;
     private final long born;
+    private final Set<IcicleField.Column> early = new HashSet<>();
     private int next;
 
     private IcicleFieldCast(ServerPlayer caster, BlockPos center) {
@@ -34,6 +38,31 @@ final class IcicleFieldCast {
         this.level = caster.serverLevel();
         this.center = center;
         born = level.getGameTime();
+        // Snapshot the wet occupants once. A column moved to the first front is never
+        // scheduled again, even if a rescuer digs it out before its normal arrival.
+        var area = new AABB(center).inflate(IcicleField.RADIUS, 0, IcicleField.RADIUS)
+                .expandTowards(0, IcicleField.HEIGHT - 1, 0);
+        for (var wet : level.getEntities(caster, area, WaterFilm::wet)) {
+            var box = wet.getBoundingBox().deflate(1e-6);
+            for (int age = 1; age <= IcicleField.SPREAD; age++) {
+                for (var column : IcicleField.front(age)) {
+                    if (box.intersects(columnBox(column))) early.add(column);
+                }
+            }
+        }
+    }
+
+    private AABB columnBox(IcicleField.Column column) {
+        return new AABB(center.offset(column.x(), 0, column.z())).expandTowards(0, column.height() - 1, 0);
+    }
+
+    private List<IcicleField.Column> front(int age) {
+        var normal = IcicleField.front(age);
+        if (early.isEmpty()) return normal;
+        if (age > 0) return normal.stream().filter(column -> !early.contains(column)).toList();
+        var first = new ArrayList<>(normal);
+        first.addAll(early);
+        return first;
     }
 
     static boolean activate(ServerPlayer caster) {
@@ -122,10 +151,10 @@ final class IcicleFieldCast {
         var writes = new ArrayList<Cell>();
         var renew = new ArrayList<BlockPos>();
         var tops = new ArrayList<BlockPos>();
-        for (var column : IcicleField.front(age)) {
+        for (var column : front(age)) {
             var base = center.offset(column.x(), 0, column.z());
             if (!level.hasChunksAt(BlockPos.min(center, base), BlockPos.max(center, base)) || !visible(base)) continue;
-            if (caster.getBoundingBox().intersects(new AABB(base).expandTowards(0, column.height() - 1, 0))) continue;
+            if (caster.getBoundingBox().intersects(columnBox(column))) continue;
             BlockPos top = null;
             for (int y = 0; y < column.height(); y++) {
                 var pos = base.above(y);
@@ -155,7 +184,9 @@ final class IcicleFieldCast {
         for (var pos : renew) data.extend(pos, until);
         if (!writes.isEmpty()) data.freeze.encased(level, center);
         if (!tops.isEmpty()) {
-            FieldBloom.send(level, center, tops);
+            // Many soaked entities can put more than the codec's 64 tips on the first front.
+            for (int i = 0; i < tops.size(); i += FieldBloom.MAX_TOPS)
+                FieldBloom.send(level, center, tops.subList(i, Math.min(i + FieldBloom.MAX_TOPS, tops.size())));
             if (age % 4 == 0) level.playSound(null, center, SoundEvents.AMETHYST_BLOCK_CHIME,
                     SoundSource.PLAYERS, 1f, .65f + .065f * age);
         }

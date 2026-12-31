@@ -43,6 +43,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.STORM, "storm_hint"),
             Map.entry(Spell.SONIC_BLAST, "sonic_hint"),
             Map.entry(Spell.ICICLE_FIELD, "field_hint"),
+            Map.entry(Spell.WATER_SPLASH, "splash_hint"),
             Map.entry(Spell.ICICLE_BREAK, "icicle_hint"),
             Map.entry(Spell.ICICLE_EDGE, "edge_hint"),
             Map.entry(Spell.BLIZZARD, "blizzard_hint"),
@@ -85,6 +86,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "iceSmash" -> Spell.ICE_SMASH;
             case "sonic" -> Spell.SONIC_BLAST;
             case "field" -> Spell.ICICLE_FIELD;
+            case "splash" -> Spell.WATER_SPLASH;
             case "icicle" -> Spell.ICICLE_BREAK;
             case "edge" -> Spell.ICICLE_EDGE;
             case "lightning" -> Spell.LIGHTNING;
@@ -109,7 +111,9 @@ final class PanelCheckDescriptions extends GuiGraphics {
     static String check(Minecraft mc, Path directory, Path evidence) throws IOException {
         var catalog = load(directory);
         var chapter = chapter();
-        var samples = catalog.all().stream().filter(s -> chapter == null || chapter.equals(s.id())).toList();
+        var samples = catalog.all().stream().filter(s -> chapter == null || chapter.equals(s.id())
+                || Spell.WATER_SPLASH.equals(chapter) && (Spell.ICE_SMASH.equals(s.id()) || Spell.ICICLE_EDGE.equals(s.id())))
+                .toList();
         if (samples.isEmpty()) throw new AssertionError("No matching spells");
         var chant = mapping(mc, "chant");
         var mode = mapping(mc, "fortress_mode");

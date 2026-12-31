@@ -31,7 +31,7 @@ public final class ChantResources {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
             for (String id : List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
-                    Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD, Spell.BLIZZARD,
+                    Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD, Spell.WATER_SPLASH, Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING,
                     Spell.ROCK_BULLET, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
                     Spell.FORTRESS, Spell.HEDGEHOG, Spell.SANDSTORM,
@@ -49,7 +49,7 @@ public final class ChantResources {
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM, Spell.SANDSTORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
-                        case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD -> 160;
+                        case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD, Spell.WATER_SPLASH -> 160;
                         default -> 100;
                     };
                     int expectedLines = switch (id) {
@@ -63,6 +63,7 @@ public final class ChantResources {
                         throw new IllegalArgumentException("Incomplete chant");
                     // Only a shortened verse is attested for these spells. Scale it to both clocks.
                     loaded.put(spell, id.equals(Spell.FLOOD) || id.equals(Spell.ICICLE_EDGE) || id.equals(Spell.ICICLE_FIELD)
+                            || id.equals(Spell.WATER_SPLASH)
                             ? new ChantWords(text, text) : ChantWords.of(text));
                 } catch (Exception error) {
                     LogUtils.getLogger().error("Cannot display chant {}", path, error);

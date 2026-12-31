@@ -17,10 +17,11 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** Short-lived highlights. The ice itself is synchronized by the normal block packets. */
 public record FieldBloom(ResourceLocation dimension, long born, BlockPos center, List<BlockPos> tops)
         implements CustomPacketPayload {
+    static final int MAX_TOPS = 64;
     private static final Type<FieldBloom> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "field_bloom"));
     private static final StreamCodec<RegistryFriendlyByteBuf, FieldBloom> CODEC = StreamCodec.composite(
             ResourceLocation.STREAM_CODEC, FieldBloom::dimension, ByteBufCodecs.VAR_LONG, FieldBloom::born,
-            BlockPos.STREAM_CODEC, FieldBloom::center, BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(64)),
+            BlockPos.STREAM_CODEC, FieldBloom::center, BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_TOPS)),
             FieldBloom::tops, FieldBloom::new);
 
     @Override public Type<FieldBloom> type() { return TYPE; }

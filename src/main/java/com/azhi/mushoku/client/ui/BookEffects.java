@@ -14,6 +14,7 @@ import com.azhi.mushoku.magic.core.IcicleField;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
+import com.azhi.mushoku.magic.core.WaterSplash;
 import com.azhi.mushoku.magic.core.earth.FortressPlan;
 import com.azhi.mushoku.magic.core.earth.HedgehogPlan;
 import com.azhi.mushoku.magic.core.earth.LancePlan;
@@ -66,6 +67,9 @@ record BookEffects(Component left, Component right) {
                     row(blocks("above", DeepMistField.ABOVE), blocks("below", DeepMistField.BELOW)),
                     row(time("spread", DeepMist.SPREAD), time("fade", DeepMist.DISSIPATE)),
                     row(blocks("detection", DeepMistField.DETECTION_DISTANCE), Component.empty()));
+            case Spell.WATER_SPLASH -> List.of(
+                    row(blocks("range", WaterSplash.RANGE), blocks("radius", WaterSplash.RADIUS)),
+                    row(time("water_film", WaterSplash.DURATION), time("wet_freeze", WaterSplash.FREEZE)));
             case Spell.ICICLE_FIELD -> List.of(
                     row(value("freeze_damage", IcicleField.DAMAGE, DAMAGE), time("hit_interval", IcicleField.DAMAGE_INTERVAL)),
                     row(blocks("range", IcicleField.RANGE), blocks("radius", IcicleField.RADIUS)),

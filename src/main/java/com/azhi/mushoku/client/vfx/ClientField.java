@@ -6,6 +6,7 @@ import com.azhi.mushoku.client.FirstPersonCastEffects;
 import com.azhi.mushoku.magic.runtime.CastAnchor;
 import com.azhi.mushoku.magic.runtime.FieldBloom;
 import com.azhi.mushoku.magic.runtime.FieldFreeze;
+import com.azhi.mushoku.magic.runtime.WaterFilm;
 import com.azhi.mushoku.registry.ModBlocks;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
@@ -43,7 +44,7 @@ public final class ClientField {
                 (g, delta) -> {
                     var mc = Minecraft.getInstance();
                     if (mc.player == null || mc.options.hideGui || mc.getCameraEntity() != mc.player
-                            || !mc.options.getCameraType().isFirstPerson() || !FieldFreeze.trapped(mc.player)) return;
+                            || !mc.options.getCameraType().isFirstPerson() || !(FieldFreeze.trapped(mc.player) || WaterFilm.frozen(mc.player))) return;
                     RenderSystem.enableBlend();
                     g.setColor(.84f, .96f, 1f, .84f);
                     g.blit(FROST, 0, 0, 0, 0f, 0f, g.guiWidth(), g.guiHeight(), g.guiWidth(), g.guiHeight());
@@ -53,7 +54,7 @@ public final class ClientField {
     }
 
     @SubscribeEvent public static void input(MovementInputUpdateEvent event) {
-        if (!FieldFreeze.trapped(event.getEntity())) return;
+        if (!FieldFreeze.trapped(event.getEntity()) && !WaterFilm.frozen(event.getEntity())) return;
         var input = event.getInput();
         input.forwardImpulse = input.leftImpulse = 0;
         input.up = input.down = input.left = input.right = input.jumping = input.shiftKeyDown = false;

@@ -20,6 +20,7 @@ public final class ModItems {
             book(Spell.School.WATER, Spell.ICICLE_BREAK),
             book(Spell.School.WATER, Spell.ICICLE_EDGE),
             book(Spell.School.WATER, Spell.ICICLE_FIELD),
+            book(Spell.School.WATER, Spell.WATER_SPLASH),
             book(Spell.School.WATER, Spell.BLIZZARD),
             book(Spell.School.WATER, Spell.STORM),
             book(Spell.School.WATER, Spell.LIGHTNING),
