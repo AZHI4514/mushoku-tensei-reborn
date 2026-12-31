@@ -8,9 +8,27 @@ from PIL import Image
 ART = Path("src/main/resources/assets/mushoku_tensei_reborn/textures/gui/magic/water_icicle_edge.png")
 
 
+def verify_breach(path):
+    # Fixed dusk camera. The cut should expose the cool stone backing, with warm birch on both sides.
+    # This also rejects old successful captures in which the blade stopped at the wooden facade.
+    for name in ("cancel", "after"):
+        frame = Image.open(path / (name + ".png")).convert("RGB")
+        for x0, x1 in ((474, 520), (584, 696), (760, 806)):
+            patch = frame.crop((x0, 340, x1, 354))
+            stone = name == "after" and x0 == 584
+            pixels = patch.get_flattened_data() if hasattr(patch, "get_flattened_data") else patch.getdata()
+            matches = sum((b - r if stone else r - b) > 3 for r, _, b in pixels)
+            total = patch.width * patch.height
+            material = "exposed stone" if stone else "uncut birch"
+            print(name, x0, material, f"{matches}/{total}")
+            if matches < total * .65:
+                raise SystemExit(f"{name} missing {material} at x={x0}")
+
+
 def verify(path):
     if not (path / "result.txt").read_text(encoding="utf-8").startswith("PASS "):
         raise SystemExit("No passing EdgeCheck run")
+    verify_breach(path)
     art = Image.open(ART).convert("RGBA").resize((40, 40), Image.Resampling.NEAREST)
     opaque = [(x, y, art.getpixel((x, y))[:3]) for x in range(40) for y in range(40)
               if art.getpixel((x, y))[3]]

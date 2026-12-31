@@ -5,9 +5,9 @@ import com.azhi.mushoku.magic.core.CastGeometry;
 import com.azhi.mushoku.magic.core.IcicleEdge;
 import com.azhi.mushoku.magic.core.IcicleEdge.Sweep;
 import com.azhi.mushoku.registry.ModEntities;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -21,8 +21,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
@@ -30,22 +28,18 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** The server advances a single five-block front. The client spins its mesh independently of packet rate. */
 public final class IcicleEdgeEntity extends SpellProjectile {
     private static final ResourceKey<DamageType> WATER = ResourceKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "water"));
-    private static final TagKey<Block> CUTTABLE = TagKey.create(Registries.BLOCK,
-            ResourceLocation.fromNamespaceAndPath(Mushoku.MOD_ID, "icicle_edge_cuttable"));
     private static final EntityDataAccessor<Float> YAW =
             SynchedEntityData.defineId(IcicleEdgeEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> TRAVEL =
@@ -135,12 +129,22 @@ public final class IcicleEdgeEntity extends SpellProjectile {
 
     private record Cut(double distance, BlockPos pos, BlockState state) {}
 
+    private double contact(ServerLevel level, Sweep sweep, CollisionContext context, BlockPos pos, BlockState state) {
+        if (state.isAir() || state == state.getFluidState().createLegacyBlock()) return IcicleEdge.MISS;
+        var shape = state.getCollisionShape(level, pos, context);
+        // A torch, for example, has an outline but no solid collision shape.
+        if (shape.isEmpty()) shape = state.getShape(level, pos, context);
+        double distance = IcicleEdge.MISS;
+        for (var box : shape.toAabbs()) distance = Math.min(distance, contact(sweep, box.move(pos)));
+        return distance;
+    }
+
     private double cut(ServerLevel level, ServerPlayer owner, Sweep sweep, AABB bounds) {
         var min = BlockPos.containing(bounds.getMinPosition()).below();
         var max = BlockPos.containing(bounds.getMaxPosition());
         if (!level.hasChunksAt(min, max)) return 0;
         var context = CollisionContext.of(this);
-        var cuts = new ArrayList<Cut>();
+        var cuts = new PriorityQueue<>(Comparator.comparingDouble(Cut::distance).thenComparing(Cut::pos));
         double stop = IcicleEdge.MISS;
         // Find the earliest obstruction across the entire width before allowing any removals.
         for (var cursor : BlockPos.betweenClosed(min, max)) {
@@ -148,43 +152,38 @@ public final class IcicleEdgeEntity extends SpellProjectile {
             var magic = ConfinementData.collision(level, pos, context, EarthCollision.at(level, pos, Shapes.empty()));
             for (var box : magic.toAabbs()) stop = Math.min(stop, contact(sweep, box.move(pos)));
             var state = level.getBlockState(pos);
-            if (state.isAir()) continue;
-            double distance = IcicleEdge.MISS;
-            for (var box : state.getCollisionShape(level, pos, context).toAabbs())
-                distance = Math.min(distance, contact(sweep, box.move(pos)));
+            double distance = contact(level, sweep, context, pos, state);
             if (distance == IcicleEdge.MISS) continue;
-            if (!canCut(level, owner, sweep, context, pos, state)) stop = Math.min(stop, distance);
+            if (!canCut(level, owner, pos, state)) stop = Math.min(stop, distance);
             else cuts.add(new Cut(distance, pos, state));
         }
-        cuts.sort(Comparator.comparingDouble(Cut::distance));
-        for (var hit : cuts) {
+        while (!cuts.isEmpty()) {
+            var hit = cuts.remove();
             if (hit.distance >= stop - EPS) break;
-            // Neighbour updates and other mods may replace a block while processing an earlier cut.
-            if (level.getBlockState(hit.pos) != hit.state
-                    || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, hit.pos, hit.state, owner)).isCanceled()
+            var current = level.getBlockState(hit.pos);
+            if (current != hit.state) {
+                // Breaking a neighbour can detach a torch or reshape a connected pane.
+                // Re-sort its actual contact, but never approve a replacement block.
+                if (current.isAir() || current == current.getFluidState().createLegacyBlock()) continue;
+                if (!current.is(hit.state.getBlock()) || !canCut(level, owner, hit.pos, current)) return hit.distance;
+                double distance = contact(level, sweep, context, hit.pos, current);
+                if (distance < stop) cuts.add(new Cut(distance, hit.pos, current));
+                continue;
+            }
+            if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, hit.pos, hit.state, owner)).isCanceled()
                     || level.getBlockState(hit.pos) != hit.state
-                    || !canCut(level, owner, sweep, context, hit.pos, hit.state)
+                    || !canCut(level, owner, hit.pos, hit.state)
                     || !level.destroyBlock(hit.pos, true, owner)) return hit.distance;
         }
         return stop;
     }
 
-    private boolean canCut(ServerLevel level, ServerPlayer owner, Sweep sweep, CollisionContext context,
-                           BlockPos pos, BlockState state) {
-        if (!state.is(CUTTABLE) || state.is(BlockTags.MINEABLE_WITH_PICKAXE) || state.is(Tags.Blocks.ORES)
-                || state.hasBlockEntity() || state.getDestroySpeed(level, pos) < 0 || !owner.mayBuild()
-                || !owner.mayInteract(level, pos) || !level.getWorldBorder().isWithinBounds(pos)
-                || level.captureBlockSnapshots || level.restoringBlockSnapshots) return false;
-        // Both cells fit within two block diagonals, even across a tick boundary.
-        var extended = new Sweep(sweep.aim(), sweep.step() + 2 * Math.sqrt(3));
-        for (var offset : sweep.backingLayer()) {
-            var behind = pos.offset(offset.x(), offset.y(), offset.z());
-            if (!level.hasChunkAt(behind) || !level.getWorldBorder().isWithinBounds(behind)) return false;
-            for (var part : level.getBlockState(behind).getCollisionShape(level, behind, context).toAabbs()) {
-                if (contact(extended, part.move(behind)) != IcicleEdge.MISS) return false;
-            }
-        }
-        return true;
+    private static boolean canCut(ServerLevel level, ServerPlayer owner, BlockPos pos, BlockState state) {
+        // Apply survival empty-hand rules even to a creative caster holding a pickaxe.
+        // Level.destroyBlock uses the empty tool for loot, including glass with no drops.
+        return !state.hasBlockEntity() && !state.requiresCorrectToolForDrops() && state.getDestroySpeed(level, pos) >= 0
+                && owner.mayBuild() && owner.mayInteract(level, pos) && level.getWorldBorder().isWithinBounds(pos)
+                && !level.captureBlockSnapshots && !level.restoringBlockSnapshots;
     }
 
     @Override public boolean isAttackable() { return false; }

@@ -1,6 +1,5 @@
 package com.azhi.mushoku.magic.core;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static com.azhi.mushoku.magic.core.IcicleEdge.*;
@@ -46,14 +45,6 @@ class IcicleEdgeTest {
         assertEquals(Math.sqrt(.5), contact(s, .5, .5, 1.5, 1.5), 1e-7);
         assertEquals(MISS, contact(s, 2.4, -1.4, 2.7, -1.2));
         assertEquals(MISS, contact(s, 1.8, 1.8, 2.2, 2.2));
-        assertEquals(List.of(new Offset(1, 0, 1)), s.backingLayer());
-        for (int yaw = -180; yaw <= 180; ++yaw) {
-            var a = level(yaw).backingLayer().getFirst();
-            var b = level(yaw + 180).backingLayer().getFirst();
-            assertEquals(1, Math.max(Math.abs(a.x()), Math.abs(a.z())));
-            assertEquals(a.x(), -b.x());
-            assertEquals(a.z(), -b.z());
-        }
     }
 
     @Test void tiltedPlaneIsClippedInPathDistanceAtEveryYawEvenAtThePoles() {
@@ -72,9 +63,6 @@ class IcicleEdgeTest {
                     assertEquals(MISS, sweep.contact(p.x() - .01, Math.min(later, y), p.z() - .01,
                             p.x() + .01, Math.max(later, y), p.z() + .01));
                 }
-                if (Math.abs(pitch) >= 79) {
-                    assertEquals(new Offset(0, sign, 0), sweep.backingLayer().getFirst());
-                }
             }
         }
     }
@@ -89,41 +77,28 @@ class IcicleEdgeTest {
         assertEquals(.8 * Math.sqrt(2), down.contact(-.5, -1, .8, .5, 0, 1), 1e-8);
     }
 
-    @Test void tiltedBackersCoverBothSidesOfTheHeightBoundary() {
-        for (int pitch : new int[]{-27, -11, 11, 27}) {
-            int y = pitch < 0 ? 1 : -1;
-            assertEquals(List.of(new Offset(0, 0, 1), new Offset(0, y, 1)),
-                    new Sweep(CastGeometry.look(0, pitch), SPEED).backingLayer());
-            assertEquals(List.of(new Offset(0, y, 0), new Offset(0, y, 1)),
-                    new Sweep(CastGeometry.look(0, Math.copySign(90, pitch) - pitch), SPEED).backingLayer());
-        }
-    }
-
-    @Test void obliqueBackersIncludeStraightAndDiagonalCellsButNeverTheCurrentRow() {
-        for (int yaw = -180; yaw < 180; ++yaw) {
-            if (yaw % 45 == 0) continue; // Cardinal and exact diagonal directions have one grid step.
+    @Test void contiguousRowsEnterInOrderEvenAcrossATickBoundary() {
+        for (int yaw : new int[]{0, -30, 30}) {
             var sweep = level(yaw);
-            var f = sweep.aim().forward();
-            int x = (int) Math.signum(f.x()), z = (int) Math.signum(f.z());
-            var straight = Math.abs(f.x()) > Math.abs(f.z()) ? new Offset(x, 0, 0) : new Offset(0, 0, z);
-            var cells = sweep.backingLayer();
-            assertTrue(cells.contains(straight), "Missing straight backer at yaw " + yaw);
-            assertTrue(cells.contains(new Offset(x, 0, z)), "Missing diagonal backer at yaw " + yaw);
-            assertEquals(2, cells.size(), "Check only the next row at yaw " + yaw);
+            // Consecutive full-width rows are clipped by the leading tip on oblique shots.
+            double lead = Math.abs(sweep.aim().right().z()) * WIDTH * .5;
+            double dz = sweep.aim().forward().z();
+            double z = lead + .25;
+            assertEquals(.25 / dz, contact(sweep, -4, z, 4, z + 1), 1e-7);
+            assertEquals(1.25 / dz, contact(sweep, -4, z + 1, 4, z + 2), 1e-7);
+            assertEquals(MISS, contact(sweep, -4, z + 2, 4, z + 3));
+            z -= SPEED * dz;
+            assertEquals(2.25 / dz - SPEED, contact(sweep, -4, z + 2, 4, z + 3), 1e-7);
         }
     }
 
-    @Test void obliquePitchIncludesBothHorizontalCandidatesAcrossAHeightBoundary() {
-        for (int sign : new int[]{-1, 1}) {
-            var climb = new Sweep(CastGeometry.look(-30, -20 * sign), SPEED).backingLayer();
-            var dive = new Sweep(CastGeometry.look(-30, -70 * sign), SPEED).backingLayer();
-            for (int x = 0; x <= 1; ++x) {
-                assertTrue(climb.contains(new Offset(x, 0, 1)) && climb.contains(new Offset(x, sign, 1)));
-                assertTrue(dive.contains(new Offset(x, sign, 0)) && dive.contains(new Offset(x, sign, 1)));
-            }
-            assertEquals(4, climb.size());
-            assertEquals(4, dive.size());
-        }
+    @Test void risingBladeEntersBothCellsAtTheActualHeight() {
+        // Start 3.405 above the floor. The shared face is at 3.915 and the
+        // blade reaches the next height just after it, inside the second cell.
+        var sweep = new Sweep(CastGeometry.look(0, -Math.toDegrees(Math.atan(.51))), SPEED);
+        assertEquals(0, sweep.contact(-.5, -.405, 0, .5, .595, 1));
+        assertEquals(Math.hypot(1, .51), sweep.contact(-.5, -.405, 1, .5, .595, 2), 1e-7);
+        assertEquals(.595 / sweep.aim().forward().y(), sweep.contact(-.5, .595, 1, .5, 1.595, 2), 1e-7);
     }
 
     @Test void spinIsSmoothBetweenTicksAndFragmentsFallAndShrink() {

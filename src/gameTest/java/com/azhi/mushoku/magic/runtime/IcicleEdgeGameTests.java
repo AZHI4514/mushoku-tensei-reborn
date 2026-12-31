@@ -6,16 +6,23 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -193,7 +200,7 @@ public class IcicleEdgeGameTests {
     }
 
     @GameTest(template = "gametest_exodus", batch = "edge_backing")
-    public static void edgeChecksTheActualLayerBeforeRisingIntoTheNextCell(GameTestHelper h) {
+    public static void edgeCutsBothLayersAcrossHeightBoundaries(GameTestHelper h) {
         // At the shared face the ray is 3.915 blocks above the feet. Rounding the
         // direction to (+1 up, +1 south) would miss the second plank below that step.
         var p = caster(h, SILENT);
@@ -211,20 +218,18 @@ public class IcicleEdgeGameTests {
         h.setBlock(step.south().above(), Blocks.OAK_PLANKS);
         var rising = cast(h, other, 6);
         h.runAfterDelay(5, () -> {
-            h.assertTrue(h.getBlockState(step).is(Blocks.OAK_PLANKS)
-                    && h.getBlockState(step.south().above()).is(Blocks.OAK_PLANKS)
-                    && rising.stopped() >= 0 && drops(h, step, Items.OAK_PLANKS) == 0,
-                    "Rounding pitch shaved the front of a two-block wall at a step");
-            h.assertTrue(h.getBlockState(wall).is(Blocks.OAK_PLANKS)
-                    && h.getBlockState(wall.south()).is(Blocks.OAK_PLANKS)
-                    && edge.stopped() >= 0 && drops(h, wall, Items.OAK_PLANKS) == 0,
-                    "Rounding pitch shaved the front of a two-block wall");
+            h.assertTrue(h.getBlockState(step).isAir() && h.getBlockState(step.south().above()).isAir()
+                    && rising.stopped() < 0 && drops(h, step, Items.OAK_PLANKS) == 2,
+                    "Rising blade stopped at the step between successive planks");
+            h.assertTrue(h.getBlockState(wall).isAir() && h.getBlockState(wall.south()).isAir()
+                    && edge.stopped() < 0 && drops(h, wall, Items.OAK_PLANKS) == 2,
+                    "Rising blade failed to cut both planks before crossing a height boundary");
             h.succeed();
         });
     }
 
     @GameTest(template = "gametest_fortress", batch = "edge_vertical")
-    public static void edgeDivesThroughThinFloorButPreservesThickOne(GameTestHelper h) {
+    public static void edgeDivesThroughStackedFloorsToBedrock(GameTestHelper h) {
         var p = caster(h, SILENT);
         p.setPos(p.position().add(0, 4, 0));
         p.setXRot(90);
@@ -233,14 +238,16 @@ public class IcicleEdgeGameTests {
         h.setBlock(thin, Blocks.DIRT);
         h.setBlock(floor, Blocks.OAK_PLANKS);
         h.setBlock(floor.below(), Blocks.DIRT);
+        h.setBlock(floor.below(2), Blocks.BEDROCK);
         var eye = p.getEyePosition();
         var edge = cast(h, p, 6);
         h.runAfterDelay(5, () -> {
-            h.assertTrue(h.getBlockState(thin).isAir() && drops(h, thin, Items.DIRT) == 1
-                    && h.getBlockState(floor).is(Blocks.OAK_PLANKS) && h.getBlockState(floor.below()).is(Blocks.DIRT)
-                    && edge.stopped() >= 0 && Math.abs(edge.getY() - h.absolutePos(floor).getY() - 1) < .001
+            h.assertTrue(h.getBlockState(thin).isAir() && h.getBlockState(floor).isAir()
+                    && h.getBlockState(floor.below()).isAir() && h.getBlockState(floor.below(2)).is(Blocks.BEDROCK)
+                    && drops(h, floor, Items.DIRT) == 2 && drops(h, floor, Items.OAK_PLANKS) == 1
+                    && edge.stopped() >= 0 && Math.abs(edge.getY() - h.absolutePos(floor.below()).getY()) < .001
                     && Math.abs(edge.getX() - eye.x) < .001 && Math.abs(edge.getZ() - eye.z) < .001,
-                    "Vertical blade lost width or shaved a thick floor at " + edge.position());
+                    "Vertical blade must cut both layers and stop at bedrock at " + edge.position());
             h.succeed();
         });
     }
@@ -274,42 +281,70 @@ public class IcicleEdgeGameTests {
         });
     }
 
-    @GameTest(template = "gametest_fortress", batch = "edge_thickness")
-    public static void edgeNeverShavesTheFrontOfAThickWall(GameTestHelper h) {
+    @GameTest(template = "gametest_exodus", batch = "edge_thickness")
+    public static void edgeCutsEveryRowAndStopsOnlyAtTheFirstStoneTip(GameTestHelper h) {
         var p = caster(h, SILENT);
-        var wall = EYE_ROW.south(5);
-        for (int i = -2; i <= 2; i++) {
-            h.setBlock(wall.offset(i, 0, 0), Blocks.OAK_PLANKS);
-            h.setBlock(wall.offset(i, 0, 1), Blocks.DIRT);
-        }
-        var after = dummy(h, START.south(8));
+        var wall = EYE_ROW.south(3);
+        for (int z = 0; z < 5; z++) for (int x = -2; x <= 2; x++)
+            h.setBlock(wall.offset(x, 0, z), Blocks.OAK_PLANKS);
+        var tip = wall.south(5).east(2);
+        h.setBlock(tip, Blocks.STONE);
+        h.setBlock(tip.west(4), Blocks.DIRT);
+        h.setBlock(tip.south(), Blocks.OAK_LOG);
+        var after = dummy(h, START.south(9));
         var shot = cast(h, p, 6);
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(h.getBlockState(wall).isAir() && h.getBlockState(wall.south()).is(Blocks.OAK_PLANKS)
+                    && shot.stopped() < 0, "Continuous wall must open one swept row at a time");
+        });
         h.runAfterDelay(6, () -> {
-            for (int i = -2; i <= 2; i++)
-                h.assertTrue(h.getBlockState(wall.offset(i, 0, 0)).is(Blocks.OAK_PLANKS)
-                        && h.getBlockState(wall.offset(i, 0, 1)).is(Blocks.DIRT), "Thick wall lost a layer");
-            h.assertTrue(shot.distance() == 4.5 && shot.stopped() >= 0 && after.getHealth() == 20
-                    && drops(h, wall, Items.OAK_PLANKS) == 0, "Thick wall did not stop the whole edge");
+            for (int z = 0; z < 5; z++) for (int x = -2; x <= 2; x++)
+                h.assertTrue(h.getBlockState(wall.offset(x, 0, z)).isAir(), "Uncut plank at " + x + "/" + z);
+            h.assertTrue(drops(h, wall.south(2), Items.OAK_PLANKS) == 25, "Expected exactly 25 plank drops");
+            h.assertTrue(shot.distance() == 7.5 && shot.stopped() >= 0 && after.getHealth() == 20
+                    && h.getBlockState(tip).is(Blocks.STONE) && h.getBlockState(tip.west(4)).is(Blocks.DIRT)
+                    && h.getBlockState(tip.south()).is(Blocks.OAK_LOG), "Blocked tip let the opposite wing through");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "edge_end")
+    public static void edgeCutsFullWidthThroughTheExactRangeAndNoFarther(GameTestHelper h) {
+        var p = caster(h, SILENT);
+        // Align the eye with a grid plane so that the last front face lies exactly 32 blocks away.
+        p.setPos(p.position().add(0, 0, .5));
+        var first = EYE_ROW.south(2);
+        for (int z = 0; z <= 32; z++) for (int x = -2; x <= 2; x++)
+            h.setBlock(first.offset(x, 0, z), Blocks.GLASS);
+        var shot = cast(h, p, 6);
+        h.runAfterDelay(19, () -> {
+            h.assertTrue(shot.stopped() < 0 && h.getBlockState(first.south(29)).isAir()
+                    && h.getBlockState(first.south(30)).is(Blocks.GLASS), "Incorrect cut front before final tick");
+        });
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(shot.stopped() >= 0 && shot.distance() == 32, "The blade lost range in glass");
+            for (int z = 0; z <= 32; z++) for (int x = -2; x <= 2; x++) {
+                var state = h.getBlockState(first.offset(x, 0, z));
+                h.assertTrue(z < 32 ? state.isAir() : state.is(Blocks.GLASS), "Wrong range at " + x + "/" + (z + 1));
+            }
             h.succeed();
         });
     }
 
     @GameTest(template = "gametest_exodus", batch = "edge_yaw")
-    public static void obliqueEdgeKeepsBothPlanksOnTheSameRay(GameTestHelper h) {
+    public static void obliqueEdgeCutsBothPlanksOnTheSameRay(GameTestHelper h) {
         var p = caster(h, SILENT);
         p.setYRot(-30);
         // At the shared face z = 3.5 the centre ray is x = 2.02, inside both planks.
-        // Rounding tan(30 degrees) to +1 only checks the empty diagonal cell.
         var wall = EYE_ROW.offset(2, 0, 3);
         h.setBlock(wall, Blocks.OAK_PLANKS);
         h.setBlock(wall.south(), Blocks.OAK_PLANKS);
         var behind = dummy(h, START.offset(4, 0, 7));
         var edge = cast(h, p, 6);
         h.runAfterDelay(6, () -> {
-            h.assertTrue(h.getBlockState(wall).is(Blocks.OAK_PLANKS)
-                    && h.getBlockState(wall.south()).is(Blocks.OAK_PLANKS)
-                    && drops(h, wall, Items.OAK_PLANKS) == 0 && behind.getHealth() == 20
-                    && edge.stopped() >= 0, "Yaw rounding cut through a two-block wall: "
+            h.assertTrue(h.getBlockState(wall).isAir() && h.getBlockState(wall.south()).isAir()
+                    && drops(h, wall, Items.OAK_PLANKS) == 2 && behind.getHealth() == 9
+                    && edge.stopped() < 0, "Oblique shot failed to pierce both planks: "
                     + h.getBlockState(wall) + " / " + h.getBlockState(wall.south())
                     + ", drops=" + drops(h, wall, Items.OAK_PLANKS) + ", health=" + behind.getHealth());
             h.succeed();
@@ -336,7 +371,7 @@ public class IcicleEdgeGameTests {
     }
 
     @GameTest(template = "gametest_fortress", batch = "edge_diagonal")
-    public static void edgeDiagonalBackerAndSingleLayer(GameTestHelper h) {
+    public static void edgeDiagonalCutsRightUpToObsidian(GameTestHelper h) {
         var p = caster(h, SILENT);
         p.setYRot(-45);
         var thin = EYE_ROW.offset(2, 0, 2);
@@ -344,11 +379,86 @@ public class IcicleEdgeGameTests {
         h.setBlock(thin, Blocks.DIRT);
         h.setBlock(wall, Blocks.BIRCH_LOG);
         h.setBlock(wall.offset(1, 0, 1), Blocks.OAK_PLANKS);
+        h.setBlock(wall.offset(2, 0, 2), Blocks.OBSIDIAN);
         var shot = cast(h, p, 6);
         h.runAfterDelay(6, () -> {
-            h.assertTrue(h.getBlockState(thin).isAir() && h.getBlockState(wall).is(Blocks.BIRCH_LOG)
-                    && h.getBlockState(wall.offset(1, 0, 1)).is(Blocks.OAK_PLANKS)
-                    && Math.abs(shot.distance() - 3.5 * Math.sqrt(2)) < .0001, "Diagonal layer count was axis-aligned");
+            h.assertTrue(h.getBlockState(thin).isAir() && h.getBlockState(wall).isAir()
+                    && h.getBlockState(wall.offset(1, 0, 1)).isAir()
+                    && h.getBlockState(wall.offset(2, 0, 2)).is(Blocks.OBSIDIAN) && shot.stopped() >= 0
+                    && Math.abs(shot.distance() - 5.5 * Math.sqrt(2)) < .0001, "Wrong diagonal obsidian stop");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "edge_hand")
+    public static void edgeUsesBareHandsInSurvival(GameTestHelper h) { emptyHand(h, GameType.SURVIVAL); }
+
+    @GameTest(template = "gametest_exodus", batch = "edge_hand")
+    public static void edgeUsesBareHandsInCreative(GameTestHelper h) { emptyHand(h, GameType.CREATIVE); }
+
+    private static void emptyHand(GameTestHelper h, GameType mode) {
+        var p = caster(h, SILENT);
+        p.gameMode.changeGameModeForPlayer(mode);
+        var pick = new ItemStack(Items.DIAMOND_PICKAXE);
+        pick.enchant(h.getLevel().registryAccess().registryOrThrow(Registries.ENCHANTMENT)
+                .getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
+        p.setItemInHand(InteractionHand.MAIN_HAND, pick);
+        var glass = EYE_ROW.south(3);
+        h.setBlock(glass, Blocks.GLASS);
+        h.setBlock(glass.south(2), Blocks.CRAFTING_TABLE);
+        h.setBlock(glass.south(3), Blocks.DIRT);
+        h.setBlock(glass.south(4), Blocks.DIAMOND_ORE);
+        h.setBlock(glass.south(5), Blocks.OAK_PLANKS);
+        var shot = cast(h, p, 6);
+        h.runAfterDelay(6, () -> {
+            h.assertTrue(p.gameMode.getGameModeForPlayer() == mode && h.getBlockState(glass).isAir()
+                    && drops(h, glass, Items.GLASS) == 0, "Glass must break without Silk Touch loot in " + mode);
+            h.assertTrue(h.getBlockState(glass.south(2)).isAir() && h.getBlockState(glass.south(3)).isAir()
+                    && drops(h, glass.south(2), Items.CRAFTING_TABLE) == 1 && drops(h, glass.south(2), Items.DIRT) == 1,
+                    "Bare-hand drops lost before the ore in " + mode);
+            h.assertTrue(shot.stopped() >= 0 && shot.distance() == 6.5 && pick.getDamageValue() == 0
+                    && h.getBlockState(glass.south(4)).is(Blocks.DIAMOND_ORE)
+                    && h.getBlockState(glass.south(5)).is(Blocks.OAK_PLANKS),
+                    "Held pickaxe bypassed the ore stop in " + mode);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "edge_shapes")
+    public static void edgeCutsOutlinesAndWaterloggedWoodButPreservesWater(GameTestHelper h) {
+        var p = caster(h, SILENT);
+        var torch = EYE_ROW.south(2);
+        h.setBlock(torch.below(), Blocks.STONE);
+        h.setBlock(torch, Blocks.TORCH);
+        var water = EYE_ROW.south(6);
+        h.setBlock(water, Blocks.WATER);
+        h.setBlock(water.south(), Blocks.OAK_SLAB.defaultBlockState()
+                .setValue(BlockStateProperties.SLAB_TYPE, SlabType.TOP)
+                .setValue(BlockStateProperties.WATERLOGGED, true));
+        h.setBlock(water.south(2), Blocks.GLASS);
+        var shot = cast(h, p, 6);
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(h.getBlockState(torch).isAir() && drops(h, torch, Items.TORCH) == 1,
+                    "Non-solid torch outline was missed");
+            h.assertTrue(h.getBlockState(water).is(Blocks.WATER) && h.getBlockState(water.south()).is(Blocks.WATER)
+                    && drops(h, water, Items.OAK_SLAB) == 1 && h.getBlockState(water.south(2)).isAir()
+                    && shot.stopped() < 0, "Fluid or waterlogged slab stopped the blade");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = "gametest_exodus", batch = "edge_neighbors")
+    public static void connectedPanesCannotStopTheBladeWhenTheirShapeChanges(GameTestHelper h) {
+        var p = caster(h, SILENT);
+        var row = EYE_ROW.south(4);
+        for (int x = -2; x <= 2; ++x) h.setBlock(row.east(x), Blocks.GLASS_PANE);
+        h.setBlock(row.south(), Blocks.DIRT);
+        var shot = cast(h, p, 6);
+        h.runAfterDelay(4, () -> {
+            for (int x = -2; x <= 2; ++x)
+                h.assertTrue(h.getBlockState(row.east(x)).isAir(), "Neighbour update stopped blade at pane " + x);
+            h.assertTrue(shot.stopped() < 0 && h.getBlockState(row.south()).isAir()
+                    && drops(h, row, Items.DIRT) == 1, "Changed pane blocked later cuts");
             h.succeed();
         });
     }

@@ -544,8 +544,10 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
                 if len(rock) % width == 1 or any(rock[i] in "，、。" for i in range(width, len(rock), width)):
                     errors.append(f"石弹中文{surface} 宽有孤字或行首标点")
         edge = translations.get(f"ui.{MOD_ID}.edge_hint", "").partition("%s")[2].strip()
-        if re.fullmatch(r"[一-鿿，、。]+", edge) and len(edge) == 17:
-            errors.append("冰霜刃中文书页 390 宽会留下孤字或句号")
+        if re.fullmatch(r"[一-鿿，、。]+", edge) and any(
+                len(edge) % width in (1, 2) or any(c in "，、。" for c in edge[width::width])
+                for width in (16, 17, 22, 23)):
+            errors.append("冰霜刃中文 K 面板或书页可能遗留孤字或标点")
         # On the 320-wide K panel 17 CJK glyphs fit after the key moves to its own line.
         icicles = translations.get(f"ui.{MOD_ID}.icicle_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", icicles) and len(icicles) % 17 in (1, 2):
@@ -1770,6 +1772,16 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
                 r"if\((\w+)\.fireworks\)\1\.setOwner\(caster\);else\1\.attackFrom\(caster\);", before):
             errors.append("穿界 火球弹仅攻击模式记录发动位置，烟花仍应碰壁")
 
+    blade = code(runtime / "IcicleEdgeEntity.java")
+    if ("!state.requiresCorrectToolForDrops()" not in blade or "state.getDestroySpeed(level,pos)>=0" not in blade
+            or "getMainHandItem()" in blade or "owner.isCreative()" in blade):
+        errors.append("冰霜刃须按生存徒手采收判断，手持工具和创造模式不能放行石材")
+    if ("backingLayer(" in blade or "CUTTABLE" in blade or (data / "tags/block/icicle_edge_cuttable.json").exists()):
+        errors.append("冰霜刃应连续切开可采方块，禁止旧后排判厚或软材白名单")
+    if not all(token in blade for token in ("!state.hasBlockEntity()", "owner.mayInteract(level,pos)",
+            "BlockEvent.BreakEvent(", "level.getBlockState(hit.pos)!=hit.state", "level.destroyBlock(hit.pos,true,owner)")):
+        errors.append("冰霜刃须保留容器、逐格保护、事件后复核和原版空手掉落")
+
     breach = code(runtime / "SonicBreach.java")
     if ("row==destination||row==last" not in breach or "last=row;" not in breach
             or "++count>=SonicBlast.LAYERS" not in breach or "spent(wave.position(),center)" not in breach):
@@ -2288,20 +2300,16 @@ def check(root: Path) -> tuple[list[str], list[str]]:
             id=f"{MOD_ID}:{edge}", name=f"spell.{MOD_ID}.{edge}", school="water", rank="intermediate",
             mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{edge}"):
         errors.append("冰霜刃应为水中级，耗魔 12、咏唱 160、冷却 10 tick")
-    for loc, title, terms in (("zh_cn", "冰霜刃", ("准星", "旋", "单层", "掉落")),
-                              ("en_us", "Icicle Edge", ("crosshair", "spinning", "one layer", "drops"))):
+    for loc, title, terms in (("zh_cn", "冰霜刃", ("准星", "旋", "连续", "徒手可采", "碎裂")),
+                              ("en_us", "Icicle Edge", ("crosshair", "spinning", "cuts through", "harvest by hand", "shatters"))):
         lang = resource(lang_dir / f"{loc}.json")
         if (lang.get(f"spell.{MOD_ID}.{edge}") != title or lang.get(f"entity.{MOD_ID}.{edge}") != title
                 or not all(x in lang.get(f"ui.{MOD_ID}.edge_hint", "") for x in terms)):
-            errors.append(f"{loc} 冰霜刃名称、准星方向、旋转、单层切割或掉落介绍缺失")
+            errors.append(f"{loc} 冰霜刃名称、准星方向、旋转、徒手连续切割或遇阻碎裂介绍缺失")
     renderer = root / "src/main/java" / PKG / "client/vfx/IcicleEdgeRenderer.java"
     render = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", renderer.read_text(encoding="utf-8"))) if renderer.is_file() else ""
     if "doubleturn=rotation(edge,partial);" not in render or "returnIcicleEdge.spin(edge.tickCount+partial);" not in render:
         errors.append("冰霜刃旋转须走客户端连续时钟，重复距离包不得倒转")
-    cuttable = resource(data / "tags/block/icicle_edge_cuttable.json").get("values", [])
-    if not {"#minecraft:dirt", "#minecraft:logs", "#minecraft:planks", "#minecraft:leaves",
-            "minecraft:gravel", "#minecraft:sand"}.issubset(cuttable):
-        errors.append("冰霜刃材料表漏列单层软材")
     ice = "water_icicle_break"
     if resource(spell_dir / f"{ice}.json") != dict(
             id=f"{MOD_ID}:{ice}", name=f"spell.{MOD_ID}.{ice}", school="water", rank="intermediate",
@@ -2766,6 +2774,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
     errors = []
     with ZipFile(jar) as archive:
         names = set(archive.namelist())
+        if f"data/{MOD_ID}/tags/block/icicle_edge_cuttable.json" in names or f"{PKG}/magic/core/IcicleEdge$Offset.class" in names:
+            errors.append("正式 JAR 残留冰霜刃单层切割白名单或后排类")
         if f"data/{MOD_ID}/tags/block/sonic_breakable.json" in names:
             errors.append("正式 JAR 残留爆音冲击波旧破墙白名单")
         # A pre-merge class can keep its name and all resources yet lose the attack origin.
@@ -2808,7 +2818,6 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/geo/fire_ex_flame.geo.json",
                      f"assets/{MOD_ID}/animations/fire_ex_flame.animation.json",
                      f"data/{MOD_ID}/tags/block/exodus_meltable.json",
-                     f"data/{MOD_ID}/tags/block/icicle_edge_cuttable.json",
                      f"assets/{MOD_ID}/chant/fire_exodus_flame.json",
                      f"data/{MOD_ID}/spell_threshold/barrier.json",
                      f"assets/{MOD_ID}/chant/barrier_confinement_barrier.json",
