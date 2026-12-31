@@ -153,8 +153,9 @@ public final class IcicleEdgeEntity extends SpellProjectile {
             double distance = contact(level, sweep, context, pos, state);
             if (distance != IcicleEdge.MISS) pending.add(new Cut(distance, pos, state));
         }
-        // Only this tick's short sweep is pending. A cut can retract a neighbouring pane
-        // or iron bar, so refresh changed shapes on BOTH sides of the harvest rule.
+        // Breaking a pane can retract another pane or an uncuttable iron bar in this same tick.
+        // Keep approvals only for unchanged contacts so each event runs once per state.
+        var approved = new HashSet<Cut>();
         while (!pending.isEmpty()) {
             double stop = magicStop;
             Cut hit = null;
@@ -162,21 +163,32 @@ public final class IcicleEdgeEntity extends SpellProjectile {
                 var cell = pending.get(i);
                 var current = level.getBlockState(cell.pos);
                 if (current != cell.state) {
-                    if (current.isAir() || current == current.getFluidState().createLegacyBlock()) continue;
+                    if (current.isAir() || current == current.getFluidState().createLegacyBlock()) {
+                        pending.remove(i--);
+                        continue;
+                    }
                     if (!current.is(cell.state.getBlock())) {
                         stop = Math.min(stop, cell.distance);
                         continue;
                     }
                     double distance = contact(level, sweep, context, cell.pos, current);
-                    pending.set(i, cell = new Cut(distance, cell.pos, current));
+                    cell = new Cut(distance, cell.pos, current);
+                    pending.set(i, cell);
                 }
                 if (cell.distance == IcicleEdge.MISS) continue;
                 if (!canCut(level, owner, cell.pos, current)) stop = Math.min(stop, cell.distance);
                 else if (hit == null || cell.distance < hit.distance) hit = cell;
             }
             if (hit == null || hit.distance >= stop - EPS) return stop;
-            if (NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, hit.pos, hit.state, owner)).isCanceled()
-                    || level.getBlockState(hit.pos) != hit.state
+            // Ask about the entire contact plane before breaking either wing. A veto on
+            // the last tip must have exactly the same effect as stone on the first one.
+            for (var peer : pending) {
+                if (peer.distance > hit.distance + EPS || !approved.add(peer)) continue;
+                if (level.getBlockState(peer.pos) != peer.state
+                        || NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, peer.pos, peer.state, owner)).isCanceled()
+                        || level.getBlockState(peer.pos) != peer.state) return hit.distance;
+            }
+            if (level.getBlockState(hit.pos) != hit.state
                     || !canCut(level, owner, hit.pos, hit.state)
                     || !level.destroyBlock(hit.pos, true, owner)) return hit.distance;
             pending.remove(hit);

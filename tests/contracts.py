@@ -1806,6 +1806,21 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             "BlockEvent.BreakEvent(", "level.getBlockState(hit.pos)!=hit.state", "level.destroyBlock(hit.pos,true,owner)")):
         errors.append("冰霜刃须保留容器、逐格保护、事件后复核和原版空手掉落")
 
+    # Rechecking only the harvestable cells leaves the old stop distance on a retracted iron bar.
+    sweep = blade.partition("while(!pending.isEmpty())")[2]
+    if ("doubledistance=contact(level,sweep,context,cell.pos,current);" not in sweep
+            or "stop=Math.min(stop,cell.distance)" not in sweep):
+        errors.append("冰霜刃须在邻块破坏后按新形状复查不可采障碍的停点")
+    before_break = sweep.partition("level.destroyBlock(")[0]
+    if ("for(varpeer:pending)" not in before_break or "peer.distance>hit.distance+EPS" not in before_break
+            or "BlockEvent.BreakEvent(level,peer.pos,peer.state,owner)" not in before_break):
+        errors.append("冰霜刃须在切开任一端前检查同一接触面两端的保护否决")
+    cases = root / "src/gameTest/java" / PKG / "magic/runtime"
+    edge_tests = code(cases / "IcicleEdgeGameTests.java")
+    if (not all(token in edge_tests for token in ("Blocks.IRON_BARS", "5.9375", "vetoAtTip(h,-2)", "vetoAtTip(h,2)"))
+            or "sameWallKeepsSandstormAnchorAndDistinctCutLimits(" not in code(cases / "MergedSpellBookGameTests.java")):
+        errors.append("须保留冰霜刃铁栏杆、双端保护和沙暴三术同墙实服回归")
+
     breach = code(runtime / "SonicBreach.java")
     if ("row==destination||row==last" not in breach or "last=row;" not in breach
             or "++count>=SonicBlast.LAYERS" not in breach or "spent(wave.position(),center)" not in breach):

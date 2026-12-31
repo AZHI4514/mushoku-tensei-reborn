@@ -558,6 +558,37 @@ public class IcicleEdgeGameTests {
         });
     }
 
+    @GameTest(template = "gametest_fortress", batch = "edge_claim")
+    public static void edgeVetoAtWestTipSparesTheOppositeWing(GameTestHelper h) {
+        vetoAtTip(h, -2);
+    }
+
+    @GameTest(template = "gametest_fortress", batch = "edge_claim")
+    public static void edgeVetoAtEastTipSparesTheOppositeWing(GameTestHelper h) {
+        vetoAtTip(h, 2);
+    }
+
+    private static void vetoAtTip(GameTestHelper h, int offset) {
+        var p = caster(h, SILENT);
+        var row = EYE_ROW.south(5);
+        h.setBlock(row.north(), Blocks.DIRT);
+        h.setBlock(row.west(2), Blocks.OAK_PLANKS);
+        h.setBlock(row.east(2), Blocks.OAK_PLANKS);
+        Consumer<BlockEvent.BreakEvent> guard = e -> {
+            if (e.getPlayer() == p && e.getPos().equals(h.absolutePos(row.east(offset)))) e.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(guard);
+        var shot = cast(h, p, 6);
+        h.runAfterDelay(5, () -> {
+            NeoForge.EVENT_BUS.unregister(guard);
+            h.assertTrue(h.getBlockState(row.north()).isAir() && shot.distance() == 4.5
+                    && h.getBlockState(row.west(2)).is(Blocks.OAK_PLANKS)
+                    && h.getBlockState(row.east(2)).is(Blocks.OAK_PLANKS) && drops(h, row, Items.OAK_PLANKS) == 0,
+                    "Protection veto cut the opposite wing at the same distance: " + h.getBlockState(row.east(-offset)));
+            h.succeed();
+        });
+    }
+
     @GameTest(template = "gametest_fortress", batch = "edge_container")
     public static void edgeCannotCutStorageOrBypassBuildPermission(GameTestHelper h) {
         var a = caster(h, SILENT);
