@@ -1,3 +1,35 @@
+# HANDOFF · 水系初级冰刃（Ice Blade）｜2026-12-31
+
+## 当前状态
+
+**已完成，留在 `D:/Develop/mtr-ice-blade` 的 `feature/ice-blade`。** 本地 `main` 与分支 HEAD 同为 `4b9f814b`。交付内容仍在原工作区的已修改和未跟踪文件中。未合并、未推送，真实索引未暂存。原有未跟踪日志 `contract.out` 原样保留，不属于交付。
+
+[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `338d182ea429e49e4b774e5e455c865d42272595b321f2d40a46ed7647da1ca1`。客户端和服务器使用同版。用 `/mushoku spell learn @s water_ice_blade` 授术，按住 R 咏唱，瞄准近处实体按攻击键挥砍。[说明和实拍](README.md) · [进度](NOTES.md) · [冲突预检](runs/ice-blade/preflight.log) · [版本核对](runs/ice-blade/package-audit.log)
+
+## 已改文件与证据
+
+- [规格](docs/specs/2026-12-31-ice-blade.md)、[计划](docs/plans/2026-12-31-ice-blade.md)和[裁决](RULES.md)记录玩法。掌心凝剑，4 魔，三档咏唱 100/40/5 tick、冷却 0/4/10 tick。施法成功后维持 240 tick。每把剑对每个 UUID 仅一次 6 点水伤，重铸另计。
+- [服务端](src/main/java/com/azhi/mushoku/magic/runtime/IceBladeCast.java)用原版近战事件替代手持物伤害，绑定玩家、槽位、物品栈引用与数量。任何数量变化都会收剑。原物品仍由原版管理。无剑物品、投射物或新存档字段。冰霜刃仍是另一门术。
+- [客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientIceBlade.java)按咏唱进度长剑，跟随挥手，到期碎裂。碎片使用本项目已适配的 Crystal Bloom 晶面，保留 [orbital-laser 原许可](src/main/resources/META-INF/licenses/orbital-laser.txt)。[咏唱](runs/ice-blade/frames/chant.png) · [第一人称](runs/ice-blade/frames/active.png) · [第三人称挥砍](runs/ice-blade/frames/third-swing.png) · [碎裂](runs/ice-blade/frames/shatter.png) · [判图](runs/ice-blade/frames-pixels.log)
+- 数据、双语资源与 README 已标注项目原创咒文。新角色首次全授按 ID 顺序先选冰刃。29 门术、29 本只读教材。[书架](runs/ice-blade/creative.png)与[封面对账](runs/ice-blade/final-covers.log)、[59 个悬停](runs/ice-blade/hover-pixels.log)、[K 面板](runs/ice-blade/pages/MagicPanel.png)、[书页](runs/ice-blade/pages/PrimerScreen.png)、[36 组双语介绍及十格栏](runs/ice-blade/pages/result.txt)通过。
+- [生存实机记录](runs/ice-blade/lifecycle/result.txt)来自临时世界。驱动通过原版按键映射和真实准星选取目标，不直调攻击。三次服务端挥砍分别在 t222、244、271，第一只村民 20→14→14，另一只 20→14。t192 出剑，t432 碎裂。切槽、[Q 单丢](runs/ice-blade/lifecycle/drop.png)、捡回、下界往返、[同 UUID 重进](runs/ice-blade/lifecycle/rejoin.png)、[死亡](runs/ice-blade/lifecycle/death.png)和[重生](runs/ice-blade/lifecycle/respawn.png)通过。生存死亡未启用保留物品，原版掉落 3 钻石和 1 铁剑，无虚拟物品。
+- [构建和测试](runs/ice-blade/build.log)、[重新打包](runs/ice-blade/package.log)、[正式包契约](runs/ice-blade/package-contract.log)通过。244 个不同单测按输入合计 238＋4＋2，已核对复用类字节。独立服[生命周期 4/4](runs/ice-blade/target.log)和[新增施法及相关授术、存档栏位 6/6](runs/ice-blade/extra.log)通过。第二组只保留选中方法的 GameTest 注解，已与交付方法体对账。未跑无关的全量 GameTest。
+- 原始本机证据位于 `C:/mtr-iceblade-qa-1231-0940`，实机位于 `C:/mtr-iceblade-client-9bb8e6f6-c298-4488-b433-d2b77a31f920` 与 `C:/mtr-iceblade-client-3a186b79-b35d-490f-a488-dbb0284c3990`。工作树 `runs/ice-blade` 保留精选原始记录，构建物和取证文件由 Git 忽略。
+
+## 待办
+
+本任务无待裁决项。按用户要求停在交付和预检。主线或本分支变化后重新评估冲突与受影响检查。未验证公网多人、第三方保护模组与外置光影，未进入个人存档。
+
+## 踩过的坑
+
+- 旧 C 盘定向服是源码副本，不能直接复用。要编译本树新测试并核对路径。Q 只丢一件时栈引用不变，必须检查数量。原栈变为 2 的首个服务端 Post 和停剑包均为 t545，地面 1，捡回 3 不复活。[仅撤数量判断](runs/ice-blade/count-red.log)报丢一件仍有剑，[恢复](runs/ice-blade/count-green.log)通过。上轮到期超时检查的证据在 `C:/mtr-iceblade-proof-20261231-0909`。
+- 实机检查在 [dev/ice-blade](dev/ice-blade/check.gradle)。用 Wrapper 和文件顶部参数，另加 `-PbladeFrames` 可只取画面，判图需 Pillow、NumPy。旧驱动混用了攻击键与直接调用，曾误要求 Q 后整栈落地。现在按键和服务端事件双向对账，死亡用服务端 kill，重登用真实退出与重开。
+- [隔离回退记录](runs/ice-blade/visual-proof.txt)覆盖旧图、直调攻击、窄屏断句、咏唱无剑。新插图须与冰击、冰霜刃图像不同，封面每个 2×2 像素块必须同色。[旧封面报错](runs/ice-blade/binding-red.xml) · [恢复](runs/ice-blade/binding-green.xml) · [旧冰块报错](runs/ice-blade/thumbnail-red.xml) · [恢复](runs/ice-blade/thumbnail-green.xml)。最终书架样本与正式包的产品类全同，资源仅书模型 JSON 末尾少一空行。
+
+---
+
+以下为继承的主线历史，路径、验收结果和合并授权仅适用于当时的任务。
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

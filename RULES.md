@@ -4,6 +4,13 @@
 - 沙暴仅留流动沙尘，掌前和场地共用材质。冰霜刃沿准星连续切开空手可采方块，首处受阻整刃碎裂。以这两支最新规则为准，旧版颗粒和单层限制均已废止。
 - 用户本轮追加裁决｜冰霜刃任一端被保护事件否决时，整刃同时停下，同一接触面全部保留，和撞石头一致。更近的方块照常切，后方保持不动。按实际接触距离判断，取代逐格执行可能先切掉另一端的旧行为。仅限冰霜刃。
 
+# RULES · 冰刃（Ice Blade）｜2026-12-31
+
+- 本轮在 `D:/Develop/mtr-ice-blade` 的 `feature/ice-blade` 独立分支继续实现，基于 `main@4b9f814b`。只做完整性与冲突预检，不合并、不推送。已验证项目沿用证据，新增回归保留检查并在隔离副本撤修确认命中后恢复。
+- 登记 `water_ice_blade` 为水系初级法术和同名效果，耗魔 4，三档咏唱 100/40/5 tick，冷却 0/4/10 tick。`ice_blade_view` 只同步持剑者、维度、槽位及起止时间。另有只读教科书 `spell_book_water_ice_blade`、独立插图、双语咒文、K 面板、十格快捷栏和 HUD 接线。
+- 按用户要求，冰剑在咏唱期间随进度从掌心长出，施法成功才开始计时和伤害，替代原规格中完成才长出的描述。冰剑是虚拟法术表现，只在施法手上渲染，不写入背包或物品栏，施法前后原手持物品栈保持原样。沿用原版挥手和近战事件，持续 12 秒，每把剑对同一目标只结算一次 6 点水属性斩击。施法槽位中的原物品被替换、丢弃（含 Q 单件丢弃）、切换快捷栏、死亡、登出或跨维度时立即收剑，不复制或吞掉物品。
+- 设定存档没有公开 Ice Blade 咒文。英文 `Majestic blade of ice, gather in my hand. Freeze the edge that follows my swing. Ice Blade!` 与中文「威严的冰之刃，汇聚于我掌。凝结随挥斩而行的寒锋。冰刃！」均为项目原创，资源和 README 明确标注。
+
 # RULES · 沙暴纯沙尘｜2026-12-31
 
 - 按本次用户改判，沙暴内外只保留连续的沙尘，取消用圆点表现砂石。咏唱时手上也使用与沙暴同材质的一团沙尘，去掉方片。继续禁用线条，取代上次「聚一团暖色沙粒」及场内显式颗粒。仅改视觉，保留玩法、咒文、介绍、UI 和 HUD，新增玩法取舍再交用户裁决。
@@ -558,8 +565,8 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
-| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 11、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_ice_blade`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体，冰刃为玩家绑定的虚拟状态。豪雷与雷光共用积雨云实体 |
 | 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波按生存徒手采收判定，不再使用 `sonic_breakable` 标签 |
@@ -568,7 +575,7 @@
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
 | 当前伤害类型 | `water`、`wind`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`vfx_sample` |
-| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`sandstorm_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`flood_front`、`field_bloom`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
+| S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`sandstorm_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`flood_front`、`field_bloom`、`ice_blade_view`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
 
 - `earth_rise` 第 2 版区分墙、穹堡和土枪，土枪同步本段基准点及下方已成柱高。起手模式请求为第 5 版，不接受土枪作为土砦模式。
 - `spell_view` 第 4 版同步本人的九系三段进度、所选术与最多 10 格快捷栏，保留面板所需的硬直时长。冷却按术 ID 分别同步。`known_spells` 沿用原附件 ID，旧档按原属性归并，已学与所选保留。
@@ -584,8 +591,8 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。28 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
-- 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
+- 新玩家未学任何术。29 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 初始上限可施放已获授的水弹、冰击、冰刃、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
 - `/mushoku mastery get|reset <玩家> <属性>` 查询或清空本系，`/mushoku mastery set <玩家> <属性> full|shortened|silent|all <次数>` 设置非负计数。施法和土枪待落地时只允许查询。下调前段暂时锁住后段，保留后段次数。
@@ -601,6 +608,7 @@
 | `barrier_confinement_barrier` 封锁结界 | 王级 | 100 | 600 / 100 | 射程 24 格，半径 4 格，永久，阵内外可用王级及以上攻击魔术破界 |
 | `healing_healing` 治愈 | 初级 | 4 | 100 / 0 | 5 格，恢复 6 点生命或接回首次损失树叶或树干后 5 分钟内的原树 |
 | `water_ice_smash` 冰击 | 初级 | 4 | 100 / 0 | 直击 6 点一次，直径 1 格，每秒 20 格，最远 24 格，冰晶仅表现 2 秒 |
+| `water_ice_blade` 冰刃 | 初级 | 4 | 100 / 0 | 掌心虚拟冰剑持续 12 秒，沿原版挥手近战，每目标仅 6 点斩击一次。切槽、同槽换物、丢弃、死亡、登出或跨维度立即收剑，原物品栈保持不变 |
 | `water_waterball` 水弹 | 初级 | 4 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |
 | `water_icicle_break` 冰霜击 | 中级 | 12 | 160 / 10 | 32 格锁点，每秒 40 格，7 枚大冰锥齐射，每目标一次 14 点，命中威力 3 破块无火 |
 | `water_icicle_edge` 冰霜刃 | 中级 | 12 | 160 / 10 | 眼前沿准星射出，宽 5 格，射程 32 格，每秒 32 格，每目标 11 点一次。连续切开徒手可采的方块，按空手掉落，任一处遇阻整刃停下碎裂 |
@@ -691,3 +699,10 @@
 
 - 这次合并不改变已拍板的玩法数值和表现。遇到咏唱测试与优化测试共享样本时，统一引用 `ChantMastery.THRESHOLD`，当前值为 365，避免检查脚本继续使用旧 20 次门槛。
 - 交接文档冲突保留主线整合记录，产品和测试冲突必须合并两边断言。新增 `check_optimization_merge` 作为七支组合的快速门禁，并保留红测后恢复绿测证据。
+
+## 冰刃（Ice Blade）最新裁决｜2026-12-31
+
+- 出剑方式：采用虚拟法术剑。冰剑只作为施法手上的法术表现与服务端效果存在，不写入背包或物品栏，施法前后原手持物品保持原样。
+- 切槽处理：切换物品或快捷栏立即收剑，剩余持续时间作废。切换前后的物品栈不得被替换、丢失或复制。
+- 依据：用户在冰刃任务中明确选择；本裁决替代实现阶段的待选项。
+- 咒文：用户确认项目原创中英双语咒文。英文为 “Majestic blade of ice, gather in my hand. Freeze the edge that follows my swing. Ice Blade!”；中文为“威严的冰之刃，汇聚于我掌。凝结随挥斩而行的寒锋。冰刃！”。设定存档没有公开 Ice Blade 咒文，资源和 README 必须标明项目原创。

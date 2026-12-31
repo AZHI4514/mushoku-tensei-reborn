@@ -552,7 +552,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
-    "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
+    "ICE_SMASH": "ice_smash_hint", "ICE_BLADE": "ice_blade_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
     "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "STONE_CANNON": "stone_cannon_hint",
@@ -744,6 +744,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "earth_rock_bullet",
     "water_icicle_edge",
     "water_icicle_field",
+    "water_ice_blade",
 )
 
 
@@ -1022,6 +1023,106 @@ def check_ice_smash(root: Path) -> list[str]:
     return errors
 
 
+def check_ice_blade(root: Path) -> list[str]:
+    """Keep Ice Blade's virtual lifecycle, melee replacement, UI and art wired together."""
+    errors = []
+    source = root / "src/main/java" / PKG
+    resources = root / "src/main/resources"
+    assets = resources / "assets" / MOD_ID
+    spell_id = f"{MOD_ID}:water_ice_blade"
+    try:
+        definition = json.loads((resources / f"data/{MOD_ID}/spell/water_ice_blade.json").read_text(encoding="utf-8"))
+        expected = dict(id=spell_id, name=f"spell.{MOD_ID}.water_ice_blade", school="water", rank="beginner",
+                        mana=4, chant_ticks=100, recovery_ticks=0, activation="chant", effect=spell_id)
+        if definition != expected:
+            errors.append("冰刃须为水系初级，耗魔 4、完整咏唱 100 tick、冷却 0 tick")
+        chant = json.loads((assets / "chant/water_ice_blade.json").read_text(encoding="utf-8"))
+        english = " ".join(row[key] for row in chant for key in ("lead", "stress", "tail") if row[key])
+        chinese = "".join(row["zh"] for row in chant)
+        if "项目原创" not in chant[0].get("source", ""):
+            errors.append("冰刃咒文资源必须注明项目原创")
+        if english != "Majestic blade of ice, gather in my hand. Freeze the edge that follows my swing. Ice Blade!" \
+                or chinese != "威严的冰之刃，汇聚于我掌。凝结随挥斩而行的寒锋。冰刃！":
+            errors.append("冰刃须保留用户确认的项目原创中英咒文")
+        if not chant or chant[-1].get("end") != 100 or chant[0].get("start") != 0:
+            errors.append("冰刃咒文须覆盖完整 100 tick")
+        for locale, title, terms in (
+                ("zh_cn", "冰刃", ("掌心", "近战", "每个目标", "切换物品")),
+                ("en_us", "Ice Blade", ("palm", "melee", "each target", "switching items"))):
+            lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
+            if lang.get(f"spell.{MOD_ID}.water_ice_blade") != title:
+                errors.append(f"{locale} 冰刃术名错误")
+            hint = lang.get(f"ui.{MOD_ID}.ice_blade_hint", "")
+            haystack = hint if locale == "zh_cn" else hint.lower()
+            if not all(term in haystack for term in terms):
+                errors.append(f"{locale} 冰刃介绍须说明掌心、近战、同目标一次和切槽收剑")
+        for path, size in ((assets / "textures/gui/magic/water_ice_blade.png", 96),
+                           (assets / "textures/item/spell_book_water_ice_blade.png", None)):
+            image = path.read_bytes()
+            if image[:8] != b"\x89PNG\r\n\x1a\n" or (size and image[16:24] != size.to_bytes(4, "big") * 2):
+                errors.append(f"冰刃贴图尺寸或 PNG 头错误 {path.name}")
+        art = assets / "textures/gui/magic/water_ice_blade.png"
+        pixels = art.read_bytes()
+        for other in art.parent.glob("*.png"):
+            if other != art and pixels == other.read_bytes():
+                errors.append(f"冰刃插图复用了 {other.name}，须使用独立冰剑插画")
+        model = assets / "models/item/spell_book_water_ice_blade.json"
+        if json.loads(model.read_text(encoding="utf-8")).get("textures", {}).get("layer0") != f"{MOD_ID}:item/spell_book_water_ice_blade":
+            errors.append("冰刃教科书模型未指向独立封面")
+    except (OSError, ValueError, TypeError, KeyError, IndexError) as exc:
+        errors.append(f"冰刃数据或双语资源缺失 {exc}")
+
+    def code(path):
+        file = source / f"{path}.java"
+        # Keep string literals because UI and packet registrations are part of this seam.
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: " " if m[0].startswith("/") else m[0],
+                                                       file.read_text(encoding="utf-8"))) if file.is_file() else ""
+
+    checks = {
+        "magic/core/Spell": ("ICE_BLADE=",),
+        "magic/core/IceBlade": ("DURATION_TICKS=12*20", "DAMAGE=6", "firstHit", "sameSlot"),
+        "magic/runtime/SpellEffects": ("register(Spell.ICE_BLADE,IceBladeCast::activate)",),
+        "magic/runtime/IceBladeCast": ("AttackEntityEvent", "event.setCanceled(true)", "IceBlade.firstHit", "getInventory().selected",
+                                        "heldStack", "heldCount", "getInventory().getItem(slot)==heldStack",
+                                        "heldStack.getCount()==heldCount",
+                                        "PlayerLoggedOutEvent", "PlayerChangedDimensionEvent", "LivingDeathEvent"),
+        "magic/runtime/IceBladeView": ("playToClient(TYPE,CODEC",),
+        "client/ClientChant": ("ICE_BLADE=ResourceLocation.parse(Spell.ICE_BLADE)", "iceBladeProgress"),
+        "client/vfx/ClientIceBlade": ("ClientChant.iceBladeProgress", "RenderLevelStageEvent.Stage.AFTER_PARTICLES", "IceBladeMesh.draw", "getAttackAnim", "projectedWorldPalm"),
+        "client/vfx/IceBladeMesh": ("IceCrystal.draw", "c.line("),
+        "client/ui/MagicUi": ("caseSpell.ICE_BLADE->text(\"ice_blade_hint\",chant)",),
+        "client/ui/PaperScreen": ("ICE_BLADE_ART=art(\"water_ice_blade\")", "caseSpell.ICE_BLADE->ICE_BLADE_ART"),
+        "client/ui/BookEffects": ("caseSpell.ICE_BLADE->List.of(", "IceBlade.DAMAGE", "IceBlade.DURATION_TICKS"),
+        "registry/ModItems": ("book(Spell.School.WATER,Spell.ICE_BLADE)",),
+        "client/ChantResources": ("Spell.ICE_BLADE",),
+    }
+    for path, fragments in checks.items():
+        body = code(path)
+        for fragment in fragments:
+            if fragment not in body:
+                errors.append(f"冰刃回退检查缺少 {path} 的 {fragment}")
+    driver = root / "dev/ice-blade/java/IceBladeCheck.java"
+    probe = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", driver.read_text(encoding="utf-8"))) if driver.is_file() else ""
+    if "mc.gameMode.attack(" in probe or not all(part in probe for part in (
+            "instanceofEntityHitResult", "KeyMapping.click(mc.options.keyAttack.getKey())",
+            "KeyMapping.click(mc.options.keyDrop.getKey())", "original.getCount()!=2",
+            "getItem().getCount()==1", "mc.player.respawn()", "mc.level.disconnect()", ".openWorld(")):
+        errors.append("冰刃实机须用准星和攻击键、Q 单丢 2+1、重生及同档重进，不能直调攻击")
+    game_test = root / "src/gameTest/java" / PKG / "magic/runtime/IceBladeGameTests.java"
+    game_body = re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: " " if m[0].startswith("/") else m[0],
+                                                        game_test.read_text(encoding="utf-8"))) if game_test.is_file() else ""
+    for method in ("chantModesAndVanillaWeaponAttack", "virtualBladeHitsEachTargetOnceAndPreservesStack", "slotReplacementAndDropSheathBlade",
+                   "deathLogoutDimensionAndRelogClearBlade", "bladeExpiresAtTwelveSeconds"):
+        if f"void{method}(GameTestHelperh)" not in game_body:
+            errors.append(f"冰刃 GameTest 缺少 {method} 生命周期断言")
+    if "original.shrink(1)" not in game_body or "original.getCount()==2" not in game_body:
+        errors.append("冰刃须实测原栈单件丢弃后收剑并保留两件物品")
+    expiry = re.search(r"@GameTest\(([^)]*)\)publicstaticvoidbladeExpiresAtTwelveSeconds", game_body)
+    if not expiry or "timeoutTicks=IceBlade.DURATION_TICKS+" not in expiry.group(1):
+        errors.append("冰刃 12 秒到期 GameTest 须把 timeoutTicks 绑定到 DURATION_TICKS 之后")
+    return errors
+
+
 def check_fireball(root: Path) -> list[str]:
     resources = root / "src/main/resources"
     assets = resources / "assets" / MOD_ID
@@ -1286,6 +1387,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
+    shipped.append(("冰刃", "water_ice_blade", "4", "6", "12"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
     shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
@@ -1809,6 +1911,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
+            ("water_ice_blade", "ICE_BLADE", "IceBladeCast::activate"),
             ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
@@ -2353,6 +2456,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_rock_bullet(root))
     errors.extend(check_icicle_field(root))
     errors.extend(check_ice_smash(root))
+    errors.extend(check_ice_blade(root))
     errors.extend(check_fireball(root))
 
     def resource(path: Path) -> dict:
@@ -2463,7 +2567,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
-                                  ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
+                                  ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_ice_blade", 100, 3), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
                                   ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
@@ -2938,6 +3042,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_sandstorm.json",
                      f"assets/{MOD_ID}/chant/earth_hedgehog.json",
                      f"assets/{MOD_ID}/chant/water_ice_smash.json",
+                     f"assets/{MOD_ID}/chant/water_ice_blade.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_blizzard_storm.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
@@ -2949,6 +3054,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 continue
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for cls in ("magic/core/IceBlade", "magic/runtime/IceBladeCast", "magic/runtime/IceBladeView",
+                    "client/vfx/ClientIceBlade", "client/vfx/IceBladeMesh"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少冰刃实现 {cls}")
         for cls in ("magic/core/Healing", "magic/runtime/HealingCast", "magic/runtime/HealingBloom",
                     "magic/runtime/GrownTrees", "magic/runtime/TreeHistory", "client/vfx/ClientHealing",
                     "mixin/TreeFeatureMixin", "mixin/TreeBlockMixin"):
@@ -2961,6 +3070,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for art in ("gui/magic/healing_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/wind_sonic_boom", "gui/magic/wind_sonic_blast",
                     "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash",
+                    "gui/magic/water_ice_blade",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
@@ -3102,7 +3212,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             errors.append("正式 JAR 缺少双火术爆炸实现")
         license_path = "META-INF/licenses/orbital-laser.txt"
         if license_path not in names or archive.read(license_path) != (shipped / license_path).read_bytes():
-            errors.append("正式 JAR 未包含土砦运动及沙尘的 Orbital Laser 许可")
+            errors.append("正式 JAR 缺少或未更新 Orbital Laser 许可")
         for name in names:
             if name.startswith((f"assets/{MOD_ID}/blockstates/", "data/minecraft/tags/block/")) and name.endswith(".json"):
                 if not (shipped / name).is_file():

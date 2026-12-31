@@ -6,6 +6,7 @@ import com.azhi.mushoku.magic.core.Healing;
 import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.IceSmash;
+import com.azhi.mushoku.magic.core.IceBlade;
 import com.azhi.mushoku.magic.core.IcicleBreak;
 import com.azhi.mushoku.magic.core.SonicBoom;
 import com.azhi.mushoku.magic.core.SonicBlast;
@@ -51,6 +52,10 @@ record BookEffects(Component left, Component right) {
 
     static List<BookEffects> rows(SpellView.Entry spell) {
         return switch (spell.id()) {
+            case Spell.ICE_BLADE -> List.of(
+                    row(value("damage", IceBlade.DAMAGE, DAMAGE), time("duration", IceBlade.DURATION_TICKS)),
+                    row(text("melee").withColor(RANGE), text("same_target").withColor(LABEL)),
+                    row(text("virtual_blade").withColor(DETAIL), text("slot_cancel").withColor(LABEL)));
             case Spell.ICE_SMASH -> List.of(
                     hit(IceSmash.DAMAGE, IceSmash.RANGE),
                     projectile(IceSmash.RADIUS, IceSmash.SPEED),

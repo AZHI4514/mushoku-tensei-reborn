@@ -1,3 +1,9 @@
+# NOTES · 冰刃（Ice Blade）｜2026-12-31
+
+## 当前
+
+`feature/ice-blade` 已完成交付，修改留在原工作树。未合并、未推送。见[本支交接](HANDOFF.md)、[实机记录](runs/ice-blade/lifecycle/result.txt)、[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)和[冲突预检](runs/ice-blade/preflight.log)。本支详细进度在文件末尾。下方为主线历史，旧授权与旧测试数字不适用于本次。
+
 # NOTES · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前
@@ -3134,3 +3140,26 @@
 - 候选验证｜Wrapper `test build` 通过，契约通过，独立 `runGameTestServer` 为 187/187 通过。JDK 21.0.13。仍有 Gradle 弃用提示与首次专服自动生成 `server.properties` 提示。
 - skill 已更新｜`D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 增加七支优化接线检查、撤修红绿证明和冲突合并记录规矩。
 - 最终主树复核｜`main` 干净，七支 tip 祖先核验全部为 0。主树正式 JAR `build/libs/mushoku_tensei_reborn-0.1.0.jar` SHA-256 为 `D5CE04EED3E82FA9BDA2E5FBBFD03FE6E4524865F43DA45BC45B40790630F9AC`。预检、冲突路径和验证结果见 `runs/merge-seven-optimization-preflight.log`、`runs/merge-seven-optimization-main-build.log`、`runs/merge-seven-optimization-main-contracts.log`、`runs/merge-seven-optimization-main-gametest.log`。
+
+## NOTES · 冰刃（Ice Blade）｜2026-12-31
+
+- 已建独立工作树 `D:/Develop/mtr-ice-blade`，分支 `feature/ice-blade`，基于当前 `main@4b9f814b`。用户已裁决采用虚拟法术剑，切换物品或快捷栏立即收剑，原物品保持原样。
+- 初始范围｜实现水系初级冰刃、原创中英咒文、近战挥砍判定、12 秒生命周期和断线/死亡/重登清理，补齐教科书、K 面板、快捷栏、HUD、README、契约、单测、GameTest、实机验收与隔离撤修。
+- 用户已确认冰刃项目原创咒文：`Majestic blade of ice, gather in my hand. Freeze the edge that follows my swing. Ice Blade!` / `威严的冰之刃，汇聚于我掌。凝结随挥斩而行的寒锋。冰刃！`。
+- 已实现｜虚拟剑服务端状态、原版近战事件替换、每剑每目标一次 6 点水伤、12 秒到期、原槽位物品栈身份校验、切槽/同槽换物/丢弃/死亡/登出/跨维度清理，以及客户端同步、掌心晶面、挥手跟随和碎裂。
+- 已接线｜法术数据、原创咒文、独立教科书封面与插图、K 面板、悬停、快捷栏、HUD、双语介绍、README 和 RULES 注册清单已同步为 29 门术、29 本书。
+- 已验证｜`python tests/contracts.py` 通过，覆盖冰刃三段咒文、数值、双语介绍、独立封面、虚拟生命周期、近战事件、物品栈和所有 UI 接线。此为初版接线记录，最新验证与实拍见下。
+- 续做 2 断点｜修复前定向服 4/4，独立单测、构建与到期撤修旧证据在 C:/mtr-iceblade-{check,unit,release,proof}-20261231-*。旧实机 C:/mtr-iceblade-client-f6dfb84f-c0c0-425d-9b26-8f099f77a6b1/result.txt 记录两击 20→14、换目标 20→14、到期与切槽通过，Q 丢 1 后手中 2、地面 1 却仍 active=true。已加 heldCount、shrink(1) 用例和契约，尚待新源验证、撤修、实机后半程和交付。
+- 续做 3｜C:/mtr-iceblade-qa-1231-0940 为本轮证据目录。旧 C 盘副本测试哈希 52376134，故改为直接编译原树 IceBladeGameTests（34648B32）和 SpellTestContent，去除旧辅助类副本并修正相对生成坐标。contracts.log 通过，target.log 4/4。首次临时脚本 File.digest 不可用，改用 MessageDigest 后取证。
+- Q 回归｜独立副本 proof 仅去掉 heldStack.getCount() == heldCount，快检 count-fast-red.log 与服 count-red.log 均退出 1，后者只报 Dropping one item from the held stack left a blade active。原字节恢复（98C8BD3A），count-fast-green.log 及 count-green.log 退出 0，4/4。该副本测试源与契约红绿期间一致，之后工作树另补包和表现检查。早先到期撤修证据沿用。
+- 审查发现｜旧驱动同时发按键并直调 gameMode.attack，Q 还误要求手空地面 3，后续死亡登出为手调事件且 phase 会越界。改为准星左键、观察真实服务端事件、按 2+1 守恒与重生重进验收。旧剑仅施法成功后才长出，需接到咏唱进度。已补 K 面板检查入口、图标、咒文来源、包契约与许可说明。
+- 表现接线｜施法期间读取 ClientChant.iceBladeProgress，按掌心姿势逐渐结晶，成形后沿原版攻击弧线运动，碎片从剑身分布产生，复用 IceCrystal 与 orbital-laser 原 MIT 许可。README 更正新角色全授首术，水系三档共用 BEGINNER 的 100/40/5、0/4/10。
+- 面板验收｜补充 iceBladePages、三行咒文、十格第 10 格点选与 HUD。首版多句被契约拦下，改单句后 5b07b887 实测窄屏有逗号行首、句号落单。缩短后 panel2.log 与 runs/panelCheck/5da51b7e-b67c-494a-84bc-aaafa2e7d3fd 验证 36 组中英、三宽、三档、双界面及五尺寸十格选术、图标、冷却通过。
+- 真实客户端｜client1.log 和 C:/mtr-iceblade-client-9bb8e6f6-c298-4488-b433-d2b77a31f920/result.txt 记录 14 帧。命令授术、R 完整施法 100→96，同剑 t192..432，原版 keyAttack + EntityHitResult，不再手调 gameMode.attack。服务端三次取消普通攻击并结算，t222/244 同一村民 20→14→14，t271 换村民 20→14。到期精确 240 tick、切槽铁剑完好。Q 首次看到原栈减为 2 的服务端 Post 和收剑包同为 t545，地面 1，捡回 3 未复活。
+- 清理实机｜下界往返、持剑退回标题并重开同一存档同 UUID、持剑死亡（生存 keepInventory=false）及真实重生均清剑，钻石合计 3、铁剑 1，无冰剑物品。按键为客户端自动驱动，死亡由服务端 kill 触发，未手调死亡或登出处理器。
+- 实际书架 f940e049 与悬停 b1c4dde1 分开运行，29 本只读、命令同步、双语逐格及生存悬停通过，hover-pixels.log 59/59。像素审查发现水系冰刃插画与冰击均为 7E5791B8，已重绘 96×96 晶面剑并加相同文件检查。旧第三人称正对前方村民，未见足够剑像素，补无障碍正面和挥砍专项取证。
+- 专项帧 C:/mtr-iceblade-client-3a186b79-b35d-490f-a488-dbb0284c3990，frames-pixels.log 验证两视角挥手、HUD 和碎裂。早/晚剑面 2500/23921 像素，过期 0。visual-proof.txt 保留独立撤修，替换为冰击插画、直调攻击、旧文案、关闭咏唱生长分别命中快检、快检、真实界面、真实帧检查，单项复原均通过。新图面板取证在 visual-proof/runs/panelCheck/940bb042-e4ac-435b-b5bf-9477527fff75。
+- extra.log 另 6/6，选取新增三档时长及冷却边界、打断、铁剑原版 attack 伤害和耐久、重铸去重重置，及授术权限、现有 29 本同步和十格替换。已通过的 4 项生命周期不重跑。build.log 238 项通过，前轮 4 项 IceBladeTest 与核心类编译字节一致。初包契约通过，书架实拍与包比对报 Slot 1 differs at 16,9，查出旧剑徽 68 个源像素不对齐，20 个显示像素采样不一致，重制整格剑徽。
+- 封面和插画｜IceBladeArtTest 隔离副本逐张撤修，旧封面触发 2×2 分裂 (31,18)，旧插画触发重复 water_ice_smash，逐张恢复通过。实机 0aa0e323 重验新版书架，29/29 与包对上。README 已换为实拍四联图。
+- 成品｜预检发现书模型尾空行，已去掉并重新打包。最终 SHA-256 338d182ea429e49e4b774e5e455c865d42272595b321f2d40a46ed7647da1ca1。runs/ice-blade/package-audit.log 记 396 个类及 229 资源逐项一致，最终书架客户端只差该模型尾空行。源码与正式包契约通过。单测 238＋4＋2 合计 244，独立定向服 4＋6，含冰刃 5 项，方法体一致。未重跑无关全量服。
+- 完成｜本地 main 与本分支 HEAD 同为 4b9f814b。隔离索引和对象库预检含新增文件，未见冲突。原有 contract.out 保留未动。实机为自动按键驱动，未验公网多人、第三方保护或外置光影。无剩余任务，按要求不合并、不推送。

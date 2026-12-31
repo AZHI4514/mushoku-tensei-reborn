@@ -83,6 +83,14 @@ final class PanelCheckRow extends GuiGraphics {
                 new PanelCheckRow(mc, panel).click(9, true);
                 new PanelCheckRow(mc, panel).expectDetail(Spell.FLAME_SLICE);
 
+                // Check a third water beginner in the last slot without removing coverage of Ice Smash.
+                var withBlade = removed.grant(catalog.find(Spell.ICE_BLADE), catalog)
+                        .setSlot(Spell.ICE_BLADE, true, catalog);
+                MagicUi.view = SpellView.of(catalog, withBlade);
+                panel.refresh();
+                new PanelCheckRow(mc, panel).click(9, true);
+                new PanelCheckRow(mc, panel).expectDetail(Spell.ICE_BLADE);
+
                 // Add an earth beginner alongside both intermediate earth pages at full capacity.
                 var withRock = removed.grant(catalog.find(Spell.ROCK_BULLET), catalog)
                         .setSlot(Spell.ROCK_BULLET, true, catalog);
