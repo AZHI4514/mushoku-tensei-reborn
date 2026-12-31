@@ -1,3 +1,30 @@
+# HANDOFF · 水盾｜2026-12-31
+
+## 当前状态
+
+**已完成，未合并、未推送。** D:/Develop/mtr-water-shield 的 feature/water-shield 从本地 main@4b9f814b 建立，功能提交 a5d5ab30，交接取分支最新提交。按用户要求仅预检，不沿用旧合并授权。主树的种族和魔物设定修改原样保留。没有待裁决项。[进度](NOTES.md) · [规则](RULES.md) · [玩家介绍](README.md) · [实拍](docs/player-media/guide/water-shield.png)
+
+[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `9b826288f481615f7585f0d4a46a22bb8178e1ff3139dff1920d993990faca33`。临时世界中用 `/mushoku spell learn @s water_water_shield` 授术。初级 4 点，5/2/0.25 秒咏唱，0/0.2/0.5 秒冷却。站在有地面的地方朝来火方向按住 R。前方 2 格为最前端，7×4 空心前半球，背后敞开，固定 12 秒，双向挡火。专属咒文是用户选定的项目补写。未做越级注魔和龙息。
+
+## 已改文件
+
+- [规格](docs/specs/2026-12-31-water-shield.md)和[计划](docs/plans/2026-12-31-water-shield.md)与裁决一致。[几何](src/main/java/com/azhi/mushoku/magic/core/WaterShield.java)共用视线、变径球弹与宽刃检测。[运行实体](src/main/java/com/azhi/mushoku/magic/runtime/WaterShieldEntity.java)锚定地面并同步方向、出生时间、命中时间及相对命中点。无物理挡路、无水方块、无新增存档。七种火术在原有结算路径上处理接触和遮挡，灼热手自暖保留，外送热量、化雪也受遮挡。
+- [客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientWaterShield.java)共用掌心与场地水面。world-space 曲面和泡沫参考用户两段 WebP，MIT 改编自 orbital-laser@bd5351c9 的 mod/shaders/tsunami.wgsl，许可已随包。书架按冰击、水盾、水弹排序。正式术式、书、双语咒文各 29 份。同步 K、悬停、掌前浮字、十格与 HUD。
+- 分批验收只复测变更项。[243 项 JUnit](runs/ws/unit.log)后增相切，最终[水盾 6 项](runs/ws/tangent-fixed.log)通过，共 244 项不同测试。[独立服 384/384](runs/ws/games.log)后[定向追加 3/3](runs/ws/extra.log)，共 387 场，其中[水盾 12 场](src/gameTest/java/com/azhi/mushoku/magic/runtime/WaterShieldGameTests.java)。使用 Wrapper [构建和资源校验](runs/ws/final-build.log)，已单测故构建使用 -x test。另验[源码和 JAR 契约](runs/ws/jar.log)、[逐项对账](runs/ws/final-audit.log)。
+- [施法和 HUD](runs/ws/client2.log)共 19 帧，[原始样本](runs/waterShieldCheck/a0403904-8538-4e8a-b6f8-302d4128d236/samples.txt)含选术、移动、取消、第一与第三人称、外侧、重入、遮挡、接火、退场、冷却、魔力 12→8→4。实机与补测包仅缺最后的两条缩短提示，最终[中英 36 组介绍](runs/ws/pages3.log)与正式包 625 项完全一致。[无悬停书架](runs/ws/covers-pixels.log)29 本，另跑[逐格悬停](runs/ws/hover-pixels.log)59 张。实机命令见 AGENTS。
+
+## 待办
+
+本轮不再集成。与 main 的只读预览无冲突，合并预览树与本支完全一致。[最终冲突清单](runs/ws/final-preview.log)记录相同基线的同期分支及预检当时的提交。若用户以后授权集成，要保留每支新增术、咒文分组、教材排序、无伤害豁免、图标和驱动参数，按合并后实际目录重算数量。勿用某一支整份覆盖。未进个人存档，未测公网双端、其他保护模组或外置光影。
+
+## 踩过的坑
+
+- 水盾是球面，前壁离施放者 2 格，球心在身后 1.5 格、离地 0.5 格。后方开口没有封口平面。只查射线近根会漏掉从里面朝外的火术。相切时有限步长无法收敛，[单撤后 0.5 对 Infinity](runs/ws/withdraw.log)，恢复通过。火球错过 0.001 格应通过。
+- 狱炎先以水面时间限制熔地，再结算更早命中，最后于终爆前熄灭。单撤熄灭分支后[隔离服](runs/ws/flame-withdraw.log)收到真实爆炸事件，[还原 1/1](runs/ws/flame-restore.log)。冰霜击也调用 FlameExplosion，只在两枚火术上应用水幕地形遮挡。
+- [旧悬停](runs/ws/hover.log)误要求伤害红字，更新 Java 与 Python 两处。[8 项单撤](runs/ws/proof.log)分别拦截后已恢复。初次驱动拍完时判图脚本还未接齐，最终已让 Gradle 传回失败。[隔离移除脚本及替换 4 组帧](runs/ws/pixel-proof.log)逐一失败，恢复通过。中英初稿末行过短，水盾专用分页验证读取实测行，旧样本报[中文](runs/ws/pages-red-zh.log)及[英文](runs/ws/pages-red-en.log)，最终通过。
+
+---
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

@@ -2,9 +2,15 @@
 
 ## 当前｜feature/water-shield
 
-基于 main@4b9f814b，D:/Develop/mtr-water-shield。只做预检，禁止合并与推送。主树两份设定既有修改不动。
+**水盾已完成，未合并、未推送。** 工作树 D:/Develop/mtr-water-shield，基线本地 main@4b9f814b，功能提交 a5d5ab30。只做预检，禁止合并与推送。主树两份设定既有修改未动。无待裁决项。
+
+- [实拍四图](docs/player-media/guide/water-shield.png) · [K 面板](runs/panelCheck/ebf6c3ef-89f9-4d16-937f-d66b7787d91c/MagicPanel.png) · [单术书](runs/panelCheck/ebf6c3ef-89f9-4d16-937f-d66b7787d91c/PrimerScreen.png) · [配套正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [四栏交接](HANDOFF.md) · [只读预检](runs/ws/final-preview.log)
+- 实现范围为前沿距施放位置 2 格、宽 7 高 4、后方敞开的固定半球，持续 12 秒。所有现有火术按实接触或遮挡处理，包含狱炎。仅命令授术，水系第 11 本，共 29 本。
+- 已验 244 个不同单测、387 个不同服务端场景，分批记录见下。19 张同帧实机、36 组介绍、59 张悬停和 29 本书架全部通过。未进个人世界，未验公网多人、第三方保护及外置光影。证据和包仅在本机。
 
 ### 水盾进度（倒序）
+
+- 83/90｜[构建与整个测试服源集编译](runs/ws/final-build.log)、[源码和包契约](runs/ws/jar.log)、[成品对账](runs/ws/final-audit.log)通过。393 类、232 资源及最终面板全相符。与施法实机和补测包只差两条水盾介绍。与 main 无冲突，同期五支有重叠，详见交接。
 
 - 80/90｜[最终介绍 36/36](runs/ws/pages3.log)，旧图表逐项复演命中[中文短尾](runs/ws/pages-red-zh.log)、[英文孤词](runs/ws/pages-red-en.log)。[撤掉判图脚本和四种错帧](runs/ws/pixel-proof.log)逐次退出 1，恢复退出 0，19 张原图一致。待最终构建与预检。
 
