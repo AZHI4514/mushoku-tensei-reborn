@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-本地工作树 `C:/Users/AZHI/mtr-waterfall`，分支 `feature/waterfall`，基线 `main@4b9f814b`。**只交付分支，不合并、不推送。** 本术的玩法与两档中英原创咒文已经确认，见 [RULES 首段](RULES.md) 和 [规格](docs/specs/2026-12-31-waterfall.md)。进度按时间正序记在 [NOTES](NOTES.md) 第一段，以下主线历史不代表本次验收。
+本地工作树 `C:/Users/AZHI/mtr-waterfall`，分支 `feature/waterfall`，基线 `main@4b9f814b`。功能与检查提交 `2848fb21`，共 47 条路径，含 19 份新增。**只交付分支，不合并、不推送。** 本术的玩法与两档中英原创咒文已经确认，见 [RULES 首段](RULES.md) 和 [规格](docs/specs/2026-12-31-waterfall.md)。进度按时间正序记在 [NOTES](NOTES.md) 第一段，以下主线历史不代表本次验收。
 
 - [玩家说明与指令](README.md) · [实机六格图](docs/player-media/guide/waterfall.png) · [本机正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)。SHA-256 为 `c60cd3a09d280d064dd4bfee3fb94d37aa543e88cfe6c275b3b620580acbc6b9`。构建物和 runs 下证据仅在本工作树保留。
 - 29 门术、29 本只读书，水系 11 门。指令授术，水瀑能单独施放。耗魔 12，咏唱 160 / 60 / 6 刻，冷却 10 / 10 / 20 刻。完整和截短各用一份项目原创双语咒文，无咏唱不显字。浓雾与水流原规则不变。
@@ -21,7 +21,7 @@
 
 水瀑本支开发及专项验收已完。只读预检显示，对本地 main@4b9f814b 无冲突，主树未提交的种族、魔物设定均不与本支重叠。本次不处理其他分支。详见[逐支冲突表](runs/wf/conflicts.md)、[交付快照](runs/wf/preflight.log)及[原始工作区快照](runs/wf/preview.log)，预检包含暂存、未暂存和未跟踪内容。
 
-同期水系分支之间，重点查看 ChantResources、ClientChant、BookEffects、Confinement、SpellEffects、ModItems 和 orbital-laser 许可说明。还需留意书目数量、顺序、独立短咒以及十格和悬停驱动。其他工作树仍可能更新，后续如获授权集成，按新变化复核。
+功能提交预检时，同期 14 支里有 10 支涉及产品冲突，另 4 支只涉及检查和文档。去重后有 7 条产品路径、8 条检查路径及 5 条文档路径。水瀑新增文件没有同名冲突。重点查看 ChantResources、ClientChant、BookEffects、Confinement、SpellEffects、ModItems 和 orbital-laser 许可说明。还需留意书目数量、顺序、独立短咒以及十格和悬停驱动。其他工作树仍可能更新，后续如获授权集成，按新变化复核。
 
 未进入个人存档，未测公网多人、独立旁观端、第三方保护模组或外置光影。保护否决使用本地 NeoForge 事件。已验且未变的内容不重复跑。没有待选的玩法或咒文。
 
