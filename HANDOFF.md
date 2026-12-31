@@ -16,7 +16,7 @@
 
 ## 待办
 
-按本次指示停在独立分支。不要自动合并、推送或重复集成 `fix/sandstorm-vfx` 旧草稿。[同期快照](runs/dust/concurrent.log)中 `fix/icicle-edge-survival` 与本支共改的 README 和契约可自动合并，账本顶部需人工保留双方记录。主线或其他工作树变化后按新差异判断。未进个人世界，未验公网多人或外置光影。
+按本次指示停在独立分支。不要自动合并、推送或重复集成 `fix/sandstorm-vfx` 旧草稿。[最终预检](runs/dust/preflight.log)以同期 `fix/icicle-edge-survival@6e4052d8` 为准，README 和契约可自动合并，NOTES、RULES、HANDOFF 顶部需人工保留双方记录。[早期与历史草稿快照](runs/dust/concurrent.log)中旧沙暴的 ClientSandstorm.java、sandstorm.fsh 和 tests/contracts.py 都有冲突。主线或其他工作树变化后按新差异判断。未进个人世界，未验公网多人或外置光影。
 
 ## 踩过的坑
 
