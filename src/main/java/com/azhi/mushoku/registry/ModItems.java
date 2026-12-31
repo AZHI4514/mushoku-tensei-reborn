@@ -44,6 +44,7 @@ public final class ModItems {
             book(Spell.School.EARTH, Spell.SANDSTORM),
 
             book(Spell.School.HEALING, Spell.HEALING),
+            book(Spell.School.BARRIER, Spell.PHYSICAL_SHIELD),
             book(Spell.School.BARRIER, Spell.CONFINEMENT)
     );
 

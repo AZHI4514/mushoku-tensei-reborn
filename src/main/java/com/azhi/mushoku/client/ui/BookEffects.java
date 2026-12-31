@@ -159,7 +159,7 @@ record BookEffects(Component left, Component right) {
             case Spell.HEALING -> List.of(
                     row(value("healed", Healing.HEALTH, RANGE), blocks("range", Healing.RANGE)),
                     row(field("graft", text("minutes", Healing.MINUTES), TIME), Component.empty()));
-            case Spell.CONFINEMENT -> List.of(
+            case Spell.PHYSICAL_SHIELD, Spell.CONFINEMENT -> List.of(
                     row(blocks("range", Confinement.RANGE), permanent()),
                     row(blocks("radius", Confinement.RADIUS), blocks("diameter", 2 * Confinement.RADIUS)),
                     row(blocks("clearance", Confinement.CLEARANCE), blocks("seal_height", Confinement.HEIGHT)));

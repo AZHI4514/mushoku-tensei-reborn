@@ -37,6 +37,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.STONE_CANNON, "stone_cannon_hint"),
             Map.entry(Spell.PILLAR, "pillar_hint"),
             Map.entry(Spell.HEALING, "healing_hint"),
+            Map.entry(Spell.PHYSICAL_SHIELD, "physical_shield_hint"),
             Map.entry(Spell.CONFINEMENT, "confinement_hint"),
             Map.entry(Spell.ICE_SMASH, "ice_smash_hint"),
             Map.entry(Spell.WATER, "water_hint"),
@@ -101,6 +102,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "sandstorm" -> Spell.SANDSTORM;
             case "hedgehog" -> Spell.HEDGEHOG;
             case "healing" -> Spell.HEALING;
+            case "shield" -> Spell.PHYSICAL_SHIELD;
             case "barrier" -> Spell.CONFINEMENT;
             default -> throw new AssertionError("Unknown panel chapter");
         };
@@ -146,6 +148,10 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             var trace = new PanelCheckDescriptions(mc, screen, spell, id);
                             screen.render(trace, -1, -1, 0);
                             trace.flush();
+                            // The seventh intro row at 320 pushes the last stat below the panel.
+                            if (screen instanceof MagicPanel && width == 320 && spell.id().equals(Spell.PHYSICAL_SHIELD)
+                                    && !trace.lines.contains(expected.getLast()))
+                                throw new AssertionError("Physical Shield lost the cooldown at 320: " + id + " " + trace.lines);
                             trace.assertRows(expected);
                             if (lang.equals("zh_cn")) {
                                 var introRows = trace.lines.subList(0, trace.lines.size() - 3);

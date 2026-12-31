@@ -22,7 +22,7 @@ record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
     private record Aim(ConfinementView seal, Vec3 contact) {}
 
     /** Share the same walls, caps and block occlusion for recasting and ranged attacks. */
-    private static Aim aim(ServerPlayer player, double range) {
+    private static Aim aim(ServerPlayer player, double range, boolean ignoreContainingShield) {
         var level = player.serverLevel();
         var eye = player.getEyePosition();
         var dir = player.getLookAngle().normalize();
@@ -33,6 +33,8 @@ record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
         double best = hit.getType() == HitResult.Type.MISS ? range : Math.min(range, eye.distanceTo(contact));
         ConfinementView seal = null;
         for (var other : ConfinementData.get(level).all()) {
+            if (ignoreContainingShield && other.physical() && other.contains(player.getBoundingBox().getCenter()))
+                continue;
             var delta = eye.subtract(other.origin());
             double distance = Confinement.contact(delta.x, delta.y, delta.z, dir.x, dir.y, dir.z, best);
             if (distance == Confinement.MISS) continue;
@@ -43,26 +45,36 @@ record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
     }
 
     static UUID attackTarget(ServerPlayer player, Spell spell) {
-        double range = Confinement.attackRange(spell);
+        double range = Math.max(Confinement.attackRange(spell), Confinement.shieldAttackRange(spell));
         if (range <= 0 || ConfinementData.inside(player) != null
                 || ConfinementData.get(player.serverLevel()).all().isEmpty()) return null;
-        var target = aim(player, range).seal();
-        return target == null ? null : target.id();
+        var target = aim(player, range, false).seal();
+        return target != null && canBreak(target, spell) ? target.id() : null;
     }
 
-    static ConfinementCast begin(ServerPlayer player, int duration) {
+    private static boolean canBreak(ConfinementView seal, Spell spell) {
+        return seal.physical() ? Confinement.breaksShield(spell) : Confinement.breakingAttack(spell);
+    }
+
+    static ConfinementCast begin(ServerPlayer player, int duration, String effect) {
         var level = player.serverLevel();
+        boolean physical = Spell.PHYSICAL_SHIELD.equals(effect);
         var seal = ConfinementData.inside(player);
+        boolean throughShield = seal != null && seal.physical() && !physical;
+        if (throughShield) seal = null;
         var contact = player.getEyePosition();
         if (seal == null) {
-            var target = aim(player, Confinement.RANGE);
+            var target = aim(player, Confinement.RANGE, throughShield);
             seal = target.seal();
             contact = target.contact();
             if (seal == null && !spaceAvailable(level, contact)) return null;
         }
+        // Never convert a recast of one spell into a cheap opening of the other.
+        if (seal != null && seal.physical() != physical) return null;
         var preview = new ConfinementView(level.dimension().location(), UUID.randomUUID(), player.getUUID(),
                 seal == null ? contact : seal.origin(), level.getGameTime(),
-                seal == null ? Stage.DRAW : Stage.OPEN, -1, duration);
+                seal == null ? Stage.DRAW : Stage.OPEN,
+                physical ? ConfinementView.PHYSICAL_SHIELD : ConfinementView.CONFINEMENT, duration);
         return new ConfinementCast(preview, seal == null ? null : seal.id(), contact);
     }
 
@@ -93,18 +105,19 @@ record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
 
     static boolean permitted(ServerPlayer player, Spell spell, ConfinementCast cast) {
         var inside = ConfinementData.inside(player);
-        if (inside == null) return true;
+        if (inside == null || inside.physical()) return true;
         if (Spell.CONFINEMENT.equals(spell.effect()))
             return Spell.CONFINEMENT.equals(spell.id()) && spell.rank() == Spell.Rank.KING
                     && (cast == null || inside.id().equals(cast.sealId));
         return Confinement.breakingAttack(spell);
     }
 
-    static void breakSeal(ServerPlayer player, UUID target) {
+    static void breakSeal(ServerPlayer player, UUID target, Spell spell) {
         // Entering a seal mid-chant still breaks only the prison around the caster.
         var seal = ConfinementData.inside(player);
         if (seal == null && target != null) seal = ConfinementData.get(player.serverLevel()).find(target);
-        if (seal != null) ConfinementData.publish(player.serverLevel(), seal.stage(Stage.REMOVE));
+        if (seal != null && canBreak(seal, spell))
+            ConfinementData.publish(player.serverLevel(), seal.stage(Stage.REMOVE));
     }
 
     boolean valid(ServerPlayer player) {
@@ -133,7 +146,7 @@ record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
             // Two simultaneous casts may have picked the same empty site. Do not stack paid seals there.
             if (ConfinementData.get(level).at(contact) != null) return false;
             result = new ConfinementView(preview.dimension(), UUID.randomUUID(), player.getUUID(),
-                    contact, level.getGameTime(), Stage.SEALED, -1, 0);
+                    contact, level.getGameTime(), Stage.SEALED, preview.variant(), 0);
         }
         ConfinementData.publish(level, result);
         var p = result.origin();

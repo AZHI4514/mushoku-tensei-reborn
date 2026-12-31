@@ -96,7 +96,7 @@ public class ConfinementBoundaryGameTests {
         ConfinementData.publish(level, view);
         try {
             p.setPos(pos.add(0, 0, -28.001));
-            var beyond = ConfinementCast.begin(p, 14);
+            var beyond = ConfinementCast.begin(p, 14, Spell.CONFINEMENT);
             h.assertTrue(beyond != null && beyond.sealId() == null
                     && Math.abs(beyond.preview().origin().distanceTo(p.getEyePosition()) - 24) < 1e-8,
                     "Barrier beyond 24 blocks was selected or free-space aim was not clamped");

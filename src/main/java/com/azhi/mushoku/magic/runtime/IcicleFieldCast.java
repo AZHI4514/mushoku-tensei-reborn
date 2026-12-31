@@ -73,7 +73,7 @@ final class IcicleFieldCast {
             var entry = new AABB(pos).clip(eye, reach).orElse(eye);
             return entry.subtract(direction.scale(1e-5));
         }, world -> reach);
-        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, caster));
+        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.SOURCE_ONLY, BarrierRay.spell(caster)));
         double limit = IcicleField.RANGE * IcicleField.RANGE + 1e-8;
         BlockPos result = null;
         if (hit.getType() == HitResult.Type.BLOCK && eye.distanceToSqr(hit.getLocation()) <= limit) {
@@ -106,7 +106,7 @@ final class IcicleFieldCast {
     // The advancing front passes through its own ice, never through ordinary walls.
     private boolean visible(BlockPos base) {
         var ray = new ClipContext(Vec3.atCenterOf(center), Vec3.atCenterOf(base),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster) {
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster)) {
             @Override public VoxelShape getBlockShape(BlockState state, BlockGetter world, BlockPos pos) {
                 return state.is(ModBlocks.FIELD_ICE.get()) ? Shapes.empty() : super.getBlockShape(state, world, pos);
             }

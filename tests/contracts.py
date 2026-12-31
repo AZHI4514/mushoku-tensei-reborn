@@ -118,6 +118,33 @@ def check_water_test_lanes(root: Path) -> list[str]:
     return errors
 
 
+def check_shield_scenarios(root: Path) -> list[str]:
+    """Keep the first water sample and both ends of the shield range test valid."""
+    tests = root / "src/gameTest"
+    errors = []
+    try:
+        source = (tests / "java" / PKG / "magic/runtime/PhysicalShieldGameTests.java").read_text(encoding="utf-8")
+        code = re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], source))
+        water = code.partition("voidbeginnerWaterHitsAcrossBothFacesWithoutOpening(")[2].partition("@GameTest")[0]
+        if "advance(caster,ChantMode.SILENT.timing(Spell.Rank.BEGINNER).chantTicks());" not in water:
+            errors.append("物理障壁水弹场须等到无咏唱实际完成再取样")
+        match = re.search(r'@GameTest\(template="(\w+)"\)publicstaticvoidshippedBreakersAndOverlappingPrisonStayDistinct\(', code)
+        lane = code[match.end():].partition("@GameTest")[0] if match else ""
+        anchor = re.search(r'absolutePos\(newBlockPos\((\d+),(\d+),(\d+)\)\)', lane)
+        offset = re.search(r'caster.setPos\(at.add\(0,0,-(\d+)\)\)', lane)
+        if not anchor or not offset:
+            return errors + ["无法确认物理障壁射程场地的阵心和起点"]
+        raw = gzip.decompress((tests / "resources/data" / MOD_ID / "structure" / f"{match[1]}.nbt").read_bytes())
+        tag = b"\x09\x00\x04size\x03\x00\x00\x00\x03"
+        width, height, depth = struct.unpack_from(">iii", raw, raw.index(tag) + len(tag))
+        x, y, z = map(int, anchor.groups())
+        if not (0 <= x < width and 0 <= y < height - 1 and 0 <= z - int(offset[1]) < z < depth):
+            errors.append("物理障壁真空波射程场起点或阵心超出模板")
+    except (OSError, EOFError, ValueError, struct.error, zlib.error) as exc:
+        errors.append(f"物理障壁测试场地无法核对 {exc}")
+    return errors
+
+
 def check_slice_recording(root: Path) -> list[str]:
     """Reject a probe reading another effect's flag even when individual stills succeed."""
     folder = root / "dev/flame-slice"
@@ -560,7 +587,8 @@ DESCRIPTION_HINTS = {
     "SONIC_BOOM": "sonic_boom_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
     "SANDSTORM": "sandstorm_hint",
-    "HEALING": "healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
+    "HEALING": "healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint",
+    "PHYSICAL_SHIELD": "physical_shield_hint", "CONFINEMENT": "confinement_hint",
 }
 
 
@@ -731,6 +759,7 @@ MIGRATION_SPELLS = (
     "earth_lance", "earth_pillar", "earth_fortress", "earth_hedgehog",
 )
 FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
+    "barrier_physical_shield",
     "earth_stone_cannon",
     "earth_sandstorm",
     "fire_flamethrower",
@@ -1560,7 +1589,10 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     shelf = (dev / "textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
     non_damage = hover.partition("if (!Set.of(")[2].partition(").contains(entry.id())")[0]
     pixels = (dev / "textbooks/verify_tooltips.py").read_text(encoding="utf-8")
-    if "Spell.ICICLE_FIELD" in non_damage or '"_icicle_field"' in pixels.partition("damaging =")[2].splitlines()[0]:
+    damage = pixels.partition("damaging = not spell.endswith(")[2].partition("))")[0]
+    if not all(suffix in damage for suffix in ('"_physical_shield"', '"_confinement_barrier"')):
+        errors.append("两种结界教材的悬停判图均不应要求伤害色")
+    if "Spell.ICICLE_FIELD" in non_damage or '"_icicle_field"' in damage:
         errors.append("冰结领域已有持续冰冻伤害，悬停与像素检查不能再排除伤害色")
     # Check the actual inventory command and the received item, independently of shelf order.
     probe = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", shelf))
@@ -1630,7 +1662,8 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
             "event.getToolTip().addAll(", "entry.mana()", "BookEffects.rows(entry)", "ChantMode.values()",
             "timing.chantTicks()", "timing.recoveryTicks()")):
         errors.append("教科书悬停必须绑定本书术式，直接显示耗魔、专属效果与三档咏唱及冷却")
-    cases = {ids.get(key, key) for key in re.findall(r"caseSpell\.(\w+)->", effects)}
+    cases = {ids.get(key, key) for group in re.findall(r"case(Spell\.\w+(?:,Spell\.\w+)*)->", effects)
+             for key in re.findall(r"Spell\.(\w+)", group)}
     if cases != set(definitions):
         errors.append(f"悬停效果与正式术式不符 {sorted(cases ^ set(definitions))}")
     spray = effects.partition("caseSpell.FLAMETHROWER->")[2].partition("caseSpell.")[0]
@@ -1679,7 +1712,7 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
         errors.append("冰击悬停应分别绑定直击伤害、射程、直径、速度及冰晶消散时间")
     # Placement clearance and the invisible barrier height are independent. A valid translation
     # and a complete catalog alone let the old volume-only tooltip survive a clean merge.
-    seal = effects.partition("caseSpell.CONFINEMENT->")[2]
+    seal = effects.partition("caseSpell.PHYSICAL_SHIELD,Spell.CONFINEMENT->")[2]
     seal = re.split(r"caseSpell\.|default->", seal, maxsplit=1)[0]
     geometry = code("magic/core/Confinement.java")
     cast = code("magic/runtime/ConfinementCast.java")
@@ -1825,6 +1858,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("water_icicle_edge", "ICICLE_EDGE", "IcicleEdgeEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
+            ("barrier_physical_shield", "PHYSICAL_SHIELD", "PlayerChants::activateConfinement"),
             ("barrier_confinement_barrier", "CONFINEMENT", "PlayerChants::activateConfinement")):
         if registry.count(f"register(Spell.{key},") != 1 or f"register(Spell.{key},{action});" not in registry:
             errors.append(f"组合施法注册错误 {name} 应唯一指向 {action}")
@@ -1920,12 +1954,13 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             errors.append(f"跨重启存档标识或读写不匹配 {owner} / {column}")
 
     # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
-    seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
+    seal = code(source / "magic/core/Confinement.java")
+    ranges = seal.partition("doubleaimedRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
                           ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
                           ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
-        if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
+        if f"caseSpell.{effect}->{owner}.RANGE;" not in ranges or "returnbreakingAttack(spell)?aimedRange(spell):0;" not in seal:
             errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
 
     # Key-down targeting, followed by successful activation. Neither key-up nor a turn can retarget.
@@ -1933,9 +1968,22 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     resolved = session.partition("privatevoidresolve(")[2].partition("privateChantPackets.State")[0]
     if ("session.attackTarget=ConfinementCast.attackTarget(player,spell);" not in session
             or "result!=Chant.Result.COMPLETED||!SpellEffects.cast(spell,owner)" not in resolved
-            or "if(Confinement.breakingAttack(spell))ConfinementCast.breakSeal(owner,attackTarget);"
+            or "if(Confinement.breakingAttack(spell)||Confinement.breaksShield(spell))ConfinementCast.breakSeal(owner,attackTarget,spell);"
             not in resolved.partition("finish(Phase.INTERRUPTED);return;}")[2]):
         errors.append("阵外破界必须在起手锁定并在成功发动后解除原目标")
+
+    sight = code(source / "mixin/ConfinementSightMixin.java")
+    data_code = code(runtime / "ConfinementData.java")
+    if ("BarrierRay.sight(" not in sight or "contextinstanceofBarrierRayray&&ray.sight()" not in data_code
+            or "instanceofLivingEntityliving&&!seal.contains(" not in data_code):
+        errors.append("两种阵纹应保留身体阻挡并单独放行生物视线")
+    if ("spell.rank().compareTo(Spell.Rank.INTERMEDIATE)>=0" not in seal
+            or "returnbreaksShield(spell)?aimedRange(spell):0;" not in seal
+            or "seal.physical()?Confinement.breaksShield(spell):Confinement.breakingAttack(spell)" not in code(runtime / "ConfinementCast.java")):
+        errors.append("物理障壁和封锁结界的破界资格须独立按中级与王级判断")
+    if ("seal!=null&&!seal.physical()" not in data_code
+            or "seal.physical()&&(contextinstanceofBarrierRay||actor.getEntity()instanceofSpellProjectile)" not in data_code):
+        errors.append("物理障壁不得禁魔或拦截魔术弹体")
 
     # The 12-second timer is for freeze protection only. A merge can reintroduce either
     # the old pose or the glow independently of the other, even if the spell still hits once.
@@ -2348,6 +2396,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     effect = f"{MOD_ID}:water_ball"
     spell_dir = data / "spell"
     errors.extend(check_water_test_lanes(root))
+    errors.extend(check_shield_scenarios(root))
     errors.extend(check_full_timing_sources(root, spell_dir))
     errors.extend(check_ex_flame(root))
     errors.extend(check_rock_bullet(root))
@@ -2427,6 +2476,11 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     collision = re.sub(r"\s+", "", (runtime / "ConfinementData.java").read_text(encoding="utf-8"))
     if not re.search(r"instanceofSpellProjectile(\w+)&&\1\.crosses\(seal\)\)continue;", collision):
         errors.append("封锁结界须按每座阵放行阵外攻击，保留方块与升起的土术碰撞")
+    shield = "barrier_physical_shield"
+    if resource(spell_dir / f"{shield}.json") != dict(
+            id=f"{MOD_ID}:{shield}", name=f"spell.{MOD_ID}.{shield}", school="barrier", rank="intermediate",
+            mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{shield}"):
+        errors.append("物理障壁须为结界中级，耗魔 12，完整咏唱 160 tick、冷却 10 tick")
     barrier = "barrier_confinement_barrier"
     if resource(spell_dir / f"{barrier}.json") != dict(
             id=f"{MOD_ID}:{barrier}", name=f"spell.{MOD_ID}.{barrier}", school="barrier", rank="king",
@@ -2436,6 +2490,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         errors.append("保留结界王级的历史门槛数据 0，当前仅指令授术")
     for loc, name in (("zh_cn", "封锁结界"), ("en_us", "Confinement Barrier")):
         translations = resource(lang_dir / f"{loc}.json")
+        shield_name = "物理障壁" if loc == "zh_cn" else "Physical Shield"
+        if translations.get(f"spell.{MOD_ID}.{shield}") != shield_name:
+            errors.append(f"{loc} 缺少设定原名 {shield_name}")
+        shield_hint = translations.get(f"ui.{MOD_ID}.physical_shield_hint", "").lower()
+        details = (("只进不出", "永久", "箭", "施法", "中级及以上攻击魔术", "解界") if loc == "zh_cn"
+                   else ("trap", "lasting", "arrows", "spells", "intermediate+ attack", "recast"))
+        if not all(term in shield_hint for term in details):
+            errors.append(f"{loc} 物理障壁介绍缺少永久、单向、物理防御、施法或解界规则")
         if translations.get(f"spell.{MOD_ID}.{barrier}") != name:
             errors.append(f"{loc} 缺少设定原名 {name}")
         hint = re.sub(r"\s+", "", str(translations.get(f"ui.{MOD_ID}.confinement_hint", ""))).lower()
@@ -2460,6 +2522,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     for name, duration, count in (("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
+                                  ("barrier_physical_shield", 160, 3),
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
@@ -2510,6 +2573,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                     errors.append("冰霜击截短须保留最后 60 tick 的命令与术名")
             if name == sonic and (rows[-1]["stress"], rows[-1]["zh"]) != ("Sonic Blast!", "爆音冲击波！"):
                 errors.append("爆音冲击波原创咒文须以双语原名结尾")
+            if name == shield and (rows[-1]["stress"], rows[-1]["zh"]) != ("Physical Shield!", "物理障壁！"):
+                errors.append("物理障壁咏文应以中英术名收尾")
             if name == barrier and (rows[-1]["stress"], rows[-1]["zh"]) != ("Confinement Barrier!", "封锁结界！"):
                 errors.append("封锁结界的双语咏文应以设定原名收尾")
         except (OSError, ValueError) as exc:
@@ -2539,12 +2604,17 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     heights = re.findall(r"out\.addVertex\([^,]+,\s*([^,]+),", ground)
     if heights != ["GROUND_Y"] * 4 or "Confinement.HEIGHT" in code:
         errors.append("封锁结界只能提交地面一张四边形，不能画顶盖或立壁")
-    sigil = "textures/effect/confinement.png"
-    image = assets / sigil
-    header = image.read_bytes()[:24] if image.is_file() else b""
-    if (sigil not in java or "TextureStateShard(SIGIL," not in code
-            or not header.startswith(b"\x89PNG\r\n\x1a\n") or header[16:24] != (512).to_bytes(4, "big") * 2):
-        errors.append("封锁结界缺少已绑定的 512×512 地面阵纹")
+    engravings = set()
+    for sigil in ("textures/effect/confinement.png", "textures/effect/physical_shield.png"):
+        image = assets / sigil
+        data_bytes = image.read_bytes() if image.is_file() else b""
+        if (sigil not in java or "TextureStateShard(texture," not in code or data_bytes in engravings
+                or not data_bytes.startswith(b"\x89PNG\r\n\x1a\n") or data_bytes[16:24] != (512).to_bytes(4, "big") * 2):
+            errors.append(f"缺少独立绑定的 512×512 地面阵纹 {sigil}")
+        engravings.add(data_bytes)
+    if not all(part in re.sub(r"\s+", "", java) for part in (
+            'surface("confinement",SIGIL)', 'surface("physical_shield",', 'view.physical()?SHIELD:SURFACE')):
+        errors.append("两种结界须按已同步类型绘制各自的阵纹")
     errors.extend(check_lance_geometry(source))
     errors.extend(check_earth_placement(source))
     errors.extend(check_pillar(source, assets, data))
@@ -2604,7 +2674,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     confinement_config = f"{MOD_ID}.confinement.mixins.json"
     confinement_mixins = resource(resources / confinement_config)
     if (confinement_mixins.get("package") != "com.azhi.mushoku.mixin"
-            or not {"ConfinementSpellMixin", "ConfinementMovementMixin"}.issubset(confinement_mixins.get("mixins", []))
+            or not {"ConfinementSpellMixin", "ConfinementMovementMixin", "ConfinementSightMixin"}.issubset(confinement_mixins.get("mixins", []))
             or not re.search(r'\[\[mixins\]\]\s*config\s*=\s*"' + re.escape(confinement_config) + '"', metadata)):
         errors.append("封锁结界缺少双端单向移动或禁魔 Mixin 注册")
     storm_mixins = resource(resources / STORM_MIXINS)
@@ -2919,6 +2989,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/fire_exodus_flame.json",
                      f"data/{MOD_ID}/spell_threshold/barrier.json",
                      f"assets/{MOD_ID}/chant/barrier_confinement_barrier.json",
+                     f"assets/{MOD_ID}/chant/barrier_physical_shield.json",
                      *textbook_resources,
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
@@ -2964,7 +3035,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
-                    "effect/confinement",
+                    "effect/confinement", "effect/physical_shield", "gui/magic/barrier_physical_shield",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
                     "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",

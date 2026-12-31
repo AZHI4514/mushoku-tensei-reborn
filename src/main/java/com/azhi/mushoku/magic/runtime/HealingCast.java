@@ -20,7 +20,7 @@ final class HealingCast {
         var eye = caster.getEyePosition();
         // Both block and box clips exclude the endpoint.
         var end = eye.add(caster.getLookAngle().normalize().scale(Healing.RANGE + 1e-7));
-        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        var hit = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster)));
         if (mode == SpellMode.TREE) {
             if (hit.getType() == HitResult.Type.BLOCK) return GrownTrees.restore(caster, hit);
             PlayerSpells.message(caster, "tree_aim");

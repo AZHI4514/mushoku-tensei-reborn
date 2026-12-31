@@ -19,11 +19,11 @@ def violet(rgb):
     return b > 115 and r > g + 33 and b >= r - 5
 
 
-def overhead(folder):
+def overhead(folder, shield):
     # ConfinementCheck looks straight down from six blocks up, with FOV effects and bobbing off.
     radius = 4 * 270 / (math.tan(math.radians(35)) * (6 + 1.62 - 1 / 64))
     texture = Path(__file__).resolve().parents[2] / "src/main/resources/assets/mushoku_tensei_reborn/textures"
-    with Image.open(texture / "effect/confinement.png") as image:
+    with Image.open(texture / ("effect/physical_shield.png" if shield else "effect/confinement.png")) as image:
         ink = image.getchannel("R")
     extent = radius * 150 / 140
     rim = outside = strokes = gaps = lit_rim = lit_strokes = lit_gaps = 0
@@ -51,7 +51,34 @@ def overhead(folder):
         raise SystemExit("Ground engraving missing, rotated, or filled in")
 
 
-def ground(folder):
+def shield_hud(folder):
+    path = Path(__file__).resolve().parents[2] / "src/main/resources/assets/mushoku_tensei_reborn/textures"
+    icon = Image.open(path / "gui/magic/barrier_physical_shield.png").convert("RGBA").resize(
+        (40, 40), Image.Resampling.NEAREST)
+    opaque = [(x, y, icon.getpixel((x, y))[:3]) for x in range(40) for y in range(40)
+              if icon.getpixel((x, y))[3] == 255]
+    if len(opaque) < 200:
+        raise SystemExit("Blank Physical Shield icon")
+    for name in ("cancel", "first", "third", "closing", "cooldown"):
+        with Image.open(folder / (name + ".png")) as image:
+            slot = image.convert("RGB").crop((0, 246, 64, 294))
+        counts = {rgb: n for n, rgb in slot.getcolors(3072)}
+        bar = counts.get((110, 232, 245), 0)
+        if counts.get((255, 214, 119), 0) < 300 or (bar > 0) != (name == "cooldown"):
+            raise SystemExit(f"{name} wrong shield selection or cooldown")
+        if bar:
+            print(f"{name} recovery bar {bar} pixels")
+        else:
+            matches = sum(max(abs(a - b) for a, b in zip(rgb, slot.getpixel((14 + x, 4 + y)))) <= 3
+                          for x, y, rgb in opaque)
+            if matches < len(opaque) * .82:
+                raise SystemExit(f"{name} wrong shield icon {matches}/{len(opaque)}")
+            print(f"{name} shield icon {matches}/{len(opaque)}")
+
+
+def ground(folder, shield):
+    if shield:
+        shield_hud(folder)
     for name, minimum in (("before", 0), ("cancel", 0), ("first", 350), ("third", 500),
                           ("closing", 3800), ("sealed", 3500), ("high", 15000)):
         world = pixels(folder, name)  # exclude the HUD thumbnail
@@ -62,7 +89,7 @@ def ground(folder):
         # Side view faces slightly upwards. A four-block wall or lid appears above the horizon.
         if name == "sealed" and sum(map(violet, world[:305 * 894])) > 20:
             raise SystemExit("Visible wall or lid above the ground seal")
-    overhead(folder)
+    overhead(folder, shield)
     print("PASS cancellation, flat drawing, radius and engraving")
 
 
@@ -103,6 +130,7 @@ def underwater(folder):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--shield", action="store_true")
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--underwater", action="store_true")
     options.add_argument("--ground", action="store_true")
@@ -112,6 +140,6 @@ if __name__ == "__main__":
         underwater(args.folder)
     else:
         if not args.reopened:
-            ground(args.folder)
+            ground(args.folder, args.shield)
         if not args.ground:
             reopened(args.folder)

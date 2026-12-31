@@ -97,7 +97,7 @@ final class PanelCheckBar extends GuiGraphics {
                 Map.entry(Spell.ICICLE_FIELD, 10),
                 Map.entry(Spell.ICICLE_BREAK, 10),
                 Map.entry(Spell.ICICLE_EDGE, 10),
-                Map.entry(Spell.CONFINEMENT, 100));
+                Map.entry(Spell.PHYSICAL_SHIELD, 12), Map.entry(Spell.CONFINEMENT, 100));
         for (var replacement : replacements.entrySet()) {
             var id = replacement.getKey();
             int ticks = replacement.getValue();

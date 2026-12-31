@@ -25,7 +25,17 @@ public final class Confinement {
 
     /** The four elemental schools form the attack category. Rank alone cannot unseal. */
     public static boolean breakingAttack(Spell spell) {
-        if (spell.rank().compareTo(Spell.Rank.KING) < 0) return false;
+        return elemental(spell) && spell.rank().compareTo(Spell.Rank.KING) >= 0;
+    }
+
+    /** Shield breakers must be attacks in their own right. A school and rank alone
+     * would also let Deep Mist, Flood, Earth Lance or Earth Fortress open one. */
+    public static boolean breaksShield(Spell spell) {
+        return elemental(spell) && spell.rank().compareTo(Spell.Rank.INTERMEDIATE) >= 0
+                && (aimedRange(spell) > 0 || Spell.BURNING_PLACE.equals(spell.effect()));
+    }
+
+    private static boolean elemental(Spell spell) {
         return switch (spell.school()) {
             case WATER, FIRE, WIND, EARTH -> true;
             default -> false;
@@ -34,7 +44,14 @@ public final class Confinement {
 
     /** Rank comes from the spell definition, reach from its effect. Self-centred effects have no aim ray. */
     public static double attackRange(Spell spell) {
-        if (!breakingAttack(spell)) return 0;
+        return breakingAttack(spell) ? aimedRange(spell) : 0;
+    }
+
+    public static double shieldAttackRange(Spell spell) {
+        return breaksShield(spell) ? aimedRange(spell) : 0;
+    }
+
+    private static double aimedRange(Spell spell) {
         return switch (spell.effect()) {
             case Spell.LIGHTNING_EFFECT -> StormParams.LIGHTNING.range();
             case Spell.STORM_EFFECT -> StormParams.DEFAULT.range();

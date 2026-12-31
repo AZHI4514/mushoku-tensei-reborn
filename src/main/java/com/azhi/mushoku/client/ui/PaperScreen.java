@@ -42,6 +42,7 @@ abstract class PaperScreen extends Screen {
     private static final ResourceLocation ROCK_BULLET_ART = art("earth_rock_bullet");
     private static final ResourceLocation SANDSTORM_ART = art("earth_sandstorm");
     private static final ResourceLocation HEDGEHOG_ART = art("earth_hedgehog");
+    private static final ResourceLocation PHYSICAL_SHIELD_ART = art("barrier_physical_shield");
     private static final ResourceLocation CONFINEMENT_ART = art("barrier_confinement_barrier");
     private static final ResourceLocation EXODUS_ART = art("fire_exodus_flame");
     private static final ResourceLocation FLOOD_ART = art("flood_flush");
@@ -163,6 +164,7 @@ abstract class PaperScreen extends Screen {
             case Spell.ROCK_BULLET -> ROCK_BULLET_ART;
             case Spell.SANDSTORM -> SANDSTORM_ART;
             case Spell.HEDGEHOG -> HEDGEHOG_ART;
+            case Spell.PHYSICAL_SHIELD -> PHYSICAL_SHIELD_ART;
             case Spell.CONFINEMENT -> CONFINEMENT_ART;
             case Spell.EXODUS -> EXODUS_ART;
             case Spell.ICICLE_FIELD -> FIELD_ART;

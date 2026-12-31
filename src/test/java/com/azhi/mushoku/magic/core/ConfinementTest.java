@@ -55,6 +55,20 @@ class ConfinementTest {
         }
     }
 
+    @Test void shieldsCheckBothDamageEffectAndRank() {
+        for (var rank : Spell.Rank.values()) {
+            var bolt = new Spell("test:bolt", "test", Spell.School.WATER, rank,
+                    1, 1, 1, "chant", Spell.WATER_EFFECT);
+            assertEquals(rank != Spell.Rank.BEGINNER, breaksShield(bolt));
+            assertEquals(rank == Spell.Rank.BEGINNER ? 0 : 24, shieldAttackRange(bolt));
+            for (var utility : java.util.List.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.FLOOD)) {
+                var spell = new Spell("test:support", "test", Spell.School.EARTH, rank,
+                        1, 1, 1, "chant", utility);
+                assertFalse(breaksShield(spell), utility + " at " + rank);
+            }
+        }
+    }
+
     @Test void closedSidesButStandingOnTopIsOutside() {
         assertTrue(inside(4, 0, 0));
         assertTrue(inside(0, 3.999, -4));

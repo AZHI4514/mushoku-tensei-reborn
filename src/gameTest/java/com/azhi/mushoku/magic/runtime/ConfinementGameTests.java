@@ -280,10 +280,10 @@ public class ConfinementGameTests {
         try {
             level.setBlockAndUpdate(at, slab);
             level.setBlockAndUpdate(edge, slab);
-            h.assertTrue(ConfinementCast.begin(p, 14) == null,
+            h.assertTrue(ConfinementCast.begin(p, 14, Spell.CONFINEMENT) == null,
                     "A slab intruding halfway into the required layer must block placement");
             level.setBlockAndUpdate(edge, slab.setValue(SlabBlock.TYPE, SlabType.TOP));
-            var cast = ConfinementCast.begin(p, 14);
+            var cast = ConfinementCast.begin(p, 14, Spell.CONFINEMENT);
             h.assertTrue(cast != null && cast.preview().origin().distanceTo(origin) < .001,
                     "Exactly one block between two slabs must be clear");
         } finally {

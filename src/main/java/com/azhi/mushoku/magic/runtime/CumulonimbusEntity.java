@@ -166,7 +166,7 @@ public final class CumulonimbusEntity extends Entity implements IEntityWithCompl
         double[] end = StormGeometry.rangeEnd(new double[] {eye.x, eye.y, eye.z}, new double[] {look.x, look.y, look.z},
                 params.range());
         var hit = caster.level().clip(new ClipContext(eye, new Vec3(end[0], end[1], end[2]),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster)));
         return hit.getType() == HitResult.Type.MISS ? new Vec3(end[0], end[1], end[2]) : Vec3.atBottomCenterOf(hit.getBlockPos());
     }
 

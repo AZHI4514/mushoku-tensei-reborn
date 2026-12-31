@@ -60,7 +60,8 @@ public final class ConfinementData extends SavedData {
             var t = (CompoundTag) value;
             var pos = new Vec3(t.getDouble("X"), t.getDouble("Y"), t.getDouble("Z"));
             data.index(new ConfinementView(dimension, t.getUUID("Id"), t.getUUID("Owner"), pos,
-                    t.getLong("Born"), Stage.SEALED, -1, 0), true);
+                    t.getLong("Born"), Stage.SEALED, t.getBoolean("PhysicalShield")
+                            ? ConfinementView.PHYSICAL_SHIELD : ConfinementView.CONFINEMENT, 0), true);
         }
         return data;
     }
@@ -75,6 +76,7 @@ public final class ConfinementData extends SavedData {
             t.putDouble("Y", seal.origin().y);
             t.putDouble("Z", seal.origin().z);
             t.putLong("Born", seal.born());
+            if (seal.physical()) t.putBoolean("PhysicalShield", true);
             list.add(t);
         }
         tag.put("Seals", list);
@@ -125,10 +127,14 @@ public final class ConfinementData extends SavedData {
 
     ConfinementView at(Vec3 pos) {
         var local = chunks.get(ChunkPos.asLong(chunk(pos.x), chunk(pos.z)));
+        // A weaker shield overlapping a prison must never mask its silence or rank.
+        ConfinementView shield = null;
         if (local != null) for (var seal : local) {
-            if (seal.contains(pos)) return seal;
+            if (!seal.contains(pos)) continue;
+            if (!seal.physical()) return seal;
+            if (shield == null) shield = seal;
         }
-        return null;
+        return shield;
     }
 
     static ConfinementView inside(Entity entity) {
@@ -136,7 +142,35 @@ public final class ConfinementData extends SavedData {
         return data == null ? null : data.at(entity.getBoundingBox().getCenter());
     }
 
-    public static boolean silenced(Entity entity) { return inside(entity) != null; }
+    public static boolean silenced(Entity entity) {
+        var seal = inside(entity);
+        return seal != null && !seal.physical();
+    }
+
+    /** A melee hit or a blast can reach across the surface without moving its source.
+     * Check only nearby buckets, including a short chord whose endpoints are both outside. */
+    static boolean shieldBetween(Entity target, Vec3 from) {
+        var data = LEVELS.get(target.level());
+        if (data == null || data.chunks.isEmpty()) return false;
+        var to = target.getBoundingBox().getCenter();
+        var step = to.subtract(from);
+        for (int x = chunk(Math.min(from.x, to.x)); x <= chunk(Math.max(from.x, to.x)); x++) {
+            for (int z = chunk(Math.min(from.z, to.z)); z <= chunk(Math.max(from.z, to.z)); z++) {
+                var local = data.chunks.get(ChunkPos.asLong(x, z));
+                if (local == null) continue;
+                for (var seal : local) {
+                    if (!seal.physical()) continue;
+                    boolean inside = seal.contains(from);
+                    if (inside != seal.contains(to)) return true;
+                    if (inside) continue;
+                    var d = from.subtract(seal.origin());
+                    if (Confinement.crossingFraction(d.x, d.y, d.z, step.x, step.y, step.z) < 1)
+                        return true;
+                }
+            }
+        }
+        return false;
+    }
 
     static boolean free(Entity entity) {
         return entity.isSpectator() || entity instanceof Player player && player.isCreative();
@@ -172,12 +206,14 @@ public final class ConfinementData extends SavedData {
 
     public static VoxelShape collision(Level level, BlockPos pos, CollisionContext context, VoxelShape original) {
         var data = LEVELS.get(level);
-        if (data == null || data.chunks.isEmpty() || original == Shapes.block()) return original;
+        if (data == null || data.chunks.isEmpty() || original == Shapes.block()
+                || context instanceof BarrierRay ray && ray.sight()) return original;
         var local = data.chunks.get(ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4));
         if (local == null || !(context instanceof EntityCollisionContext actor)
                 || actor.getEntity() == null || free(actor.getEntity())) return original;
         var result = original;
         for (var seal : local) {
+            if (seal.physical() && (context instanceof BarrierRay || actor.getEntity() instanceof SpellProjectile)) continue;
             // Test each prison separately. An outside attack skips both walls, but keeps terrain and rising earth.
             if (actor.getEntity() instanceof SpellProjectile spell && spell.crosses(seal)) continue;
             if (actor.getEntity() instanceof LivingEntity living && !seal.contains(living.getBoundingBox().getCenter()))

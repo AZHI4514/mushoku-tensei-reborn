@@ -1,3 +1,11 @@
+# RULES · 物理障壁与生物感知｜2026-12-31
+
+- 用户追加裁决｜物理障壁仅能由中级及以上直接攻击或造成伤害的魔术打破，浓雾、土砦、土枪、水流不破障。取代直接套用四元素全系判定。沿用成功施法时结算、阵外按键锁定第一座及本术射程，封锁结界原规则不变。
+- 本支注册｜barrier_physical_shield 为中级结界及同名效果，单术书 spell_book_barrier_physical_shield，耗魔 12，时长 160/60/6 tick，冷却 10/10/20 tick。正式 29 术、29 本教材，结界 2，现行指令授术、结界系练习及十格 HUD。咒文为项目原创「紫光啊，在大地上划下圆环。挡下刀剑，弹开飞矢。物理障壁！」，双语见 assets/mushoku_tensei_reborn/chant/barrier_physical_shield.json。
+- 用户追加裁决｜物理障壁只进不出、永久维持，取代设定表的 24 秒与双向拦截备选。只防物理，阵内正常施法，初级魔术能穿过，取代继承禁魔方案。保留同术解界。设定无专属咒文，按用户决定采用项目原创中英咒文并注明来源，末句喊术名。封锁结界仍禁魔、王级起破。
+- 本轮用户指定物理障壁（Physical Shield）防物理攻击、阻通行，内外物理攻击均不能破坏，中级及以上攻击魔术可以破坏。其他效果以当前封锁结界为准。两术均不妨碍敌对和中立生物发现玩家，取代会影响感知的处理。
+- 设定存档只读。参考指定 Physical_Shield.webp，沿用最新介绍、K、只读教材与 HUD。仅在本地 main@4b9f814b 的独立分支工作，限 90 轮，边做边记。未变验证不重跑，保留检查隔离撤修、命中原错再恢复复验。交付只核对冲突和完整性，禁止合并或推送。以往合并授权仅限当次。
+
 # RULES · 沙暴和冰霜刃集成｜2026-12-31
 
 - 用户本轮授权核对并修正 fix/sandstorm-dust 与 fix/icicle-edge-survival，保留回归检查，隔离撤修命中错误并恢复验证，更新本机 merge-branch-runtime-repair 后合入本地 main。取代下方两支仅预检的交付限制。未授权推送。新增玩法取舍由用户裁决。
@@ -525,7 +533,7 @@
 - 成长来自实际使用和试错，玩家能理解失败、旁观者能看见成长；不靠买道具或花经验一键跳级。
 - 先定消耗、咏唱、硬直，再定威力；越级注魔必须有反噬。具体惩罚与开放时间未拍板就不实现。
 - 保留七级、四元素和施法三阶段；设定没给的平衡、学习和交互由项目定。方向或原则变更由 AZHI 裁决，说明原来否掉的哪类方案发生了变化，并复核受影响模块。
-- 首版不做可操作神级术、转移/过去转移、死灵术；结界系已开放王级封锁结界，其他非元素系保留目录和通用学习规则。
+- 首版不做可操作神级术、转移/过去转移、死灵术；结界系已开放中级物理障壁和王级封锁结界，其他非元素系保留目录和通用学习规则。
 - 魔法阵另立切片；魔杖加成归装备，斗气、魔眼、诅咒归战斗或角色。未启动的模块不建空目录，不抢做后续机制。
 
 ## 协作与交付｜沿用 main，记账位置按本分支调整
@@ -558,14 +566,14 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 2，按系别、等级、ID 排列 |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
 | 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波按生存徒手采收判定，不再使用 `sonic_breakable` 标签 |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog`。石弹同名法术、效果与临时实体 `earth_rock_bullet`，岩炮弹同理为 `earth_stone_cannon`。沙暴同名法术和效果 `earth_sandstorm`，临时场地不存档 |
 | 治愈系法术 → 同名效果 | `healing_healing`，三种模式共用治愈系练习 |
-| 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
+| 结界系法术 → 同名效果 | `barrier_physical_shield`、`barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
 | 当前伤害类型 | `water`、`wind`；不把规划中的其他属性伤害或粒子当成已注册 |
 | C2S | `start_chant`、`interrupt_chant`、`select_spell`、`edit_spell_bar`、`vfx_sample` |
 | S2C | `chant_state`、`spell_view`、`spell_cooldown`、`confinement_view`、`deep_mist_view`、`sandstorm_view`、`burning_place_view`、`heat_hand_view`、`healing_bloom`、`flood_front`、`field_bloom`、`open_spell_book`、`fireball_burst`、`water_impact`、`storm_strikes`、`storm_view`、`vfx_capture`、`earth_rise` |
@@ -584,7 +592,7 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。28 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 新玩家未学任何术。29 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
 - 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
@@ -598,6 +606,7 @@
 
 | 法术 | 等级 | 耗魔 | 咏唱 / 硬直（tick） | 命中 |
 | --- | --- | ---: | --- | --- |
+| `barrier_physical_shield` 物理障壁 | 中级 | 12 | 160 / 10 | 24 格，半径 4 格、高 4 格，永久只进不出，不禁魔，双向防物理，内外中级起攻击破界 |
 | `barrier_confinement_barrier` 封锁结界 | 王级 | 100 | 600 / 100 | 射程 24 格，半径 4 格，永久，阵内外可用王级及以上攻击魔术破界 |
 | `healing_healing` 治愈 | 初级 | 4 | 100 / 0 | 5 格，恢复 6 点生命或接回首次损失树叶或树干后 5 分钟内的原树 |
 | `water_ice_smash` 冰击 | 初级 | 4 | 100 / 0 | 直击 6 点一次，直径 1 格，每秒 20 格，最远 24 格，冰晶仅表现 2 秒 |

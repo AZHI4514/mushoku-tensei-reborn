@@ -54,6 +54,7 @@ public final class MagicUi {
             case Spell.ROCK_BULLET -> text("rock_bullet_hint", chant);
             case Spell.SANDSTORM -> text("sandstorm_hint", chant);
             case Spell.HEDGEHOG -> text("hedgehog_hint", chant);
+            case Spell.PHYSICAL_SHIELD -> text("physical_shield_hint", chant);
             case Spell.CONFINEMENT -> text("confinement_hint", chant);
             case Spell.EXODUS -> text("exodus_hint", chant);
             case Spell.ICICLE_FIELD -> text("field_hint", chant);

@@ -80,8 +80,8 @@ public final class PlayerChants {
         var result = session.chant.start(player.getData(PlayerMana.MANA), player.isSpectator(), player.isAlive());
         if (result == Chant.Result.INSUFFICIENT_MANA) insufficientMana(player);
         if (result != Chant.Result.STARTED) return;
-        if (Spell.CONFINEMENT.equals(spell.effect())) {
-            session.confinement = ConfinementCast.begin(player, duration);
+        if (Spell.CONFINEMENT.equals(spell.effect()) || Spell.PHYSICAL_SHIELD.equals(spell.effect())) {
+            session.confinement = ConfinementCast.begin(player, duration, spell.effect());
             if (session.confinement == null) {
                 PlayerSpells.message(player, "barrier_aim");
                 return;
@@ -169,7 +169,8 @@ public final class PlayerChants {
             finish(Phase.INTERRUPTED);
             return;
         }
-        if (Confinement.breakingAttack(spell)) ConfinementCast.breakSeal(owner, attackTarget);
+        if (Confinement.breakingAttack(spell) || Confinement.breaksShield(spell))
+            ConfinementCast.breakSeal(owner, attackTarget, spell);
         if (lance != null) {
             // EarthLance takes the payment and awards practice only on landing.
             notifyViewers(Phase.COMPLETED);

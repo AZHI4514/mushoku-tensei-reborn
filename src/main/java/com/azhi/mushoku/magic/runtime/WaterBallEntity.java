@@ -122,7 +122,7 @@ public final class WaterBallEntity extends SpellProjectile implements GeoEntity 
 
     // These two targets lack solid collision. Keep ordinary water and flowing lava transparent.
     private static ClipContext waterRay(Vec3 start, Vec3 end, Entity source) {
-        return new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, source) {
+        return new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(source)) {
             @Override public VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
                 if (quenched(state) == null) return super.getBlockShape(state, level, pos);
                 return state.is(Blocks.LAVA) ? state.getFluidState().getShape(level, pos) : Shapes.block();

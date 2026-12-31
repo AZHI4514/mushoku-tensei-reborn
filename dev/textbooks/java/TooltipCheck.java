@@ -58,6 +58,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.SANDSTORM, "2 23 46 3 2 48 24 12 3 2 48"),
             Map.entry(Spell.HEDGEHOG, "20 48 0.5 30 5 0.3 0.55 1.8"),
             Map.entry(Spell.HEALING, "6 5 5"),
+            Map.entry(Spell.PHYSICAL_SHIELD, "24 4 8 1 4"),
             Map.entry(Spell.CONFINEMENT, "24 4 8 1 4"));
     private static final List<String> log = new ArrayList<>(), errors = new ArrayList<>();
     private static String pending;
@@ -137,7 +138,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(1).contains(MagicUi.text(entry.learned() ? "known" : "unknown").getString()), "learned");
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
-        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
+        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.PHYSICAL_SHIELD, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
                 Spell.FLOOD).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
@@ -180,12 +181,12 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                     && stats.contains(zh ? "射程 5格" : "Range 5m")
                     && stats.contains(zh ? "接树时限 5 分钟" : "Rejoin tree 5 min"), "wrong Healing units " + stats);
         }
-        if (entry.id().equals(Spell.CONFINEMENT)) {
+        if (Set.of(Spell.PHYSICAL_SHIELD, Spell.CONFINEMENT).contains(entry.id())) {
             require(stats.contains(zh ? "布阵净空 1格" : "Clearance 1m")
                     && stats.contains(zh ? "封锁高度 4格" : "Seal height 4m"), "wrong seal dimensions " + stats);
         }
         require(rows.get(1).contains(MagicUi.label(entry.rank()).getString()), "rank");
-        if (Set.of(Spell.FORTRESS, Spell.LANCE, Spell.CONFINEMENT).contains(entry.id()))
+        if (Set.of(Spell.FORTRESS, Spell.LANCE, Spell.PHYSICAL_SHIELD, Spell.CONFINEMENT).contains(entry.id()))
             require(rows.stream().anyMatch(row -> row.contains(TextbookTooltip.text("permanent").getString())), "permanent");
         boolean release = entry.id().equals(Spell.LIGHTNING) || entry.id().equals(Spell.LANCE);
         require(rows.stream().anyMatch(row -> row.contains(TextbookTooltip.text("on_release").getString())) == release,

@@ -41,12 +41,18 @@ public final class ClientConfinement extends RenderType {
     private static final ResourceLocation SIGIL = ResourceLocation.fromNamespaceAndPath(
             Mushoku.MOD_ID, "textures/effect/confinement.png");
     private static ShaderInstance shader;
-    private static final RenderType SURFACE = create("confinement", DefaultVertexFormat.POSITION_TEX,
+    private static final RenderType SURFACE = surface("confinement", SIGIL);
+    private static final RenderType SHIELD = surface("physical_shield", ResourceLocation.fromNamespaceAndPath(
+            Mushoku.MOD_ID, "textures/effect/physical_shield.png"));
+
+    private static RenderType surface(String name, ResourceLocation texture) {
+        return create(name, DefaultVertexFormat.POSITION_TEX,
             VertexFormat.Mode.QUADS, 1024, false, false, CompositeState.builder()
                     .setShaderState(new ShaderStateShard(() -> shader))
-                    .setTextureState(new TextureStateShard(SIGIL, true, false))
+                    .setTextureState(new TextureStateShard(texture, true, false))
                     .setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL)
                     .setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+    }
 
     private ClientConfinement() {
         super("confinement_unused", DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS,
@@ -111,7 +117,7 @@ public final class ClientConfinement extends RenderType {
                     var hand = caster == mc.player && FirstPersonCastEffects.localView()
                             ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
                             : CastAnchor.hand(caster, partial, ClientChant.pose(caster, partial));
-                    palm(event, hand.subtract(camera.getPosition()), seconds, progress);
+                    palm(event, hand.subtract(camera.getPosition()), seconds, progress, view.physical());
                     continue;
                 }
                 if (view.stage() == Stage.OPEN) {
@@ -132,12 +138,13 @@ public final class ClientConfinement extends RenderType {
                 continue;
             uniforms(delta, seconds, progress, flash, opacity);
             var buffers = mc.renderBuffers().bufferSource();
-            var out = buffers.getBuffer(SURFACE);
+            var surface = view.physical() ? SHIELD : SURFACE;
+            var out = buffers.getBuffer(surface);
             out.addVertex(-EXTENT, GROUND_Y, -EXTENT).setUv(1, 1);
             out.addVertex(-EXTENT, GROUND_Y, EXTENT).setUv(1, 0);
             out.addVertex(EXTENT, GROUND_Y, EXTENT).setUv(0, 0);
             out.addVertex(EXTENT, GROUND_Y, -EXTENT).setUv(0, 1);
-            buffers.endBatch(SURFACE);
+            buffers.endBatch(surface);
         }
     }
 
@@ -148,17 +155,27 @@ public final class ClientConfinement extends RenderType {
                 (float) flash, (float) opacity);
     }
 
-    private static void palm(RenderLevelStageEvent event, Vec3 p, double seconds, double progress) {
+    private static void palm(RenderLevelStageEvent event, Vec3 p, double seconds, double progress, boolean physical) {
         uniforms(p, seconds, progress, 0, CastingPose.smooth(progress * 8));
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        var out = buffers.getBuffer(SURFACE);
+        var surface = physical ? SHIELD : SURFACE;
+        var out = buffers.getBuffer(surface);
         double size = .10 + .12 * progress;
         var side = new Vec3(event.getCamera().getLeftVector()).scale(size);
         var up = new Vec3(event.getCamera().getUpVector()).scale(size);
+        if (physical) {
+            // A small copy of the engraving kindles in the palm as the ground traces out.
+            out.addVertex(side.subtract(up).toVector3f()).setUv(7, -1);
+            out.addVertex(side.add(up).toVector3f()).setUv(7, 1);
+            out.addVertex(up.subtract(side).toVector3f()).setUv(9, 1);
+            out.addVertex(side.add(up).scale(-1).toVector3f()).setUv(9, -1);
+            buffers.endBatch(surface);
+            return;
+        }
         out.addVertex(side.subtract(up).toVector3f()).setUv(3, -1);
         out.addVertex(side.add(up).toVector3f()).setUv(3, 1);
         out.addVertex(up.subtract(side).toVector3f()).setUv(5, 1);
         out.addVertex(side.add(up).scale(-1).toVector3f()).setUv(5, -1);
-        buffers.endBatch(SURFACE);
+        buffers.endBatch(surface);
     }
 }

@@ -52,6 +52,7 @@ public record Spell(String id, String name, School school, Rank rank, int mana, 
     public static final String SONIC_BOOM = "mushoku_tensei_reborn:wind_sonic_boom";
 
     public static final String HEALING = "mushoku_tensei_reborn:healing_healing";
+    public static final String PHYSICAL_SHIELD = "mushoku_tensei_reborn:barrier_physical_shield";
     public static final String CONFINEMENT = "mushoku_tensei_reborn:barrier_confinement_barrier";
 
     public enum School { WATER, FIRE, WIND, EARTH, HEALING, DETOXIFICATION, DIVINE, BARRIER, SUMMONING }

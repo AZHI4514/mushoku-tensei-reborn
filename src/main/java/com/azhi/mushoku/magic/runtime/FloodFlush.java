@@ -130,7 +130,7 @@ final class FloodFlush {
         // Do not write lava. Water placed on its surface triggers the vanilla source/flow reaction.
         if (state.is(Blocks.LAVA) || state.isSolidRender(level, base)) base = base.above();
         var ray = new ClipContext(Vec3.atBottomCenterOf(start).add(0, 1.1, 0), Vec3.atCenterOf(base),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster);
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, BarrierRay.spell(caster));
         return level.clip(ray).getType() == HitResult.Type.MISS ? base : null;
     }
 
