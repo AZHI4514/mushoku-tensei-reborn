@@ -1,20 +1,36 @@
-# HANDOFF · 强风｜2026-12-31
+# HANDOFF · 强风 Wind Blast｜2026-12-31
 
 ## 当前状态
 
-本地 main@4b9f814b 的独立树 D:/Develop/mtr-wind-blast，feature/wind-blast 开发中，裁决已齐。
+**已完成，未合并、未推送。** D:/Develop/mtr-wind-blast 的 feature/wind-blast 基于本地 main@4b9f814b。功能提交 12575286，交接取本支最新提交。无待裁决。主树种族、魔物两份设定原有改动未动。
+
+[说明及按键](README.md) · [实拍四格](docs/player-media/guide/wind-blast.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [构建与实机对账](runs/wind/audit.log) · [最后预检](runs/wind/final-preview.log)
+
+- 强风平地实移 7.996 格，直上 8.003 格，原高落地 20 血，低 6 格落地 17 血，玻璃挡停。空中重施按最新起点，16 格高台起飞后从 9.544 格处再起飞至 17.547 格，落地 13 血。跟踪旁观另一名测试玩家实移 8.000 格，拍到侧向风带并清场。
+- [日常契约](runs/wind/contracts.log)、[成品契约](runs/wind/jar.log)、[构建](runs/wind/release.log)通过。先测 5 项 PanelLayoutTest，随后 build 用本地 runs/wind/remaining.gradle 排除已测的 5 项，总计 242 项。独立 [381 场](runs/wind/games1.log)及后来新增的[结界中断单场](runs/wind/abort-green.log)通过。JAR 与最后一轮实机共 397 个产品类、229 份资源逐字节一致。SHA-256 为 d9738bb64752fe4bdb8d61dd928542516ad9eb480fe53d08c0a57755f280b52a。
+- [双语 36 组 K 和书页](runs/wind/pages.log)含三档、改键、三种宽度及独立图标和冷却。[双语悬停 59 张](runs/wind/hover-pixels.log)含生存背包，[29 本无悬停书架](runs/wind/cover-pixels.log)逐格对照成品。面板实拍后仅悬停多出最近起点一行，单独由悬停实机覆盖。未验公网多人、高延迟或第三方光影，未进个人世界。
 
 ## 已改文件
 
-看 NOTES 顶部进度及本支差异。
+- [WindBlast](src/main/java/com/azhi/mushoku/magic/core/WindBlast.java)按地面阻力与瞄准角度确定一次推力，游戏负责运动和碰撞。[WindBlastCast](src/main/java/com/azhi/mushoku/magic/runtime/WindBlastCast.java)只作用于施法者，成功才重置坠距并替换起点。着地交给原版的距离不超过起点至落地的正落差。低顶、平移与重施不累加免摔。死亡、换维度、退出清理。骑乘和冰封不能借强风移动。
+- [WindGust](src/main/java/com/azhi/mushoku/magic/runtime/WindGust.java)单向发送发动位置与准星方向。双端同版，起手协议 v5 不改。[客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientWindBlast.java)使用 orbital-laser@bd5351c 的 MIT 风速积分和角速度，保留许可。三术共用掌风，只有强风在背后拉出尾迹。原创咒文见[资源](src/main/resources/assets/mushoku_tensei_reborn/chant/wind_wind_blast.json)，风书排在真空波和爆音冲击波之间。
+- [单测](src/test/java/com/azhi/mushoku/magic/core/WindBlastTest.java)、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/WindBlastGameTests.java)、[契约](tests/contracts.py)及[实机入口](dev/wind-blast/check.gradle)均已提交。版本与数值见[规则](RULES.md)，决策和失败过程见[进度](NOTES.md)。
 
 ## 待办
 
-依强风规格与计划完成，禁止合并。
+没有待补功能。**禁止自行合并。** 与本地 main 无冲突。同期五支逐一预览有文本冲突，未做任何集成。各支快照和路径取[最后清单](runs/wind/peers.json)，合并如另获授权，应保留以下行为。
+
+- 中级治愈、物理障壁、龙卷都与强风在 ChantResources 相邻。强风单独入列表，三行 160 刻，截短保留末句。龙卷另与 ClientChant 和创造页用例重叠，保留强风独立收臂和风书顺序。
+- 物理障壁的 Confinement 分拆破界判断时保留强风的非攻击排除，不能因风系或提级让它破界。水蒸的 ClientWater 存活预算需同时累加 ClientWindBlast.live() 和水蒸。水盾与龙卷需汇总契约，保留所有术式。
+- 另有文档、dev/panel/check.gradle、悬停采样与颜色检查等重叠。以合入时的正式目录重算书数和未来清单。强风悬停显示两个 8 和最新发动处，不应出现伤害色。
 
 ## 踩过的坑
 
-主树有既存设定改动。orbital-laser 同版本副本在 D:/Develop/mtr-sandstorm/runs/sand/orbital-laser，只读 MIT 部分。
+- 只在离场时撤掉前一发保护，通用 abortAll 也用于新咏唱中途被封锁。[隔离单撤](runs/wind/proof.log)提前清理、保留首次起点、固定免 8 格都命中目标失败，逐一恢复通过。[五组快检](runs/wind/fast.log)和[五组替帧](runs/wind/frames.log)同样留有失败和恢复记录。临时副本与运行记录不入包。
+- 生存首轮 [389c7a2f](runs/windBlastCheck/389c7a2f-3065-4650-8c4b-09c22f5359f7/samples.txt)前四发有效。救坠传送前后持续仰视会让客户端省略转头，服务端实际平冲。现传送前回正、重新仰视并断言服务器方向。定向首轮又误查已跳过的落差，现限定到完整流程。仅补验救坠和旁观，[602208af](runs/windBlastCheck/602208af-eb68-416f-a4ff-a869de52d95a/result.txt)通过。前半段看 [frames.log](runs/wind/frames.log)，后半段看 [flight.log](runs/wind/flight.log) 与[轨迹](runs/wind/track.log)。没有将失败的首轮算作整体通过。
+- 后续只验救坠及旁观可用 `.\gradlew.bat --offline --project-cache-dir .gradle/windBlastCheck -I dev/wind-blast/check.gradle -PfollowUp runClient`，去掉该选项即完整流程。Pillow、NumPy 用于实拍判图。D 盘紧张，本树忽略的 build 是指向 C:/Users/AZHI/mtr-wind-build 的独占目录联接。链接和本机日志随工作树保留，其他树自行用 Wrapper 构建。
+
+---
 
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
