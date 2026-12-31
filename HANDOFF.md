@@ -1,3 +1,35 @@
+# HANDOFF · 冰柱 Ice Pillar｜2026-12-31
+
+## 当前状态
+
+**功能和验收已完成，未合并、未推送。** 保留在 `D:/Develop/mtr-ice-pillar` 的 `feature/ice-pillar`，基线与本地 main 均为 `4b9f814b`。所有改动保留为未暂存和未跟踪文件。当前以本节为准，下方是基线的历史交接。
+
+[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [六帧实拍](docs/player-media/guide/ice-pillar.png) · [规格](docs/specs/2026-12-31-ice-pillar.md) · [计划](docs/plans/2026-12-31-ice-pillar.md) · [过程记录](NOTES.md#ice-pillar-status) · [冲突预检](runs/pillar/preflight.log)
+
+- 水系中级 `water_ice_pillar`，耗魔 12。完整、截短、无咏唱 160/60/6 刻，冷却 10/10/20 刻。中英咒文由用户确认，项目原创。用 `/mushoku spell learn @s water_ice_pillar` 授术。
+- 地面朝上命中面，32 格内。准星指向底面的东南格。每刻升一层，底面 2×2，最高 4 层。原方块不替换。低顶或生物净空不足则整层停，首层失败不扣魔、不记练习。只清理本次尚存的冰，按首层落地起算 480 个游戏刻，退出世界期间计时随世界暂停。
+- [最终构建](runs/pillar/release.log)、[源码和包契约](runs/pillar/release-jar.log)、[240 项单测与包内文件对账](runs/pillar/package-audit.log)通过。正式包 SHA-256 `fbc0cd46f921d4335905339e2fc7977ec6333a3da1056e66ce7c70793613a16e`。[独立服 380/380](runs/pillar/games.log)在玩家连接修复前通过。真实玩家专用路径由下方修复后客户端覆盖，未重复整服。
+- [原世界三档](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/frames.txt)同一玩家实测平地、低顶、原版冰旁脚下分别升 4/2/4 层，箭停柱面、村民满血，玩家脚底逐刻升 4 格，挖去一格并换一格金块。[重进世界](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/reopened-frames.txt)分别核对第 479/480/481 刻，[最终像素检查](runs/pillar/frames-final.log)通过。最后一帧由同档再进[补拍](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/settled.png)。
+- [K 与 HUD](runs/pillar/panel.log)、[中英文三档 36 组描述](runs/pillar/pages3.log)、[书架 29 本](runs/pillar/final-shelf-pixels.log)、[59 张悬停](runs/pillar/hover-pixels.log)通过。书架单独核对无悬停封面，悬停走双语创造栏和生存背包。
+
+## 已改文件
+
+- [IcePillar](src/main/java/com/azhi/mushoku/magic/core/IcePillar.java)、[IcePillarData](src/main/java/com/azhi/mushoku/magic/runtime/IcePillarData.java)、[PillarIceBlock](src/main/java/com/azhi/mushoku/magic/runtime/PillarIceBlock.java)负责数值、逐层事务、顶升、存档和实际移除。使用独立方块 `ice_pillar` 和维度存档 `mushoku_tensei_reborn_ice_pillars`。
+- 更新法术、教材与方块注册、咏文、三档计时、射程、介绍、图标和书架。复用冰结领域材质、掌前冰晶和已获 MIT 许可的 Orbital Laser Crystal Bloom。来源见[许可](src/main/resources/META-INF/licenses/orbital-laser.txt)。
+- [独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcePillarGameTests.java)、[单测](src/test/java/com/azhi/mushoku/magic/core/IcePillarTest.java)、[契约](tests/contracts.py)、[生存世界驱动](dev/ice-pillar/check.gradle)、[逐刻和判图](dev/ice-pillar/verify.py)、面板与教材驱动一并维护。复验命令见 [AGENTS](AGENTS.md)。
+
+## 待办
+
+用户要求交付止于预检，当前无待定玩法。对本地 main 无直接冲突。其他同基线功能分支的已提交快照有共改，尤其冰枪的咏文、书序、语言与契约，详见[逐路径报告](runs/pillar/preflight.log)。未检查其他工作树的未提交改动。未验公网多人、第三方领地和外置光影，未进入个人世界。
+
+## 踩过的坑
+
+- 玩家在 doTick 内被顶升后须同步连接位置。世界 tick 末可能早于连接处理，按服务器整刻末记录首层。隔离[撤回位置同步](runs/icePillarCheck/df0bf855-cf18-453d-8950-8769854436fb/result.txt)实际报脚底退回 -60。[恢复](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/result.txt)后玩家和客户端均站在柱顶。
+- [隔离撤修](runs/pillar/fast-proof.log)逐一命中封面、断行、咒文、书序及动作。服务端分别撤回[升层](runs/pillar/owner-only.log)、[高度](runs/pillar/height-only.log)、[净空](runs/pillar/clearance-only.log)、[解绑](runs/pillar/release-only.log)，[原样恢复 5/5](runs/pillar/restore.log)。
+- 低于 64 MiB 时 Minecraft 会在重进前提示，已压缩本次生成的独立服临时区块并完成同档重进。客户端收到方块包后仍需等待区块画面更新。隔离退回旧末帧[判图报错](runs/pillar/frame-red.log)，恢复后[通过](runs/pillar/frame-green.log)。新驱动延后取帧，已成功验过到期的存档可用 `-PsettledOnly` 单独补拍。
+
+---
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

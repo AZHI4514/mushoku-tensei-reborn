@@ -31,7 +31,7 @@ public final class ChantResources {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
             for (String id : List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
-                    Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD, Spell.BLIZZARD,
+                    Spell.ICE_PILLAR, Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD, Spell.BLIZZARD,
                     Spell.STORM, Spell.LIGHTNING,
                     Spell.ROCK_BULLET, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
                     Spell.FORTRESS, Spell.HEDGEHOG, Spell.SANDSTORM,
@@ -49,7 +49,7 @@ public final class ChantResources {
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM, Spell.SANDSTORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
-                        case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD -> 160;
+                        case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICE_PILLAR, Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD -> 160;
                         default -> 100;
                     };
                     int expectedLines = switch (id) {

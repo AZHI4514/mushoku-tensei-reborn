@@ -38,6 +38,7 @@ class ConfinementTest {
         checkEffect(Spell.ICICLE_FIELD, Spell.School.WATER, 32);
         checkEffect(Spell.ICICLE_BREAK, Spell.School.WATER, 32);
         checkEffect(Spell.ICICLE_EDGE, Spell.School.WATER, 32);
+        checkEffect(Spell.ICE_PILLAR, Spell.School.WATER, 32);
         checkEffect(Spell.FLAMETHROWER, Spell.School.FIRE, 16);
         checkEffect(Spell.SONIC_BOOM, Spell.School.WIND, 32);
         checkEffect(Spell.SONIC_BLAST, Spell.School.WIND, 32);

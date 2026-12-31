@@ -554,7 +554,7 @@ DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
-    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
+    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICE_PILLAR": "ice_pillar_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "STONE_CANNON": "stone_cannon_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
@@ -742,6 +742,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "wind_sonic_boom",
     "wind_sonic_blast",
     "earth_rock_bullet",
+    "water_ice_pillar",
     "water_icicle_edge",
     "water_icicle_field",
 )
@@ -1286,6 +1287,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
+    shipped.append(("冰柱", "water_ice_pillar", "12", "—", "24"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
     shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
@@ -1503,6 +1505,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
                 ("ROCK_BULLET", "earth_rock_bullet", "rockBulletProgress", "RockBulletRenderer"),
                 ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
                 ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
+                ("ICE_PILLAR", "water_ice_pillar", "icePillarProgress", "ClientField"),
                 ("ICICLE_EDGE", "water_icicle_edge", "edgeProgress", "IcicleEdgeRenderer"),
                 ("ICICLE_FIELD", "water_icicle_field", "fieldProgress", "ClientField")):
             body = chant.partition(f" {method}(")[2].partition("}")[0]
@@ -1562,6 +1565,8 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     pixels = (dev / "textbooks/verify_tooltips.py").read_text(encoding="utf-8")
     if "Spell.ICICLE_FIELD" in non_damage or '"_icicle_field"' in pixels.partition("damaging =")[2].splitlines()[0]:
         errors.append("冰结领域已有持续冰冻伤害，悬停与像素检查不能再排除伤害色")
+    if "Spell.ICE_PILLAR" not in non_damage or '"_ice_pillar"' not in pixels.partition("damaging =")[2].splitlines()[0]:
+        errors.append("冰柱为无伤害掩体，悬停和像素检查须同步")
     # Check the actual inventory command and the received item, independently of shelf order.
     probe = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", shelf))
     if "super.render(g,-1,-1,partial);" not in probe:
@@ -1584,6 +1589,7 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
             ("ICICLE_FIELD", "冰结领域", "1 1 32 6 5 24"),
             ("SONIC_BLAST", "爆音冲击波", "15 32 15 40 3 7"),
             ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
+            ("ICE_PILLAR", "冰柱", "2 2 4 32 0.2 24"),
             ("ICICLE_EDGE", "冰霜刃", "11 32 5 32"),
             ("FLAME_SLICE", "火断", "5 24 4 25"),
             ("SANDSTORM", "沙暴", "2 23 46 3 2 48 24 12 3 2 48")):
@@ -1822,6 +1828,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("earth_rock_bullet", "ROCK_BULLET", "RockBulletEntity::launch"),
             ("earth_stone_cannon", "STONE_CANNON", "StoneCannonEntity::launch"),
             ("earth_sandstorm", "SANDSTORM", "SandstormField::activate"),
+            ("water_ice_pillar", "ICE_PILLAR", "IcePillarData::activate"),
             ("water_icicle_edge", "ICICLE_EDGE", "IcicleEdgeEntity::launch"),
             ("earth_pillar", "PILLAR", "EarthPillarEntity::launch"),
             ("earth_hedgehog", "HEDGEHOG", "EarthHedgehogEntity::launch"),
@@ -1907,6 +1914,8 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("TreeHistory", 'ATTACHMENTS.register("tree_cuts",', "cuts", "getList", "put"),
             ("FloodWater", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_flood_water")',
              "Sources", "getLongArray", "putLongArray"),
+            ("IcePillarData", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_ice_pillars")',
+             "Cells", "getList", "put"),
             ("FieldIceData", 'computeIfAbsent(FACTORY,Mushoku.MOD_ID+"_icicle_fields")',
              "Ice", "getLongArray", "putLongArray"),
             ("FloodWater", "newFloodOrigin(", "Origins", "getList", "put"),
@@ -1923,7 +1932,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
                           ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
-                          ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
+                          ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"), ("ICE_PILLAR", "IcePillar"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
             errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
@@ -2388,6 +2397,29 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         hint = lang.get(f"ui.{MOD_ID}.flamethrower_hint", "")
         if lang.get(f"spell.{MOD_ID}.{spray}") != label or not all(word in hint for word in terms):
             errors.append(f"{loc} 火焰放射须用原名，并说明扇面单次伤害")
+    pillar_runtime = root / "src/main/java" / PKG / "magic/runtime/IcePillarData.java"
+    lift = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", pillar_runtime.read_text(encoding="utf-8"))) if pillar_runtime.is_file() else ""
+    if "player.teleportTo(player.getX(),y,player.getZ());player.connection.resetPosition();" not in lift:
+        errors.append("冰柱顶升玩家后须刷新连接位置，防止 doTick 结束后脚底退回地面")
+    pillar = "water_ice_pillar"
+    if resource(spell_dir / f"{pillar}.json") != dict(
+            id=f"{MOD_ID}:{pillar}", name=f"spell.{MOD_ID}.{pillar}", school="water", rank="intermediate",
+            mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{pillar}"):
+        errors.append("冰柱应为水中级，耗魔 12，咏唱 160、冷却 10 tick，效果同名")
+    if (resource(assets / "models/block/ice_pillar.json") != resource(assets / "models/block/field_ice.json")
+            or resource(assets / "blockstates/ice_pillar.json") != {"variants": {"": {"model": f"{MOD_ID}:block/ice_pillar"}}}):
+        errors.append("冰柱须有独立方块模型并沿用冰结领域冰材质")
+    art = assets / "textures/gui/magic/water_ice_pillar.png"
+    if not art.is_file() or art.read_bytes()[16:24] != (96).to_bytes(4, "big") * 2:
+        errors.append("冰柱插画须为 96×96")
+    hint_zh = resource(lang_dir / "zh_cn.json").get(f"ui.{MOD_ID}.ice_pillar_hint", "")
+    if re.search(r"\d\s+[秒格]", hint_zh):
+        errors.append("冰柱中文介绍的数字与单位之间不能留换行空格，390 宽书页会孤行")
+    for loc, title, lift in (("zh_cn", "冰柱", "托起"), ("en_us", "Ice Pillar", "lifting")):
+        lang = resource(lang_dir / f"{loc}.json")
+        hint = lang.get(f"ui.{MOD_ID}.ice_pillar_hint", "")
+        if lang.get(f"spell.{MOD_ID}.{pillar}") != title or not all(term in hint for term in ("2×2", "4", "24", lift)):
+            errors.append(f"{loc} 冰柱标题、底面、高度、顶升或持续时间缺失")
     edge = "water_icicle_edge"
     if resource(spell_dir / f"{edge}.json") != dict(
             id=f"{MOD_ID}:{edge}", name=f"spell.{MOD_ID}.{edge}", school="water", rank="intermediate",
@@ -2463,7 +2495,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
-                                  ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
+                                  ("water_ice_pillar", 160, 3), ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
                                   ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
@@ -2494,6 +2526,13 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 if (zh != "微火啊，聚于掌心。融去积雪，驱散寒意。灼热手！"
                         or en != "Little flame, gather in my palm. Melt the snow and banish the chill. Heat Hand!"):
                     errors.append("灼热手应使用项目补写的三句双语咒文")
+            if name == "water_ice_pillar":
+                approved = [("Clear water beneath the earth,", "gather in stillness.", "大地之下的清水啊，静谧地汇聚。"),
+                            ("Rise as a wall of", "living ice.", "化作冰之壁，拔地而起。"),
+                            ("", "Ice Pillar!", "冰柱！")]
+                if [(line.get("lead"), line.get("stress"), line.get("zh")) for line in rows] != approved or any(
+                        line.get("tail") for line in rows):
+                    errors.append("冰柱必须使用已确认的项目原创中英文咒文")
             if name == "water_icicle_edge":
                 en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
                 zh = "".join(row["zh"] for row in rows)
@@ -2924,6 +2963,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      *sorted(definitions),
                      f"assets/{MOD_ID}/chant/wind_sonic_blast.json",
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
+                     f"assets/{MOD_ID}/chant/water_ice_pillar.json",
+                     f"assets/{MOD_ID}/blockstates/ice_pillar.json",
+                     f"assets/{MOD_ID}/models/block/ice_pillar.json",
                      f"assets/{MOD_ID}/chant/water_icicle_edge.json",
                      f"assets/{MOD_ID}/chant/water_icicle_field.json",
                      f"assets/{MOD_ID}/blockstates/field_ice.json",
@@ -2966,7 +3008,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
-                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/water_ice_pillar", "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
                     "gui/magic/earth_pillar", "entity/earth_pillar",

@@ -3,6 +3,7 @@ package com.azhi.mushoku.client.vfx;
 import com.azhi.mushoku.Mushoku;
 import com.azhi.mushoku.client.ClientChant;
 import com.azhi.mushoku.client.FirstPersonCastEffects;
+import com.azhi.mushoku.magic.core.IcePillar;
 import com.azhi.mushoku.magic.runtime.CastAnchor;
 import com.azhi.mushoku.magic.runtime.FieldBloom;
 import com.azhi.mushoku.magic.runtime.FieldFreeze;
@@ -92,7 +93,7 @@ public final class ClientField {
         var type = RenderType.debugQuads();
         var c = new WaterCanvas(event.getCamera(), buffers.getBuffer(type));
         for (var p : mc.level.players()) {
-            double progress = ClientChant.fieldProgress(p, partial);
+            double progress = Math.max(ClientChant.fieldProgress(p, partial), ClientChant.icePillarProgress(p, partial));
             if (progress <= 0 || p.isInvisibleTo(mc.player)) continue;
             boolean first = p == mc.player && FirstPersonCastEffects.localView();
             var hand = first ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
@@ -114,8 +115,28 @@ public final class ClientField {
             double age = mc.level.getGameTime() - bloom.born() + (double) partial;
             double fade = 1 - smooth((age - 5) / (LIFE - 5));
             for (var pos : bloom.tops()) {
-                if (!mc.level.hasChunkAt(pos) || !mc.level.getBlockState(pos).is(ModBlocks.FIELD_ICE.get())
-                        || !mc.level.getBlockState(pos.above()).isAir()) continue;
+                if (!mc.level.hasChunkAt(pos) || !mc.level.getBlockState(pos.above()).isAir()) continue;
+                var state = mc.level.getBlockState(pos);
+                if (state.is(ModBlocks.PILLAR_ICE.get())) {
+                    // Keep the solid silhouette on the real top face. Only flecks fly beyond its rim.
+                    int dx = pos.getX() - bloom.center().getX(), dz = pos.getZ() - bloom.center().getZ();
+                    double phase = Math.clamp(age / LIFE, 0, 1);
+                    double growth = IcePillar.growth(phase);
+                    var corner = Vec3.atBottomCenterOf(pos).add(0, 1, 0);
+                    var out = new Vec3(dx - .5, 0, dz - .5).normalize();
+                    double roll = dx * 2 + dz * 4 + age * .21;
+                    var tip = corner.add(out.scale(.72));
+                    var axis = out.scale(.18).add(0, 1, 0).normalize();
+                    IceCrystal.draw(c, tip, axis, .66 * growth * fade, roll, fade);
+                    for (int i = 0; i < 3; i++) {
+                        var dir = out.yRot((i - 1) * .56f);
+                        var fleck = corner.add(dir.scale(.53 + (.24 + .09 * i) * Math.sin(Math.PI * growth)))
+                                .add(0, (.26 + .11 * i) * Math.sin(Math.PI * phase), 0);
+                        IceMesh.chip(c, fleck, (.045 + .013 * i) * fade, roll + i, fade);
+                    }
+                    continue;
+                }
+                if (!state.is(ModBlocks.FIELD_ICE.get())) continue;
                 var root = Vec3.atBottomCenterOf(pos).add(0, .96, 0);
                 int x = pos.getX() - bloom.center().getX(), z = pos.getZ() - bloom.center().getZ();
                 var axis = new Vec3(x * .12, 1, z * .12).normalize();

@@ -1,3 +1,5 @@
+> 本支进度见[冰柱](#ice-pillar-status)与[最新交接](HANDOFF.md)。下方主线记录为历史基线。
+
 # NOTES · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前
@@ -3134,3 +3136,45 @@
 - 候选验证｜Wrapper `test build` 通过，契约通过，独立 `runGameTestServer` 为 187/187 通过。JDK 21.0.13。仍有 Gradle 弃用提示与首次专服自动生成 `server.properties` 提示。
 - skill 已更新｜`D:/Skill/skills/merge-branch-runtime-repair/SKILL.md` 增加七支优化接线检查、撤修红绿证明和冲突合并记录规矩。
 - 最终主树复核｜`main` 干净，七支 tip 祖先核验全部为 0。主树正式 JAR `build/libs/mushoku_tensei_reborn-0.1.0.jar` SHA-256 为 `D5CE04EED3E82FA9BDA2E5FBBFD03FE6E4524865F43DA45BC45B40790630F9AC`。预检、冲突路径和验证结果见 `runs/merge-seven-optimization-preflight.log`、`runs/merge-seven-optimization-main-build.log`、`runs/merge-seven-optimization-main-contracts.log`、`runs/merge-seven-optimization-main-gametest.log`。
+
+<a id="ice-pillar-status"></a>
+
+# NOTES · 冰柱 Ice Pillar｜2026-12-31
+
+## 当前｜feature/ice-pillar
+
+**已完成。** [冰柱交接](HANDOFF.md) · [六帧实机](docs/player-media/guide/ice-pillar.png) · [本地包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [冲突预检](runs/pillar/preflight.log)。命令、29 本只读书、双语、K、十格与 HUD 同步。已确认咒文与低顶生物安全停升。无待裁决项。仅报告，不合并、不推送。以下按时间保留失败和修复记录。
+
+独立工作树 `D:/Develop/mtr-ice-pillar` 已从本地 `main@4b9f814b` 建立，分支 `feature/ice-pillar`。用户已裁决底面 2×2、最高 4 格、脚下生物顶到柱顶、允许挖掘且到期只清理本次仍存在的冰。完整咏唱 8 秒、截短 3 秒、无咏唱 0.3 秒，冷却 0.5/0.5/1 秒，耗魔 12。
+
+- 已完成｜读取三账、建立 worktree、写入规格和计划、同步玩法裁决到 RULES。
+- 已实现｜服务端临时冰块、逐层生长、实体/箭碰撞、双语教材/K/HUD、插画和自动检查。
+- 已确认｜用户确认项目原创中英文咒文，见 RULES 和 chant/water_ice_pillar.json。
+- 边界｜仅在原树续接，禁止合并或推送。下方逐项记录首测、修复、反证及复核结果。
+- 续接｜原分支 HEAD 和 main 均为 4b9f814b，保留 12 份未暂存及 12 份新增文件。已核对设定和计划，从新增 GameTest 编译开始。
+- 编译通过｜新增 GameTest 已用 Wrapper compileGameTestJava 编译成功。初次契约报 8 项，涉及加载咒文、书序、登记和介绍样本。原始实现和首次定向服在 runs/pillar 下隔离留证。
+- 已接线｜咒文加载及三档、掌前动作选择、破界射程、29 本书序、水系登记、README 未来目录和双语悬停、K 与十格 HUD 驱动。待补晶体表现、契约和实机。
+- 已实现｜确认低顶安全停层与首层退款，更新规格和 README。冰柱接入共用冰晶掌前和真实顶面边缘碎晶，补充 orbital-laser 许可来源。
+- 初测失败｜[隔离原始服](runs/pillar/baseline.log) 3/3 失败，缺第二层、屋顶下升层中断、未将村民送上柱顶。旧挖掘测试还将相对坐标误当世界坐标。
+- 已实现｜逐刻使用实际施法者，首层起计 480 刻，逐层净空与保护事务通过后才同步脚底高度。用真实移除回调解除归属，过期从副本遍历，跳过未载区块。待反证和重进。
+- 已补检查｜纯逻辑三档和晶体曲线、破界射程、术式与项目原创咒文、动作和插画归属、材质、只读教材悬停、正式包资源及存档键。
+- 实机发现｜390 宽中文教科书首次判图三档均留下单独的“秒。”，已将单位紧随数值并保留面板断言，新增中文空格快检。
+- 已补独立服｜中断与水系练习、落点锁定、屋顶单格停整层、原版冰、箭实际抵达与未升层射线、脚底精确高度、低顶退款、保护回滚、静默同种替换、存档往返和 479/481 刻边界。
+- 已验｜源码契约通过。第二次 390 宽书页捕获到行首逗号，重排句子并保留数字单位相连。待定向实机。
+- 验收进展｜[build](runs/pillar/build.log) 通过 240 项单测和新增 GameTest 编译。悬停 [59 张实机判图](runs/pillar/hover-pixels.log)通过。书架游戏内 29 本、命令和只读通过，但第 5 格像素与贴图不符，待修。隔离撤回施法者修复复现缺层，退出存档遇磁盘空间不足，待在独立样本重取证。
+- 实机通过｜[双语五尺寸 K、十格和 HUD](runs/pillar/panel.log) 全部通过。第 5 本封面原有半透明且不对齐 2×2 像素组，已沿用水书装帧绘制冰柱书徽，新增 --sources 快检。
+- 已实现实机驱动｜dev/ice-pillar。临时生存平地世界、指令授术、R 中断和三档施法、逐层脚底与箭、挖换、同档重启、三次独立到期与原冰屋顶复核。待跑。
+- 回归通过｜隔离服保留检查分别撤回[实际施法者](runs/pillar/owner-only.log)、[脚底高度](runs/pillar/height-only.log)、[头顶净空](runs/pillar/clearance-only.log)、[挖换解绑](runs/pillar/release-only.log)，均复现原断言并正常停服。[还原后 5/5](runs/pillar/restore.log)通过。封面、书序、咒文、断行和动作[逐一撤修](runs/pillar/fast-proof.log)退出 1，恢复通过。
+- 实机进度｜[36 组双语介绍](runs/pillar/pages3.log)通过。首次世界取证已拍到 rise-1，驱动因世界末先于玩家连接处理而漏计第一层，改用服务器整刻末采样。特效改为直接复用许可内的 CrystalGrowth。
+- 连接修复前｜[Wrapper build 和资源校验](runs/pillar/final-build.log)及[源码与 JAR 契约](runs/pillar/jar.log)通过。[单测](runs/pillar/unit-count.log) 240，失败 0，错误 0，跳过 0。包 SHA-256 fedebccd8104ed42cb95106dc3a3a21e60ccbdeae53ed3c3f07a1cfee8f88350。
+- 书架复验通过｜[29 本无悬停封面](runs/pillar/final-shelf-pixels.log)均与正式包匹配，保留 [59 张双语悬停](runs/pillar/hover-pixels.log)及[十格快捷栏](runs/pillar/panel.log)。
+- 实机故障与修复｜[第二轮逐刻证据](runs/icePillarCheck/20d5153f-ab09-420b-adff-acb48bc0f009/frames.txt)平地 1→4 层、箭停在柱面、屋顶 1→2 层正确。脚下首层时原版连接在 doTick 后回写 -60，已在玩家传送后刷新连接位置，并保留契约和真实玩家逐刻断言。
+- 独立服｜[380/380 通过](runs/pillar/games.log)。该次早于真实玩家连接位置修复，未用模拟服结果代替新位置的实机验证。正在隔离撤修并跑生存同档重进。
+- 玩家位置修复后｜[最终构建](runs/pillar/release.log)、[源码和正式包契约](runs/pillar/release-jar.log)、[逐文件对账](runs/pillar/package-audit.log)通过。单测 240 项，正式包 SHA-256 fbc0cd46f921d4335905339e2fc7977ec6333a3da1056e66ce7c70793613a16e。
+- 真实玩家撤修｜[单撤 resetPosition 的隔离世界](runs/icePillarCheck/df0bf855-cf18-453d-8950-8769854436fb/result.txt)再次报 server feet -60.0 at height 1，与修复前相同。[快检](runs/pillar/red-position.log)只报位置回写，恢复逐字节一致后[通过](runs/pillar/green-position.log)。
+- 实机首轮通过｜[同一玩家三档](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/frames.txt) R 中断不扣魔，平地 4 层，低顶 2 层，原版冰旁脚下 4 层。箭停在柱面前 0.05 格，目标 20 血，玩家脚底 -60→-56，魔力 100→88→76→64。挖掉一格、换一格金块后保存退出。
+- 重进受阻｜首次重进时 D 盘低于原版 64 MiB 门槛，未进入存档。压缩本次生成的两套 GameTest 区块后可用约 125 MiB，保留全部实机存档，单独重进同一世界。
+- 重进世界验证通过｜[第 479、480、481 刻](runs/icePillarCheck/30a65f23-787f-4fad-b9a2-b6db47ea61c1/reopened-frames.txt)分别检查三根柱子，40 个位置、金块、挖空格、原版冰、草方块和屋顶均正确。末次区块剖面重建落后于方块包，旧末帧仍有冰影。新增像素检查并将末帧延后取样。
+- 冲突初检｜HEAD、main、共同基线均为 4b9f814b，无新增路径碰撞。对其他同基线功能支只读比较已提交快照，存在相邻插入冲突，尤其是feature/ice-lance 和 feature/water-splash 共改的客户端注册和语言。未操作其他工作树。
+- 最终实机判图通过｜[同档补拍](runs/pillar/settled.log)确认金块及原版冰仍在，三柱均消失。[像素和逐刻检查](runs/pillar/frames-final.log)通过。隔离换回旧帧[报冰影](runs/pillar/frame-red.log)，恢复后[通过](runs/pillar/frame-green.log)。[六帧实拍](docs/player-media/guide/ice-pillar.png)已加入 README。
+- 交付｜原分支未提交、未暂存。对本地 main@4b9f814b 无冲突，独立服早于玩家连接修复，最终玩家路径用真实客户端验证。未验公网多人、第三方领地模组或光影。无待办，禁止合并和推送。

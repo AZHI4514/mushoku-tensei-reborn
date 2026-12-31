@@ -11,6 +11,7 @@ import com.azhi.mushoku.magic.core.SonicBoom;
 import com.azhi.mushoku.magic.core.SonicBlast;
 import com.azhi.mushoku.magic.core.IcicleEdge;
 import com.azhi.mushoku.magic.core.IcicleField;
+import com.azhi.mushoku.magic.core.IcePillar;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
@@ -77,6 +78,10 @@ record BookEffects(Component left, Component right) {
             case Spell.ICICLE_EDGE -> List.of(
                     pierce(IcicleEdge.DAMAGE, IcicleEdge.RANGE),
                     row(blocks("blade", IcicleEdge.WIDTH), speed(IcicleEdge.SPEED)));
+            case Spell.ICE_PILLAR -> List.of(
+                    row(field("ice_pillar_size", text("prism", IcePillar.WIDTH, IcePillar.WIDTH, IcePillar.HEIGHT), RANGE),
+                            blocks("range", IcePillar.RANGE)),
+                    row(time("rise", IcePillar.RISE_TICKS), time("duration", IcePillar.DURATION)));
             case Spell.BLIZZARD -> List.of(
                     area(Blizzard.DAMAGE, Blizzard.RANGE),
                     row(time("flight", Blizzard.FLIGHT), time("duration", Blizzard.END)),

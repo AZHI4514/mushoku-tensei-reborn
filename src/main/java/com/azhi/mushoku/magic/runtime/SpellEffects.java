@@ -20,6 +20,7 @@ public final class SpellEffects {
         register(Spell.EXODUS, ExodusFlameEntity::launch);
         register(Spell.ICICLE_BREAK, IcicleBreakEntity::launch);
         register(Spell.ICICLE_EDGE, IcicleEdgeEntity::launch);
+        register(Spell.ICE_PILLAR, IcePillarData::activate);
         register(Spell.BLIZZARD_EFFECT, BlizzardStorm::launch);
         register(Spell.STORM_EFFECT, PlayerChants::activateStorm);
         register(Spell.LIGHTNING_EFFECT, PlayerChants::activateLightning);

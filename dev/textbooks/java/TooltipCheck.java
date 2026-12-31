@@ -37,6 +37,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.SONIC_BLAST, "15 32 15 40 3 7"),
             Map.entry(Spell.ICICLE_FIELD, "1 1 32 6 5 24"),
             Map.entry(Spell.ICICLE_BREAK, "14 32 7 40 3"),
+            Map.entry(Spell.ICE_PILLAR, "2 2 4 32 0.2 24"),
             Map.entry(Spell.ICICLE_EDGE, "11 32 5 32"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
             Map.entry(Spell.STORM, "38 1 128 6 256 28 28.1 4 48 50"),
@@ -138,7 +139,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
         if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
-                Spell.FLOOD).contains(entry.id()))
+                Spell.FLOOD, Spell.ICE_PILLAR).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
@@ -162,6 +163,11 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                     && stats.contains(zh ? "破墙层数 3" : "Wall layers 3")
                     && stats.contains(zh ? "平射掀高约 7格" : "Lift ≈ 7m"),
                     "wrong Sonic Blast damage, width, breach or lift " + stats);
+        }
+        if (entry.id().equals(Spell.ICE_PILLAR)) {
+            require(stats.contains(zh ? "冰柱尺寸 2×2×4" : "Size 2×2×4")
+                    && stats.contains(zh ? "射程 32格" : "Range 32m")
+                    && !colors.contains(0xFF817B), "wrong cover size, range or damage color " + stats);
         }
         if (entry.id().equals(Spell.ICICLE_FIELD)) {
             require(stats.contains(zh ? "冰冻伤害 1" : "Freeze damage 1")
