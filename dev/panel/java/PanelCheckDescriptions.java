@@ -42,6 +42,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.WATER, "water_hint"),
             Map.entry(Spell.STORM, "storm_hint"),
             Map.entry(Spell.SONIC_BLAST, "sonic_hint"),
+            Map.entry(Spell.ICE_FORTRESS, "ice_fortress_hint"),
             Map.entry(Spell.ICICLE_FIELD, "field_hint"),
             Map.entry(Spell.ICICLE_BREAK, "icicle_hint"),
             Map.entry(Spell.ICICLE_EDGE, "edge_hint"),
@@ -84,6 +85,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "flood" -> Spell.FLOOD;
             case "iceSmash" -> Spell.ICE_SMASH;
             case "sonic" -> Spell.SONIC_BLAST;
+            case "iceFortress" -> Spell.ICE_FORTRESS;
             case "field" -> Spell.ICICLE_FIELD;
             case "icicle" -> Spell.ICICLE_BREAK;
             case "edge" -> Spell.ICICLE_EDGE;

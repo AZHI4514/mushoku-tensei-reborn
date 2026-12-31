@@ -130,6 +130,7 @@ public final class HeatHandCast {
     private static BlockState product(ServerLevel level, BlockPos pos, BlockState state, boolean evaporates) {
         if (state.is(ModBlocks.FIELD_ICE.get())) return FieldIceData.get(level).thawed(pos, evaporates);
         if (state.is(BlockTags.SNOW)) return Blocks.AIR.defaultBlockState();
+        // Ice Fortress uses ordinary ice. Successful writes release only the changed cells.
         if (state.is(Blocks.ICE) || state.is(Blocks.FROSTED_ICE)
                 || state.is(Blocks.PACKED_ICE) || state.is(Blocks.BLUE_ICE))
             return (evaporates ? Blocks.AIR : Blocks.WATER).defaultBlockState();

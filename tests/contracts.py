@@ -554,7 +554,7 @@ DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
-    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
+    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "ICE_FORTRESS": "ice_fortress_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "STONE_CANNON": "stone_cannon_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
@@ -744,6 +744,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "earth_rock_bullet",
     "water_icicle_edge",
     "water_icicle_field",
+    "water_ice_fortress",
 )
 
 
@@ -824,6 +825,71 @@ def check_sandstorm(root: Path) -> list[str]:
             errors.append("沙暴实机须自动检查画面并把失败传给 runClient")
     except (OSError, KeyError, IndexError, ValueError, TypeError) as exc:
         errors.append(f"沙暴资源或注册缺失 {exc}")
+    return errors
+
+
+def check_ice_fortress(root: Path) -> list[str]:
+    """Protect the actual placement, replacement and expiry paths before launching either JVM."""
+    errors = []
+    src = root / "src/main/java" / PKG
+    assets = root / f"src/main/resources/assets/{MOD_ID}"
+    key = "water_ice_fortress"
+
+    def code(path):
+        raw = path.read_text(encoding="utf-8")
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], raw))
+
+    try:
+        data = json.loads((root / f"src/main/resources/data/{MOD_ID}/spell/{key}.json").read_text(encoding="utf-8"))
+        if data != dict(id=f"{MOD_ID}:{key}", name=f"spell.{MOD_ID}.{key}", school="water", rank="intermediate",
+                        mana=12, chant_ticks=160, recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{key}"):
+            errors.append("冰砦须为水中级 12 魔、160/10 tick、同名咏唱效果")
+        for locale, name, words in (("zh_cn", "冰砦", ("冰墙", "掩体", "已有方块或实体")),
+                                    ("en_us", "Ice Fortress", ("ice wall", "cover", "occupied"))):
+            lang = json.loads((assets / f"lang/{locale}.json").read_text(encoding="utf-8"))
+            intro = lang.get(f"ui.{MOD_ID}.ice_fortress_hint", "")
+            if lang.get(f"spell.{MOD_ID}.{key}") != name or not all(term in intro for term in words):
+                errors.append(f"{locale} 冰砦须说明掩体和占位留空")
+        cast = code(src / "magic/runtime/IceFortressCast.java")
+        storage = code(src / "magic/runtime/IceFortressData.java")
+        hook = code(src / "mixin/TreeBlockMixin.java")
+        if ("IceFortress.column(caster.getYRot(),x)" not in cast or "caster.getBoundingBox().intersects(cell)" not in cast
+                or "level.getEntities(caster,cell," not in cast or "!state.isAir()" not in cast):
+            errors.append("冰砦须按水平偏航逐格避开已有方块、施法者本人及其他实体")
+        if ("level.hasChunksAt(Math.min(from.getX(),to.getX()),Math.min(from.getZ(),to.getZ()),"
+                "Math.max(from.getX(),to.getX()),Math.max(from.getZ(),to.getZ()))" not in cast):
+            errors.append("冰砦沿射线核对有序水平区块，俯视不能因远端低于世界下限而拒绝脚下目标")
+        if ("BlockPlacement.commit(caster," not in cast or "Blocks.ICE.defaultBlockState()" not in cast
+                or any(token in cast + storage for token in ("FIELD_ICE", "FieldFreeze", "FieldIceData", ".hurt("))):
+            errors.append("冰砦仅放置有碰撞的普通冰，禁止套用领域冰、定身或冻伤")
+        if ("previous.is(Blocks.ICE)" not in hook or "IceFortressData.removed(level,pos)" not in hook
+                or "BlockEvent.BreakEvent" in storage):
+            errors.append("冰砦须在区块实际换掉冰后撤销归属，避免无邻居通知的补冰被误删或否决挖掘漏清")
+        if ("level.getGameTime()+IceFortress.DURATION" not in cast
+                or "IceFortressData.get(level).add(UUID.randomUUID(),until,positions)" not in cast
+                or not all(item in storage for item in ('"_ice_fortresses"', 'getLong("Until")', 'putLong("Until",lease.until)',
+                    "tick(LevelTickEvent.Postevent)", "lease.until>now", "List.copyOf(lease.blocks)",
+                    "level.hasChunkAt(pos)", "level.getBlockState(pos).is(Blocks.ICE)"))):
+            errors.append("冰砦独立存档和到期清理必须避开未载入区块与已替换方块，按快照处理同步回调")
+        effects = code(src / "client/ui/BookEffects.java").partition("caseSpell.ICE_FORTRESS->")[2].split("caseSpell.", 1)[0]
+        if re.findall(r"IceFortress\.(\w+)", effects) != ["WIDTH", "HEIGHT", "THICKNESS", "RANGE", "DURATION"]:
+            errors.append("冰砦悬停须读取实际宽、高、厚、射程和时长")
+        dev = root / "dev/ice-fortress"
+        probe = code(dev / "java/IceFortressCheck.java")
+        launch = (dev / "check.gradle").read_text(encoding="utf-8")
+        if ("IceFortressBloom::register" not in code(src / "Mushoku.java")
+                or "IceFortressBloom.send(level,target,side,tops)" not in cast
+                or "IceCrystal.draw(" not in code(src / "client/vfx/ClientIceFortress.java")
+                or "check(Spell.ICE_FORTRESS,null,1,160)" not in code(root / "dev/panel/java/PanelChants.java")
+                or "Map.entry(Spell.ICE_FORTRESS,10)" not in code(root / "dev/panel/java/PanelCheckBar.java")):
+            errors.append("冰砦咏文、HUD 冷却和冰晶生长接线不完整")
+        if not all(x in probe for x in ("EntityType.ARROW.create", "ModEntities.WATER_BALL.get().create",
+                "WaterImpact.Hit", "settled>=20", "now-later==480", "event.getPartialTick()")) or not all(
+                x in launch for x in ("build/iceFortressCheck", "runs/iceFortressCheck", "dev/ice-fortress/verify.py",
+                                      "check.waitFor() != 0")):
+            errors.append("冰砦实机须检查箭、水弹、两墙到期和刷新后画面，并把判图失败传回 Gradle")
+    except (OSError, ValueError) as exc:
+        errors.append(f"无法检查冰砦 {exc}")
     return errors
 
 
@@ -1287,6 +1353,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
+    shipped.append(("冰砦", "water_ice_fortress", "12", "—", "24"))
     shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
@@ -1394,7 +1461,7 @@ def check_chant_reload(source: Path, expected: set[str], timings: dict) -> list[
     compact = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", loader))
     choice = compact.partition("loaded.put(spell,")[2].partition("?newChantWords(text,text):ChantWords.of(text)")[0]
     intact = set(re.findall(r"id\.equals\(Spell\.(\w+)\)", choice))
-    required = {"FLOOD", "ICICLE_EDGE", "ICICLE_FIELD"}
+    required = {"FLOOD", "ICICLE_EDGE", "ICICLE_FIELD", "ICE_FORTRESS"}
     if intact != required or "?newChantWords(text,text):ChantWords.of(text)" not in compact:
         errors.append(f"两档共用截短咒文应为 {sorted(required)}，实际 {sorted(intact)}")
     # A listed spell can still be skipped at reload if its line count or clock fell back to default.
@@ -1504,6 +1571,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
                 ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
                 ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
                 ("ICICLE_EDGE", "water_icicle_edge", "edgeProgress", "IcicleEdgeRenderer"),
+                ("ICE_FORTRESS", "water_ice_fortress", "iceFortressProgress", "ClientIceFortress"),
                 ("ICICLE_FIELD", "water_icicle_field", "fieldProgress", "ClientField")):
             body = chant.partition(f" {method}(")[2].partition("}")[0]
             selectors = re.findall(r"(\w+)\.equals\(motion\.effect\(\)\)", body)
@@ -1581,6 +1649,7 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     samples = JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], hover)
     samples = dict(re.findall(r'Map\.entry\(\s*Spell\.(\w+)\s*,\s*"([\d. ]+)"\s*\)', samples))
     for spell, name, expected in (
+            ("ICE_FORTRESS", "冰砦", "7 4 1 24 24"),
             ("ICICLE_FIELD", "冰结领域", "1 1 32 6 5 24"),
             ("SONIC_BLAST", "爆音冲击波", "15 32 15 40 3 7"),
             ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
@@ -1713,7 +1782,7 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     return errors
 
 
-def check_textbooks(source, assets, data, definitions, resource):
+def check_textbooks(root, source, assets, data, definitions, resource):
     """Derive the shelf independently from shipped spell metadata. Test content is deliberately absent."""
     errors = []
     schools = "water fire wind earth healing detoxification divine barrier summoning".split()
@@ -1739,6 +1808,13 @@ def check_textbooks(source, assets, data, definitions, resource):
     expected = [(definitions[name].get("school"), name) for name in sorted(definitions, key=sort_key)]
     if not expected or actual != expected:
         errors.append(f"创造栏教科书必须逐术按系别、等级和 ID 排列，实际 {actual}")
+    # A stale test catalog previously reached the independent server even with a correct creative tab.
+    game = root / "src/gameTest/java" / PKG / "magic/runtime/PlayerSpellGameTests.java"
+    fixture = JAVA_NON_CODE.sub(" ", game.read_text(encoding="utf-8")) if game.is_file() else ""
+    shelf = fixture.partition("void creativeBooksMatchShippedCatalogInOrder(")[2].partition("var expected")[2].partition(";")[0]
+    keys = re.findall(r"Spell\s*\.\s*(\w+)", shelf)
+    if [ids.get(key) for key in keys] != [name for _, name in expected]:
+        errors.append("独立服创造栏书序样本与正式目录不一致，请按系别、等级、ID 同步 PlayerSpellGameTests")
     if "ModItems.TEXTBOOKS.forEach(" not in code("registry/ModCreativeTabs.java"):
         errors.append("创造栏未使用有序的单术教材清单")
     reader = code("client/ui/PrimerScreen.java")
@@ -1809,6 +1885,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
+            ("water_ice_fortress", "ICE_FORTRESS", "IceFortressCast::activate"),
             ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
@@ -1922,7 +1999,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # An effect can be bound to a higher rank by a data pack. Do not relax the shipped rank gate.
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
-                          ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
+                          ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"), ("ICE_FORTRESS", "IceFortress"),
                           ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
@@ -2351,6 +2428,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
     errors.extend(check_full_timing_sources(root, spell_dir))
     errors.extend(check_ex_flame(root))
     errors.extend(check_rock_bullet(root))
+    errors.extend(check_ice_fortress(root))
     errors.extend(check_icicle_field(root))
     errors.extend(check_ice_smash(root))
     errors.extend(check_fireball(root))
@@ -2462,7 +2540,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
-                                  ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
+                                  ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("water_ice_fortress", 160, 1), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
                                   ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
@@ -2474,6 +2552,9 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         try:
             rows = json.loads(chant.read_text(encoding="utf-8"))
             validate_chant(rows, duration, count)
+            if name == "water_ice_fortress" and rows != [
+                    dict(start=0, end=160, lead="", stress="Ice Fortress, Rise!", tail="", zh="冰砦，起！")]:
+                errors.append("冰砦两档咏唱应仅使用已确认的项目原创中英文短句")
             if name == spray:
                 en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
                 zh = "".join(row["zh"] for row in rows)
@@ -2710,7 +2791,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if missing:
             errors.append(f"{loc} 缺少魔术或书的语言键 {sorted(missing)}")
 
-    errors.extend(check_textbooks(source, assets, data, definitions, resource))
+    errors.extend(check_textbooks(root, source, assets, data, definitions, resource))
     errors.extend(check_book_counts(root, definitions, resource(lang_dir / "zh_cn.json")))
     errors.extend(check_sibling_clients(root, source))
     errors.extend(check_textbook_probes(root, definitions))
@@ -2926,6 +3007,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
                      f"assets/{MOD_ID}/chant/water_icicle_edge.json",
                      f"assets/{MOD_ID}/chant/water_icicle_field.json",
+                     f"assets/{MOD_ID}/chant/water_ice_fortress.json",
                      f"assets/{MOD_ID}/blockstates/field_ice.json",
                      f"assets/{MOD_ID}/models/block/field_ice.json",
                      f"assets/{MOD_ID}/chant/water_deep_mist.json",
@@ -2949,6 +3031,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 continue
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for cls in ("magic/core/IceFortress", "magic/runtime/IceFortressCast", "magic/runtime/IceFortressData",
+                    "magic/runtime/IceFortressBloom", "client/vfx/ClientIceFortress"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少冰砦实现 {cls}")
         for cls in ("magic/core/Healing", "magic/runtime/HealingCast", "magic/runtime/HealingBloom",
                     "magic/runtime/GrownTrees", "magic/runtime/TreeHistory", "client/vfx/ClientHealing",
                     "mixin/TreeFeatureMixin", "mixin/TreeBlockMixin"):
@@ -2966,7 +3052,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
-                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/water_ice_fortress", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
                     "gui/magic/earth_pillar", "entity/earth_pillar",

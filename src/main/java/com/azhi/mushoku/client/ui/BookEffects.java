@@ -11,6 +11,7 @@ import com.azhi.mushoku.magic.core.SonicBoom;
 import com.azhi.mushoku.magic.core.SonicBlast;
 import com.azhi.mushoku.magic.core.IcicleEdge;
 import com.azhi.mushoku.magic.core.IcicleField;
+import com.azhi.mushoku.magic.core.IceFortress;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellView;
 import com.azhi.mushoku.magic.core.WaterBallFlight;
@@ -70,6 +71,10 @@ record BookEffects(Component left, Component right) {
                     row(value("freeze_damage", IcicleField.DAMAGE, DAMAGE), time("hit_interval", IcicleField.DAMAGE_INTERVAL)),
                     row(blocks("range", IcicleField.RANGE), blocks("radius", IcicleField.RADIUS)),
                     row(blocks("field_height", IcicleField.HEIGHT), time("duration", IcicleField.DURATION)));
+            case Spell.ICE_FORTRESS -> List.of(
+                    row(blocks("ice_width", IceFortress.WIDTH), blocks("ice_height", IceFortress.HEIGHT)),
+                    row(blocks("ice_thickness", IceFortress.THICKNESS), blocks("range", IceFortress.RANGE)),
+                    row(time("duration", IceFortress.DURATION), Component.empty()));
             case Spell.ICICLE_BREAK -> List.of(
                     hit(IcicleBreak.DAMAGE, IcicleBreak.RANGE),
                     row(value("icicles", IcicleBreak.SHARDS, DETAIL), speed(IcicleBreak.SPEED)),

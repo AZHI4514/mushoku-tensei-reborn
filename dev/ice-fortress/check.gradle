@@ -1,0 +1,51 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/iceFortressCheck -I dev/ice-fortress/check.gradle runClient
+allprojects { project ->
+    layout.buildDirectory.set(file('build/iceFortressCheck'))
+    // -PsaveWalls, then -PreopenWalls=<printed UUID> to check the closed world.
+    def reopen = providers.gradleProperty('reopenWalls').orNull
+    def persistence = reopen != null || project.hasProperty('saveWalls')
+    def run = file("runs/iceFortressCheck/" + (reopen ? UUID.fromString(reopen) : UUID.randomUUID()))
+    def report = new File(run, reopen ? 'reopened.txt' : 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file(persistence ? 'dev/ice-fortress/persistence' : 'dev/ice-fortress/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Ice Fortress probe is development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.iceFortress.report', report.absolutePath
+            programArguments.addAll '--username', 'IceCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                if (reopen && (report.exists() || !new File(run, 'walls.txt').isFile()
+                        || !new File(run, 'saves/WallSave/level.dat').isFile()))
+                    throw new GradleException('Select a closed WallSave fixture without a previous reopen')
+                run.mkdirs()
+                println "Ice Fortress evidence: $run"
+                new File(run, 'options.txt').setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+guiScale:2
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:60
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("Missing evidence in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Ice Fortress failed in $run")
+                if (persistence) return
+                def check = new ProcessBuilder('python', file('dev/ice-fortress/verify.py').absolutePath,
+                        run.absolutePath).redirectErrorStream(true).start()
+                println check.inputStream.getText('UTF-8')
+                if (check.waitFor() != 0) throw new GradleException("Ice Fortress frames failed in $run")
+            }
+        }
+    }
+}

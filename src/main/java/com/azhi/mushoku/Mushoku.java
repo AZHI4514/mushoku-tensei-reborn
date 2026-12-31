@@ -29,6 +29,7 @@ public final class Mushoku {
         modBus.addListener(com.azhi.mushoku.magic.runtime.EarthRise::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.BlizzardBurst::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.FieldBloom::register);
+        modBus.addListener(com.azhi.mushoku.magic.runtime.IceFortressBloom::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.FloodFront::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.StormStrikes::register);
         modBus.addListener(com.azhi.mushoku.magic.runtime.StormView::register);

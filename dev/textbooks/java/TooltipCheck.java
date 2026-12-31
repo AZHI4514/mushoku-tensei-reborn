@@ -35,6 +35,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.FLOOD, "20 17 5 5"),
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
             Map.entry(Spell.SONIC_BLAST, "15 32 15 40 3 7"),
+            Map.entry(Spell.ICE_FORTRESS, "7 4 1 24 24"),
             Map.entry(Spell.ICICLE_FIELD, "1 1 32 6 5 24"),
             Map.entry(Spell.ICICLE_BREAK, "14 32 7 40 3"),
             Map.entry(Spell.ICICLE_EDGE, "11 32 5 32"),
@@ -137,7 +138,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(1).contains(MagicUi.text(entry.learned() ? "known" : "unknown").getString()), "learned");
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
-        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
+        if (!Set.of(Spell.ICE_FORTRESS, Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
                 Spell.FLOOD).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
@@ -162,6 +163,13 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                     && stats.contains(zh ? "破墙层数 3" : "Wall layers 3")
                     && stats.contains(zh ? "平射掀高约 7格" : "Lift ≈ 7m"),
                     "wrong Sonic Blast damage, width, breach or lift " + stats);
+        }
+        if (entry.id().equals(Spell.ICE_FORTRESS)) {
+            require(stats.contains(zh ? "墙宽 7格" : "Width 7m")
+                    && stats.contains(zh ? "墙高 4格" : "Height 4m")
+                    && stats.contains(zh ? "墙厚 1格" : "Thickness 1m")
+                    && stats.contains(zh ? "24格" : "24m") && stats.contains(zh ? "24秒" : "24s")
+                    && !colors.contains(0xFF817B), "wrong ice wall dimensions, range or duration " + stats);
         }
         if (entry.id().equals(Spell.ICICLE_FIELD)) {
             require(stats.contains(zh ? "冰冻伤害 1" : "Freeze damage 1")

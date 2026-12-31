@@ -57,6 +57,7 @@ public final class MagicUi {
             case Spell.CONFINEMENT -> text("confinement_hint", chant);
             case Spell.EXODUS -> text("exodus_hint", chant);
             case Spell.ICICLE_FIELD -> text("field_hint", chant);
+            case Spell.ICE_FORTRESS -> text("ice_fortress_hint", chant);
             case Spell.ICICLE_BREAK -> text("icicle_hint", chant);
             case Spell.ICICLE_EDGE -> text("edge_hint", chant);
             case Spell.BLIZZARD -> text("blizzard_hint", chant);

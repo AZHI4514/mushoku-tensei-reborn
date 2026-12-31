@@ -94,6 +94,7 @@ final class PanelCheckBar extends GuiGraphics {
                 Map.entry(Spell.FLOOD, 10),
                 Map.entry(Spell.ICE_SMASH, 10),
                 Map.entry(Spell.SONIC_BLAST, 20),
+                Map.entry(Spell.ICE_FORTRESS, 10),
                 Map.entry(Spell.ICICLE_FIELD, 10),
                 Map.entry(Spell.ICICLE_BREAK, 10),
                 Map.entry(Spell.ICICLE_EDGE, 10),
