@@ -1,26 +1,43 @@
 # HANDOFF · 冰砦 Ice Fortress｜2026-12-31
 
-## 四栏交接
+## 当前状态
 
-### 已完成
+**完成并停在 `feature/ice-fortress`，未合并、未推送。** 原工作树 `D:/Develop/mtr-ice-fortress`，基线 `main@4b9f814b`。`9faacd7b` 含功能、资源、测试、驱动和指南，分支顶端另含本次交接。[完整进度](NOTES.md) · [实拍对照](runs/fort/acceptance.png) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [版本与逐项对账](runs/fort/audit.log)
 
-- 从本地 `main@4b9f814b` 建立 `D:/Develop/mtr-ice-fortress` 与 `feature/ice-fortress`。
-- 已读取仓库入口账本和现有冰结领域、灼热手、土砦实现，确认冰砦必须使用独立的临时墙体归属和到期清理，不能复用冰结领域的定身或冻伤状态。
+- 240 项单测通过。独立服按首轮、定向恢复与新增成品场次合计覆盖 383 项，详见 NOTES。正式包 `7952ba9893cebb4b1e2358378814e2fe7a337046c4bd1d5144fc11f96410a2ab`。
+- [实机 17 帧](runs/fort/client-final.log)实测箭和水弹在墙中央、边缘停下，从真实缺口穿至后靶。两墙各自维持 24 秒，无定身冻伤。交叠墙在[临时世界重开](runs/fort/reopen.log)后分别到期。UI 验收包括双语 36 组、29 本封面、59 份悬停、十格与 HUD。
+- [撤修与还原](runs/fort/withdraw.log)含 19 组。独立服保留 4 个目标断言，恢复后全过。未进入个人世界，未验公网多人、第三方保护模组或光影。
 
-### 当前卡点
+## 已改文件
 
-- 用户已裁决墙宽 7 格、高 4 格、厚 1 格，墙面垂直于水平视线，实体占位格跳过，普通冰挖掘，灼热手逐块按原版熔冰。
-- 项目原创咒文已确认，中文「冰砦，起！」，英文 “Ice Fortress, Rise!”。
+- [核心](src/main/java/com/azhi/mushoku/magic/core/IceFortress.java)、[放置](src/main/java/com/azhi/mushoku/magic/runtime/IceFortressCast.java)、[存档](src/main/java/com/azhi/mushoku/magic/runtime/IceFortressData.java)及 [TreeBlockMixin](src/main/java/com/azhi/mushoku/mixin/TreeBlockMixin.java) 负责格线、事务和换块归属。保留治愈的树木追踪。灼热手继续处理普通冰。
+- [客户端生长](src/main/java/com/azhi/mushoku/client/vfx/ClientIceFortress.java)读实际墙顶，沿用已有许可。水中级和同名效果，原创双语各一句。`/mushoku spell learn @s water_ice_fortress` 授术，教材为只读。
+- 复查入口见 [AGENTS](AGENTS.md)。[驱动](dev/ice-fortress/check.gradle)用一次性世界，正常实机、存档、重开各有入口。已有证据按输入差异复用。开发驱动与测试均未入正式包。
 
-### 下一步
+## 待办
 
-- 依据答复写规格与计划并实现。所有临时墙块必须只清理由本次施法拥有且仍未被外部改动的方块，保留原有建筑、天然冰和中途补上的方块；不同冰墙按各自到期时刻独立消失。
+无玩法待裁决。用户只要求预检。不得按历史合并授权操作。对当前本地 main 零冲突。[逐支只读预检](runs/fort/preflight.log)取同基线已提交 tip 各自与本支比较。下表“全部”含文档、测试、开发驱动和产品，最后两列仅列 `src/main`。未包含其他会话的未提交编辑。
 
-### 已知坑
+| 同期分支（feature/） | 全部 | 产品 | 产品冲突文件 |
+| --- | ---: | ---: | --- |
+| `ex-healing@1bd1b4dc` | 7 | 1 | ChantResources.java |
+| `ice-lance@ad25cd94` | 12 | 5 | ChantResources.java, ClientChant.java, Spell.java, ModItems.java, orbital-laser.txt |
+| `physical-shield@2bba3f9e` | 5 | 0 | 无 |
+| `tornado@205027fe` | 7 | 0 | 无 |
+| `water-arrow@34fa9714` | 9 | 2 | ChantResources.java, ClientChant.java |
+| `water-shield@798de254` | 8 | 1 | ChantResources.java |
+| `water-splash@ffd49d81` | 20 | 9 | ChantResources.java, ClientChant.java, MagicUi.java, PaperScreen.java, Confinement.java, Spell.java, SpellEffects.java, en_us.json, zh_cn.json |
+| `waterfall@e8d9a76a` | 13 | 4 | ChantResources.java, ClientChant.java, Confinement.java, SpellEffects.java |
+| `wind-blast@6205ec30` | 6 | 0 | 无 |
 
-- `C:/Users/AZHI/.codex/worktrees/da5a/mushoku-tensei-reborn` 当前是 detached HEAD，实际开发必须在 `D:/Develop/mtr-ice-fortress`。
-- `FIELD_ICE` 绑定冰结领域的冻结/伤害和持久数据，不能直接拿来当冰砦墙体而误触冰结领域逻辑。
-- `D:/Develop/orbital-laser` 的 MIT 代码与受限 Art 已分开。本支只沿用项目已有合规的冰晶生长代码适配与许可声明，不复制其 Art。
+## 已知坑
+
+- 只比较编译或书架不足以检查旧书序，保留 [PlayerSpellGameTests](src/gameTest/java/com/azhi/mushoku/magic/runtime/PlayerSpellGameTests.java) 和日常契约对账。合并时特别核对两档单句、同名效果、书序、HUD、插画和存档回调。
+- 俯视脚下的射线远端可能低于世界下限。实际挖掘被否决时不能撤销归属。补冰可无邻居通知，到期遍历期间区块回调会同步释放格子。
+- 计时从放置事务开始，首次服务端 Post 观察可能晚一刻。终帧必须等客户端网格更新。保留[自动判图接线](runs/fort/hook.log)。
+- 设定存档 `魔术设定.md` 仅有原工作树换行提示，与 HEAD 原始字节相同，勿加入提交。取证期间 D 盘空间不足，临时借用 C 盘。构建、正式包和实机目录已按哈希拷回原树，隔离副本入口 `runs/fort/proof` 仍指向本次专用临时目录。
+
+---
 
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 

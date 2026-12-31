@@ -2,24 +2,36 @@
 
 ## 当前｜feature/ice-fortress
 
-已从本地 `main@4b9f814b` 建立独立工作树 `D:/Develop/mtr-ice-fortress`，分支 `feature/ice-fortress`，尚未合并或推送。用户已裁决墙体宽 7 格、高 4 格、厚 1 格，墙面垂直于施法者水平视线，墙线占位格跳过且允许不连续生成，墙体按普通冰方块挖掘规则，灼热手逐块按原版熔冰逻辑处理。项目原创咒文已确认，中文「冰砦，起！」，英文 “Ice Fortress, Rise!”。
+**冰砦已完成，未合并、未推送。** 原工作树 `D:/Develop/mtr-ice-fortress`，产品与测试提交 `9faacd7b`，基线 `main@4b9f814b`。本次接手保留原工作，未切换分支。无待裁决项。[四栏交接](HANDOFF.md) · [实拍对照](runs/fort/acceptance.png) · [玩家指南](README.md) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [冲突明细](runs/fort/preflight.log)
 
 ### 已实现
 
-- 工作树和分支已建立，未修改产品代码。
-- 已核对 `D:/Develop/orbital-laser` 的许可。代码适配可按 MIT 保留许可，仓库中的美术、声音和着色器属于保留权利内容；本支沿用项目已有许可记录与原创材质，不复制受限美术资源。
+- 水中级 `water_ice_fortress` 耗魔 12，完整、截短、无咏唱 160/60/6 tick，冷却 10/10/20 tick。两档有声只使用已确认的项目原创「冰砦，起！」/ “Ice Fortress, Rise!”。
+- 24 格内瞄准方块面，沿水平视线的垂线取 7 列，高 4、厚 1。每格检查实体、本人、方块和保护，真实冰挡箭和水弹，缺口可以穿过，无定身冻伤。
+- 普通冰沿用原版采掘，精准采集掉冰。灼热手逐格融冰。实际区块替换后解除归属，包括静默补冰。每墙独立记录 480 tick 到期时刻，快照清理，未加载区块不强载。
+- 掌前成列凝晶，墙顶从中央到两端短暂生长，核对实际冰和上方净空。沿用 Crystal Bloom 适配及 [MIT 声明](src/main/resources/META-INF/licenses/orbital-laser.txt)，未拷贝受限美术、声音或着色器。
+- 同步指令授术、只读教材第 5 格、独立封面与插画、中英介绍和悬停、K、十格、HUD、README 实拍、注册清单、[规格](docs/specs/2026-12-31-ice-fortress.md)和[计划](docs/plans/2026-12-31-ice-fortress.md)。
+- 补 [契约](tests/contracts.py)、[8 项冰砦 GameTest](src/gameTest/java/com/azhi/mushoku/magic/runtime/IceFortressGameTests.java)、721 个偏航角与三档时序单测、[实机入口](dev/ice-fortress/check.gradle)和[判图](dev/ice-fortress/verify.py)。
 
 ### 已验证
 
-- 工作树基线干净，HEAD 为 `4b9f814b`。
+- [构建、资源与三套参数](runs/fort/release.log)、[源码与正式包契约](runs/fort/jar.log)、[240 项单测及成品对账](runs/fort/audit.log)通过。正式包 SHA-256 `7952ba9893cebb4b1e2358378814e2fe7a337046c4bd1d5144fc11f96410a2ab`，397 类、229 资源逐字节一致。面板与教材实机差异仅后续服务端取点修正和许可说明，弹道实机仅差许可说明，重开实机全同。
+- 独立服分批覆盖 383 项。[首轮 380/382](runs/fort/games.log)后，仅复验失败和撤修涉及的 [4/4](runs/fort/proof/green.log)，含原两处失败。再增[正式包专服 1/1](runs/fort/proof/jar-server.log)，同人切冰砦、水弹、灼热手，掌心弹命中新墙后同格融化，魔力 100→88→84→80，切回原术不绕过冷却。
+- [实机与 Pillow 判图](runs/fort/client-final.log)通过 17 帧。[真实 R 键两次施法](runs/iceFortressCheck/4037b0a5-cdf1-443b-a945-110f36ec010d/frames.txt)，魔力 100→88→76，均有冷却。箭和水弹在中央与最外列停在 z=14，从村民离开后的缺口穿至 z=18。第一面 338→818，第二面 720→1200。保留砖、天然冰、补木板和同格补冰。
+- [关服存档](runs/fort/save.log)含两面交叠冰墙。[重开首刻 139](runs/fort/reopen.log)恢复归属，交叠格随首墙于 536 消失，后墙于 596 消失，天然冰和替换冰留下。
+- [布局单测](runs/fort/layout.log)、[36 组双语介绍与十格 HUD](runs/fort/pages.log)、[无悬停 29 本书架](runs/fort/covers-pixels.log)及 [59 帧逐格悬停](runs/fort/hover-pixels.log)通过。
+- [19 组逐项撤修与还原](runs/fort/withdraw.log)均按预期退出 1→0。另在隔离副本保留断言，复现[旧书序与俯视失败](runs/fort/proof/red.log)、[本人占位和静默补冰错误](runs/fort/proof/red-occupant.log)，恢复后定向全过。加入存档入口后重放 [Gradle 判图末步](runs/fort/hook.log)，仅换旧终帧报 second expiry 0，恢复后通过。
+- [冲突预检](runs/fort/preflight.log)仅比较已提交版本。对 `main@4b9f814b` 零冲突。同基线 9 个已有独立提交的分支存在冲突，其中 6 个涉及产品。未改其他工作树，未执行合并。
 
-### 失败和未验
+### 失败与未验
 
-- 冰砦功能、资源、测试和实机均未开始。
+- [接手契约 6 项](runs/fort/contracts-entry.log)及[修订后 3 项](runs/fort/after-ui.log)均已修完。旧服务端样本仍列 28 本书，俯视时射线远端过低。已补书序快检并改按有序水平区块判断。
+- 首轮驱动晚 1 刻记时。改取方块放置事务，与生长包比对。次轮判图把观察行当时刻且最终帧早于网格刷新。已精确解析并等 20 客户端刻，旧帧能触发[原错](runs/fort/withdraw/stale-red.log)。
+- 只读设定文件沿用接手时 LF 提示，字节与 HEAD 相同，未纳入提交。未进个人世界，未验公网多人、第三方保护模组和外置光影。
 
 ### 下一步
 
-- 取得玩法裁决后，写本术规格与计划，完成服务端临时冰墙、方块归属与独立到期清理，再同步指令授术、只读教科书、双语介绍、插画、K 面板、十格栏、HUD、README、契约、GameTest 和实机验收。
+- 按要求保留本地独立分支，等待用户决定是否集成。后续若有关联分支新提交，重新核对变化范围。
 
 # NOTES · 沙暴和冰霜刃集成｜2026-12-31
 
