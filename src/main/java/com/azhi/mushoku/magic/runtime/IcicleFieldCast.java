@@ -153,6 +153,7 @@ final class IcicleFieldCast {
             if (level.getBlockState(cell.pos).is(ice)) data.hold(cell.pos, cell.source, until);
         }
         for (var pos : renew) data.extend(pos, until);
+        if (!writes.isEmpty()) data.freeze.encased(level, center);
         if (!tops.isEmpty()) {
             FieldBloom.send(level, center, tops);
             if (age % 4 == 0) level.playSound(null, center, SoundEvents.AMETHYST_BLOCK_CHIME,

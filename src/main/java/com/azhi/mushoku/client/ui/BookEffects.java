@@ -67,6 +67,7 @@ record BookEffects(Component left, Component right) {
                     row(time("spread", DeepMist.SPREAD), time("fade", DeepMist.DISSIPATE)),
                     row(blocks("detection", DeepMistField.DETECTION_DISTANCE), Component.empty()));
             case Spell.ICICLE_FIELD -> List.of(
+                    row(value("freeze_damage", IcicleField.DAMAGE, DAMAGE), time("hit_interval", IcicleField.DAMAGE_INTERVAL)),
                     row(blocks("range", IcicleField.RANGE), blocks("radius", IcicleField.RADIUS)),
                     row(blocks("field_height", IcicleField.HEIGHT), time("duration", IcicleField.DURATION)));
             case Spell.ICICLE_BREAK -> List.of(

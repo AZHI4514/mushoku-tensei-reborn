@@ -20,7 +20,9 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -32,11 +34,13 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
 /** Fresh flat world. Exercise real R, the owner HUD and a second cast trapping the local player. */
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
@@ -48,6 +52,9 @@ public final class FieldCheck {
     private static volatile boolean ready, serverPinned, rescued, saved;
     private static final boolean REOPEN = Boolean.getBoolean("mushoku.field.reopen");
     private static final boolean FROST = Boolean.getBoolean("mushoku.field.frost");
+    private static ServerPlayer victim;
+    private static long firstPost = -1;
+    private static volatile int frostAge = -1;
     private static int blooms;
     private static Vec3 anchor;
     private static volatile String failure;
@@ -64,6 +71,43 @@ public final class FieldCheck {
                     && v.data().bar().equals(List.of(Spell.ICICLE_FIELD));
         if (event.payload instanceof SpellUiPackets.Cooldown cd)
             cooldown = cd.spell().toString().equals(Spell.ICICLE_FIELD) && cd.duration() == 10;
+    }
+
+    // Observe an actual survival player on the server clock, independent of render FPS.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void frost(LevelTickEvent.Post event) {
+        if (!FROST || victim == null || event.getLevel() != victim.level() || failure != null) return;
+        var level = victim.serverLevel();
+        if (!level.tickRateManager().runsNormally()) return;
+        if (firstPost < 0) firstPost = level.getGameTime();
+        int age = (int) (level.getGameTime() - firstPost);
+        int expected = age < 20 ? 19 : age < 40 ? 18 : age < 292 ? 17 : age < 312 ? 16 : 15;
+        boolean pinned = age <= 52 || age > 62 && age <= 328;
+        // Vanilla forgets the last damage source after 40 ticks, including while warm.
+        boolean hit = age == 0 || age == 20 || age == 40 || age == 292 || age == 312;
+        if (victim.getHealth() != expected || FieldFreeze.trapped(victim) != pinned
+                || hit && (victim.getLastDamageSource() == null || !victim.getLastDamageSource().is(DamageTypes.FREEZE))) {
+            failure = "age=" + age + " health=" + victim.getHealth() + " expected=" + expected
+                    + " source=" + victim.getLastDamageSource()
+                    + " trapped=" + FieldFreeze.trapped(victim) + " expected=" + pinned;
+            return;
+        }
+        if (age == 52 && (!HeatHandCast.activate(victim) || FieldFreeze.trapped(victim)))
+            failure = "Heat Hand did not free the player";
+        if (age == 62) encase(victim, 3); // Re-enter ten ticks into the 240-tick warmth.
+        if (age == 328) {
+            for (int y = 0; y <= 1; y++) level.destroyBlock(base.above(y), false);
+            if (FieldFreeze.trapped(victim)) failure = "still trapped after mining";
+        }
+        frostAge = age;
+    }
+
+    private static void encase(ServerPlayer player, int distance) {
+        var caster = new FakePlayer(player.serverLevel(), new GameProfile(UUID.randomUUID(), "FrostCaster"));
+        caster.setPos(Vec3.atBottomCenterOf(base.north(distance)));
+        caster.setYRot(0);
+        caster.setXRot(0);
+        if (!IcicleFieldCast.activate(caster) || !FieldFreeze.trapped(player)) failure = "failed to encase";
     }
 
     @SubscribeEvent public static void tick(ClientTickEvent.Pre event) throws Exception {
@@ -108,19 +152,13 @@ public final class FieldCheck {
             if (!ready) return;
             t++;
             if (t == 65) server.execute(() -> {
-                var caster = new FakePlayer(server.overworld(), new GameProfile(UUID.randomUUID(), "FrostCaster"));
-                caster.setPos(Vec3.atBottomCenterOf(base.north(10)));
-                caster.setYRot(0);
-                caster.setXRot(0);
-                if (!IcicleFieldCast.activate(caster)) failure = "failed to encase";
+                victim = server.getPlayerList().getPlayer(id);
+                victim.serverLevel().getGameRules().getRule(GameRules.RULE_NATURAL_REGENERATION).set(false, server);
+                encase(victim, 10);
             });
-            if (t == 130) server.execute(() -> {
-                var p = server.getPlayerList().getPlayer(id);
-                var level = p.serverLevel();
-                for (int y = 0; y <= 1; y++) level.destroyBlock(base.above(y), false);
-                if (FieldFreeze.trapped(p)) failure = "still trapped after mining";
-            });
-            if (t == 177) finish(mc, VIEWS.size() == 3 ? "PASS frost HUD and mining" : "FAIL missing frost samples");
+            if (frostAge >= 370) finish(mc, VIEWS.containsAll(List.of("before", "inside", "warm", "expired", "mined"))
+                    ? "PASS freeze health 20/19/18/17, warmth 52..291, hits 292/312, mined 328, stable HP 15"
+                    : "FAIL missing frost or health samples");
             return;
         }
         if (REOPEN) {
@@ -236,9 +274,12 @@ public final class FieldCheck {
         String view = null;
         if (FROST) {
             boolean pinned = FieldFreeze.trapped(mc.player);
-            if (!pinned && t > 50 && t < 65) view = "before";
-            if (pinned && t > 100 && t < 130) view = "inside";
-            if (!pinned && t > 155) view = "mined";
+            float hp = mc.player.getHealth();
+            if (!pinned && t > 50 && t < 65 && hp == 20) view = "before";
+            if (pinned && frostAge >= 32 && frostAge < 40 && hp == 18) view = "inside";
+            if (pinned && frostAge >= 100 && frostAge < 292 && hp == 17) view = "warm";
+            if (pinned && frostAge >= 323 && frostAge < 328 && hp == 15) view = "expired";
+            if (!pinned && frostAge >= 350 && hp == 15) view = "mined";
         } else if (REOPEN) {
             if (restored && ice(mc, center)) view = "restored";
             if (thawed) view = "thawed";
@@ -256,7 +297,8 @@ public final class FieldCheck {
             if (t > 395 && rescued && !FieldFreeze.trapped(mc.player)) view = "free";
         }
         if (view == null || !VIEWS.add(view)) return;
-        LOG.add("capture " + t + " " + view + " " + progress + " " + ClientMana.current());
+        LOG.add("capture " + t + " " + view + " " + progress + " " + ClientMana.current()
+                + (FROST ? " serverAge=" + frostAge + " hp=" + mc.player.getHealth() : ""));
         try (var image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             image.writeToFile(REPORT.resolveSibling(view + ".png"));
         }

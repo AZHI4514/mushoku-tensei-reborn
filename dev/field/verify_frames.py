@@ -1,4 +1,4 @@
-"""Check real world renders (Pillow). Supply the normal and -PfrostHud sample directories."""
+"""Check real frames with Pillow. Pass [normal-world] frost-HUD directories."""
 import argparse
 from pathlib import Path
 from PIL import Image
@@ -27,11 +27,29 @@ def border(directory, name):
                if b > 200 and g > 190 and r > 150 and g-r > 15 and b-g < 46)
 
 
+def hearts(directory, name):
+    # Default HUD at GUI scale 2. Full, half and empty hearts have distinct red areas.
+    with Image.open(directory / (name + ".png")) as image:
+        rgb = image.convert("RGB")
+        health = 0
+        for i in range(10):
+            slot = rgb.crop((458 + 16*i, 642, 474 + 16*i, 660))
+            red = sum(n for n, (r, g, b) in slot.getcolors(16*18) if r > 140 and g < 90 and b < 90)
+            health += 2 if red > 100 else 1 if red > 40 else 0
+        return health
+
+
 def check_frost(directory):
-    before, inside, mined = (border(directory, key) for key in ("before", "inside", "mined"))
-    print("edge pixels", before, inside, mined)
-    if inside < 500 + max(before, mined):
+    if not (directory / "result.txt").read_text(encoding="utf-8").startswith("PASS "):
+        raise AssertionError("Missing successful survival health trace")
+    frames = ("before", "inside", "warm", "expired", "mined")
+    edges = [border(directory, name) for name in frames]
+    hp = [hearts(directory, name) for name in frames]
+    print("edge pixels", edges, "visible HP", hp)
+    if min(edges[1:4]) < 500 + max(edges[0], edges[-1]):
         raise AssertionError("Frost edge missing while encased or still present after mining")
+    if hp != [20, 18, 17, 15, 15]:
+        raise AssertionError("Health bar did not reflect freeze damage, warmth and rescue")
 
 
 def check_field(directory):
@@ -47,9 +65,10 @@ def check_field(directory):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("world", type=Path)
+    parser.add_argument("world", type=Path, nargs="?")
     parser.add_argument("hud", type=Path)
     args = parser.parse_args()
-    check_field(args.world)
+    if args.world:
+        check_field(args.world)
     check_frost(args.hud)
-    print("PASS field, crystals, frost and rescue")
+    print("PASS frost, health and rescue" + (", field and crystals" if args.world else ""))

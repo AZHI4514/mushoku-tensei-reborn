@@ -35,7 +35,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.FLOOD, "20 17 5 5"),
             Map.entry(Spell.DEEP_MIST, "16 24 9 2 2.1 2.75 1"),
             Map.entry(Spell.SONIC_BLAST, "20 32 15 40 3"),
-            Map.entry(Spell.ICICLE_FIELD, "32 6 5 24"),
+            Map.entry(Spell.ICICLE_FIELD, "1 1 32 6 5 24"),
             Map.entry(Spell.ICICLE_BREAK, "14 32 7 40 3"),
             Map.entry(Spell.ICICLE_EDGE, "11 32 5 32"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
@@ -137,8 +137,8 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(1).contains(MagicUi.text(entry.learned() ? "known" : "unknown").getString()), "learned");
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
-        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING, Spell.FLOOD,
-                Spell.ICICLE_FIELD).contains(entry.id()))
+        if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
+                Spell.FLOOD).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
@@ -148,6 +148,13 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                 .map(java.util.regex.MatchResult::group).toList();
         require(String.join(" ", values).equals(EFFECTS.get(entry.id())), "wrong effect values " + values);
         // Numeric order alone cannot detect swapped labels, especially when radius and height both equal 4.
+        if (entry.id().equals(Spell.ICICLE_FIELD)) {
+            String stats = String.join(" ", rows.subList(3, header - 1));
+            boolean zh = pending.startsWith("zh_cn-");
+            require(stats.contains(zh ? "冰冻伤害 1" : "Freeze damage 1")
+                    && stats.contains(zh ? "间隔 1秒" : "Interval 1s"),
+                    "wrong freeze damage or interval " + stats);
+        }
         if (entry.id().equals(Spell.HEAT_HAND)) {
             String stats = String.join(" ", rows.subList(3, header - 1));
             boolean zh = pending.startsWith("zh_cn-");

@@ -27,6 +27,7 @@ public final class FieldIceData extends SavedData {
     private final Map<BlockPos, Lease> cells = new HashMap<>();
     private long next = Long.MAX_VALUE;
     final List<IcicleFieldCast> casts = new ArrayList<>();
+    final FieldFreeze freeze = new FieldFreeze();
 
     static FieldIceData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY, Mushoku.MOD_ID + "_icicle_fields");
@@ -85,6 +86,8 @@ public final class FieldIceData extends SavedData {
         long now = level.getGameTime();
         data.casts.removeIf(cast -> cast.advance(now));
         if (now >= data.next) data.thaw(level, now);
+        // Use the final occupied cells for this tick, including new fronts and expired ice.
+        data.freeze.damageTick(level, now);
     }
 
     void thaw(ServerLevel level, long now) {

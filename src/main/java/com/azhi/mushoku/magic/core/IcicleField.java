@@ -10,6 +10,8 @@ public final class IcicleField {
     public static final int HEIGHT = 5;
     public static final int DURATION = 24 * 20;
     public static final int SPREAD = RADIUS * 2;
+    public static final float DAMAGE = 1.0f;
+    public static final int DAMAGE_INTERVAL = 20;
 
     public record Column(int x, int z, int height) {}
     private static final List<List<Column>> FRONTS = build();
