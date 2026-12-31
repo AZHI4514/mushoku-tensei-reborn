@@ -1,0 +1,42 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/waterArrowCheck -I dev/water-arrow/check.gradle runClient
+// A disposable flat world, independent of all other client runs.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/waterArrowCheck'))
+    def run = file("runs/waterArrowCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/water-arrow/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Water Arrow check is a development run only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.waterArrow.report', report.absolutePath
+            programArguments.addAll '--username', 'ArrowCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+onboardAccessibility:false
+pauseOnLostFocus:false
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:6
+simulationDistance:5
+maxFps:60
+lang:zh_cn
+guiScale:2
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No sample in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Water Arrow failed. See $report")
+                def pixels = project.providers.exec { commandLine 'python', 'dev/water-arrow/verify.py', run.absolutePath }
+                println pixels.standardOutput.asText.get()
+            }
+        }
+    }
+}

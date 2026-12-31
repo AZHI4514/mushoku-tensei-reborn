@@ -34,6 +34,7 @@ class ConfinementTest {
 
     @Test void newAimedAttacksUseTheirOwnRangeOnlyWhenEligible() {
         // A data pack may bind an existing effect at a different rank.
+        checkEffect(Spell.WATER_ARROW, Spell.School.WATER, 32);
         checkEffect(Spell.ICE_SMASH, Spell.School.WATER, 24);
         checkEffect(Spell.ICICLE_FIELD, Spell.School.WATER, 32);
         checkEffect(Spell.ICICLE_BREAK, Spell.School.WATER, 32);

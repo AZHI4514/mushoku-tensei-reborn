@@ -21,6 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 
 abstract class PaperScreen extends Screen {
     static final int INK = 0xff283c35, MUTED = 0xff526657, RULE = 0xffad9e7a, GREEN = 0xff375b50;
+    private static final ResourceLocation WATER_ARROW_ART = art("water_water_arrow");
     private static final ResourceLocation ICE_SMASH_ART = art("water_ice_smash");
     private static final ResourceLocation FIELD_ART = art("water_icicle_field");
     private static final ResourceLocation ICICLE_ART = art("water_icicle_break");
@@ -157,6 +158,7 @@ abstract class PaperScreen extends Screen {
     static ResourceLocation spellArt(String id) {
         return switch (id) {
             case Spell.ICE_SMASH -> ICE_SMASH_ART;
+            case Spell.WATER_ARROW -> WATER_ARROW_ART;
             case Spell.WATER -> CUBE;
             case Spell.HEALING -> HEALING_ART;
             case Spell.SONIC_BLAST -> BLAST_ART;

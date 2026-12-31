@@ -39,6 +39,7 @@ import org.lwjgl.glfw.GLFW;
 @EventBusSubscriber(modid = Mushoku.MOD_ID, value = Dist.CLIENT)
 public final class ClientChant {
     private static final ResourceLocation ICE_SMASH = ResourceLocation.parse(Spell.ICE_SMASH);
+    private static final ResourceLocation WATER_ARROW = ResourceLocation.parse(Spell.WATER_ARROW);
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation HEAT_EFFECT = ResourceLocation.parse(Spell.HEAT_HAND);
     private static final ResourceLocation HEALING_EFFECT = ResourceLocation.parse(Spell.HEALING);
@@ -96,7 +97,8 @@ public final class ClientChant {
             if (BURNING_PLACE_EFFECT.equals(effect))
                 return FireRing.gather(age, clock.duration());
             return CastingPose.chant(age, clock.duration(),
-                    WATER_EFFECT.equals(effect) || ICE_SMASH.equals(effect) || ICICLE.equals(effect) || EDGE.equals(effect) || FIELD.equals(effect)
+                    WATER_EFFECT.equals(effect) || WATER_ARROW.equals(effect) || ICE_SMASH.equals(effect)
+                            || ICICLE.equals(effect) || EDGE.equals(effect) || FIELD.equals(effect)
                             || FIREBALL_EFFECT.equals(effect) || EX_FLAME_EFFECT.equals(effect)
                             || BLAST_EFFECT.equals(effect) || SPRAY_EFFECT.equals(effect) || EXODUS_EFFECT.equals(effect)
                             || HEDGEHOG_EFFECT.equals(effect) || ROCK_BULLET.equals(effect) || CANNON_EFFECT.equals(effect));
@@ -283,6 +285,11 @@ public final class ClientChant {
         double sampleAt = motion.releasing() ? motion.since : now;
         return text.read(motion.clock.elapsed(sampleAt), motion.clock.duration(), now - sampleAt,
                 STORM_EFFECTS.contains(motion.effect));
+    }
+
+    public static double waterArrowProgress(Player player, float partial) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && WATER_ARROW.equals(motion.effect()) ? progress(player, partial) : -1;
     }
 
     public static double waterProgress(Player player, float partial) {

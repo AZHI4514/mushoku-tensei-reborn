@@ -17,6 +17,7 @@ import com.azhi.mushoku.magic.runtime.IceSmashEntity;
 import com.azhi.mushoku.magic.runtime.IcicleBreakEntity;
 import com.azhi.mushoku.magic.runtime.SonicBoomEntity;
 import com.azhi.mushoku.magic.runtime.IcicleEdgeEntity;
+import com.azhi.mushoku.magic.runtime.WaterArrowEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -35,6 +36,12 @@ public final class ModEntities {
                     .updateInterval(1)
                     .sized(EntityType.SNOWBALL.getWidth(), EntityType.SNOWBALL.getHeight())
                     .build(Mushoku.MOD_ID + ":" + WATER_BALL_ID));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WaterArrowEntity>> WATER_ARROW =
+            TYPES.register("water_water_arrow", () -> EntityType.Builder
+                    .<WaterArrowEntity>of(WaterArrowEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(4).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.06f, .06f).build(Mushoku.MOD_ID + ":water_water_arrow"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ExFlameEntity>> EX_FLAME =
             TYPES.register("fire_ex_flame", () -> EntityType.Builder

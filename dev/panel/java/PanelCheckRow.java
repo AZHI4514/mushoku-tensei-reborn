@@ -50,11 +50,18 @@ final class PanelCheckRow extends GuiGraphics {
                 row.click(ORDER.indexOf(Spell.WATER), true);
                 row = new PanelCheckRow(mc, panel);
                 row.expectDetail(Spell.WATER);
-                PanelCheck.click(panel, net.minecraft.network.chat.Component.literal("‹"));
-                new PanelCheckRow(mc, panel).expectDetail(Spell.ICE_SMASH);
-                PanelCheck.click(panel, net.minecraft.network.chat.Component.literal("›"));
+                var beginners = List.of(Spell.ICE_SMASH, Spell.WATER_ARROW, Spell.WATER);
+                require(catalog.at(Spell.School.WATER, Spell.Rank.BEGINNER).stream().map(Spell::id).toList().equals(beginners),
+                        "Update K panel paging for the shipped water beginners");
+                for (int i = beginners.size() - 2; i >= 0; --i) {
+                    PanelCheck.click(panel, net.minecraft.network.chat.Component.literal("‹"));
+                    new PanelCheckRow(mc, panel).expectDetail(beginners.get(i));
+                }
+                for (int i = 1; i < beginners.size(); ++i) {
+                    PanelCheck.click(panel, net.minecraft.network.chat.Component.literal("›"));
+                    new PanelCheckRow(mc, panel).expectDetail(beginners.get(i));
+                }
                 row = new PanelCheckRow(mc, panel);
-                row.expectDetail(Spell.WATER);
                 row.click(ORDER.indexOf(Spell.ICE_SMASH), true);
                 row = new PanelCheckRow(mc, panel);
                 row.expectDetail(Spell.ICE_SMASH);
@@ -82,6 +89,16 @@ final class PanelCheckRow extends GuiGraphics {
                 panel.refresh();
                 new PanelCheckRow(mc, panel).click(9, true);
                 new PanelCheckRow(mc, panel).expectDetail(Spell.FLAME_SLICE);
+
+                var withArrow = removed.grant(catalog.find(Spell.WATER_ARROW), catalog)
+                        .setSlot(Spell.WATER_ARROW, true, catalog);
+                MagicUi.view = SpellView.of(catalog, withArrow);
+                panel.refresh();
+                new PanelCheckRow(mc, panel).click(9, true);
+                new PanelCheckRow(mc, panel).expectDetail(Spell.WATER_ARROW);
+                PanelCheck.click(panel, net.minecraft.network.chat.Component.literal("›"));
+                new PanelCheckRow(mc, panel).expectDetail(Spell.WATER);
+                require(Spell.PILLAR.equals(MagicUi.selectedSpell()), "Browsing Water Arrow changed the active slot");
 
                 // Add an earth beginner alongside both intermediate earth pages at full capacity.
                 var withRock = removed.grant(catalog.find(Spell.ROCK_BULLET), catalog)

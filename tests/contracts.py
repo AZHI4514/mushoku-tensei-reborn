@@ -552,6 +552,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
+    "WATER_ARROW": "water_arrow_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
     "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
@@ -585,6 +586,12 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
     # Measure the text after the key. For this hint the 390-wide book fits 16 full-width
     # glyphs, the 320-wide K panel fits 17, the wide book 22, and the 390 K / 320 book 23.
     if locale == "zh_cn":
+        arrow = translations.get(f"ui.{MOD_ID}.water_arrow_hint", "").partition("%s")[2].strip()
+        if re.fullmatch(r"[一-鿿，、。]+", arrow):
+            for surface, width in (("K 面板 320", 17), ("书页 390", 16), ("书页 640", 22), ("书页 320", 23)):
+                tail = arrow[(len(arrow) - 1) // width * width:]
+                if len(tail) <= 2 or any(arrow[i] in "，、。" for i in range(width, len(arrow), width)):
+                    errors.append(f"水矢中文{surface} 可能出现孤字或标点，末行「{tail}」")
         suffix = translations.get(f"ui.{MOD_ID}.heat_hand_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", suffix) and any(
                 len(suffix) % width in (1, 2) or any(c in "，、。" for c in suffix[width::width])
@@ -738,6 +745,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "healing_healing",
     "water_flood_flush",
     "water_ice_smash",
+    "water_water_arrow",
     "water_icicle_break",
     "wind_sonic_boom",
     "wind_sonic_blast",
@@ -1281,6 +1289,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
         errors.append("冰击须遵循初级表和登记数值")
     if rows.get("冰霜击") != ("12", "7 × 2", "1 秒"):
         errors.append("冰霜击历史设定应为 12 魔、两轮各 7 点；现行齐射按 RULES 另验")
+    shipped.append(("水矢", "water_water_arrow", "4", "6", "—"))
     shipped.append(("真空波", "wind_sonic_boom", "15", "11", "—"))
     # This table checks the archived design. The current 15-point override is tested in SonicBlastTest.
     shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
@@ -1672,6 +1681,10 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     if rock != ("List.of(hit(RockBullet.DAMAGE,RockBullet.RANGE),"
                 "projectile(RockBullet.RADIUS,RockBullet.SPEED));"):
         errors.append("石弹悬停分支应独立结束，按实装列出直击、射程、直径和射速")
+    arrow = effects.partition("caseSpell.WATER_ARROW->")[2].partition("caseSpell.")[0]
+    if arrow != ('List.of(hit(WaterArrow.DAMAGE,WaterArrow.RANGE),'
+                 'row(blocks("arrow_length",WaterArrow.LENGTH),speed(WaterArrow.SPEED)));'):
+        errors.append("水矢悬停应绑定直击伤害、射程、矢长和速度")
     ice = effects.partition("caseSpell.ICE_SMASH->")[2]
     ice = re.split(r"caseSpell\.|default->", ice, maxsplit=1)[0]
     if not all(field in ice for field in ("hit(IceSmash.DAMAGE,IceSmash.RANGE)",
@@ -1713,7 +1726,7 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
     return errors
 
 
-def check_textbooks(source, assets, data, definitions, resource):
+def check_textbooks(root, source, assets, data, definitions, resource):
     """Derive the shelf independently from shipped spell metadata. Test content is deliberately absent."""
     errors = []
     schools = "water fire wind earth healing detoxification divine barrier summoning".split()
@@ -1734,6 +1747,15 @@ def check_textbooks(source, assets, data, definitions, resource):
     ids = dict(re.findall(r'staticfinalString(\w+)="' + MOD_ID + r':(\w+)";', code("magic/core/Spell.java")))
     items = code("registry/ModItems.java")
     errors.extend(check_textbook_tooltips(code, ids, definitions, assets, resource))
+    # The K panel includes unknown spells. Even a previously unlearned new page
+    # changes which icon a single click must open in the client regression.
+    paging = root / "dev/panel/java/PanelCheckRow.java"
+    row = paging.read_text(encoding="utf-8") if paging.is_file() else ""
+    order = re.search(r"var\s+beginners\s*=\s*List\.of\(([^)]+)\)", JAVA_NON_CODE.sub("", row))
+    water = sorted(n for n, spell in definitions.items()
+                   if spell.get("school") == "water" and spell.get("rank") == "beginner")
+    if not order or [ids.get(key) for key in re.findall(r"Spell\.(\w+)", order[1])] != water:
+        errors.append(f"K 面板水系初级翻页检查与当前目录不符，应依次覆盖 {water}")
     actual = [(school.lower(), ids.get(key)) for school, key in
               re.findall(r"book\(Spell\.School\.(\w+),Spell\.(\w+)\)", items)]
     expected = [(definitions[name].get("school"), name) for name in sorted(definitions, key=sort_key)]
@@ -1805,9 +1827,21 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             return ""
         return re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", java))
 
+    arrow = definitions.get("water_water_arrow", {})
+    if arrow != dict(id=f"{MOD_ID}:water_water_arrow", name=f"spell.{MOD_ID}.water_water_arrow",
+                     school="water", rank="beginner", mana=4, chant_ticks=100, recovery_ticks=0,
+                     activation="chant", effect=f"{MOD_ID}:water_water_arrow"):
+        errors.append("水矢须为水系初级，4 魔、100/0 tick、同名效果")
+    if "caseSpell.WATER_ARROW->WaterArrow.RANGE;" not in code(source / "magic/core/Confinement.java"):
+        errors.append("封锁结界缺水矢射程")
+    arrow_art = root / "src/main/resources/assets" / MOD_ID / "textures/gui/magic/water_water_arrow.png"
+    if (not arrow_art.is_file() or arrow_art.read_bytes()[16:24] != (96).to_bytes(4, "big") * 2
+            or "caseSpell.WATER_ARROW->WATER_ARROW_ART;" not in code(source / "client/ui/PaperScreen.java")):
+        errors.append("水矢缺少独立的 96×96 书页、K 面板和 HUD 插画")
     registry = code(source / "magic/runtime/SpellEffects.java")
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
+            ("water_water_arrow", "WATER_ARROW", "WaterArrowEntity::launch"),
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
             ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
@@ -2457,7 +2491,8 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 errors.append(f"{loc} 缺少封锁结界提示 {key}")
     spell = resource(spell_dir / "water_waterball.json")
     timings = {}
-    for name, duration, count in (("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
+    for name, duration, count in (("water_water_arrow", 100, 3),
+                                  ("water_ice_smash", 100, 4), ("water_waterball", 100, 3), ("water_cumulonimbus", 400, 8),
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("healing_healing", 100, 4),
@@ -2481,6 +2516,12 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                         or zh != "愿这微小的残火，唤来盛大灼热的祝福。火焰放射！"
                         or rows[-1]["stress"] != "Flamethrower!" or rows[-1]["zh"] != "火焰放射！"):
                     errors.append("火焰放射双语原文或截短术名错误")
+            if name == "water_water_arrow":
+                en = " ".join(line[k] for line in rows for k in ("lead", "stress", "tail") if line[k])
+                if ("".join(line["zh"] for line in rows) != "清泉啊，汇于我手。凝作利矢，飞向彼方。水矢！"
+                        or en != "Clear spring, gather in my hand. Take the shape of an arrow and fly true. Water Arrow!"
+                        or (rows[-1]["stress"], rows[-1]["zh"]) != ("Water Arrow!", "水矢！")):
+                    errors.append("水矢须保留已确认的项目原创双语咒文，截短只喊术名")
             if name == "earth_rock_bullet":
                 zh = "".join(line["zh"] for line in rows)
                 en = " ".join(line[k] for line in rows for k in ("lead", "stress", "tail") if line[k])
@@ -2710,7 +2751,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if missing:
             errors.append(f"{loc} 缺少魔术或书的语言键 {sorted(missing)}")
 
-    errors.extend(check_textbooks(source, assets, data, definitions, resource))
+    errors.extend(check_textbooks(root, source, assets, data, definitions, resource))
     errors.extend(check_book_counts(root, definitions, resource(lang_dir / "zh_cn.json")))
     errors.extend(check_sibling_clients(root, source))
     errors.extend(check_textbook_probes(root, definitions))
@@ -2938,6 +2979,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_sandstorm.json",
                      f"assets/{MOD_ID}/chant/earth_hedgehog.json",
                      f"assets/{MOD_ID}/chant/water_ice_smash.json",
+                     f"assets/{MOD_ID}/chant/water_water_arrow.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_blizzard_storm.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
@@ -2949,6 +2991,9 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 continue
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for cls in ("magic/core/WaterArrow", "magic/runtime/WaterArrowEntity", "client/vfx/WaterArrowMesh"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少水矢实现 {cls}")
         for cls in ("magic/core/Healing", "magic/runtime/HealingCast", "magic/runtime/HealingBloom",
                     "magic/runtime/GrownTrees", "magic/runtime/TreeHistory", "client/vfx/ClientHealing",
                     "mixin/TreeFeatureMixin", "mixin/TreeBlockMixin"):
@@ -2960,6 +3005,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
         for art in ("gui/magic/healing_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/wind_sonic_boom", "gui/magic/wind_sonic_blast",
+                    "gui/magic/water_water_arrow",
                     "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",

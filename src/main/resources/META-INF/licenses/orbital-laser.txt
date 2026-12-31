@@ -8,6 +8,9 @@ MIT) to axial slices, and the shock shell edge falloff from mod/shaders/rod.wgsl
 at the same revision. Both are covered by the MIT notice below. No artwork,
 sounds or shader assets from the java/ distribution are included.
 
+Water Arrow adapts debris_angle and bh_fall from mod/shaders/strike.wgsl
+at the same revision for drops condensing along the shaft at the caster's palm.
+
 Rock Bullet adapts debris_angle, bh_fall and the seven-ray meteor_storm ejecta
 from mod/shaders/strike.wgsl at the same revision for gathering and scattering
 chips in a local frame around the casting hand and the impact normal.

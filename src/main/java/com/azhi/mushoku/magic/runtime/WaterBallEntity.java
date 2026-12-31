@@ -23,7 +23,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -132,22 +131,7 @@ public final class WaterBallEntity extends SpellProjectile implements GeoEntity 
 
     private HitResult nearestHit(ServerLevel level, Vec3 start, Vec3 end, Entity excluded) {
         HitResult nearest = level.clip(waterRay(start, end, this));
-        double limit = nearest.getType() == HitResult.Type.MISS
-                ? Double.POSITIVE_INFINITY : start.distanceToSqr(nearest.getLocation());
-        // Pad only the broad phase so targets touching the endpoint are considered.
-        AABB candidates = new AABB(start, end).inflate(1.0E-7);
-        for (Entity target : level.getEntities(this, candidates, e -> e != excluded && canHitEntity(e))) {
-            AABB box = target.getBoundingBox();
-            Vec3 point = box.contains(start) ? start : box.clip(start, end).orElse(null);
-            if (point == null && box.distanceToSqr(end) == 0) point = end;
-            if (point == null) continue;
-            double distance = start.distanceToSqr(point);
-            if (distance < limit) {
-                nearest = new EntityHitResult(target, point);
-                limit = distance;
-            }
-        }
-        return nearest;
+        return firstContact(level, start, end, excluded, nearest);
     }
 
     private void impact(ServerLevel level, HitResult hit) {

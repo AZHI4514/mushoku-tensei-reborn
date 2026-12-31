@@ -10,6 +10,7 @@ import com.azhi.mushoku.client.FirstPersonCastEffects;
 import com.azhi.mushoku.magic.core.vfx.ParticleBudget;
 import com.azhi.mushoku.magic.core.vfx.WaterShape;
 import com.azhi.mushoku.magic.runtime.CastAnchor;
+import com.azhi.mushoku.magic.runtime.WaterArrowEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import com.azhi.mushoku.magic.runtime.vfx.WaterImpact;
 import java.util.ArrayDeque;
@@ -19,10 +20,12 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -33,6 +36,7 @@ public final class ClientWater {
     private static final Map<UUID,ImpactPicture> pictures = new LinkedHashMap<>();
     private static final Map<UUID,Long> seen = new HashMap<>();
     private static final Map<WaterBallEntity,ArrayDeque<Vec3>> trails = new HashMap<>();
+    private static final java.util.Set<WaterArrowEntity> arrows = new java.util.LinkedHashSet<>();
     private static int added, requested, clipped;
     private static WaterBallEntity preview;
     private static boolean previousLocalView;
@@ -66,18 +70,24 @@ public final class ClientWater {
         CaptureFrame.impact(m.id());
     }
 
+    @SubscribeEvent public static void register(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ModEntities.WATER_ARROW.get(), NoopRenderer::new);
+    }
+
     @SubscribeEvent public static void join(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() && event.getEntity() instanceof WaterBallEntity ball)
             trails.put(ball, new ArrayDeque<>());
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof WaterArrowEntity arrow) arrows.add(arrow);
     }
 
     @SubscribeEvent public static void leave(EntityLeaveLevelEvent event) {
         if (event.getLevel().isClientSide() && event.getEntity() instanceof WaterBallEntity ball) trails.remove(ball);
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof WaterArrowEntity arrow) arrows.remove(arrow);
     }
 
     @SubscribeEvent public static void unload(LevelEvent.Unload e) {
         if (!e.getLevel().isClientSide()) return;
-        pictures.clear(); seen.clear(); trails.clear();
+        pictures.clear(); seen.clear(); trails.clear(); arrows.clear();
         preview = null;
         added = requested = clipped = 0;
         CaptureFrame.clear();
@@ -108,6 +118,16 @@ public final class ClientWater {
         if (local != previousLocalView) trails.values().forEach(ArrayDeque::clear);
         previousLocalView = local;
         for (var player : level.players()) {
+            double forming = ClientChant.waterArrowProgress(player, partial);
+            if (forming >= 0 && mc.player != null && !player.isSpectator() && !player.isInvisibleTo(mc.player)
+                    && player.distanceToSqr(canvas.camera) < 48 * 48) {
+                boolean first = player == event.getCamera().getEntity() && !event.getCamera().isDetached();
+                if (first && !local) continue;
+                Vec3 hand = first ? FirstPersonCastEffects.projectedWorldPalm(event, partial)
+                        : CastAnchor.hand(player, partial, ClientChant.pose(player, partial));
+                WaterArrowMesh.gather(canvas, hand, player.getViewVector(partial), forming, player.getId());
+                continue;
+            }
             double storm = ClientChant.stormProgress(player,partial);
             if (storm>=0) {
                 Vec3 palm = player==mc.player && local ? FirstPersonCastEffects.projectedWorldPalm(event,partial)
@@ -136,6 +156,11 @@ public final class ClientWater {
                         LevelRenderer.getLightColor(level, player.blockPosition()));
                 canvas = new WaterCanvas(event.getCamera(), buffers.getBuffer(type));
             }
+        }
+        for (var arrow : arrows) {
+            if (arrow.isRemoved() || seen.containsKey(arrow.getUUID()) || arrow.distanceToSqr(canvas.camera) > 64 * 64) continue;
+            Vec3 tip = FirstPersonCastEffects.displayed(arrow, partial);
+            WaterArrowMesh.flight(canvas, tip, arrow.getDeltaMovement().normalize(), arrow.tickCount + partial);
         }
         for (var entry : trails.entrySet()) {
             var ball = entry.getKey();

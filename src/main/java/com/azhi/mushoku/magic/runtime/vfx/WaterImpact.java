@@ -1,7 +1,6 @@
 package com.azhi.mushoku.magic.runtime.vfx;
 
 import com.azhi.mushoku.Mushoku;
-import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,6 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -73,12 +73,12 @@ public record WaterImpact(UUID id, ResourceLocation dimension, long tick, Vec3 p
                 (packet, ctx) -> NeoForge.EVENT_BUS.post(new Received(packet)));
     }
 
-    public static void send(ServerLevel level, WaterBallEntity ball, HitResult hit, int edits, long editNanos) {
+    public static void send(ServerLevel level, Projectile shot, HitResult hit, int edits, long editNanos) {
         var blockHit = hit instanceof BlockHitResult b ? b : null;
-        UUID id = ball.getUUID();
+        UUID id = shot.getUUID();
         Vec3 p = hit.getLocation();
         var message = new WaterImpact(id, level.dimension().location(), level.getGameTime(), p,
-                ball.getDeltaMovement().normalize(), VfxCapture.seed(id),
+                shot.getDeltaMovement().normalize(), VfxCapture.seed(id),
                 blockHit == null ? null : blockHit.getBlockPos().immutable(), blockHit == null ? null : blockHit.getDirection());
         NeoForge.EVENT_BUS.post(new Hit(message, edits, editNanos));
         PacketDistributor.sendToPlayersNear(level,null,p.x,p.y,p.z,64,message);
