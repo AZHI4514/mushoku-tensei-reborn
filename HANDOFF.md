@@ -1,3 +1,28 @@
+# HANDOFF · 沙暴去线｜2026-12-30
+
+## 当前状态
+
+工作树 `D:/Develop/mtr-sandstorm-grains`，分支 `fix/sandstorm-grains` 基于本地 `main@7db6736b`。功能、检查和介绍图提交 `c4daf73c`。未合并、未推送。只用本分支交付。上一轮 `D:/Develop/mtr-sandstorm-vfx` 的未提交草稿仍在原处，早期取帧和着色器已经过时。
+
+## 已改文件
+
+- `ClientSandstorm.java` 用掌前一团暖色沙粒替代双螺旋。第一人称和其他视角共用沙粒，手掌位置、可见性、松键和收手沿用原通路。`sandstorm.fsh` 去掉亮带和压扁的投影飞砂，在可见范围内采样圆粒。保留扩张、体积遮蔽、深度裁剪、音效及消散。
+- [介绍图](docs/player-media/guide/sandstorm.png)沿用原四格裁切，换入[新版实机](runs/grains/guide.log)。`tests/contracts.py` 检查两套手掌定位、绘制和旧线条回退，`dev/sandstorm/verify_sandstorm.py` 增加沙粒方向分布及掌前成团检查。未改 UI、HUD、双语文本、数据、网络或服务端。
+- [成品](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 `28d1a85da93c28c4884a574c3fc095c193881a136fca21c1d5c05bd57bb9836f`。[构建](runs/grains/build.log)、[源码与成品契约](runs/grains/jar.log)、[对账](runs/grains/audit.log)通过。两个实机驱动的 386 个类和 229 份资源与成品逐字节吻合。与 main 包对比仅两项产品有实质变化，另 12 项文本只差换行。
+
+## 待办
+
+只等用户另行指示，不得自行合并。预检见 [NOTES](NOTES.md)。如 main 或同期分支前进，先按变更范围核对。没有新玩法裁决。
+
+## 踩过的坑
+
+- [14 帧和 HUD](runs/grains/withdraw.log)涵盖取消、两次蓄力、扬沙、内外、冷却、退场和旁观。[实机日志](runs/grains/client.log)和[样本](runs/sandstormCheck/d6f20ce1-b8a7-4ad9-b238-17b6ada3dcac/samples.txt)对应当前包。背视角手心可能被挡，另在临时平坦世界换[正面视角](runs/grains/face-audit.log)，两次咏唱/取消的浅沙像素为 57/52/0。临时驱动只在 runs/grains/face。
+- 主线旧图的浅沙像素 354/214 已能通过旧门槛，但只有 0/1 个位置能容下 7×7 的暖色区域。新版浅沙 703/354，暖色区域 804/408，取消和消散均归零。外墙、内部两帧横纵边缘比都接近 1。不要降低原细节门槛。
+- [隔离撤修](runs/grains/withdraw.log)只换一个产品文件为 7db6736b，手部和着色器分别命中对应源码断言退出 1，再逐字节还原退出 0。保存的主线候选截图单独替换手部、外墙或内部时形状检查各退出 1，全部还原后 14 帧通过。复用旧图作反例，未重新启动旧客户端。
+- 未改逻辑的 JUnit、独立服、K 和双语书页及悬停沿用主树和同产品候选证据，本支执行 Wrapper `--offline build -x test`。未进个人存档，未测公网联机和第三方光影。下方是历史交接，路径属于各自工作树。
+
+---
+
 # HANDOFF · 七门新术与灼热手集成｜2026-12-30
 
 ## 当前状态
