@@ -5,6 +5,7 @@ import com.azhi.mushoku.magic.core.Confinement;
 import com.azhi.mushoku.magic.core.Healing;
 import com.azhi.mushoku.magic.core.DeepMist;
 import com.azhi.mushoku.magic.core.Flood;
+import com.azhi.mushoku.magic.core.IceLance;
 import com.azhi.mushoku.magic.core.IceSmash;
 import com.azhi.mushoku.magic.core.IcicleBreak;
 import com.azhi.mushoku.magic.core.SonicBoom;
@@ -74,6 +75,9 @@ record BookEffects(Component left, Component right) {
                     hit(IcicleBreak.DAMAGE, IcicleBreak.RANGE),
                     row(value("icicles", IcicleBreak.SHARDS, DETAIL), speed(IcicleBreak.SPEED)),
                     row(power(IcicleBreak.POWER), Component.empty()));
+            case Spell.ICE_LANCE -> List.of(
+                    hit(IceLance.DAMAGE, IceLance.RANGE),
+                    row(blocks("field_height", IceLance.HEIGHT), time("lance_frost", IceLance.FROST_TICKS)));
             case Spell.ICICLE_EDGE -> List.of(
                     pierce(IcicleEdge.DAMAGE, IcicleEdge.RANGE),
                     row(blocks("blade", IcicleEdge.WIDTH), speed(IcicleEdge.SPEED)));

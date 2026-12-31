@@ -1,3 +1,12 @@
+# RULES · 冰枪｜2026-12-31
+
+- 本轮用户指定仅在 main@4b9f814b 派生的独立树 feature/ice-lance 制作冰枪，90 轮内边做边记。只查冲突和完整性，禁止合并或推送。取代往期集成授权。保留检查，隔离撤修命中原错后恢复验证，未变项复用证据。
+- 仅登记水系中级 water_ice_lance、同名效果、咒文与插图、spell_book_water_ice_lance。耗魔 12，完整／截短／无咏唱 160／60／6 刻，冷却 10／10／20 刻。地面结霜，一根尖枪向上破地，单个目标一次 14，收尾碎开，无爆炸、无实体冰柱，禁止附放吹雪。沿用指令授术、单术只读教材、双语共用介绍、水系练习、K、十格与 HUD。设定无公开咒文，用户已确认以下项目原创咒文。
+- 用户裁决｜冰枪在咏唱完成、发动时按眼睛准星锁 32 格内的地表交点或瞄准生物脚下的地面。锁地不追人，结霜 8 刻后刺出，最高 4 格，楼板截停。仅取枪尖竖直轨迹接触的实际碰撞箱，走开能躲、换人能中，正中优先。地霜与枪身擦边无伤。取代起手锁点、追人、按半径或锥体伤害方案。瞄空、墙面或无可用落点则提示重瞄，不出枪、不耗魔、不计练习和冷却。
+- 本支交付共 29 术、29 本，水系 11。单个无存档实体同步起始刻与限高，沿用水伤和 v5 施法协议，双端同版。5 刻上刺、短暂停留 5 刻、14 刻碎冰消散。
+- 用户确认项目原创完整咒文｜沉眠于大地的水啊，凝霜为锋，破土而出，贯穿吾敌。冰枪！ / Waters sleeping beneath the earth, gather the frost into a point. Pierce the ground and run my foe through! Ice Lance!
+- 用户确认项目原创截短咒文｜凝霜为锋，破土贯敌。冰枪！ / Frost, take shape and pierce my foe from below! Ice Lance! 使用独立文本，取代仅按完整咒文末行截取。无咏唱无文字。
+
 # RULES · 沙暴和冰霜刃集成｜2026-12-31
 
 - 用户本轮授权核对并修正 fix/sandstorm-dust 与 fix/icicle-edge-survival，保留回归检查，隔离撤修命中错误并恢复验证，更新本机 merge-branch-runtime-repair 后合入本地 main。取代下方两支仅预检的交付限制。未授权推送。新增玩法取舍由用户裁决。
@@ -558,8 +567,8 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
-| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 11、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_ice_lance`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰枪、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
 | 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波按生存徒手采收判定，不再使用 `sonic_breakable` 标签 |
@@ -584,7 +593,7 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。28 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 新玩家未学任何术。29 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
 - 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
@@ -602,6 +611,7 @@
 | `healing_healing` 治愈 | 初级 | 4 | 100 / 0 | 5 格，恢复 6 点生命或接回首次损失树叶或树干后 5 分钟内的原树 |
 | `water_ice_smash` 冰击 | 初级 | 4 | 100 / 0 | 直击 6 点一次，直径 1 格，每秒 20 格，最远 24 格，冰晶仅表现 2 秒 |
 | `water_waterball` 水弹 | 初级 | 4 | 100 / 0 | 伤害 6，速度 0.9 格/tick，最远 24 格，硬寿命 40 tick |
+| `water_ice_lance` 冰枪 | 中级 | 12 | 160 / 10 | 发动锁 32 格地面，结霜 8 刻后枪尖直上 4 格，楼板截停，仅尖轨单体一次 14 点，碎开消散 |
 | `water_icicle_break` 冰霜击 | 中级 | 12 | 160 / 10 | 32 格锁点，每秒 40 格，7 枚大冰锥齐射，每目标一次 14 点，命中威力 3 破块无火 |
 | `water_icicle_edge` 冰霜刃 | 中级 | 12 | 160 / 10 | 眼前沿准星射出，宽 5 格，射程 32 格，每秒 32 格，每目标 11 点一次。连续切开徒手可采的方块，按空手掉落，任一处遇阻整刃停下碎裂 |
 | `water_icicle_field` 冰结领域 | 中级 | 12 | 160 / 10 | 准星 32 格内，半径 6 格、高约 5 格，实冰定身，生物立即冻伤 1 点，此后每秒 1 点，保暖免伤，挖开或融开可救，24 秒消融 |

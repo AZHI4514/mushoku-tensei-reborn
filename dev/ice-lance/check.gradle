@@ -1,0 +1,60 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/iceLanceCheck -I dev/ice-lance/check.gradle runClient
+// Run the Pillow check on the same captures. Replay with python dev/ice-lance/verify_frames.py runs/iceLanceCheck/<run>
+allprojects { project ->
+    layout.buildDirectory.set(file('build/iceLanceCheck'))
+    def run = file("runs/iceLanceCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    def verifyFrames = { File directory ->
+        def pixels = project.providers.exec {
+            ignoreExitValue = true
+            commandLine 'python', file('dev/ice-lance/verify_frames.py').absolutePath, directory.absolutePath
+        }
+        println pixels.standardOutput.asText.get()
+        if (pixels.result.get().exitValue != 0) {
+            println pixels.standardError.asText.get()
+            throw new GradleException("Ice Lance pixel check failed in $directory")
+        }
+    }
+    // Recheck the original PNGs after a change to the verifier without launching a second world.
+    tasks.register('verifyIceLanceFrames') {
+        doLast {
+            def input = project.findProperty('iceLanceCapture')
+            if (!input) throw new GradleException('Pass -PiceLanceCapture=runs/iceLanceCheck/<run>')
+            verifyFrames(project.file(input))
+        }
+    }
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/ice-lance/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Ice Lance check is development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.iceLance.report', report.absolutePath
+            programArguments.addAll '--username', 'IceLanceCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+guiScale:2
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:48
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No client evidence in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Ice Lance failure in $report")
+                verifyFrames(run)
+            }
+        }
+    }
+}

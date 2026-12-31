@@ -16,6 +16,7 @@ import com.azhi.mushoku.magic.runtime.FireballEntity;
 import com.azhi.mushoku.magic.runtime.IceSmashEntity;
 import com.azhi.mushoku.magic.runtime.IcicleBreakEntity;
 import com.azhi.mushoku.magic.runtime.SonicBoomEntity;
+import com.azhi.mushoku.magic.runtime.IceLanceEntity;
 import com.azhi.mushoku.magic.runtime.IcicleEdgeEntity;
 import com.azhi.mushoku.magic.runtime.WaterBallEntity;
 import net.minecraft.core.registries.Registries;
@@ -127,6 +128,12 @@ public final class ModEntities {
                     .<IcicleBreakEntity>of(IcicleBreakEntity::new, MobCategory.MISC)
                     .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
                     .sized(.2F, .2F).build(Mushoku.MOD_ID + ":water_icicle_break"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<IceLanceEntity>> ICE_LANCE =
+            TYPES.register("water_ice_lance", () -> EntityType.Builder
+                    .<IceLanceEntity>of(IceLanceEntity::new, MobCategory.MISC)
+                    .clientTrackingRange(6).updateInterval(1).noSave().noSummon().fireImmune()
+                    .sized(.2F, .2F).build(Mushoku.MOD_ID + ":water_ice_lance"));
 
     public static final DeferredHolder<EntityType<?>, EntityType<IcicleEdgeEntity>> ICICLE_EDGE =
             TYPES.register("water_icicle_edge", () -> EntityType.Builder

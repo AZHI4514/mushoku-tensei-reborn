@@ -554,7 +554,7 @@ DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
-    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
+    "ICE_LANCE": "ice_lance_hint", "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "STONE_CANNON": "stone_cannon_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
@@ -596,6 +596,11 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
             for surface, width in (("书页 390", 16), ("K 面板 320", 17), ("书页 640", 22)):
                 if len(rock) % width == 1 or any(rock[i] in "，、。" for i in range(width, len(rock), width)):
                     errors.append(f"石弹中文{surface} 宽有孤字或行首标点")
+        lance = str(translations.get(f"ui.{MOD_ID}.ice_lance_hint", "")).partition("%s")[2].strip()
+        if re.fullmatch(r"[一-鿿，、。]+", lance):
+            for width, where in ((16, "390 书页"), (17, "320 K 面板"), (22, "640 书页"), (23, "390 K 面板及 320 书页")):
+                if len(lance) % width in (1, 2) or any(mark in "，、。" for mark in lance[width::width]):
+                    errors.append(f"冰枪中文{where}可能留下孤字或标点")
         edge = translations.get(f"ui.{MOD_ID}.edge_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", edge) and any(
                 len(edge) % width in (1, 2) or any(c in "，、。" for c in edge[width::width])
@@ -738,6 +743,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "healing_healing",
     "water_flood_flush",
     "water_ice_smash",
+    "water_ice_lance",
     "water_icicle_break",
     "wind_sonic_boom",
     "wind_sonic_blast",
@@ -1286,6 +1292,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
+    shipped.append(("冰枪", "water_ice_lance", "12", "14", "—"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
     shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
@@ -1392,7 +1399,11 @@ def check_chant_reload(source: Path, expected: set[str], timings: dict) -> list[
     errors = [f"客户端咏文载入清单缺少 {name}" for name in sorted(expected - loaded)]
     # Already-shortened source verses are played intact at both speeds.
     compact = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", loader))
-    choice = compact.partition("loaded.put(spell,")[2].partition("?newChantWords(text,text):ChantWords.of(text)")[0]
+    if ("if(id.equals(Spell.ICE_LANCE))" not in compact
+            or "loaded.put(spell,newChantWords(text,verse));" not in compact
+            or '"chant/shortened/"' not in loader):
+        errors.append("冰枪须加载独立的双语截短咒文")
+    choice = compact.rpartition("loaded.put(spell,")[2].partition("?newChantWords(text,text):ChantWords.of(text)")[0]
     intact = set(re.findall(r"id\.equals\(Spell\.(\w+)\)", choice))
     required = {"FLOOD", "ICICLE_EDGE", "ICICLE_FIELD"}
     if intact != required or "?newChantWords(text,text):ChantWords.of(text)" not in compact:
@@ -1503,6 +1514,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
                 ("ROCK_BULLET", "earth_rock_bullet", "rockBulletProgress", "RockBulletRenderer"),
                 ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
                 ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
+                ("ICE_LANCE", "water_ice_lance", "iceLanceProgress", "IceLanceRenderer"),
                 ("ICICLE_EDGE", "water_icicle_edge", "edgeProgress", "IcicleEdgeRenderer"),
                 ("ICICLE_FIELD", "water_icicle_field", "fieldProgress", "ClientField")):
             body = chant.partition(f" {method}(")[2].partition("}")[0]
@@ -1515,6 +1527,11 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
     except OSError as exc:
         return [*errors, f"无法核对施法动作和插画 {exc}"]
 
+    lance_verifier = root / "dev/ice-lance/verify_frames.py"
+    lance_pixels = lance_verifier.read_text(encoding="utf-8") if lance_verifier.is_file() else ""
+    if ("pitch = math.atan2(1.62, 8) if roof else math.radians(5)" not in lance_pixels
+            or "check_tips(path, measurements)" not in lance_pixels.partition("def verify(path):")[2]):
+        errors.append("冰枪判图须按地面和生物各自的俯角校对同帧枪尖投影")
     # Snapshot positions and rendered positions can differ by a full simulation step.
     if "shot.xOld + partial * (shot.getX() - shot.xOld)" not in rock or "Math.abs(renderedX -" not in rock:
         errors.append("石弹侧视取样须按画面插值位置判断，不能使用下一刻的坐标")
@@ -1560,7 +1577,10 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     shelf = (dev / "textbooks/java/TextbookCheck.java").read_text(encoding="utf-8")
     non_damage = hover.partition("if (!Set.of(")[2].partition(").contains(entry.id())")[0]
     pixels = (dev / "textbooks/verify_tooltips.py").read_text(encoding="utf-8")
-    if "Spell.ICICLE_FIELD" in non_damage or '"_icicle_field"' in pixels.partition("damaging =")[2].splitlines()[0]:
+    damage_filter = pixels.partition("damaging =")[2].partition("\n")[0]
+    if '"_lance"' in damage_filter or '":earth_lance"' not in damage_filter or 'Spell.ICE_LANCE' in non_damage:
+        errors.append("悬停判图只应排除无伤害的土枪，不能把水系冰枪按 _lance 后缀排除")
+    if "Spell.ICICLE_FIELD" in non_damage or '"_icicle_field"' in damage_filter:
         errors.append("冰结领域已有持续冰冻伤害，悬停与像素检查不能再排除伤害色")
     # Check the actual inventory command and the received item, independently of shelf order.
     probe = re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", shelf))
@@ -1584,6 +1604,7 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
             ("ICICLE_FIELD", "冰结领域", "1 1 32 6 5 24"),
             ("SONIC_BLAST", "爆音冲击波", "15 32 15 40 3 7"),
             ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
+            ("ICE_LANCE", "冰枪", "14 32 4 0.4"),
             ("ICICLE_EDGE", "冰霜刃", "11 32 5 32"),
             ("FLAME_SLICE", "火断", "5 24 4 25"),
             ("SANDSTORM", "沙暴", "2 23 46 3 2 48 24 12 3 2 48")):
@@ -1652,6 +1673,11 @@ def check_textbook_tooltips(code, ids, definitions, assets, resource):
             "hit(IcicleBreak.DAMAGE,IcicleBreak.RANGE)", 'value("icicles",IcicleBreak.SHARDS,DETAIL)',
             "speed(IcicleBreak.SPEED)", "power(IcicleBreak.POWER)")):
         errors.append("冰霜击悬停须显示一次伤害、射程、冰锥数、速度、爆炸威力")
+    lance = effects.partition("caseSpell.ICE_LANCE->")[2].partition(";")[0]
+    if not all(field in lance for field in ("hit(IceLance.DAMAGE,IceLance.RANGE)",
+                                             'blocks("field_height",IceLance.HEIGHT)',
+                                             'time("lance_frost",IceLance.FROST_TICKS)')):
+        errors.append("冰枪悬停须显示单次直击伤害、射程、最大高度和结霜时间")
     edge = effects.partition("caseSpell.ICICLE_EDGE->")[2].partition(";")[0]
     if not all(field in edge for field in ("pierce(IcicleEdge.DAMAGE,IcicleEdge.RANGE)",
                                             'blocks("blade",IcicleEdge.WIDTH)', "speed(IcicleEdge.SPEED)")):
@@ -1808,6 +1834,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     registry = code(source / "magic/runtime/SpellEffects.java")
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
+            ("water_ice_lance", "ICE_LANCE", "IceLanceEntity::launch"),
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
             ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
@@ -1832,8 +1859,8 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     # A branch-local projectile still compiles with setOwner(), but will hit the near wall.
     # Check the object actually spawned, before even the first aiming ray for a locked shot.
     runtime = source / "magic/runtime"
-    first_query = {"WaterBall": ".nearestHit(", "IcicleBreak": ".trace(", "EarthPillar": ".firstBlock("}
-    for name in ("WaterBall", "IceSmash", "IcicleBreak", "IcicleEdge", "SonicBoom", "Fireball", "FlameSlice", "Flamethrower",
+    first_query = {"IceLance": ".aim(", "WaterBall": ".nearestHit(", "IcicleBreak": ".trace(", "EarthPillar": ".firstBlock("}
+    for name in ("WaterBall", "IceLance", "IceSmash", "IcicleBreak", "IcicleEdge", "SonicBoom", "Fireball", "FlameSlice", "Flamethrower",
                  "ExFlame", "EarthHedgehog", "EarthPillar", "SonicBlast", "RockBullet", "StoneCannon"):
         entity = name + "Entity"
         body = code(runtime / (entity + ".java"))
@@ -1849,6 +1876,12 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
                 r"if\((\w+)\.fireworks\)\1\.setOwner\(caster\);else\1\.attackFrom\(caster\);", before):
             errors.append("穿界 火球弹仅攻击模式记录发动位置，烟花仍应碰壁")
 
+    lance = code(runtime / "IceLanceEntity.java")
+    if any(word in lance for word in ("BlizzardStorm", ".setBlock(", ".setBlockAndUpdate(", ".explode(")):
+        errors.append("冰枪不能接吹雪、放冰柱或爆炸")
+    if ("if(!struck&&tip>swept)strike(level,owner,tip);" not in lance
+            or "struck=true;" not in lance.partition("privatevoidstrike(")[2].partition("chosen.hurt(")[0]):
+        errors.append("冰枪须在首次枪尖命中时封住后续伤害")
     blade = code(runtime / "IcicleEdgeEntity.java")
     if ("!state.requiresCorrectToolForDrops()" not in blade or "state.getDestroySpeed(level,pos)>=0" not in blade
             or "getMainHandItem()" in blade or "owner.isCreative()" in blade):
@@ -1869,6 +1902,10 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             or "BlockEvent.BreakEvent(level,peer.pos,peer.state,owner)" not in before_break):
         errors.append("冰霜刃须在切开任一端前检查同一接触面两端的保护否决")
     cases = root / "src/gameTest/java" / PKG / "magic/runtime"
+    lance_tests = code(cases / "IceLanceGameTests.java")
+    if ("crosshair(p,base(h).y+.5)" not in lance_tests or "varray=p.getLookAngle();" not in lance_tests
+            or "mastery(Spell.School.WATER).equals(before)" not in lance_tests):
+        errors.append("冰枪实测须按实际视线求落点，并与施法前水系熟练度比较")
     edge_tests = code(cases / "IcicleEdgeGameTests.java")
     if (not all(token in edge_tests for token in ("Blocks.IRON_BARS", "5.9375", "vetoAtTip(h,-2)", "vetoAtTip(h,2)"))
             or "sameWallKeepsSandstormAnchorAndDistinctCutLimits(" not in code(cases / "MergedSpellBookGameTests.java")):
@@ -1923,7 +1960,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     seal = code(source / "magic/core/Confinement.java").partition("doubleattackRange(Spellspell)")[2].partition("}")[0]
     for effect, owner in (("SONIC_BOOM", "SonicBoom"), ("ROCK_BULLET", "RockBullet"),
                           ("SANDSTORM", "Sandstorm"), ("STONE_CANNON", "StoneCannon"), ("ICICLE_FIELD", "IcicleField"),
-                          ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
+                          ("ICE_LANCE", "IceLance"), ("ICE_SMASH", "IceSmash"), ("ICICLE_BREAK", "IcicleBreak"), ("ICICLE_EDGE", "IcicleEdge"),
                           ("SONIC_BLAST", "SonicBlast"), ("FLAMETHROWER", "Flamethrower"), ("FLAME_SLICE", "FlameSlice")):
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
             errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
@@ -2388,6 +2425,24 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         hint = lang.get(f"ui.{MOD_ID}.flamethrower_hint", "")
         if lang.get(f"spell.{MOD_ID}.{spray}") != label or not all(word in hint for word in terms):
             errors.append(f"{loc} 火焰放射须用原名，并说明扇面单次伤害")
+    lance = "water_ice_lance"
+    if resource(spell_dir / f"{lance}.json") != dict(id=f"{MOD_ID}:{lance}", name=f"spell.{MOD_ID}.{lance}",
+                                      school="water", rank="intermediate", mana=12, chant_ticks=160,
+                                      recovery_ticks=10, activation="chant", effect=f"{MOD_ID}:{lance}"):
+        errors.append("冰枪须为水中级，12 魔力、160/10 刻、仅指令授术，绑定独立效果")
+    icon = assets / "textures/gui/magic/water_ice_lance.png"
+    lance_pixels = icon.read_bytes() if icon.is_file() else b""
+    if lance_pixels[16:24] != (96).to_bytes(4, "big") * 2:
+        errors.append("冰枪缺少 96×96 的 K 面板、教材与 HUD 插画")
+    elif any(other != icon and other.read_bytes() == lance_pixels for other in icon.parent.glob("*.png")):
+        errors.append("冰枪插画不得冒用其他术式")
+    for locale, title in (("zh_cn", "冰枪"), ("en_us", "Ice Lance")):
+        lang = resource(lang_dir / f"{locale}.json")
+        if any(lang.get(f"{kind}.{MOD_ID}.{lance}") != title for kind in ("spell", "entity")):
+            errors.append(f"冰枪术式和实体名须为 {title}")
+        if lang.get(f"magic.{MOD_ID}.ice_lance_aim", "").count("%s") != 1:
+            errors.append(f"{locale} 冰枪无落点时应按射程提示重新瞄准")
+
     edge = "water_icicle_edge"
     if resource(spell_dir / f"{edge}.json") != dict(
             id=f"{MOD_ID}:{edge}", name=f"spell.{MOD_ID}.{edge}", school="water", rank="intermediate",
@@ -2463,7 +2518,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
-                                  ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
+                                  ("water_ice_lance", 160, 4), ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
                                   ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
@@ -2494,6 +2549,17 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 if (zh != "微火啊，聚于掌心。融去积雪，驱散寒意。灼热手！"
                         or en != "Little flame, gather in my palm. Melt the snow and banish the chill. Heat Hand!"):
                     errors.append("灼热手应使用项目补写的三句双语咒文")
+            if name == "water_ice_lance":
+                short = json.loads((assets / "chant/shortened/water_ice_lance.json").read_text(encoding="utf-8"))
+                validate_chant(short, 60, 3)
+                for verse, chinese, english in (
+                        (rows, "沉眠于大地的水啊，凝霜为锋，破土而出，贯穿吾敌。冰枪！",
+                         "Waters sleeping beneath the earth, gather the frost into a point. "
+                         "Pierce the ground and run my foe through! Ice Lance!"),
+                        (short, "凝霜为锋，破土贯敌。冰枪！", "Frost, take shape and pierce my foe from below! Ice Lance!")):
+                    if ("".join(line["zh"] for line in verse) != chinese or
+                            " ".join(line[k] for line in verse for k in ("lead", "stress", "tail") if line[k]) != english):
+                        errors.append("冰枪完整和截短两档须分别使用已确认的项目原创中英咒文")
             if name == "water_icicle_edge":
                 en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
                 zh = "".join(row["zh"] for row in rows)
@@ -2937,6 +3003,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/earth_pillar.json",
                      f"assets/{MOD_ID}/chant/earth_sandstorm.json",
                      f"assets/{MOD_ID}/chant/earth_hedgehog.json",
+                     f"assets/{MOD_ID}/chant/water_ice_lance.json",
+                     f"assets/{MOD_ID}/chant/shortened/water_ice_lance.json",
                      f"assets/{MOD_ID}/chant/water_ice_smash.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_blizzard_storm.json",
@@ -2966,7 +3034,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
-                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/water_ice_lance", "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
                     "gui/magic/earth_pillar", "entity/earth_pillar",
@@ -2994,11 +3062,12 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for cls in ("magic/core/earth/RockBullet", "magic/runtime/RockBulletEntity", "client/vfx/RockBulletRenderer"):
             if f"{PKG}/{cls}.class" not in names:
                 errors.append(f"正式 JAR 缺少石弹实现 {cls}")
-        for cls in ("magic/core/IcicleEdge", "magic/runtime/IcicleEdgeEntity", "client/vfx/IcicleEdgeRenderer",
+        for cls in ("magic/core/IceLance", "magic/runtime/IceLanceEntity", "client/vfx/IceLanceRenderer",
+                    "client/vfx/IceLanceMesh", "magic/core/IcicleEdge", "magic/runtime/IcicleEdgeEntity", "client/vfx/IcicleEdgeRenderer",
                     "magic/core/IcicleBreak", "magic/runtime/IcicleBreakEntity",
                     "client/vfx/IcicleBreakRenderer", "client/vfx/IceCrystal"):
             if f"{PKG}/{cls}.class" not in names:
-                errors.append(f"正式 JAR 缺少冰霜刃或冰霜击实现 {cls}")
+                errors.append(f"正式 JAR 缺少冰枪、冰霜刃或冰霜击实现 {cls}")
         for cls in ("magic/core/earth/HedgehogPlan", "magic/core/vfx/CrystalGrowth", "magic/core/SphereSweep",
                     "magic/runtime/EarthHedgehogEntity", "magic/runtime/HedgehogField",
                     "client/vfx/HedgehogRenderer", "client/vfx/HedgehogMesh"):
@@ -3102,7 +3171,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
             errors.append("正式 JAR 缺少双火术爆炸实现")
         license_path = "META-INF/licenses/orbital-laser.txt"
         if license_path not in names or archive.read(license_path) != (shipped / license_path).read_bytes():
-            errors.append("正式 JAR 未包含土砦运动及沙尘的 Orbital Laser 许可")
+            errors.append("正式 JAR 未包含与源码一致的 Orbital Laser 许可")
+        elif any(term not in archive.read(license_path) for term in (b"Ice Lance", b"cb_piece_at",
+                b"cb_piece_scale", b"MIT License", b"Copyright (c) 2026 Stink-O")):
+            errors.append("冰枪须保留 Orbital Laser 的 MIT 授权和碎冰算法来源")
         for name in names:
             if name.startswith((f"assets/{MOD_ID}/blockstates/", "data/minecraft/tags/block/")) and name.endswith(".json"):
                 if not (shipped / name).is_file():

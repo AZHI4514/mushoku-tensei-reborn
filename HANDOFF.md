@@ -1,3 +1,28 @@
+# HANDOFF · 冰枪 Ice Lance｜2026-12-31
+
+## 当前状态
+
+本地 `feature/ice-lance` 从 `main@4b9f814b` 独立开发，工作树位于 `C:/Users/AZHI/mtr-ice-lance`。只交付本分支，未合并、未推送。29 门术及 29 本教材，双端同版。详见 [NOTES](NOTES.md) 与 [RULES](RULES.md)。
+
+[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) SHA-256 为 `57ea4c3cc931611ecc2ae265c9fb7603ea0c22a5c225e37d7acbdd22638e43f4`。[实拍对照](runs/lance/evidence.png) · [原始帧](runs/iceLanceCheck/5780fbf7-c541-424c-8f69-2d5011d52d65/frames.txt) · [成品对账](runs/lance/audit.log)。240 项单测，原有 375 场独立服与本支定向 10 场通过。未测独立旁观端、公网多人和外置模组。
+
+## 已改文件
+
+- [冰枪时钟和碰撞](src/main/java/com/azhi/mushoku/magic/core/IceLance.java)与[服务端实体](src/main/java/com/azhi/mushoku/magic/runtime/IceLanceEntity.java)在发动时锁定 32 格内落点，8 刻结霜后只让上升的枪尖命中一次，最高 4 格。走开可躲，换人可中，头顶半砖按真实碰撞面截停。不接吹雪。
+- [客户端](src/main/java/com/azhi/mushoku/client/vfx/IceLanceRenderer.java)与[冰面和碎冰](src/main/java/com/azhi/mushoku/client/vfx/IceLanceMesh.java)按同一时钟绘制。保留 [Orbital Laser 原许可](src/main/resources/META-INF/licenses/orbital-laser.txt)。
+- [README](README.md) 有授术命令、用户确认的中英文项目原创完整与截短咒文及四阶段实拍。法术、单术教材、插图、悬停、K、十格与 HUD 同步更新。新增单测、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/IceLanceGameTests.java)、[实机](dev/ice-lance/check.gradle)与[契约](tests/contracts.py)。
+
+## 待办
+
+等待用户明确下一步。原主树的种族和魔物设定有他人未提交改动，保持原样。若后续 main 前进，重新核对差异和冲突。运行日志是本树的本机证据，未跟踪到 Git。
+
+## 踩过的坑
+
+- 无咏唱样本原本就有 1095 练习。瞄空比较施法前后熟练度。地表落点用游戏实际视线向量求交，不可用摆位时的理想角度反推。定向服用独立构建目录，单改编译目标会加载旧类。见 [定向脚本](runs/lance/focus.gradle) 和 [10 场通过](runs/lance/focus3.log)。
+- 冰枪与土枪都以 `_lance` 结尾，只有土枪不查红色伤害。窄屏中文不能让句号独占一行。冰枪的截短咒文独立读取，禁止退回取完整咒文末两行。
+- 首轮实拍结算正确，判图误将瞄地楼板套用瞄生物俯角。保留原图，修正投影后用 [Gradle 复验](runs/lance/live-replay.log)。只撤俯角或换入无遮挡图均会失败。命令见 [AGENTS](AGENTS.md)。
+- 单撤已命中保护会伤及上层目标。[隔离反证](runs/lance/once-summary.log)命中目标断言后还原，复验 1/1。其余逐项记录见 NOTES。下面为旧交接。
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

@@ -1,3 +1,72 @@
+# NOTES · 冰枪｜2026-12-31
+
+## 当前
+
+**冰枪已实装并通过分层验收。** 独立工作树 `C:/Users/AZHI/mtr-ice-lance`，分支 `feature/ice-lance`，基线 `main@4b9f814b`。严禁自行合并或推送。下一步仅做交付差异和冲突预检。此前集成均为历史。
+
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [玩家说明](README.md) · [规格](docs/specs/2026-12-31-ice-lance.md) · [裁决与咒文](RULES.md) · [四栏交接](HANDOFF.md)
+- [验收对照](runs/lance/evidence.png) · [真实施法记录](runs/iceLanceCheck/5780fbf7-c541-424c-8f69-2d5011d52d65/frames.txt) · [枪尖判图](runs/lance/live-replay.log) · [实际 K 面板](runs/panelCheck/3d6083dd-b8df-4a73-aa47-3495d6d98ee1/MagicPanel.png) · [书页](runs/panelCheck/3d6083dd-b8df-4a73-aa47-3495d6d98ee1/PrimerScreen.png)
+- 已验｜[正式构建](runs/lance/release.log)、[源码及成品契约](runs/lance/jar.log)、[240 项单测及逐字节对账](runs/lance/audit.log)通过。393 类、230 资源与三套客户端和定向服逐字节一致，开发驱动未混入 JAR。
+- 已验｜[初次独立服](runs/lance/server.log)原有 375 场全过，新增三处测试预期已修。[定向服](runs/lance/focus3.log)最新冰枪 10/10 通过，包含切到吹雪不串术。合计覆盖 385 项，分两批完成。
+- 已验｜[UI](runs/lance/panel.log)、[冰枪 36 组介绍](runs/lance/pages2.log)、[29 封面](runs/lance/cover-pixels.log)、[59 悬停](runs/lance/hover-final.log)通过。原图保留在本树 runs 下。
+- 反证｜[单次伤害独立服](runs/lance/once-summary.log)、[文案与双档咒文](runs/lance/proof.log)、[悬停误排](runs/lance/pixel-proof.log)、[楼板投影与错帧](runs/lance/projection-proof.log)、[额外快速检查](runs/lance/guard-proof.log)均先命中原断言再复原通过。
+- 未验｜公网多人、独立旁观客户端、第三方领地与光影。未进入个人世界。下面按倒序记录实施过程，失败条目保留诊断。
+
+### 本支过程
+
+- 正式包｜JDK 21 / NeoForge 21.1.267。首轮已跑 build + 240 单测，最终只变语言和检查，沿用单测，用 build -x test compileGameTestJava verifyRuntimeResources 更新正式输出。JAR 契约、29 张封面与实拍比对通过。SHA-256 57ea4c3cc931611ecc2ae265c9fb7603ea0c22a5c225e37d7acbdd22638e43f4。
+
+- 隔离服反证通过｜只撤掉 !struck 门禁，独立场锁定原错 Second target or shatter damage，退出 1；919 份输入逐字节还原后同场 1/1。判图 verifyIceLanceFrames 复用原图，Gradle 退出 0，未重开世界。
+
+- 楼板反证｜只撤俯角修复，预期行变 290.3 而实拍为 233，检查失败；恢复通过。仅换成无遮挡图为 161，同一断言失败，恢复通过。已加 Gradle 原图复验入口和 AGENTS 命令。README 已附实拍。
+
+- 同图复验通过｜枪尖投影预测普通 156.8、上刺 312.1、楼板 230.2，实拍 161、314、233，五张样本横向均为 640。每张同时核对选中与冷却，收尾正中像素 0。见 runs/lance/projection.log。
+
+- 实机结算通过、首次判图失败｜中心 6/20、走开 20/20、换人 20/6、楼板 20/20，全程 100→52，4 次 CD；楼板场俯角与正面不同，固定行阈值误判。改用 FOV、俯角和同帧枪尖实际高度算屏幕坐标。
+
+- 定向复验通过｜runs/lance/focus3.log 新版冰枪 10/10（含修订的三项和切术）。原全量服其余 375 项通过。59 个悬停样本同图全部通过；隔离只换回 _lance 后缀，快检与同图均复现 zh_cn-4 报错，再恢复通过，见 pixel-proof.log。
+
+- 定向服接线｜新增切术断言改正 selected 的 String 读取。只改 compileGameTestJava 目标目录仍读旧类，已改独立 build/lanceFocus，首次旧类结果不计。
+
+- 实机｜五尺寸双语 K、十格和冷却通过，29 本无悬停书架、逐格双语读数和生存样本已采集。像素脚本首报 zh_cn-4 incorrect damage color，查明土枪的 _lance 后缀误排冰枪，已限为 :earth_lance，待同图复验。
+
+- 实机驱动已写｜临时平坦世界用真实 R 取消、完整施法与无咏唱，采集正中/擦边、躲开、换人、楼板、空瞄和清理。服务端独立核对血量、练习、地面与 CD，待实拍。
+
+- 独立服第一次 381/384｜错误仅在冰枪三场。无咏唱测试不应预期起始零练习，落点应按 Minecraft 实际视线向量求交。改用施法前熟练度、真实准星及 1e-6 容差，补同玩家发动后切到吹雪。待定向服。
+
+- 快检和实机｜首次单测 240 项通过。修订介绍后实机双语 36 组与 K / 书页画面、HUD 通过。隔离撤回窄屏文案、两种语言单句、悬停、短咒接线，均命中原断言，恢复 916 份输入均通过，见 runs/lance/proof.log。
+
+- 首次实机失败｜冰枪中文介绍在 390 宽 K 和 320 宽书页末行只留句号，三档共 6 例，见 runs/panelCheck/8f663577-7b75-4e6a-a6ea-7f61bfc06220/result.txt。已改文案并增加快检，待隔离撤修与复验。
+
+- 验证进展｜源码契约通过。补入 2 项尖轨与上刺单测、独立服 9 场，含端点、半砖、原点被挖、目标换位和重复伤害。待执行。
+
+- 复编通过｜compileGameTestJava 成功。首轮契约仅报两种语言的介绍写成多句，已收为单句，待复验与隔离反证。
+
+- 原文和介绍｜两套确认咒文分开载入，K、教材、悬停、瞄空提示、README 与 29 门目录已接线。首次编译报 TRIDENT_THROW 类型，已按同版原生声取 value()，待复编。
+
+- 核心与适配已写｜共用上刺曲线，按真实地表和楼板限高；只锁坐标，枪尖每刻扫新线段，单一目标一次水伤。未放置方块。待编译、时序和楼板实测。
+
+- 裁决｜用户已确认全部七项，见 RULES 顶部。按发动锁地 32 格、8 刻霜、直上 4 格、仅枪尖扫过、走开可躲换人可中、瞄空零结算和两套确认原文实施。
+
+- 渲染接线｜掌心只凝一粒霜晶，松手或中断立即停止。世界按追踪实体的原点、年龄和高度画霜、尖锥和碎冰。目录、三档时钟、单书及悬停来源定向契约通过，未实机。
+
+- 悬停｜按同一术式常量展示直击、射程、高度、结霜时长；三档实际施法、冷却、练习、取消和魔力不足服测已写。待定项未填值。
+
+- 玩家入口｜中英介绍、指令和 README 已写入已定部分。现行中级 ChantMode 表即 160/60/6 和 10/10/20，无需改动公共时钟。
+
+- 准备通过｜JDK 21、Wrapper 9.2.1 在新树执行 prepareClientRun 和 prepareGameTestServerRun 成功，见 runs/lance/prepare.log。尚未启动游戏。
+
+- 快检接线｜已扩展 tests/contracts.py 的表行、单书、插图、动作、效果分发、攻击射程、许可和正式包覆盖。待补双档咒文、数值与实机检查，未报通过。
+
+- 表现｜已比对 orbital-laser@bd5351c9 的 crystalbloom.wgsl，补充许可用途。霜枝、六面冰锥、棱光裂纹及沿锥体落下的碎冰几何已写，待接同步和校验。
+
+- 美术｜完成水系 64×64 教材封面及 K、书页、快捷栏和 HUD 共用 96×96 像素插画，单锥、冰壳、碎屑均独立绘制。待实机。
+
+- 登记｜规格、术式、同名效果和无存档实体、单术书、K 与 HUD 图像入口及验证驱动已登记。目录 29 术 / 29 书，水 11。运行类与资源尚未补全，未编译。
+
+- 开工｜在 C:/Users/AZHI/mtr-ice-lance 的 feature/ice-lance 从 main@4b9f814b 开始。只查不合。已核对设定，锁定、射程、高度、移动及原创双语咒文已发问，待裁决。主树两份设定编辑不动。待实装和分层验收。
+- 参考｜D:/BlockbenchAssets/magic_animate_effect/done/Icicle_Break.webp，512×288，112 帧，仅参考锥体和碎冰。下方旧账仅为历史。
+
 # NOTES · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前

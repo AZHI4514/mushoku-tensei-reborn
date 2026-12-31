@@ -37,6 +37,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.SONIC_BLAST, "15 32 15 40 3 7"),
             Map.entry(Spell.ICICLE_FIELD, "1 1 32 6 5 24"),
             Map.entry(Spell.ICICLE_BREAK, "14 32 7 40 3"),
+            Map.entry(Spell.ICE_LANCE, "14 32 4 0.4"),
             Map.entry(Spell.ICICLE_EDGE, "11 32 5 32"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
             Map.entry(Spell.STORM, "38 1 128 6 256 28 28.1 4 48 50"),
@@ -150,6 +151,12 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                 .map(java.util.regex.MatchResult::group).toList();
         require(String.join(" ", values).equals(EFFECTS.get(entry.id())), "wrong effect values " + values);
         // Numeric order alone cannot detect swapped labels, especially when radius and height both equal 4.
+        if (entry.id().equals(Spell.ICE_LANCE)) {
+            require(stats.contains(zh ? "直击伤害 14" : "Direct dmg 14")
+                    && stats.contains(zh ? "射程 32格" : "Range 32m")
+                    && stats.contains(zh ? "最大高度 4格" : "Max height 4m")
+                    && stats.contains(zh ? "结霜 0.4秒" : "Frost 0.4s"), "wrong Ice Lance labels " + stats);
+        }
         if (entry.id().equals(Spell.SONIC_BOOM)) {
             require(stats.contains(zh ? "贯穿伤害 11" : "Pierce 11")
                     && stats.contains(zh ? "波宽 4格" : "Width 4m")

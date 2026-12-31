@@ -17,6 +17,12 @@ public final class PanelChants {
         check(Spell.SONIC_BLAST, ModEntities.SONIC_BLAST.get().getDescriptionId(), 5, 240);
         check(Spell.ICICLE_FIELD, null, 4, 160);
         check(Spell.ICICLE_BREAK, ModEntities.ICICLE_BREAK.get().getDescriptionId(), 4, 160);
+        check(Spell.ICE_LANCE, ModEntities.ICE_LANCE.get().getDescriptionId(), 4, 160);
+        var lance = ChantResources.lookup(ResourceLocation.parse(Spell.ICE_LANCE), ChantMode.SHORTENED);
+        if (lance.lines().size() != 3 || lance.lines().getLast().end() != 60
+                || !lance.lines().getFirst().lead().equals("Frost,")
+                || !lance.lines().get(1).zh().equals("破土贯敌。"))
+            throw new AssertionError("Ice Lance must use its own abbreviated bilingual verse");
         check(Spell.ICICLE_EDGE, ModEntities.ICICLE_EDGE.get().getDescriptionId(), 3, 160);
         check(Spell.BLIZZARD, null, 8, 240);
         check(Spell.STORM, null, 8, 400);
