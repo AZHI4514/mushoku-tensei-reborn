@@ -60,6 +60,7 @@ public final class MagicUi {
             case Spell.ICICLE_BREAK -> text("icicle_hint", chant);
             case Spell.ICICLE_EDGE -> text("edge_hint", chant);
             case Spell.BLIZZARD -> text("blizzard_hint", chant);
+            case Spell.SQUALL -> text("squall_hint", chant);
             case Spell.STORM -> text("storm_hint", chant);
             case Spell.LIGHTNING -> text("lightning_hint", chant);
             case Spell.FLOOD -> text("flood_hint", chant);

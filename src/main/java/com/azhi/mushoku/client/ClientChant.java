@@ -65,7 +65,7 @@ public final class ClientChant {
     private static final ResourceLocation BURNING_PLACE_EFFECT = ResourceLocation.parse(Spell.BURNING_PLACE_EFFECT);
     private static final ResourceLocation FIREBALL_EFFECT = ResourceLocation.parse(Spell.FIREBALL_EFFECT);
     private static final ResourceLocation EX_FLAME_EFFECT = ResourceLocation.parse(Spell.EX_FLAME_EFFECT);
-    private static final Set<ResourceLocation> STORM_EFFECTS = Set.of(STORM_EFFECT, LIGHTNING_EFFECT);
+    private static final Set<ResourceLocation> STORM_EFFECTS = Set.of(STORM_EFFECT, LIGHTNING_EFFECT, ResourceLocation.parse(Spell.SQUALL));
     private static final KeyMapping KEY = new KeyMapping("key.mushoku_tensei_reborn.chant",
             GLFW.GLFW_KEY_R, "key.categories.gameplay");
     private static final KeyMapping NEXT = new KeyMapping("key.mushoku_tensei_reborn.next_spell",

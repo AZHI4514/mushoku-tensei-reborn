@@ -31,7 +31,7 @@ public final class ChantResources {
             var loaded = new HashMap<ResourceLocation, ChantWords>();
             var gson = new Gson();
             for (String id : List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
-                    Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD, Spell.BLIZZARD,
+                    Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD, Spell.BLIZZARD, Spell.SQUALL,
                     Spell.STORM, Spell.LIGHTNING,
                     Spell.ROCK_BULLET, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
                     Spell.FORTRESS, Spell.HEDGEHOG, Spell.SANDSTORM,
@@ -46,7 +46,7 @@ public final class ChantResources {
                         case Spell.FORTRESS, Spell.HEDGEHOG, Spell.EXODUS, Spell.SONIC_BLAST -> 240;
                         case Spell.SONIC_BOOM, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
                                 Spell.EX_FLAME, Spell.FLAMETHROWER -> 160;
-                        case Spell.BLIZZARD -> 240;
+                        case Spell.BLIZZARD, Spell.SQUALL -> 240;
                         case Spell.STORM, Spell.SANDSTORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
                         case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD -> 160;
@@ -55,12 +55,23 @@ public final class ChantResources {
                     int expectedLines = switch (id) {
                         case Spell.CONFINEMENT, Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING, Spell.SANDSTORM -> 8;
                         case Spell.DEEP_MIST, Spell.HEALING, Spell.ICE_SMASH, Spell.ICICLE_BREAK, Spell.ICICLE_FIELD -> 4;
-                        case Spell.FIREBALL -> 7;
+                        case Spell.FIREBALL, Spell.SQUALL -> 7;
                         case Spell.EX_FLAME, Spell.HEDGEHOG, Spell.SONIC_BLAST -> 5;
                         default -> 3;
                     };
                     if (text.lines().size() != expectedLines || text.lines().getLast().end() != duration)
                         throw new IllegalArgumentException("Incomplete chant");
+                    // Squall has two project-original texts. Its short form is not a suffix.
+                    if (spell.equals(ResourceLocation.parse(Spell.SQUALL))) {
+                        var shortPath = spell.withPath("chant/shortened/" + spell.getPath() + ".json");
+                        try (var abridged = manager.openAsReader(shortPath)) {
+                            var verse = new ChantText(List.of(gson.fromJson(abridged, ChantText.Line[].class)));
+                            if (verse.lines().size() != 3 || verse.lines().getLast().end() != 100)
+                                throw new IllegalArgumentException("Incomplete shortened Squall chant");
+                            loaded.put(spell, new ChantWords(text, verse));
+                        }
+                        continue;
+                    }
                     // Only a shortened verse is attested for these spells. Scale it to both clocks.
                     loaded.put(spell, id.equals(Spell.FLOOD) || id.equals(Spell.ICICLE_EDGE) || id.equals(Spell.ICICLE_FIELD)
                             ? new ChantWords(text, text) : ChantWords.of(text));

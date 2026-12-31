@@ -15,11 +15,13 @@ public final class StormGeometry {
      * Move the entire deck for terrain clearance and the build limit.
      */
     public static Heights heights(double ground, double highestSurface, double buildTop, boolean overworld, StormParams p) {
-        double preferred = overworld ? OVERWORLD_CLOUD_Y : ground + p.baseHeight();
+        // A small local deck stays close to the terrain even over low plains.
+        double preferred = overworld && !p.rainOnly() ? OVERWORLD_CLOUD_Y : ground + p.baseHeight();
         double base = Math.max(preferred, highestSurface + p.clearance());
         double top = base + p.thickness();
         double ceiling = buildTop - 4;
-        if (top > ceiling) {
+        // Squall is only vapour. Pushing its deck down would leave high, open rooftops dry.
+        if (!p.rainOnly() && top > ceiling) {
             double down = top - ceiling;
             base -= down;
             top -= down;

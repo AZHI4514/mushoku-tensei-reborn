@@ -1,0 +1,9 @@
+[
+  {"start": 0, "end": 32, "lead": "Spirits of", "stress": "water", "tail": "", "zh": "游于天际的"},
+  {"start": 32, "end": 65, "lead": "who roam the", "stress": "skies,", "tail": "", "zh": "水之精灵啊，"},
+  {"start": 65, "end": 97, "lead": "heed", "stress": "my call.", "tail": "", "zh": "听从我的呼唤，"},
+  {"start": 97, "end": 144, "lead": "Gather the", "stress": "clouds", "tail": "from every horizon.", "zh": "聚四方之云，"},
+  {"start": 144, "end": 179, "lead": "Fall in", "stress": "countless drops", "tail": "", "zh": "化作万千雨滴，"},
+  {"start": 179, "end": 220, "lead": "and drench the", "stress": "thirsty earth.", "tail": "", "zh": "浸透干渴的大地。"},
+  {"start": 220, "end": 240, "lead": "", "stress": "Squall!", "tail": "", "zh": "大雨！"}
+]

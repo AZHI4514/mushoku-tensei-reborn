@@ -1,3 +1,11 @@
+# RULES · 大雨 Squall｜2026-12-31
+
+- 本次用户指定从本地 main@4b9f814b 建独立工作树 feature/squall，90 轮内记录进度，未变验证沿用。保留新增检查，隔离单撤修复，须命中原断言并恢复复验。仅检查冲突与完整性，不合并、不推送，前批合并授权不适用于本支。
+- 按只读《魔术设定.md》及本次要求新增水系上级大雨（Squall），耗魔 25，咏唱 240/100/8 刻，冷却 20/20/40 刻。从实际降雨起 720 刻，独立场次，不改原版天气，不依赖龙卷。只取聚云、雨幕和云散，无雷核、雷击、焦痕和直接伤害。指令授术，单术只读书，沿用双语共用介绍、十格、HUD 和水系练习。设定无公开咒文，项目原创新稿须用户确认。
+- 用户本轮裁决｜起咏锁定视线 64 格内首个碰撞方块列，瞄空取射线终点。固定半径 48 格，圆周不含。聚云无雨，发动即下满 720 刻，停雨后 60 刻云散。取代 32 格半径、跟随或以自身为中心的备选。各场独立于其他云和原版天气。
+- 用户本轮裁决｜按豪雷逐列 MOTION_BLOCKING 挡雨，屋顶、树冠和水面挡雨，身体部分在挡雨面上且在云底下才算淋雨。淋雨生物含施法者半速，创造和旁观免减速，多雨不叠加，离雨即恢复。仅大雨浇灭淋雨生物身上的火与露天普通火，保留灵魂火、营火、岩浆、受保护方块。取代只灭身上火或连营火一起灭的备选。
+- 用户已确认项目原创中英两档咒文，取代待确认状态。完整「游于天际的水之精灵啊，听从我的呼唤，聚四方之云，化作万千雨滴，浸透干渴的大地。大雨！」“Spirits of water who roam the skies, heed my call. Gather the clouds from every horizon. Fall in countless drops and drench the thirsty earth. Squall!” 截短「聚四方之云，浸透干渴的大地。大雨！」“Gather the clouds from every horizon. Drench the thirsty earth. Squall!” 无咏唱不显示文字。
+
 # RULES · 沙暴和冰霜刃集成｜2026-12-31
 
 - 用户本轮授权核对并修正 fix/sandstorm-dust 与 fix/icicle-edge-survival，保留回归检查，隔离撤修命中错误并恢复验证，更新本机 merge-branch-runtime-repair 后合入本地 main。取代下方两支仅预检的交付限制。未授权推送。新增玩法取舍由用户裁决。
@@ -558,8 +566,8 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
-| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 11、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`、`water_squall`。冰击、冰霜击和冰霜刃使用同名实体。大雨、豪雷与雷光共用积雨云实体 |
 | 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波按生存徒手采收判定，不再使用 `sonic_breakable` 标签 |
@@ -576,7 +584,7 @@
 - `start_chant` 附带所选火球弹、土砦或治愈模式，服务端核对所选术式和已学状态。`earth_rise` 传递服务端锁定的结构、朝向、地面和咏唱阶段。
 
 - `deep_mist_view`、`burning_place_view` 第 2 版在原 ID 下传递每次施法的独立 UUID，同一玩家的多次施法可以并存，联机两端一起更新。存档格式不变。
-- `storm_view`：同维度豪雷云雨快照，依赖锁定列、云形种子、服务端时钟和已确认的末雷记录；独立于云心实体的 16 区块追踪，不加载区块、不触发落雷或伤害。
+- `storm_view` v2：同维度大雨、豪雷和雷光云雨快照，类型与实体初始同步一致，联机双端同版，依赖锁定列、云形种子、服务端时钟和已确认的末雷记录；独立于云心实体的 16 区块追踪，不加载区块、不触发落雷或伤害。
 
 ## 魔术与存档｜沿用 main
 
@@ -584,7 +592,7 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。28 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 新玩家未学任何术。29 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
 - 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
@@ -608,6 +616,7 @@
 | `water_deep_mist` 浓雾 | 中级 | 15 | 160 / 10 | 原地扩散到半径 16 格，持续 24 秒 |
 | `water_flood_flush` 水流 | 中级 | 12 | 160 / 10 | 从身前第 1 格至第 20 格，避开原站位，最宽 17 格、深 5 格，每排临时水源保留 100 tick，首触推一次，无直接伤害 |
 | `water_blizzard_storm` 吹雪 | 上级 | 25 | 240 / 20 | 全向冰砾，最远 12 格，1 秒判定，每目标最多 20 点 |
+| `water_squall` 大雨 | 上级 | 25 | 240 / 20 | 实际降雨 36 秒，无直接伤害和末雷 |
 | `water_cumulonimbus` 豪雷积雨云 | 圣级 | 63 | 400 / 60 | 云雨 48 秒，S+560 单雷，S+562 半径 6 格一次 38 点 |
 | `water_lightning` 雷光 | 王级 | 80 | 600 / 松键起 100 | S+80 单雷后云雨渐退 3 秒，S+140 散尽，S+82 一次 60 点，爆炸破坏地形 |
 | `fire_burning_place` 燃烧领域 | 初级 | 5 | 100 / 0 | 半径 3 格，随人 9 秒，每环每目标 2 点 × 最多 3 次，点燃 3 秒 |

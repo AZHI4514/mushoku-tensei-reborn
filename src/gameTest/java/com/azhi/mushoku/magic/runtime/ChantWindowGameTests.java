@@ -303,6 +303,9 @@ public class ChantWindowGameTests {
 
     @GameTest(template = "gametest_fortress", batch = "chant_storm", timeoutTicks = 220)
     public static void cloudActivationUsesActualModeAndLightningWaitsForKeyUp(GameTestHelper h) {
+        checkCloud(h, Spell.SQUALL, OPEN, 240, false, 20);
+        checkCloud(h, Spell.SQUALL, OPEN, 100, true, 20);
+        checkCloud(h, Spell.SQUALL, SILENT, 8, false, 40);
         checkCloud(h, Spell.STORM, OPEN, 400, false, 60);
         checkCloud(h, Spell.STORM, OPEN, 164, true, 40);
         checkCloud(h, Spell.STORM, SILENT, 10, false, 100);
@@ -332,7 +335,7 @@ public class ChantWindowGameTests {
         }
         var expected = early ? new ChantMastery(GOAL, 1, 0)
                 : mastery.equals(SILENT) ? new ChantMastery(GOAL, GOAL, GOAL + 1) : new ChantMastery(GOAL + 1, 0, 0);
-        settled(h, p, id.equals(Spell.STORM) ? 37 : 20, expected);
+        settled(h, p, id.equals(Spell.SQUALL) ? 75 : id.equals(Spell.STORM) ? 37 : 20, expected);
         recovery(h, p, cd);
     }
 

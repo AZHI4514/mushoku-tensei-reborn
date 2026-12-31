@@ -19,6 +19,11 @@ public final class PanelChants {
         check(Spell.ICICLE_BREAK, ModEntities.ICICLE_BREAK.get().getDescriptionId(), 4, 160);
         check(Spell.ICICLE_EDGE, ModEntities.ICICLE_EDGE.get().getDescriptionId(), 3, 160);
         check(Spell.BLIZZARD, null, 8, 240);
+        check(Spell.SQUALL, null, 7, 240);
+        var squall = ChantResources.lookup(ResourceLocation.parse(Spell.SQUALL), ChantMode.SHORTENED).lines();
+        if (squall.size() != 3 || squall.getLast().end() != 100 || !squall.getFirst().zh().equals("聚四方之云，")
+                || !squall.get(1).lead().equals("Drench the") || !squall.getLast().stress().equals("Squall!"))
+            throw new AssertionError("Squall needs its own complete shortened verse");
         check(Spell.STORM, null, 8, 400);
         check(Spell.LIGHTNING, null, 8, 600);
         check(Spell.BURNING_PLACE, null, 3, 100);

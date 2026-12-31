@@ -85,6 +85,7 @@ final class PanelCheckBar extends GuiGraphics {
                 Map.entry(Spell.FLAME_SLICE, 4), Map.entry(Spell.FIREBALL, 10),
                 Map.entry(Spell.ROCK_BULLET, 10),
                 Map.entry(Spell.STONE_CANNON, 10),
+                Map.entry(Spell.SQUALL, 20),
                 Map.entry(Spell.SANDSTORM, 60),
                 Map.entry(Spell.PILLAR, 10), Map.entry(Spell.HEDGEHOG, 20),
                 Map.entry(Spell.FLAMETHROWER, 10),

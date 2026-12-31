@@ -74,6 +74,10 @@ bands and halo glow from mod/shaders/strike.wgsl at the same revision.
 Flood Flush adapts TsGeo::lag from mod/src/strike/tsunami.rs and ts_prof from
 mod/shaders/tsunami.wgsl at the same revision for its staggered, breaking crest.
 
+Squall adapts the relative starting radius and smooth cloud growth of sc_deck_r
+and the distant rain curtains (bands and falling noise) from mod/shaders/supercell.wgsl at the same revision, scaled to the spell's
+own chant clock and radius. No Java Edition shader or sound assets are used.
+
 The java/ folder (Orbital Laser for Minecraft: Java Edition) has its own licence: see java/LICENSE. Everything else in
 this repository is under the MIT License:
 

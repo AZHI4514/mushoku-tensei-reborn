@@ -37,6 +37,7 @@ public final class Confinement {
         if (!breakingAttack(spell)) return 0;
         return switch (spell.effect()) {
             case Spell.LIGHTNING_EFFECT -> StormParams.LIGHTNING.range();
+            case Spell.SQUALL -> StormParams.SQUALL.range();
             case Spell.STORM_EFFECT -> StormParams.DEFAULT.range();
             case Spell.WATER_EFFECT -> WaterBallFlight.RANGE;
             case Spell.ICE_SMASH -> IceSmash.RANGE;

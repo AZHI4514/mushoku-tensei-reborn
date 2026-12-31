@@ -5,6 +5,7 @@ uniform sampler2D Surface;
 uniform vec4 Center;  // cloud base relative to eye, radius
 uniform vec4 Weather; // base above world minimum, fallback ground, intensity, seed
 uniform float RainFall;
+uniform float Squall;
 out vec2 uv;
 out vec4 tint;
 
@@ -39,7 +40,8 @@ void main() {
     if (level >= 7.0 || (lod > 0.0 && level <= 2.5)) return;
     float fade = (lod > 0.0 ? smoothstep(2.5, 3.5, level) : smoothstep(0.6, 2.2, d))
                * (1.0 - smoothstep(5.0, 7.0, level));
-    if (fade < 0.001 || p.y <= ground(p.xz)) return;
+    float floorY = ground(p.xz);
+    if (fade < 0.001 || p.y <= floorY) return;
 
     // The rain follows the same broad drift as the cloud. Far layers lean more and
     // form broken curtains, while close drops stay readable as individual streaks.
@@ -50,9 +52,15 @@ void main() {
     vec2 sheet = wind * (RainFall * (0.14 + 0.06 * lod) + r.y * (0.8 + 0.35 * lod));
     p.xz += sheet;
     vec3 tail = vec3(wind * lean, -min(-p.y, (0.12 + 0.24 * r.x) * (1.0 + 0.042 * d) * exterior));
+    // Keep both ends of each Squall streak in the same exposed column.
+    if (Squall > 0.5) tail = vec3(0.0, -min(lean, p.y - floorY), 0.0);
     float width = (0.005 + 0.00155 * d) * exterior;
     float curtain = 0.68 + 0.32 * smoothstep(0.18, 0.82, sin((cell.x + cell.z) * 0.37 + RainFall * 0.045) * 0.5 + 0.5);
     float opacity = curtain * (0.32 + r.z * 0.18) / (1.0 + d * 0.022 / exterior);
+    if (Squall > 0.5) {
+        width *= 1.55;
+        opacity *= 1.65;
+    }
     vec3 side = cross(tail, eye);
     if (dot(side, side) < 0.000001) return;
     int corner = gl_VertexID & 3;

@@ -86,6 +86,9 @@ public final class PlayerChants {
                 PlayerSpells.message(player, "barrier_aim");
                 return;
             }
+        } else if (Spell.SQUALL.equals(spell.effect())) {
+            session.formingCloud = CumulonimbusEntity.beginSquall(player, duration);
+            if (session.formingCloud == null) return;
         } else if (Spell.STORM_EFFECT.equals(spell.effect())) {
             session.formingCloud = CumulonimbusEntity.begin(player, duration);
             if (session.formingCloud == null) return;

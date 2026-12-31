@@ -41,6 +41,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             Map.entry(Spell.ICE_SMASH, "ice_smash_hint"),
             Map.entry(Spell.WATER, "water_hint"),
             Map.entry(Spell.STORM, "storm_hint"),
+            Map.entry(Spell.SQUALL, "squall_hint"),
             Map.entry(Spell.SONIC_BLAST, "sonic_hint"),
             Map.entry(Spell.ICICLE_FIELD, "field_hint"),
             Map.entry(Spell.ICICLE_BREAK, "icicle_hint"),
@@ -98,6 +99,7 @@ final class PanelCheckDescriptions extends GuiGraphics {
             case "stoneCannon" -> Spell.STONE_CANNON;
             case "pillar" -> Spell.PILLAR;
             case "rockBullet" -> Spell.ROCK_BULLET;
+            case "squall" -> Spell.SQUALL;
             case "sandstorm" -> Spell.SANDSTORM;
             case "hedgehog" -> Spell.HEDGEHOG;
             case "healing" -> Spell.HEALING;
@@ -147,6 +149,9 @@ final class PanelCheckDescriptions extends GuiGraphics {
                             screen.render(trace, -1, -1, 0);
                             trace.flush();
                             trace.assertRows(expected);
+                            if (spell.id().equals(Spell.SQUALL) && trace.lines.stream().noneMatch(
+                                    row -> row.contains(lang.equals("zh_cn") ? "36秒" : "36-second")))
+                                orphans.add("Squall duration split across lines: " + id + " " + trace.lines);
                             if (lang.equals("zh_cn")) {
                                 var introRows = trace.lines.subList(0, trace.lines.size() - 3);
                                 if (spell.id().equals(Spell.FLAMETHROWER) && introRows.size() > 2)

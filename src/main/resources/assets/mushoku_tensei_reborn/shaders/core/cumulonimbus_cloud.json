@@ -11,6 +11,7 @@
         { "name": "CloudShape", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "CloudMotion", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
         { "name": "Wind", "type": "float", "count": 4, "values": [ 0.0, 0.0, 0.0, 0.0 ] },
+        { "name": "SquallRain", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Finale", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
         { "name": "LightningCore", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
         { "name": "Gust", "type": "float", "count": 4, "values": [ 0, 0, 1, 0 ] },

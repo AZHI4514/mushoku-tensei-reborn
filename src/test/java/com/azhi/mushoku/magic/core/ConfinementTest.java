@@ -43,6 +43,7 @@ class ConfinementTest {
         checkEffect(Spell.SONIC_BLAST, Spell.School.WIND, 32);
         checkEffect(Spell.ROCK_BULLET, Spell.School.EARTH, 24);
         checkEffect(Spell.STONE_CANNON, Spell.School.EARTH, 48);
+        checkEffect(Spell.SQUALL, Spell.School.WATER, 64);
         checkEffect(Spell.SANDSTORM, Spell.School.EARTH, 48);
         checkEffect(Spell.FLAME_SLICE, Spell.School.FIRE, 24);
     }

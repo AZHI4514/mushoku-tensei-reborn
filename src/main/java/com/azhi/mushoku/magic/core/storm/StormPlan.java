@@ -14,7 +14,8 @@ public final class StormPlan {
     public StormPlan(long seed, StormParams params) {
         this.params = params;
         this.bolts = bolts(seed, params);
-        var rank = params == StormParams.LIGHTNING ? Spell.Rank.KING : Spell.Rank.SAINT;
+        var rank = params.rainOnly() ? Spell.Rank.ADVANCED
+                : params == StormParams.LIGHTNING ? Spell.Rank.KING : Spell.Rank.SAINT;
         shortenedTicks = ChantMode.SHORTENED.timing(rank).chantTicks();
         silentTicks = ChantMode.SILENT.timing(rank).chantTicks();
     }
@@ -39,6 +40,7 @@ public final class StormPlan {
     }
 
     public static List<Bolt> bolts(long seed, StormParams p) {
+        if (p.rainOnly()) return List.of();
         var random = new SplittableRandom(seed);
         return List.of(new Bolt(p.finale(), 0, 0, Bolt.Kind.FINALE, random.nextLong(), 0));
     }
@@ -62,7 +64,9 @@ public final class StormPlan {
     public Cloud forming(double elapsed, int duration, double sinceCancel) {
         double progress = formationProgress(elapsed, duration);
         double fade = 1 - smooth(sinceCancel / params.cancelTicks());
-        double width = (0.12 + 0.88 * smooth(progress)) * fade;
+        // Adapt Supercell sc_deck_r (orbital-laser, MIT): a broad initial shelf, then smooth growth.
+        double initial = params.rainOnly() ? 70.0 / 300.0 : 0.12;
+        double width = (initial + (1 - initial) * smooth(progress)) * fade;
         double wall = smooth((progress - 0.25) / 0.75) * fade;
         return new Cloud(width, wall, width * fade, 0.7 * width);
     }
@@ -78,7 +82,7 @@ public final class StormPlan {
     /** Only the condensation follows the moving edge. Mature rain keeps its original footprint. */
     public record Frame(Cloud cloud, double condensation, double activation) {
         public double rainRadius(StormParams params) {
-            return activation < 1 ? cloud.radius(params) : params.radius();
+            return activation < 1 && !params.rainOnly() ? cloud.radius(params) : params.radius();
         }
     }
 
@@ -87,7 +91,7 @@ public final class StormPlan {
         double blend = smooth(transitionAge / silentTicks);
         // The visual handoff may overlap rain on a late packet. Convergence, retirement
         // and clearing always use the unmodified storm age.
-        if (duration <= 0 || retiredAt >= 0 || age >= params.convergeEnd() || blend >= 1) {
+        if (params.rainOnly() || duration <= 0 || retiredAt >= 0 || age >= params.convergeEnd() || blend >= 1) {
             return new Frame(active(age, retiredAt), 0, 1);
         }
         var preview = forming(elapsed, duration, 0);
@@ -109,6 +113,7 @@ public final class StormPlan {
 
     public double rain(double age) {
         if (age < 0 || age >= params.clearEnd()) return 0;
+        if (params.rainOnly()) return age >= params.rainStart() && age < params.clearEnd() - params.fadeTicks() ? 1 : 0;
         return smooth((age - params.rainStart()) / 40.0) * (1 - dissolve(age));
     }
 
@@ -120,7 +125,7 @@ public final class StormPlan {
 
     /** A small condensation curtain during the chant. This is visual moisture only and never changes the rain schedule. */
     public double formingRain(double elapsed, int duration, double sinceCancel) {
-        if (duration <= 0) return 0;
+        if (params.rainOnly() || duration <= 0) return 0;
         double progress = formationProgress(elapsed, duration);
         double fade = 1 - smooth(sinceCancel / params.cancelTicks());
         double gather = smooth((progress - 0.08) / 0.92);
@@ -129,7 +134,7 @@ public final class StormPlan {
 
     /** Loose leaves lift only on activation. Vapour follows Cloud.windStrength() during formation too. */
     public double gust(double age) {
-        return spread(age);
+        return params.rainOnly() ? 0 : spread(age);
     }
 
     /** Downward displacement in blocks from the onset of rain, independent of gusts. */
@@ -145,16 +150,17 @@ public final class StormPlan {
         return Math.min(1, base + hush);
     }
 
-    /** Cloud cover and rain intensity share the same fade to the end of this storm. */
+    /** Squall only fades the cloud. The two thunderstorms fade their rainfall with the cloud. */
     public double dissolve(double age) {
         return smooth((age - (params.clearEnd() - params.fadeTicks())) / params.fadeTicks());
     }
 
     public boolean hush(double age) {
-        return age >= params.convergeEnd() && age < params.finale();
+        return !params.rainOnly() && age >= params.convergeEnd() && age < params.finale();
     }
 
     public double convergence(double age) {
+        if (params.rainOnly()) return 0;
         // Lightning dissolves from the impact shape. Only Cumulonimbus opens back out.
         if (params == StormParams.LIGHTNING && age >= params.finale()) return 1;
         int window = params.finale() - params.convergeEnd();
@@ -162,6 +168,7 @@ public final class StormPlan {
     }
 
     public double shake(double age, double distance) {
+        if (params.rainOnly()) return 0;
         double elapsed = age - params.finale();
         if (elapsed < 0 || elapsed >= 20 || distance >= 144) return 0;
         double decay = 1 - elapsed / 20;
@@ -170,7 +177,7 @@ public final class StormPlan {
 
     /** Whether a point at this horizontal distance from a bolt's foot is inside that bolt's damage reach. */
     public boolean reaches(Bolt bolt, double distance) {
-        return bolt.kind() == Bolt.Kind.FINALE && distance <= params.finaleRadius();
+        return !params.rainOnly() && bolt.kind() == Bolt.Kind.FINALE && distance <= params.finaleRadius();
     }
 
     /** Ticks an explicitly retired cloud takes to break up, the same as the normal clearing. */
@@ -187,7 +194,7 @@ public final class StormPlan {
 
     /** The impact decal may outlive the rain. */
     public double scorch(double ageSinceStrike, double stormAge) {
-        if (ageSinceStrike < 0 || stormAge >= params.scorchEnd()) return 0;
+        if (params.rainOnly() || ageSinceStrike < 0 || stormAge >= params.scorchEnd()) return 0;
         int start = params.finale() + params.fadeTicks();
         return 1 - smooth((stormAge - start) / (params.scorchEnd() - start));
     }

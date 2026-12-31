@@ -41,8 +41,8 @@ SHADERS = {
     "burning_place": ({"SceneDepth", "Profile"}, {"Base", "Flame", "Motion", "Trail"}),
     "exodus_flame": ({"SceneDepth", "Profile"}, {"Base", "Axis", "Motion"}),
     "cumulonimbus_cloud": ({"Sampler0", "SceneDepth", "Surface"},
-                           {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "LightningCore", "Gust", "Ground"}),
-    "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall"}),
+                           {"CloudCenter", "CloudShape", "CloudMotion", "Wind", "Finale", "LightningCore", "SquallRain", "Gust", "Ground"}),
+    "storm_weather": ({"Surface"}, {"Center", "Weather", "RainFall", "Squall"}),
     "storm_gust": ({"Surface"}, {"Center", "Gust", "Ground", "Layer"}),
     "sandstorm": ({"SceneDepth"}, {"StormCenter", "StormShape", "StormMotion"}),
     "deep_mist": ({"SceneDepth"}, {"MistCenter", "MistPhase", "MistMotion"}),
@@ -552,7 +552,7 @@ def check_lance_text(locale: str, translations: dict) -> list[str]:
 
 DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
-    "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
+    "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "SQUALL": "squall_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
     "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "STONE_CANNON": "stone_cannon_hint",
@@ -744,7 +744,80 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "earth_rock_bullet",
     "water_icicle_edge",
     "water_icicle_field",
+    "water_squall",
 )
+
+
+def check_squall(root: Path) -> list[str]:
+    """Check both resource tracks, live registration and per-cloud switches before launching."""
+    errors = []
+    assets = root / "src/main/resources/assets" / MOD_ID
+    src = root / "src/main/java" / PKG
+    try:
+        definition = root / f"src/main/resources/data/{MOD_ID}/spell/water_squall.json"
+        key = f"{MOD_ID}:water_squall"
+        if json.loads(definition.read_text(encoding="utf-8")) != dict(id=key, name=f"spell.{MOD_ID}.water_squall",
+                school="water", rank="advanced", mana=25, chant_ticks=240, recovery_ticks=20, activation="chant", effect=key):
+            errors.append("大雨应为水上级、25 魔、240/20 刻，绑定独立同名效果")
+        # The client breaks at spaces. Keep the unit with 36 before the font-based
+        # checks in -PsquallPages exercise both screens and catch orphaned glyphs.
+        for lang, duration_word in (("zh_cn", "36秒"), ("en_us", "36-second")):
+            labels = json.loads((assets / "lang" / f"{lang}.json").read_text(encoding="utf-8"))
+            if duration_word not in labels[f"ui.{MOD_ID}.squall_hint"]:
+                errors.append(f"大雨 {lang} 介绍的时长须连写 {duration_word}，防止数字与单位拆行")
+        for folder, duration, count, zh, en in (
+                ("", 240, 7, "游于天际的水之精灵啊，听从我的呼唤，聚四方之云，化作万千雨滴，浸透干渴的大地。大雨！",
+                 "Spirits of water who roam the skies, heed my call. Gather the clouds from every horizon. "
+                 "Fall in countless drops and drench the thirsty earth. Squall!"),
+                ("shortened", 100, 3, "聚四方之云，浸透干渴的大地。大雨！",
+                 "Gather the clouds from every horizon. Drench the thirsty earth. Squall!")):
+            rows = json.loads((assets / "chant" / folder / "water_squall.json").read_text(encoding="utf-8"))
+            validate_chant(rows, duration, count)
+            if zh != "".join(row["zh"] for row in rows) or en != " ".join(
+                    row[k] for row in rows for k in ("lead", "stress", "tail") if row[k]):
+                errors.append(f"大雨 {duration} 刻项目原创咒文与确认稿不符")
+        for item, edge in (("gui/magic/water_squall", 96), ("item/spell_book_water_squall", 64)):
+            path = assets / f"textures/{item}.png"
+            data = path.read_bytes()
+            if data[16:24] != edge.to_bytes(4, "big") * 2 or any(
+                    q != path and q.read_bytes() == data for q in path.parent.glob("*.png")):
+                errors.append(f"大雨应有独立 {edge} 像素图 {item}")
+        for path, parts in (
+                ("client/ChantResources", ['"chant/shortened/"', "newChantWords(text,verse)"]),
+                ("client/ClientChant", ["Set.of(STORM_EFFECT,LIGHTNING_EFFECT,ResourceLocation.parse(Spell.SQUALL))"]),
+                ("client/ui/PaperScreen", ['SQUALL_ART=art("water_squall")', "caseSpell.SQUALL->SQUALL_ART;"]),
+                ("magic/runtime/PlayerChants", ["CumulonimbusEntity.beginSquall(player,duration)"]),
+                ("magic/runtime/StormView", ["SQUALL(StormParams.SQUALL)", "buf.writeEnum(kind)", "buf.readEnum(Kind.class)"]),
+                ("magic/runtime/CumulonimbusEntity", ["aim(caster,StormParams.SQUALL)", "buf.writeEnum(kind)",
+                    "buf.readEnum(StormView.Kind.class)", "!plan.at(age).isEmpty()", "SquallFire.extinguish("]),
+                ("magic/runtime/StormRain", ["rain==Exposure.SQUALL", "living.clearFire()", "!living.isSpectator()"]),
+                ("magic/runtime/SquallFire", ["getChunkNow(", "state.is(Blocks.FIRE)", "BlockEvent.BreakEvent(",
+                    "caster.mayInteract(level,pos)", "Heightmap.Types.MOTION_BLOCKING"]),
+                ("client/vfx/ClientStorm", ["snapshot.kind().params", "if(plan.params().rainOnly()||lightning!=null"]),
+                ("client/vfx/StormRenderTypes", ['safeGetUniform("SquallRain")', 'safeGetUniform("Squall")',
+                                                 'floatflash=intensity>0?'])):
+            raw = (src / (path + ".java")).read_text(encoding="utf-8")
+            body = re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], raw))
+            for part in parts:
+                if part not in body:
+                    errors.append(f"大雨接线缺失 {path} {part}")
+            if "setWeatherParameters(" in body or "setRaining(" in body:
+                errors.append(f"大雨不可改写原版天气 {path}")
+        probe = (root / "dev/squall/java/SquallCheck.java").read_text(encoding="utf-8")
+        if "server(ServerTickEvent.Post event)" not in probe or "rain.ageTicks() != 0" not in probe:
+            errors.append("大雨首刻记录必须在连接处理后的完整服务器刻末核对发动与扣魔")
+        driver = (root / "dev/squall/check.gradle").read_text(encoding="utf-8")
+        if not all(key in driver for key in ("doLast { verifyCapture(run) }", "dev/squall/verify_squall.py",
+                                             "pixels.result.get().exitValue != 0", "Squall pixel check failed")):
+            errors.append("大雨实机应回传当次判图失败")
+        shader = assets / "shaders/core"
+        for name, pattern in (("storm_weather.vsh", "min(lean, p.y - floorY)"),
+                              ("cumulonimbus_cloud.fsh", "depth += SquallRain * edge")):
+            if pattern not in (shader / name).read_text(encoding="utf-8"):
+                errors.append(f"大雨缺少限高雨滴或局部远景雨幕 {name}")
+    except (ValueError, KeyError, OSError, TypeError) as exc:
+        errors.append(f"大雨资源或运行检查失败 {exc}")
+    return errors
 
 
 def check_sandstorm(root: Path) -> list[str]:
@@ -1288,6 +1361,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
     shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
+    shipped.append(("大雨", "water_squall", "25", "—", "36"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
     shipped.append(("灼热手", "fire_heat_hand", "4", "—", "12"))
     for name, spell_id, cost, damage, duration in shipped:
@@ -1586,6 +1660,7 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
             ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
             ("ICICLE_EDGE", "冰霜刃", "11 32 5 32"),
             ("FLAME_SLICE", "火断", "5 24 4 25"),
+            ("SQUALL", "大雨", "64 48 36 50"),
             ("SANDSTORM", "沙暴", "2 23 46 3 2 48 24 12 3 2 48")):
         if samples.get(spell) != expected:
             errors.append(f"{name}悬停样本应按显示顺序核对 {expected}，实际为 {samples.get(spell)}")
@@ -1808,6 +1883,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
     registry = code(source / "magic/runtime/SpellEffects.java")
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
+            ("water_squall", "SQUALL", "PlayerChants::activateStorm"),
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
             ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
@@ -2463,7 +2539,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
-                                  ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
+                                  ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("water_squall", 240, 7), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
                                   ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
                                   ("earth_hedgehog", 240, 5), ("fire_flamethrower", 160, 3),
@@ -2522,6 +2598,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         if type(spell.get(key)) is not type(value) or spell.get(key) != value:
             errors.append(f"water_waterball.json 的 {key} 应为 {value}")
     source = root / "src/main/java" / PKG
+    errors.extend(check_squall(root))
     errors.extend(check_sandstorm(root))
     errors.extend(check_flood(root))
     errors.extend(check_mist_lifetime(root))
@@ -2940,6 +3017,8 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/water_ice_smash.json",
                      f"assets/{MOD_ID}/chant/water_waterball.json",
                      f"assets/{MOD_ID}/chant/water_blizzard_storm.json",
+                     f"assets/{MOD_ID}/chant/water_squall.json",
+                     f"assets/{MOD_ID}/chant/shortened/water_squall.json",
                      f"assets/{MOD_ID}/chant/water_cumulonimbus.json",
                      f"assets/{MOD_ID}/chant/water_lightning.json",
                      f"assets/{MOD_ID}/lang/zh_cn.json",
@@ -2966,7 +3045,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
-                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "gui/magic/water_squall", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
                     "gui/magic/earth_pillar", "entity/earth_pillar",

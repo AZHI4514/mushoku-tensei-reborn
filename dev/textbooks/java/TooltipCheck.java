@@ -39,6 +39,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.ICICLE_BREAK, "14 32 7 40 3"),
             Map.entry(Spell.ICICLE_EDGE, "11 32 5 32"),
             Map.entry(Spell.BLIZZARD, "20 12 0.8 1 128 15"),
+            Map.entry(Spell.SQUALL, "64 48 36 50"),
             Map.entry(Spell.STORM, "38 1 128 6 256 28 28.1 4 48 50"),
             // Independent of the production profile. The strike is at 4 s and clearing ends at 7 s.
             Map.entry(Spell.LIGHTNING, "60 1 128 12 96 4 4.1 1.2 7 50 24"),
@@ -138,8 +139,10 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
         if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
-                Spell.FLOOD).contains(entry.id()))
+                Spell.SQUALL, Spell.FLOOD).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
+        if (entry.id().equals(Spell.SQUALL))
+            require(!colors.contains(0xFF817B), "Squall cannot advertise damage");
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
         if (header < 6 || header + 4 >= rows.size()) return;

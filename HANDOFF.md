@@ -1,3 +1,34 @@
+# HANDOFF · 大雨 Squall｜2026-12-31
+
+## 当前状态
+
+**已完成，未合并、未推送。** 原工作树 `C:/Users/AZHI/mtr-squall`，`feature/squall` 基于本地 main@4b9f814b。功能保留在工作区的 41 个已跟踪修改与 15 个新文件中，尚未提交。只看分支 HEAD 会漏掉本次实现。[裁决](RULES.md)与[规格](docs/specs/2026-12-31-squall.md)均已落实，无待裁决项。[计划](docs/plans/2026-12-31-squall.md) · [玩家说明](README.md)
+
+[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar)　SHA-256 `e492112d6e7bea26a8fcffd21cfd6826b6ca5e6384a855956ad28735bedee241`。[实机九图](runs/sq/squall-review.jpg) · [K 面板](runs/pages-proof/runs/panelCheck/71bc4364-4178-4f46-8453-3cdb44d0228f/MagicPanel.png) · [教科书](runs/pages-proof/runs/panelCheck/71bc4364-4178-4f46-8453-3cdb44d0228f/PrimerScreen.png) · [逐支冲突](runs/sq/conflicts.md)
+
+- [临时世界实机](runs/squallCheck/7817ca4f-3a0f-48cf-a08a-ca76b40260cb/result.txt)采用指令授术，实际按 R 中断再起咏。完整咏唱发动时魔力 100 → 75，水系练习加 1。[911 刻原始记录](runs/squallCheck/7817ca4f-3a0f-48cf-a08a-ca76b40260cb/server.txt)中第 0–719 刻连续有大雨，第 720 刻只剩豪雷的雨，第 780 刻大雨云散尽。豪雷第 280 刻发动，第 840 刻仅它落一次末雷。第 500 刻引入的原版雨在第 910 刻仍在。露天、屋檐、区外和重叠移速倍率依次为 0.5、1、1、0.5。大雨无直接伤害、无雷、无焦痕。
+- [成品审计](runs/sq/audit.log)和[逐项清单](runs/sq/tested.txt)覆盖 243 项单测与 35 个不同的定向独立服场景。首轮 47 项单测、高楼单项和本次补验的 195 项没有重复。独立服[首轮](runs/sq/games.log) 27/29，[高空地面修正与反向重叠](runs/sq/floors.log) 3/3，[满栏保存、只读和共用云等](runs/sq/remaining-games.log) 5/5。未跑全部 380 场。
+- [Wrapper 构建](runs/sq/release.log)、运行资源、[源码与实际 JAR 契约](runs/sq/jar.log)通过。392 个类、230 份资源与最终面板客户端逐字节一致。实拍云雨只差后来调整的两条介绍，早期书架和悬停另差与读书无关的云高计算。[29 本封面](runs/sq/covers-jar.log)与成品相符。[59 张悬停](runs/sq/hover-pixels.log)、[最终双语 36 组介绍](runs/pages-proof/runs/panelCheck/71bc4364-4178-4f46-8453-3cdb44d0228f/descriptions.tsv)、改键、翻页、十格容量和冷却通过。
+
+## 已改文件
+
+- [法术数据](src/main/resources/data/mushoku_tensei_reborn/spell/water_squall.json)、Spell、SpellEffects、PlayerChants、ModItems 与 Confinement 接入水系上级大雨。用 `/mushoku spell learn @s water_squall` 授术，书只读。耗魔 25，三档咏唱 240/100/8 刻、冷却 20/20/40 刻。独立读取用户确认的[完整](src/main/resources/assets/mushoku_tensei_reborn/chant/water_squall.json)和[截短](src/main/resources/assets/mushoku_tensei_reborn/chant/shortened/water_squall.json)项目原创双语咒文。无咏唱不显示文字。
+- StormParams、StormPlan、StormGeometry、CumulonimbusEntity、StormRain 和 [SquallFire](src/main/java/com/azhi/mushoku/magic/runtime/SquallFire.java) 实现独立云雨。起咏锁定 64 格内首个碰撞列，瞄空取终点。半径 48 格，不含圆周。聚云无雨，发动即下满 720 刻，再退云 60 刻。逐列遮雨，半速不叠加。仅浇灭淋雨生物身上的火和露天普通火，检查权限、保护事件及事件后的方块与遮挡。
+- StormView 与实体同步三种云，`storm_view` v2，联机双方需同版。起咏协议不变。ClientStorm、StormRenderTypes 与着色器共用豪雷云底和雨幕，无雷核收束、不依赖龙卷。聚云曲线和远雨条带适配 orbital-laser@bd5351c 的 supercell.wgsl，包内保留[完整 MIT](src/main/resources/META-INF/licenses/orbital-laser.txt)。同步 ChantResources、ClientChant、MagicUi、PaperScreen、BookEffects、语言和纹理资源。
+- [契约](tests/contracts.py)、[单测](src/test/java/com/azhi/mushoku/magic/core/storm/SquallTest.java)、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/SquallGameTests.java)、[临时世界实机](dev/squall/check.gradle)、面板与书架检查均保留。改动后按 [AGENTS.md](AGENTS.md) 选择受影响的检查。
+
+## 待办
+
+按要求停在独立工作树，不合并、不推送。只读预检 main 无冲突，主树两份设定改动无重叠。同基线 14 支逐一比对时，12 支与 ChantResources.java 冲突，冰柱另涉及 PaperScreen.java，龙卷和水盾另涉及许可说明。物理障壁、强风两支只涉及开发驱动、检查和文档。[预检快照](runs/sq/preflight.log)不代表多支合并后的运行结果。未进个人世界，未验公网多人、第三方领地模组或外置光影。
+
+## 踩过的坑
+
+- 早期 36 组介绍不能代表成品。[拆行反例](runs/pages-proof/runs/panelCheck/48924842-53c1-42bb-90e5-26d8ead752e9/result.txt)和[三档孤字反例](runs/sq/orphan-red.log)都能拦住旧稿。还原 917 份输入后[两种实机检查均过](runs/sq/pages-final.log)。[日常快检](runs/sq/words-proof.log)分别撤回中文和英文时长连写，仅报对应语言。
+- 首次判图把带 age 的末雷包当成截图。[隔离撤修](runs/sq/sample-red.log)复现原错，另分别改坏首刻、屋檐、露天帧和停雨计数。逐项还原后[同批 19 帧 Gradle 离线判图](runs/sq/sample-green.log)通过。以服务器整刻结束取证，发动可晚于当刻实体更新，移动属性在下一次实体更新应用。停雨前后截图为约第 709、729 刻，精确边界查逐刻记录。
+- [隔离快检](runs/sq/proof.log)涵盖旧书数、展望重复、短咒、取雷、误落雷、穿屋和权限。第一次撤地面没重建筛选副本，结果作废。按修改后输入重新筛选，[隔离单撤与恢复](runs/sq/proof-second.log)分别命中高空地面两场、高楼和 720 刻边界，均已恢复通过。
+
+---
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

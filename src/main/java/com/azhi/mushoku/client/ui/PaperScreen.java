@@ -25,6 +25,7 @@ abstract class PaperScreen extends Screen {
     private static final ResourceLocation FIELD_ART = art("water_icicle_field");
     private static final ResourceLocation ICICLE_ART = art("water_icicle_break");
     private static final ResourceLocation EDGE_ART = art("water_icicle_edge");
+    private static final ResourceLocation SQUALL_ART = art("water_squall");
     private static final ResourceLocation BLIZZARD_ART = art("blizzard_storm");
     static final ResourceLocation PAPER = art("paper"), CUBE = art("water_cube"), CUMULONIMBUS = art("cumulonimbus"),
             LIGHTNING_ART = art("lightning"), LANCE_ART = art("earth_lance"), FORTRESS_ART = art("earth_fortress"),
@@ -169,6 +170,7 @@ abstract class PaperScreen extends Screen {
             case Spell.ICICLE_BREAK -> ICICLE_ART;
             case Spell.ICICLE_EDGE -> EDGE_ART;
             case Spell.BLIZZARD -> BLIZZARD_ART;
+            case Spell.SQUALL -> SQUALL_ART;
             case Spell.STORM -> CUMULONIMBUS;
             case Spell.LIGHTNING -> LIGHTNING_ART;
             case Spell.DEEP_MIST -> MIST_ART;

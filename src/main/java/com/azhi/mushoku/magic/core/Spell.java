@@ -20,6 +20,7 @@ public record Spell(String id, String name, School school, Rank rank, int mana, 
     public static final String ICICLE_EDGE = "mushoku_tensei_reborn:water_icicle_edge";
     public static final String BLIZZARD = "mushoku_tensei_reborn:water_blizzard_storm";
     public static final String BLIZZARD_EFFECT = BLIZZARD;
+    public static final String SQUALL = "mushoku_tensei_reborn:water_squall";
     public static final String STORM = "mushoku_tensei_reborn:water_cumulonimbus";
     public static final String STORM_EFFECT = "mushoku_tensei_reborn:cumulonimbus";
     public static final String LIGHTNING = "mushoku_tensei_reborn:water_lightning";

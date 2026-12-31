@@ -81,6 +81,10 @@ record BookEffects(Component left, Component right) {
                     area(Blizzard.DAMAGE, Blizzard.RANGE),
                     row(time("flight", Blizzard.FLIGHT), time("duration", Blizzard.END)),
                     row(value("shards", Blizzard.SHARDS, DETAIL), speed((double) Blizzard.RANGE / Blizzard.FLIGHT)));
+            case Spell.SQUALL -> List.of(
+                    row(blocks("range", StormParams.SQUALL.range()), blocks("rain_radius", StormParams.SQUALL.radius())),
+                    row(time("duration", StormParams.SQUALL_RAIN_TICKS),
+                            field("slow", text("percent", number(-100 * StormRain.SPEED_MODIFIER)), DETAIL)));
             case Spell.STORM -> storm(StormParams.DEFAULT, false);
             case Spell.LIGHTNING -> storm(StormParams.LIGHTNING, true);
             case Spell.BURNING_PLACE -> List.of(
