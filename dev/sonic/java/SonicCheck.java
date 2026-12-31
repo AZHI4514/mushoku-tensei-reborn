@@ -20,6 +20,9 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -43,7 +46,8 @@ public final class SonicCheck {
     private static final List<String> LOG = new ArrayList<>();
     private static boolean started, done, selected, cooldown, sawMaterial;
     private static volatile boolean ready, broken;
-    private static int ticks, t;
+    private static int ticks, t, targetId;
+    private static double clientPeak;
     private static BlockPos base;
 
     @SubscribeEvent public static void packet(SpellUiPackets.Received event) {
@@ -99,12 +103,19 @@ public final class SonicCheck {
                     var facade = y == 0 || y == 8 || x % 6 == 0 && !arch ? Blocks.POLISHED_DEEPSLATE
                             : arch ? Blocks.OAK_PLANKS : Blocks.STONE_BRICKS;
                     level.setBlockAndUpdate(base.offset(x, y, 16), facade.defaultBlockState());
-                    level.setBlockAndUpdate(base.offset(x, y, 17), Blocks.BRICKS.defaultBlockState());
+                    level.setBlockAndUpdate(base.offset(x, y, 17), Blocks.ACACIA_PLANKS.defaultBlockState());
                     level.setBlockAndUpdate(base.offset(x, y, 18), Blocks.GLASS.defaultBlockState());
                 }
                 for (int x = -12; x <= 12; x += 6)
                     level.setBlockAndUpdate(base.offset(x, 9, 16), Blocks.LANTERN.defaultBlockState());
                 level.setBlockAndUpdate(base.offset(0, -1, 16), Blocks.STONE.defaultBlockState());
+                var target = new Villager(EntityType.VILLAGER, level);
+                target.setPos(Vec3.atBottomCenterOf(base).add(1, 0, 9));
+                target.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(60);
+                target.setHealth(60);
+                level.addFreshEntity(target);
+                targetId = target.getId();
                 PlayerMana.setCap(player, 100);
                 PlayerMana.fill(player);
                 server.getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2),
@@ -130,6 +141,8 @@ public final class SonicCheck {
                 broken = level.getBlockState(base.offset(0, 1, 16)).isAir()
                         && level.getBlockState(base.offset(0, 1, 17)).isAir()
                         && level.getBlockState(base.offset(0, 1, 18)).isAir()
+                        && level.getBlockState(base.offset(0, 0, 16)).is(Blocks.POLISHED_DEEPSLATE)
+                        && level.getBlockState(base.offset(0, 0, 17)).is(Blocks.ACACIA_PLANKS)
                         && level.getBlockState(base.offset(0, -1, 16)).is(Blocks.STONE)
                         && level.getBlockState(base.offset(9, 1, 16)).is(Blocks.STONE_BRICKS);
                 var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "WindObserver"));
@@ -141,10 +154,10 @@ public final class SonicCheck {
         }
         if (t == 412) {
             boolean pass = sawMaterial && broken && selected && cooldown && ClientMana.current().orElse(0) == 68
-                    && FRAMES.keySet().containsAll(List.of("cancel", "hand", "third", "flight", "breach", "after",
+                    && FRAMES.keySet().containsAll(List.of("cancel", "hand", "third", "flight", "breach", "lift", "after",
                             "side-flight", "side-fade", "clear"));
             finish(mc, (pass ? "PASS" : "FAIL") + " debris=" + sawMaterial + " broken=" + broken + " selection=" + selected
-                    + " cooldown=" + cooldown + " mana=" + ClientMana.current());
+                    + " cooldown=" + cooldown + " mana=" + ClientMana.current() + " clientPeak=" + clientPeak);
         }
     }
 
@@ -180,6 +193,15 @@ public final class SonicCheck {
             if (age >= 20 && age < 23) view = "residual";
             if (view != null && side) view = "side-" + view;
             LOG.add(t + " " + age + " " + wave.forward() + " " + ClientMana.current());
+        }
+        // The client interpolates the server position. Keep the apex separate from the impact frames.
+        if (t < 359 && mc.level.getEntity(targetId) instanceof Villager mob && mob.getHealth() == 45) {
+            double rise = mob.getY() - base.getY();
+            clientPeak = Math.max(clientPeak, rise);
+            if (rise >= 6.6 && !FRAMES.containsKey("lift")) {
+                LOG.add("lift " + t + " " + rise + " health=" + mob.getHealth());
+                FRAMES.put("lift", Screenshot.takeScreenshot(mc.getMainRenderTarget()));
+            }
         }
         if (view == null || FRAMES.containsKey(view)) return;
         LOG.add("capture " + t + " " + view + " " + progress + " " + ClientMana.current());

@@ -1,9 +1,10 @@
 {
   "spell.mushoku_tensei_reborn.wind_sonic_blast": "Sonic Blast",
   "entity.mushoku_tensei_reborn.wind_sonic_blast": "Sonic Blast",
-  "ui.mushoku_tensei_reborn.sonic_hint": "Hold %s to breach walls and repel foes with a wide shock wave.",
+  "ui.mushoku_tensei_reborn.sonic_hint": "Hold %s to launch foes and break blocks you can harvest by hand.",
   "item.mushoku_tensei_reborn.spell_book_wind_sonic_blast": "Wind Magic Textbook · Sonic Blast",
   "tooltip.mushoku_tensei_reborn.wall_layers": "Wall layers",
+  "tooltip.mushoku_tensei_reborn.blast_lift": "Lift ≈",
   "tooltip.mushoku_tensei_reborn.end_height": "End height",
   "tooltip.mushoku_tensei_reborn.angle": "Arc",
   "tooltip.mushoku_tensei_reborn.degrees": "%s°",

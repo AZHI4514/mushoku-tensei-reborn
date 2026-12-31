@@ -143,7 +143,7 @@ record BookEffects(Component left, Component right) {
             case Spell.SONIC_BLAST -> List.of(
                     area(SonicBlast.DAMAGE, SonicBlast.RANGE),
                     row(blocks("max_width", SonicBlast.WIDTH), speed(SonicBlast.SPEED)),
-                    row(value("wall_layers", SonicBlast.LAYERS, DETAIL), Component.empty()));
+                    row(value("wall_layers", SonicBlast.LAYERS, DETAIL), blocks("blast_lift", SonicBlast.LIFT_BLOCKS)));
             case Spell.SANDSTORM -> List.of(
                     row(field("suffocation", text("hits", number(Sandstorm.DAMAGE), Sandstorm.MAX_HITS), DAMAGE),
                             value("cap", Sandstorm.DAMAGE * Sandstorm.MAX_HITS, DAMAGE)),

@@ -84,6 +84,36 @@
 
 以下为原主线历史交接，路径和验收数字属于各自工作树。
 
+# HANDOFF · 爆音冲击波优化｜2026-12-30
+
+## 当前状态
+
+**已完成，未合并、未推送。** 工作树 D:/Develop/mtr-sonic-blast-optimization，分支 `feature/sonic-blast-optimization`，基线本地 main@7db6736b。功能 4deb59de，悬停快检 4f5c4a44，分支末次提交包含本交接。无待裁决玩法。以 [RULES.md](RULES.md) 首节及现行表为准。下方主线和旧分支记录只代表历史时点。
+
+- [玩法与按键](README.md) · [本次实机四图](docs/player-media/sonic-blast.jpg) · [本机构建包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [进度](NOTES.md) · [只读预检](runs/blast/preflight.json)
+- 学会 `wind_sonic_blast` 后用 K 装栏、V 选术，默认按住 R 施放。耗魔 32，完整／截短／无咏唱 12／5／0.4 秒，冷却 1／1／2 秒。每个目标一次 15 点直接伤害。无抗性村民平地实测升高 7.034 格，前移 10.61 格。生命值 60→45→41，最后 4 点来自落地。斜射、原有速度、抗性与顶棚会影响高度。
+- 两种模式均按生存徒手采收条件破坏，木土、沙砾、羊毛和玻璃等能破，空手碎玻璃无掉落。石头、砖石、矿石和黑曜石等需要工具的方块挡住对应路径。保留容器等方块实体、不可破坏方块、平射脚下地面、临时土墙碰撞、逐格验权和每路径最多三层。含水木台阶破坏后留下水，流体本身不占穿透层。
+
+## 已改文件
+
+- [核心数值](src/main/java/com/azhi/mushoku/magic/core/SonicBlast.java)改直伤、额外上抬及书面近似高度。沿原方向推力 1.6 格/刻，额外上抬 1.18 格/刻。[破墙](src/main/java/com/azhi/mushoku/magic/runtime/SonicBreach.java)在筛选阶段排除需工具方块，取消硬度上限 4 并移除 `sonic_breakable` 白名单。沿用原有伤害来源、抗性、同步和空手掉落，不改真空波。
+- [书本悬停](src/main/java/com/azhi/mushoku/client/ui/BookEffects.java)共用战斗数值，空列显示约 7 格。中英语言中的 `sonic_hint` 供 K 与只读书共用，保留改键。现有十格栏和 HUD 无需改布局。注册、存档、协议、历史规格和只读设定不变。
+- [检查](tests/contracts.py)、[单测](src/test/java/com/azhi/mushoku/magic/core/SonicBlastTest.java)、[独立服](src/gameTest/java/com/azhi/mushoku/magic/runtime/SonicBlastGameTests.java)、[实机驱动](dev/sonic/java/SonicCheck.java)、[取帧验证](dev/sonic/verify_frames.py)和[悬停预期](dev/textbooks/java/TooltipCheck.java)已更新。
+- 已验｜[本术 4 项和面板布局 5 项、build](runs/blast/build.log)、[全部测试服源集编译](runs/blast/full-compile.log)、[筛选的 18 项独立服](runs/blast/server.log)、[源码契约](runs/blast/green-tooltip.log)、[成品 check_jar 与对账](runs/blast/audit.log)通过。JAR SHA-256 为 `104e8ca23f6f23725a3623d2261ec4a5bc07bda6e0fa9dfbde0727826b8400f8`。386 类、228 资源逐字节匹配三套实机运行。
+- 实机｜[中英两界面 36 组及 HUD](runs/blast/pages.log)、[两种悬停](runs/blast/hover-pixels.log)、[临时平地世界](runs/blast/world.log)、[23 帧与采样](runs/sonicCheck/6e930255-f420-4e63-8343-a95f85e1fcc8/frames.txt)、[像素检查](runs/blast/world-pixels.log)通过。取消不扣魔，发动 100→68，客户端峰值 7.013 格。旁观用同一临时世界模拟施法者。
+- [隔离撤修](runs/blast/proof.log)｜副本 C:/Users/AZHI/mtr-blast-red-n7mqk70c。分别撤回[书面高度](runs/blast/red-book.log)、[破坏筛选](runs/blast/red-breach.log)与[破墙行为](runs/blast/red-wall.log)、[15 点伤害](runs/blast/red-damage.log)、[抬升](runs/blast/red-lift.log)均退出 1，命中目标。逐次还原 899 份输入后[三项复验](runs/blast/green-game.log)和[快检](runs/blast/green-source.log)通过。为相邻教材冲突追加单撤[旧预期](runs/blast/red-tooltip.log)，仅报这一项，[恢复同检](runs/blast/green-tooltip.log)通过。
+
+## 待办
+
+用户要求停在预检，未经另行指示不得合并或推送。对 main 无冲突。同基线工作树的未提交修改会继续变化。当前冰结领域冻结伤害分支与本支在 `dev/textbooks/java/TooltipCheck.java` 改到相邻两行，整合时各取本术新值，爆音冲击波保留 `15 32 15 40 3 7`。进度、规则和交接文档需按分支保留。未进个人存档、未验公网双机、第三方模组与外置光影。未重跑无关法术的全量测试。
+
+## 踩过的坑
+
+- 旧代码只在掉落时判断需工具，打穿石头却不掉物也能符合旧测试。新回归分别检查石头、石后泥土是否保留，以及沙子能否破坏。只改回 20 点直伤时余血 40，只改回上抬 0.35 时实际升高 0.590 格。
+- [首次启动](runs/blast/games.log)自定义测试输出目录导致启动器找不到用例，Gradle 仍显示成功。已恢复默认输出，用[临时脚本](runs/blast/select.py)只筛选注解，按实际运行数及通过数判定。标准测试源集已重新编译。所有 runs 链接为本工作树本机证据，历史记录中的路径属于相应原工作树。
+
+---
+
 # HANDOFF · 七门新术与灼热手集成｜2026-12-30
 
 ## 当前状态
@@ -331,7 +361,7 @@
 
 ## 已改文件
 
-- [波面](src/main/java/com/azhi/mushoku/magic/core/SonicBlast.java)、[实体](src/main/java/com/azhi/mushoku/magic/runtime/SonicBlastEntity.java)、[破墙](src/main/java/com/azhi/mushoku/magic/runtime/SonicBreach.java)和[可破标签](src/main/resources/data/mushoku_tensei_reborn/tags/block/sonic_breakable.json)。16 刻推进 32 格，圆形断面扩至 15 格，每条路径至多三层。第一层破开后不忘记已消耗层数。平射保地、容器和不可破格保留。两种模式都用空手掉落。每个目标一次 20 点，顺施法方向 1.6 格/刻，加 0.35 格/刻上抬，计入击退抗性。
+- [波面](src/main/java/com/azhi/mushoku/magic/core/SonicBlast.java)、[实体](src/main/java/com/azhi/mushoku/magic/runtime/SonicBlastEntity.java)、[破墙](src/main/java/com/azhi/mushoku/magic/runtime/SonicBreach.java)和当时的可破标签 `sonic_breakable`（见 7db6736b）。16 刻推进 32 格，圆形断面扩至 15 格，每条路径至多三层。第一层破开后不忘记已消耗层数。平射保地、容器和不可破格保留。两种模式都用空手掉落。每个目标一次 20 点，顺施法方向 1.6 格/刻，加 0.35 格/刻上抬，计入击退抗性。
 - [客户端](src/main/java/com/azhi/mushoku/client/vfx/ClientSonicBlast.java)和[气浪着色器](src/main/resources/assets/mushoku_tensei_reborn/shaders/core/sonic_blast.fsh)按 Sonic_Blast.webp 取聚气、迅速扩张、卷浪和散尘。移植 orbital-laser 的波区判定、切线衰减和折射思路，[许可](src/main/resources/META-INF/licenses/orbital-laser.txt)随包。服务端同步位置、角度、施法起点、年龄与最近破口。命中刻限制重复扬尘。
 - 登记第 22 术、实体、效果和独立只读书。设定无风系公开咒文，按用户裁决补写[原创中英五段](src/main/resources/assets/mushoku_tensei_reborn/chant/wind_sonic_blast.json)。K 和书共用四项介绍、96 像素图和完整时长，书封 64 像素。快捷栏与 HUD 沿用十格。
 - 保留[契约](tests/contracts.py)、[纯逻辑](src/test/java/com/azhi/mushoku/magic/core/SonicBlastTest.java)、[独立服场景](src/gameTest/java/com/azhi/mushoku/magic/runtime/SonicBlastGameTests.java)、[临时世界](dev/sonic/check.gradle)和[像素检查](dev/sonic/verify_frames.py)。面板驱动使用 `-PsonicPages`，悬停使用 `-Ptooltips`。实机取证用 `.\gradlew.bat --offline --project-cache-dir .gradle/sonicCheck -I dev/sonic/check.gradle runClient`，随后 `python dev/sonic/verify_frames.py runs/sonicCheck/<运行号>`。
