@@ -2,6 +2,16 @@
 
 ## 当前
 
+**两支已合入本地 main，未推送。** 由 bfcbb31c [快进至 e0087104](runs/pair-1231/fast-forward.log)，之后只更新交接。沙暴纯沙尘和冰霜刃连续破块均按[最新裁决](RULES.md)生效。没有待裁决项。 [四栏交接](HANDOFF.md) · [两术实机对照](runs/pair-1231/pair-client.png) · [本机正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)
+
+- 主树已验｜[运行参数与构建](runs/pair-1231/main-release.log)、[源码和包契约](runs/pair-1231/main-jar.log)、[238 项单测及逐项对账](runs/pair-1231/main-audit.log)、[独立服 375 项](runs/pair-1231/main-games.log)、[仅加载成品的本机专用服](runs/pair-1231/main-jar-server.log)全部通过。
+- 成品 SHA-256 `a82a1da6e9856437538e82e8a488269f1a8ad8df83422222610b2c4f570d8d04`。389 类、224 资源与主树输出一致，较六组实机用包仅 12 份文本换行不同。水弹只改测试，产品逻辑未改。
+- 本批结束｜[冲突核对](runs/pair-1231/pre-main.log)、[撤修与恢复](runs/pair-1231/edge-proof.log)、[水弹两场快速反证](runs/pair-1231/lane-proof.log)和[本机技能](runs/pair-1231/skillcheck.log)均已完成。未进个人世界，未验公网多人、第三方领地及外置光影。下方过程以当时状态为准。
+
+### 本批过程
+
+- 本地 main [已快进](runs/pair-1231/fast-forward.log) bfcbb31c → e0087104，未推送。[三套运行参数](runs/pair-1231/main-prepare.log)、[构建和资源](runs/pair-1231/main-build.log)、[源码与正式包契约](runs/pair-1231/main-jar.log)通过。待主树独立服和仅装成品的专用服验收。
+
 - 合入前核对通过｜[两支最新提交](runs/pair-1231/pre-main.log)共 25 条路径，20 条单支改动原样保留。5 条共改中 README 和契约自动合并，三账保留两支新增内容。已整理[六张实机对照](runs/pair-1231/pair-client.png)。准备快进 main。
 
 - 技能已更新｜本机 merge-branch-runtime-repair 补齐同墙限层、邻块变形、镜像否决、着色器分阶段复核、Gradle 传递实拍失败与模板横向偏移。[格式和 24 处链接](runs/pair-1231/skillcheck.log)通过。待复核两支差异与本地主树验收。

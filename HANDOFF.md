@@ -2,7 +2,31 @@
 
 ## 当前状态
 
-试合完成，后续见 [进度](NOTES.md)。下列记录是两支各自交付时点，runs 链接对应原工作树。
+**两支已合入本地 main，未推送。** 由 bfcbb31c [快进至 e0087104](runs/pair-1231/fast-forward.log)，之后只更新交接。沙暴纯沙尘和冰霜刃连续破块均按[最新裁决](RULES.md)生效。没有待裁决项。
+
+[正式 JAR](build/libs/mushoku_tensei_reborn-0.1.0.jar) 的 SHA-256 为 `a82a1da6e9856437538e82e8a488269f1a8ad8df83422222610b2c4f570d8d04`。由主树用 Wrapper [重新生成三套参数](runs/pair-1231/main-release.log)，[构建和运行资源](runs/pair-1231/main-build.log)、[源码与包契约](runs/pair-1231/main-jar.log)、[238/238 单测和逐项对账](runs/pair-1231/main-audit.log)、[独立 GameTest 375/375](runs/pair-1231/main-games.log)全部通过。[临时专用服](runs/pair-1231/main-jar-server.log)仅从正式包加载本模组，核对魔力、熟练度和授术命令后正常退出。28 门术、28 本教材，起手协议 v5，双端同版。
+
+[六张实拍](runs/pair-1231/pair-client.png) · [沙暴 18 帧](runs/pair-1231/sand.c.log) · [冰刃切墙、15 份桦木板和正侧旋转 24/20 帧](runs/pair-1231/edge.c.log) · [双语五尺寸及十格 HUD](runs/pair-1231/panel.c.log) · [1008 组介绍](runs/pair-1231/pages.c.log) · [57 个悬停样本](runs/pair-1231/hover.c-pixels.log) · [28 本书架](runs/pair-1231/covers.c-pixels.log)。沿用[候选树实测](runs/pair-1231/candidate-audit.log)，四套驱动与候选包 389 类、224 资源逐字节一致。主树仅 12 份文本换行不同，未重复启动相同客户端。
+
+## 已改文件
+
+- 沙暴 `fix/sandstorm-dust@123919ec` 经 45f8c215 合入。掌前与场地共用连续沙尘，去掉方片、圆粒和线条。咏唱、耗魔、时长、露天伤害和屋顶保护不变。4f323669 让 [契约](tests/contracts.py) 分别检查顶点及片元两阶段参数和掌前投影，冰霜刃的 [runClient](dev/edge/check.gradle) 也会报告判图失败。
+- 冰霜刃 `fix/icicle-edge-survival@6e4052d8` 经 d4c9d940 合入。按生存徒手采收连续切割，不限层数。d5451191 让[冰刃](src/main/java/com/azhi/mushoku/magic/runtime/IcicleEdgeEntity.java)在玻璃板碎裂后重算栏杆停点，d77b3b4c 按同一接触距离先检查全部保护。任一处否决则同面全留。e17b4935 同步 [裁决](RULES.md) 与 [玩家说明](README.md)。
+- [独立服回归](src/gameTest/java/com/azhi/mushoku/magic/runtime/IcicleEdgeGameTests.java)覆盖铁栏杆、两端镜像保护和前后排。[同人同墙三术](src/gameTest/java/com/azhi/mushoku/magic/runtime/MergedSpellBookGameTests.java)验证沙暴锚点不动、爆音冲击波破三排、补墙后冰刃破五排再遇石停，魔力 120 → 13。
+- a058950e 和 1e4918ba 只调整[水弹测试](src/gameTest/java/com/azhi/mushoku/magic/runtime/PlayerSpellGameTests.java)及验证。命中、盾牌和落空使用覆盖整段弹道的模板，核对目标索引、掌心出发的真实距离与端点。在 [AGENTS](AGENTS.md) 登记日常契约与实机入口。本机 `D:/Skill/skills/merge-branch-runtime-repair` 已更新，[格式与 24 处链接](runs/pair-1231/skillcheck.log)通过。
+
+## 待办
+
+本批无待合并内容或玩法裁决。未推送，未进入个人世界，未验公网多人、第三方领地模组和外置光影。六组实机在本机候选工作树 `C:/Users/AZHI/mtr-pair-1231` 的临时目录运行，见[样本路径](runs/pair-1231/sessions.jsonl)。下方原始交接只代表各支交付当时，原始相对路径对应各自工作树。
+
+## 踩过的坑
+
+- [预览](runs/pair-1231/preview.log)两支分别对 main 干净，叠加时只冲突 NOTES、RULES、HANDOFF。[逐支对账](runs/pair-1231/pre-main.log)保留 20 条独立改动及双方新记录，README 和 tests/contracts.py 均自动合并。
+- [隔离撤修](runs/pair-1231/edge-proof.log)保留检查。只撤栏杆复查会让停点从 5.9375 提前到 5.5，漏切侧翼木板。只撤整面预检会切掉受保护刃尖对面的木板。契约和服务端各退出 1，字节还原后退出 0。旧水弹模板单撤也触发服务端越界断言。三次各只失败目标场，恢复后均过 375 项。
+- [首轮撤修](runs/pair-1231/edge-proof-first.log)还遇到水弹猪未命中。小模板只有 224/256 种偏移能保证目标区块运行。[命中及盾牌分别撤回模板](runs/pair-1231/lane-proof.log)时日常契约精确报告对应场地，起点、目标、端点为 256、224、0。每次恢复 902 份输入后均通过。检查水平覆盖与高度要分开。
+- [着色器和实拍反证](runs/pair-1231/fast-proof.log)分别只撤顶点、参数宽度、判图接线时契约退出 1。单换破墙后截图，中央露石仅 8/1568，Gradle 退出 1，恢复 1373/1568 后通过。以上为反证样本，最终实拍露石 1288/1568。
+
+---
 
 # HANDOFF · 沙暴纯沙尘｜2026-12-31
 
