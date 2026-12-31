@@ -2,6 +2,7 @@ package com.azhi.mushoku.magic.runtime;
 
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.core.SpellProgress;
+import com.azhi.mushoku.magic.core.WaterBallFlight;
 import com.azhi.mushoku.registry.ModItems;
 import com.azhi.mushoku.registry.ModCreativeTabs;
 import net.minecraft.world.item.CreativeModeTab;
@@ -265,10 +266,22 @@ public class PlayerSpellGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "gametest_empty")
+    // GameTest guarantees entity ticking only in chunks intersecting its template.
+    // The old 3x3 arena could leave the target three blocks south outside the entity index.
+    private static BlockPos waterLane(GameTestHelper h) {
+        var origin = h.absolutePos(new BlockPos(1, 12, 1));
+        for (int distance : new int[]{0, 3, (int) WaterBallFlight.RANGE}) {
+            var pos = origin.above().south(distance);
+            h.assertTrue(h.getBounds().contains(Vec3.atCenterOf(pos)) && h.getLevel().isPositionEntityTicking(pos),
+                    "Water Ball lane outside the ticking template at distance " + distance + ": " + pos);
+        }
+        return origin;
+    }
+
+    @GameTest(template = "gametest_exodus")
     public static void shieldBlockCountsOnce(GameTestHelper h) {
         var p = player(h);
-        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 14, 1))));
+        p.setPos(Vec3.atBottomCenterOf(waterLane(h)));
         p.setYRot(0); p.setXRot(0);
         var target = EntityType.ZOMBIE.create(h.getLevel());
         target.setPos(p.position().add(0, 0, 3));
@@ -294,21 +307,22 @@ public class PlayerSpellGameTests {
         h.succeed();
     }
 
-    @GameTest(template = "gametest_empty")
+    @GameTest(template = "gametest_exodus")
     public static void hitMissAndWallEachSettleOnce(GameTestHelper h) {
         var p = player(h);
         var level = h.getLevel();
         SpellTestContent.prepareCaster(p);
         SpellCommands.grant(p, SpellData.catalog().find(Spell.WATER));
         PlayerMana.set(p, 37);
-        var origin = h.absolutePos(new BlockPos(1, 12, 1));
+        var origin = waterLane(h);
         for (int stage = 0; stage < 3; stage++) {
             p.setPos(Vec3.atBottomCenterOf(origin));
             p.setYRot(0); p.setYHeadRot(0); p.setXRot(0);
             var pig = EntityType.PIG.create(level);
             if (stage == 1) {
                 pig.setPos(p.position().add(0, 1, 3));
-                level.addFreshEntity(pig);
+                h.assertTrue(level.addFreshEntity(pig) && level.getEntity(pig.getId()) == pig,
+                        "Water Ball target absent from entity index at " + pig.blockPosition());
             }
             if (stage == 2) {
                 p.setPos(p.position().add(0, 0, 0.45));
