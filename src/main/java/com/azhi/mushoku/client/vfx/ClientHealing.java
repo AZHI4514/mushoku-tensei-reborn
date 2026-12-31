@@ -103,7 +103,16 @@ public final class ClientHealing extends RenderType {
                 centre = FirstPersonCastEffects.projectedWorldPalm(event, partial).subtract(eye);
             } else if (target != null) {
                 centre = target.getPosition(partial).add(0, target.getBbHeight() * .55, 0).subtract(eye);
-                centre = centre.subtract(centre.normalize().scale(target.getBbWidth() * .48));
+                var towards = centre.normalize();
+                double front = target.getBbWidth() * .48;
+                if (hit.fullHeal()) {
+                    // Snouts extend past the collision box. Keep the glow on the visible surface,
+                    // including steep views, without moving it through a nearby camera.
+                    double surface = .9 * target.getBbWidth() * towards.horizontalDistance()
+                            + .55 * target.getBbHeight() * Math.abs(towards.y);
+                    front = Math.min(surface, centre.length() * .65);
+                }
+                centre = centre.subtract(towards.scale(front));
             } else {
                 centre = hit.centre().subtract(eye);
                 if (hit.target() < 0) centre = centre.add(0, .32, 0).subtract(centre.normalize().scale(.7));
@@ -112,6 +121,7 @@ public final class ClientHealing extends RenderType {
             if (hit.fullHeal()) {
                 // Hold the light against the patient, then let it fall away in place.
                 double size = first ? .28 : target == null ? .9 : Math.clamp(target.getBbHeight() * .64, .72, 1.35);
+                if (!first) size = Math.min(size, centre.length() * .42);
                 double fade = 1 - smooth((age - 5) / (Healing.BLOOM - 5));
                 brush.radiance(centre, size * (1.12 - .24 * smooth(age / Healing.BLOOM)), fade, age);
             } else {

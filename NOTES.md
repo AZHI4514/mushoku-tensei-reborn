@@ -6,6 +6,16 @@ D:/Develop/mtr-ex-healing 独立分支 feature/ex-healing，基于 main@4b9f814b
 
 ### 本支进度
 
+- 光效反证｜新判图保留，仅在隔离副本换回 b21d7a4 的 ClientHealing。实拍仍成功结算三次，[脸部 0/3000，Gradle 退出 1](runs/ex/light-red.log)。还原 910 份输入后正在本支复验。
+
+- 反证已验｜[单撤回固定 6 点](runs/ex/full-red.log)时自己、他人、怪物 3 场准确失败，另 2 场通过。恢复 910 份输入后[5/5](runs/ex/full-green.log)通过。[新成品契约](runs/ex/jar.log)已过。
+
+- 已验｜[29 本只读书和基础授术](runs/ex/covers.log)、[29 张封面与成品比对](runs/ex/covers-pixels.log)、[中英及生存共 59 份悬停](runs/ex/tooltips-pixels.log)通过。书架第 28 格中级，回满、5 格、5 分钟和 12 魔。
+
+- 隔离反证｜[旧森林驱动、错末句、旧剩余数、漏咒文配色、两级串档、小数回填缺口](runs/ex/proof.log)分别命中检查。旧差值只回到 47.299995。各还原 910 份输入后复验通过。
+
+- 实机首拍 b21d7a4｜[三模式结算通过但判图失败](runs/ex/healing-fixed.log)，猪头遮住亮芯，中央只有 174 个高亮像素。中级改为按视线和体形前移，限制近景大小；初级和植物不变。补固定脸部与消退帧差分。待单撤验证。
+
 - 独立服已验｜[380/380](runs/ex/games.log)通过，其中中级治愈新增 5 场。首次临时运行目录缺 server.properties，服务端写出默认配置并正常退出。
 
 - 实拍初次未启动｜[ForestCheck 仍用旧两参数入口](runs/ex/healing.log)。已同步三参数并加日常契约，待隔离只撤调用、命中契约再还原。编译失败不算反证。

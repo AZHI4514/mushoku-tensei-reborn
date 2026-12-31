@@ -72,6 +72,16 @@ def verify(directory):
         pulse, sparks, after = [light(name + "-" + stage, area) for stage in ("flash", "stars", "after")]
         print(name, "palm", charge, "flash", pulse, "stars", sparks, "after", after)
         if ex and name != "tree":
+            # Light around a dark silhouette can pass a broad colour count. In this fixed
+            # shot the pig faces the player. Measure the face against the same area after fading.
+            if name == "other":
+                face = (450, 330, 510, 380)
+                def greens(stage):
+                    return frame("other-" + stage).crop(face).getchannel("G").tobytes()
+                lit = sum(now > then + 60 for now, then in zip(greens("flash"), greens("after")))
+                print("Ex Healing pig face", lit, "/ 3000 pixels")
+                if lit < 1200:
+                    raise SystemExit("Ex Healing contact light obscured by the target")
             # Local, steady contact light fades without the beginner's field of rising stars.
             if charge < 500 or pulse < 1200 or not pulse > sparks > 100 or after >= 150:
                 raise SystemExit("Missing Ex Healing glow or failed fade at " + name)

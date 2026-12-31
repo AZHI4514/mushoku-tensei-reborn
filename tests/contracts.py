@@ -2167,6 +2167,10 @@ def check_healing(root: Path, source: Path, assets: Path, data: Path) -> list[st
     driver = re.sub(r"\s+", "", forest.read_text(encoding="utf-8")) if forest.is_file() else ""
     if "repaired=HealingCast.cast(p,SpellMode.TREE,false);" not in driver:
         errors.append("ForestCheck 接树驱动须按当前签名调用初级治愈")
+    task = (root / "dev/healing/check.gradle").read_text(encoding="utf-8")
+    if not all(term in task for term in ("'exHealing'", "'mushoku.healing.ex'", "dev/healing/verify.py",
+                                         "pixels.result.get().exitValue", "Ex Healing pixel check failed")):
+        errors.append("中级治愈实拍须自动检查目标表面亮度并传递失败")
     return errors
 
 
