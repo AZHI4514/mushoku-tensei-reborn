@@ -2,7 +2,11 @@
 
 ## 当前
 
-本地 main@7db6736b，候选 C:/Users/AZHI/mtr-five-1231。以下五支和上次交接均为各自交付时点记录。
+**五支已合入本地 main，未推送。** [快进](runs/five-1231/fast-forward.log) 7db6736b → 6984a35e。产品逻辑 870ea833，取帧 53c899f7，双语提示 64226ac3。五支、冲突、交互和单撤证据见[四栏交接](HANDOFF.md)。无待裁决玩法。
+
+- 主树已验｜[三套运行参数重新生成](runs/five-1231/main-release.log)、[源码契约](runs/five-1231/main-contracts.log)、[构建和资源](runs/five-1231/main-build.log)、[包契约](runs/five-1231/main-jar.log)通过。[单测 239/239](runs/five-1231/main-audit.log)、[独立服 366/366](runs/five-1231/main-games.log)和[仅加载成品的本机专用服](runs/five-1231/main-jar-server.log)通过。
+- [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar)｜SHA-256 `be40e1d4c0845eb94a03b3a48c6730794a4c52d764b1a5e9c30c0ca5f84e3b1f`。389 个类和 225 个资源与主树输出逐字节相同。对比候选包只差 12 份文本换行。[发行包、语言资源和运行参数核对](runs/five-1231/handoff-audit.log)通过。28 术、28 本书，双端同版。
+- 本批完成｜[五支及原草稿核对](runs/five-1231/pre-main.log)。合并技能与清单已更新，原工作保留。12 组客户端取自候选树，最后的翻译修复另验。未进个人世界，未验公网多人、其他第三方模组及外置光影。下方过程按时间倒序记录当时状态。
 
 ### 本批过程
 
