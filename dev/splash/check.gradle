@@ -1,11 +1,19 @@
 // .\gradlew.bat --offline --project-cache-dir .gradle/splashCheck -I dev/splash/check.gradle runClient
 // Runs the Pillow and NumPy check on the same captures. Replay with python dev/splash/verify_frames.py runs/splashCheck/<run>
 allprojects { project ->
-    layout.buildDirectory.set(file('build/splashCheck'))
-    def run = file("runs/splashCheck/${UUID.randomUUID()}")
+    // -PsplashReturn=<successful run UUID> reopens only a disposable copy of that fixture.
+    def previous = providers.gradleProperty('splashReturn').orNull
+    if (previous != null && UUID.fromString(previous).toString() != previous)
+        throw new GradleException('Expected a splashCheck run UUID')
+    def observer = providers.gradleProperty('splashObserver').isPresent()
+    if (previous && observer) throw new GradleException('Choose either return or observer')
+    def mode = previous ? 'splashReturn' : observer ? 'splashObserver' : 'splashCheck'
+    layout.buildDirectory.set(file("build/$mode"))
+    def run = file("runs/$mode/${UUID.randomUUID()}")
     def report = new File(run, 'result.txt')
     afterEvaluate {
-        sourceSets.main.java.srcDir(file('dev/splash/java'))
+        def driver = previous ? 'return' : observer ? 'observer' : 'java'
+        sourceSets.main.java.srcDir(file("dev/splash/$driver"))
         tasks.named('jar') { doFirst { throw new GradleException('Splash check is development only') } }
         neoForge.runs.client {
             gameDirectory = run
@@ -15,6 +23,23 @@ allprojects { project ->
         tasks.named('runClient') {
             doFirst {
                 run.mkdirs()
+                if (previous) {
+                    def input = file("runs/splashCheck/$previous")
+                    def save = new File(input, 'saves/Splash')
+                    if (!new File(input, 'result.txt').getText('UTF-8').startsWith('PASS ') ||
+                            !new File(save, 'level.dat').isFile())
+                        throw new GradleException("Incomplete splashCheck fixture $input")
+                    project.copy {
+                        from save
+                        exclude 'session.lock'
+                        into new File(run, 'saves/Splash')
+                    }
+                    project.copy {
+                        from new File(input, 'frames.txt')
+                        into run
+                    }
+                    println "Reopen copy $previous in $run"
+                }
                 new File(run, 'options.txt').setText('''version:3955
 lang:zh_cn
 onboardAccessibility:false
@@ -34,14 +59,15 @@ fullscreen:false
                 def result = report.getText('UTF-8').trim()
                 println result
                 if (!result.startsWith('PASS ')) throw new GradleException("Splash failure in $report")
-                def pixels = project.providers.exec {
+                def verifier = previous ? 'verify_return.py' : observer ? 'verify_observer.py' : 'verify_frames.py'
+                def check = project.providers.exec {
                     ignoreExitValue = true
-                    commandLine 'python', file('dev/splash/verify_frames.py').absolutePath, run.absolutePath
+                    commandLine 'python', file("dev/splash/$verifier").absolutePath, run.absolutePath
                 }
-                println pixels.standardOutput.asText.get()
-                if (pixels.result.get().exitValue != 0) {
-                    println pixels.standardError.asText.get()
-                    throw new GradleException("Splash pixel check failed in $run")
+                println check.standardOutput.asText.get()
+                if (check.result.get().exitValue != 0) {
+                    println check.standardError.asText.get()
+                    throw new GradleException("Splash $verifier failed in $run")
                 }
             }
         }

@@ -12,4 +12,4 @@
 - WHEN 准星命中 32 格内的地面或实体 SHALL 浸湿半径 6 格内可见的其他玩家和生物，排除旁观者。墙挡水，落空不扣魔。
 - WHEN 发动冰结领域 SHALL 先放置湿身实体所在的冰列。其余位置仍按正常速度扩散。挖开的冰列不得再次封住，保留领域保护、救援、冻伤与保暖。
 - WHEN 冰击或冰霜刃命中仍有水膜的生物或玩家 SHALL 额外定身 40 tick。干目标保持原行为，不新增冰块或伤害。
-- 参考 D:/BlockbenchAssets/magic_animate_effect/Water_Splash.webp，512×288，91 帧，3.83 秒。仅取时序、颜色与流动特征。orbital-laser@bd5351c 的 mod/shaders/tsunami.wgsl 适配水面与泡沫，保留 MIT。
+- 参考 Water_Splash.webp，512×288，91 帧，3.83 秒，当前位于 D:/BlockbenchAssets/magic_animate_effect/done/。仅取时序、颜色与流动特征。orbital-laser@bd5351c 的 mod/shaders/tsunami.wgsl 和 strike.wgsl 用于浪形和泡沫，保留 MIT。
