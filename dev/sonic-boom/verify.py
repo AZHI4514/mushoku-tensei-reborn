@@ -41,24 +41,20 @@ def ring(mask):
 def flight(root):
     # Position packets can precede the visible front. Choose from the same 4–6 block
     # interval as the driver, and use the very same image to verify the cooldown.
-    candidates, near = [], []
+    near = []
     for row in (root / "samples.txt").read_text(encoding="utf8").splitlines():
         if "distance=" not in row or "FIRST_PERSON" not in row:
             continue
         frame, tick = map(int, row.split()[:2])
         distance = float(row.split("distance=")[1].split()[0])
-        if 125 < tick < 315 and distance <= 10:
+        if 125 < tick < 315 and 4 <= distance <= 6 and row.endswith(" flight"):
             path = root / f"front-{frame}.png"
             mask = air(read(path))
-            score = ring(mask)
-            candidates.append((*score, path.name))
-            if 4 <= distance <= 6 and row.endswith(" flight"):
-                near.append((score, int(mask[50:395, 65:900].sum()), path))
+            near.append((ring(mask), int(mask[50:395, 65:900].sum()), path))
     if not near:
         raise AssertionError("Missing 4–6 block first-cast flight samples")
-    coverage, count, radius, label = max(candidates)
-    selected = max(near)[-1]
-    print(f"{label} pressure ring {coverage}/32 sectors, {count} px, radius {radius}, flight={selected.name}")
+    (coverage, count, radius), _, selected = max(near)
+    print(f"{selected.name} pressure ring {coverage}/32 sectors, {count} px, radius {radius}")
     return read(selected), coverage
 
 

@@ -1441,8 +1441,9 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
         errors.append("真空波正面波形需保留同一刻内的连续帧，不能只拍每刻第一帧")
 
     if not all(token in wind_pixels for token in ('4 <= distance <= 6 and row.endswith(" flight")',
-            'frames["flight"], coverage = flight(root)', 'selected = max(near)', 'ring(mask)')):
-        errors.append("真空波飞行像素和 HUD 须从首发 4 至 6 格的连续帧取证，不能固定读取最早的 flight.png")
+            'frames["flight"], coverage = flight(root)', 'near.append((ring(mask),',
+            '(coverage, count, radius), _, selected = max(near)', 'return read(selected), coverage')):
+        errors.append("真空波的环形波面、亮度与 HUD 须取自首发 4 至 6 格的同一帧")
 
     if ("file('dev/sonic-boom/verify.py').absolutePath, run.absolutePath" not in wind_launch
             or not re.search(r"if\s*\(pixels\.result\.get\(\)\.exitValue != 0\)\s*\{[^}]*throw new GradleException",
