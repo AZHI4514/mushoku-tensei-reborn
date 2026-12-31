@@ -2,7 +2,7 @@
 
 ## 当前
 
-**冰枪已实装并通过分层验收。** 独立工作树 `C:/Users/AZHI/mtr-ice-lance`，分支 `feature/ice-lance`，基线 `main@4b9f814b`。严禁自行合并或推送。下一步仅做交付差异和冲突预检。此前集成均为历史。
+**冰枪已实装并通过分层验收。** 独立工作树 `C:/Users/AZHI/mtr-ice-lance`，分支 `feature/ice-lance`，基线 `main@4b9f814b`。严禁自行合并或推送。功能提交 `6b9f0e7c`，已完成[交付差异和冲突预检](runs/lance/preflight.log)。无待裁决项，等用户后续指示。此前集成均为历史。
 
 - [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [玩家说明](README.md) · [规格](docs/specs/2026-12-31-ice-lance.md) · [裁决与咒文](RULES.md) · [四栏交接](HANDOFF.md)
 - [验收对照](runs/lance/evidence.png) · [真实施法记录](runs/iceLanceCheck/5780fbf7-c541-424c-8f69-2d5011d52d65/frames.txt) · [枪尖判图](runs/lance/live-replay.log) · [实际 K 面板](runs/panelCheck/3d6083dd-b8df-4a73-aa47-3495d6d98ee1/MagicPanel.png) · [书页](runs/panelCheck/3d6083dd-b8df-4a73-aa47-3495d6d98ee1/PrimerScreen.png)
@@ -11,6 +11,8 @@
 - 已验｜[UI](runs/lance/panel.log)、[冰枪 36 组介绍](runs/lance/pages2.log)、[29 封面](runs/lance/cover-pixels.log)、[59 悬停](runs/lance/hover-final.log)通过。原图保留在本树 runs 下。
 - 反证｜[单次伤害独立服](runs/lance/once-summary.log)、[文案与双档咒文](runs/lance/proof.log)、[悬停误排](runs/lance/pixel-proof.log)、[楼板投影与错帧](runs/lance/projection-proof.log)、[额外快速检查](runs/lance/guard-proof.log)均先命中原断言再复原通过。
 - 未验｜公网多人、独立旁观客户端、第三方领地与光影。未进入个人世界。下面按倒序记录实施过程，失败条目保留诊断。
+
+- 已预检｜相对本地 main@4b9f814b 改 45 个路径，merge-tree 无冲突，结果树等于本支。主树既有两份未提交设定无交叉。未合并、未推送。
 
 ### 本支过程
 
