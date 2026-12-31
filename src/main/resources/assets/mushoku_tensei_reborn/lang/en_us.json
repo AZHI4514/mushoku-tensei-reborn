@@ -62,7 +62,7 @@
   "item.mushoku_tensei_reborn.spell_book_water_icicle_edge": "Water Magic Textbook · Icicle Edge",
   "spell.mushoku_tensei_reborn.water_icicle_edge": "Icicle Edge",
   "entity.mushoku_tensei_reborn.water_icicle_edge": "Icicle Edge",
-  "ui.mushoku_tensei_reborn.edge_hint": "Hold %s to fire a spinning blade toward your crosshair, cutting one layer of soft blocks for drops.",
+  "ui.mushoku_tensei_reborn.edge_hint": "Hold %s to fire a spinning blade toward your crosshair that cuts through blocks you can harvest by hand and shatters when blocked.",
   "ui.mushoku_tensei_reborn.icicle_hint": "Hold %s to fire seven large icicles at once and blast blocks without fire.",
 
   "tooltip.mushoku_tensei_reborn.rise_cap": "Rise cap",

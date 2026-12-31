@@ -95,8 +95,10 @@ public final class EdgeCheck {
                     var state = (x % 5 == 0 && y != 1 || y == 5) ? Blocks.DARK_OAK_LOG : Blocks.SPRUCE_PLANKS;
                     level.setBlockAndUpdate(base.offset(x, y, 16), state.defaultBlockState());
                 }
-                for (int x = -4; x <= 4; x++)
-                    level.setBlockAndUpdate(base.offset(x, 3, 12), Blocks.BIRCH_PLANKS.defaultBlockState());
+                // The rising blade crosses four adjacent rows, then the facade flush against stone.
+                for (int x = -4; x <= 4; x++) for (int z = 12; z <= 15; z++)
+                    level.setBlockAndUpdate(base.offset(x, z == 15 ? 4 : 3, z),
+                            (z == 14 ? Blocks.GLASS : Blocks.BIRCH_PLANKS).defaultBlockState());
                 for (int x = -7; x <= 7; x++)
                     level.setBlockAndUpdate(base.offset(x, 4, 17), Blocks.STONE.defaultBlockState());
                 PlayerMana.setCap(player, 100);
@@ -128,11 +130,15 @@ public final class EdgeCheck {
                 var level = server.overworld();
                 broken = true;
                 for (int x = -4; x <= 4; x++) {
-                    var cell = level.getBlockState(base.offset(x, 3, 12));
-                    broken &= Math.abs(x) <= 2 ? cell.isAir() : cell.is(Blocks.BIRCH_PLANKS);
-                    broken &= !level.getBlockState(base.offset(x, 4, 16)).isAir();
+                    for (int z = 12; z <= 15; z++) {
+                        var cell = level.getBlockState(base.offset(x, z == 15 ? 4 : 3, z));
+                        broken &= Math.abs(x) <= 2 ? cell.isAir() : cell.is(z == 14 ? Blocks.GLASS : Blocks.BIRCH_PLANKS);
+                    }
+                    var face = level.getBlockState(base.offset(x, 4, 16));
+                    broken &= Math.abs(x) <= 2 ? face.isAir() : face.is(Blocks.SPRUCE_PLANKS);
+                    broken &= level.getBlockState(base.offset(x, 4, 17)).is(Blocks.STONE);
                 }
-                drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(base.offset(0, 3, 12)).inflate(5),
+                drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(base.offset(0, 3, 14)).inflate(6),
                         e -> e.getItem().is(Items.BIRCH_PLANKS)).stream().mapToInt(e -> e.getItem().getCount()).sum();
                 level.setBlockAndUpdate(base.above(4), Blocks.STONE.defaultBlockState());
                 var player = server.getPlayerList().getPlayer(id);
@@ -152,7 +158,7 @@ public final class EdgeCheck {
             });
         }
         if (t == 340) {
-            boolean pass = broken && drops == 5 && selected && cooldown && ClientMana.current().orElse(0) == 88
+            boolean pass = broken && drops == 15 && selected && cooldown && ClientMana.current().orElse(0) == 88
                     && VIEWS.containsAll(List.of("cancel", "hand", "third", "flight", "shatter", "after",
                             "side-flight", "side-shatter", "clear"));
             finish(mc, (pass ? "PASS" : "FAIL") + " drops=" + drops + " broken=" + broken + " selection=" + selected
@@ -183,7 +189,7 @@ public final class EdgeCheck {
             var f = edge.aim().forward();
             if (!edge.position().closerThan(expected, .002)
                     || edge.distance() > 0 && !direction.closerThan(new Vec3(f.x(), f.y(), f.z()), .0001)
-                    || shatter && Math.abs(edge.distance() - 15.5 * Math.hypot(1, .16)) > .001) {
+                    || shatter && Math.abs(edge.distance() - (side ? 15.5 : 16.5) * Math.hypot(1, .16)) > .001) {
                 finish(mc, "FAIL tilted edge " + edge.position() + " vs " + expected + " " + edge.distance() + " " + f);
                 return;
             }

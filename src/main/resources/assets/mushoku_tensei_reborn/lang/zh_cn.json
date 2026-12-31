@@ -62,7 +62,7 @@
   "item.mushoku_tensei_reborn.spell_book_water_icicle_edge": "水魔术教科书 · 冰霜刃",
   "spell.mushoku_tensei_reborn.water_icicle_edge": "冰霜刃",
   "entity.mushoku_tensei_reborn.water_icicle_edge": "冰霜刃",
-  "ui.mushoku_tensei_reborn.edge_hint": "按住 %s 沿准星掷出旋刃，切开单层软块并掉落物品。",
+  "ui.mushoku_tensei_reborn.edge_hint": "按住 %s 沿准星掷出旋刃，连续切开徒手可采的方块，受阻时整刃碎裂。",
   "ui.mushoku_tensei_reborn.icicle_hint": "按住 %s 齐射七枚大冰锥，爆炸破块不生火。",
 
   "tooltip.mushoku_tensei_reborn.rise_cap": "升起上限",
