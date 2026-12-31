@@ -1,3 +1,21 @@
+# HANDOFF · 强风｜2026-12-31
+
+## 当前状态
+
+本地 main@4b9f814b 的独立树 D:/Develop/mtr-wind-blast，feature/wind-blast 开发中，裁决已齐。
+
+## 已改文件
+
+看 NOTES 顶部进度及本支差异。
+
+## 待办
+
+依强风规格与计划完成，禁止合并。
+
+## 踩过的坑
+
+主树有既存设定改动。orbital-laser 同版本副本在 D:/Develop/mtr-sandstorm/runs/sand/orbital-laser，只读 MIT 部分。
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

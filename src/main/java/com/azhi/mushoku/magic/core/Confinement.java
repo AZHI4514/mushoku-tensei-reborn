@@ -23,8 +23,9 @@ public final class Confinement {
 
     private Confinement() {}
 
-    /** The four elemental schools form the attack category. Rank alone cannot unseal. */
+    /** Utility spells never unseal a barrier, even with a rank override. */
     public static boolean breakingAttack(Spell spell) {
+        if (Spell.WIND_BLAST.equals(spell.effect())) return false;
         if (spell.rank().compareTo(Spell.Rank.KING) < 0) return false;
         return switch (spell.school()) {
             case WATER, FIRE, WIND, EARTH -> true;

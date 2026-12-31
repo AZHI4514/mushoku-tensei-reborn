@@ -7,6 +7,7 @@ import com.azhi.mushoku.magic.core.Flood;
 import com.azhi.mushoku.magic.core.fire.FireRing;
 import com.azhi.mushoku.magic.core.fire.HeatHand;
 import com.azhi.mushoku.magic.core.SonicBoom;
+import com.azhi.mushoku.magic.core.WindBlast;
 import com.azhi.mushoku.magic.core.fire.FlameSlice;
 import com.azhi.mushoku.magic.core.SpellMode;
 import com.azhi.mushoku.client.ui.MagicUi;
@@ -42,6 +43,7 @@ public final class ClientChant {
     private static final ResourceLocation WATER_EFFECT = ResourceLocation.parse(Spell.WATER_EFFECT);
     private static final ResourceLocation HEAT_EFFECT = ResourceLocation.parse(Spell.HEAT_HAND);
     private static final ResourceLocation HEALING_EFFECT = ResourceLocation.parse(Spell.HEALING);
+    private static final ResourceLocation WIND_BLAST = ResourceLocation.parse(Spell.WIND_BLAST);
     private static final ResourceLocation BOOM_EFFECT = ResourceLocation.parse(Spell.SONIC_BOOM);
     private static final ResourceLocation SLICE_EFFECT = ResourceLocation.parse(Spell.FLAME_SLICE);
     private static final ResourceLocation BLAST_EFFECT = ResourceLocation.parse(Spell.SONIC_BLAST);
@@ -91,6 +93,7 @@ public final class ClientChant {
             if (EARTH_EFFECTS.contains(effect)) return CastingPose.earth(age, clock.duration());
             if (BLIZZARD_EFFECT.equals(effect)) return CastingPose.blizzard(age, clock.duration());
             if (HEAT_EFFECT.equals(effect)) return HeatHand.gather(age, clock.duration());
+            if (WIND_BLAST.equals(effect)) return WindBlast.pose(age, clock.duration());
             if (BOOM_EFFECT.equals(effect)) return SonicBoom.pose(age, clock.duration());
             if (SLICE_EFFECT.equals(effect)) return FlameSlice.pose(age, clock.duration());
             if (BURNING_PLACE_EFFECT.equals(effect))
@@ -238,6 +241,11 @@ public final class ClientChant {
     public static boolean healing(Player player) {
         var motion = CASTERS.get(player.getId());
         return motion != null && player.level() == level && HEALING_EFFECT.equals(motion.effect());
+    }
+
+    public static boolean windBlast(Player player) {
+        var motion = CASTERS.get(player.getId());
+        return motion != null && !motion.releasing() && WIND_BLAST.equals(motion.effect());
     }
 
     public static boolean sonicBoom(Player player) {

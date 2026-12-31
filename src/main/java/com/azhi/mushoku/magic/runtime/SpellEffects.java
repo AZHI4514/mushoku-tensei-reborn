@@ -30,6 +30,7 @@ public final class SpellEffects {
         register(Spell.LANCE_EFFECT, PlayerChants::activateLance);
         register(Spell.HEAT_HAND, HeatHandCast::activate);
         register(Spell.SONIC_BOOM, SonicBoomEntity::launch);
+        register(Spell.WIND_BLAST, WindBlastCast::activate);
         register(Spell.FLAME_SLICE, FlameSliceEntity::launch);
         register(Spell.FLAMETHROWER, FlamethrowerEntity::launch);
         register(Spell.STONE_CANNON, StoneCannonEntity::launch);

@@ -27,6 +27,7 @@ public final class PanelChants {
         check(Spell.FORTRESS, null, 3, 240);
         check(Spell.HEAT_HAND, null, 3, 100);
         check(Spell.SONIC_BOOM, ModEntities.SONIC_BOOM.get().getDescriptionId(), 3, 160);
+        check(Spell.WIND_BLAST, null, 3, 160);
         check(Spell.FLAME_SLICE, ModEntities.FLAME_SLICE.get().getDescriptionId(), 3, 100);
         check(Spell.STONE_CANNON, ModEntities.STONE_CANNON.get().getDescriptionId(), 3, 160);
         check(Spell.PILLAR, ModEntities.EARTH_PILLAR.get().getDescriptionId(), 3, 160);

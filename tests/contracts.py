@@ -133,6 +133,64 @@ def check_slice_recording(root: Path) -> list[str]:
     return []
 
 
+def check_wind_blast(root: Path, source: Path, data: Path, assets: Path) -> list[str]:
+    """Protect the independent mobility spell when merging other wind spells and their probes."""
+    def compact(path):
+        raw = path.read_text(encoding="utf-8")
+        return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], raw))
+
+    errors = []
+    try:
+        name = "wind_wind_blast"
+        spell = json.loads((data / f"spell/{name}.json").read_text(encoding="utf-8"))
+        if spell != dict(id=f"{MOD_ID}:{name}", name=f"spell.{MOD_ID}.{name}", school="wind",
+                         rank="intermediate", mana=12, chant_ticks=160, recovery_ticks=10,
+                         activation="chant", effect=f"{MOD_ID}:{name}"):
+            errors.append("强风应为耗魔 12 的风系中级自用术")
+        words = json.loads((assets / f"chant/{name}.json").read_text(encoding="utf-8"))
+        if ("".join(line["zh"] for line in words) != "疾风啊，聚于吾身之后。送吾乘风而起。强风！"
+                or words[-1]["stress"] != "Wind Blast!"):
+            errors.append("强风须保留裁定的原创咒文和末句术名")
+        paper = compact(source / "client/ui/PaperScreen.java")
+        art = (assets / f"textures/gui/magic/{name}.png").read_bytes()
+        if ('WIND_BLAST_ART=art("wind_wind_blast")' not in paper or "caseSpell.WIND_BLAST->WIND_BLAST_ART;" not in paper
+                or art[16:24] != (96).to_bytes(4, "big") * 2):
+            errors.append("强风书页、K 与 HUD 须绑定独立 96 像素插画")
+        stats = compact(source / "client/ui/BookEffects.java").partition("caseSpell.WIND_BLAST->")[2].partition(";")[0]
+        if not all(item in stats for item in ('blocks("dash_distance",WindBlast.DISTANCE)',
+                                              'blocks("dash_height",WindBlast.HEIGHT)',
+                                              'field("fall_from",text("last_launch"),RANGE)')):
+            errors.append("强风悬停须有平冲、直上和最新跌落起点")
+        cast = compact(source / "magic/runtime/WindBlastCast.java")
+        if not all(key in cast for key in ("player.resetFallDistance();", "FLIGHTS.put(player,newLaunch(player.getY(),",
+                                           "player.hurtMarked=true;", "WindGust.send(player,aim);",
+                                           "event.setDistance(WindBlast.remainingFall(")):
+            errors.append("强风须同步自身推力与背后阵风，最新施放替换起点并只减免实际升高")
+        chants = compact(source / "magic/runtime/PlayerChants.java")
+        abort = chants.partition("voidabortAll(ServerPlayerplayer){")[2].partition("}")[0]
+        if "WindBlastCast.clear(" in abort or "WindBlastCast.clear(player);" not in chants:
+            errors.append("离场时清理强风，后续咏唱被打断时须保留前次升空保护")
+        probe = root / "dev/wind-blast"
+        driver = compact(probe / "java/WindBlastCheck.java")
+        # The client caches the last pitch sent. A forced teleport can reset only the server's
+        # aim if the driver holds -90 without sending a fresh turn on the high platform.
+        pitch = driver.partition("p.setXRot(")[2].partition("?")[0]
+        windows = [(int(a), int(b)) for a, b in re.findall(r"world>=(\d+)&&world<(\d+)", pitch)]
+        if (any(a <= 555 < b for a, b in windows) or not any(a <= 586 < 621 < b for a, b in windows)
+                or "event.gust.axis().y>.999" not in driver):
+            errors.append("强风救坠实机传送前须回正，再仰视并核对服务端发动方向")
+        stage = driver.partition("case555->")[2].partition("stage(mc,16,")[0]
+        if "if(!FOLLOW_UP){" not in stage or "lowerHealth==17" not in stage.partition("if(!FOLLOW_UP){")[2].partition("}")[0]:
+            errors.append("强风定向救坠不能断言跳过的六格落差，完整验收仍须检查 17 血")
+        hook = (probe / "check.gradle").read_text(encoding="utf-8")
+        if (not (probe / "verify.py").is_file() or "file('dev/wind-blast/verify.py').absolutePath, run.absolutePath" not in hook
+                or "pixels.result.get().exitValue != 0" not in hook):
+            errors.append("强风 runClient 须对本次截图判图并传回失败")
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as exc:
+        errors.append(f"无法核对强风 {exc}")
+    return errors
+
+
 def check_sonic_boom(source: Path, data: Path, assets: Path) -> list[str]:
     errors = []
     name = "wind_sonic_boom"
@@ -192,9 +250,9 @@ def check_sonic_boom(source: Path, data: Path, assets: Path) -> list[str]:
             return re.sub(r"\s+", "", JAVA_NON_CODE.sub(lambda m: "" if m[0].startswith("/") else m[0], raw))
 
         shared = wind_code("SonicWaveRenderer")
-        if ("if(!ClientChant.sonicBlast(player)&&!ClientChant.sonicBoom(player))continue;" not in shared
+        if ("if(!ClientChant.sonicBlast(player)&&!ClientChant.sonicBoom(player)&&!ClientChant.windBlast(player))continue;" not in shared
                 or "draw(mc,center,axis,radius,p*ClientChant.duration(player),smooth(p*3),first,0)" not in shared):
-            errors.append("真空波和爆音冲击波须共用掌前凝聚，均由本术咏唱触发")
+            errors.append("真空波、爆音冲击波和强风须共用掌前凝聚，均由本术咏唱触发")
         if ('fromNamespaceAndPath(Mushoku.MOD_ID,"sonic_blast")' not in shared
                 or 'shader.setSampler("SceneDepth",' not in shared or 'shader.setSampler("Cover",' not in shared):
             errors.append("两种风术须共用带场景深度和遮挡的爆音冲击波着色器")
@@ -558,6 +616,7 @@ DESCRIPTION_HINTS = {
     "STONE_CANNON": "stone_cannon_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
+    "WIND_BLAST": "wind_blast_hint",
     "EXODUS": "exodus_hint", "FLAME_SLICE": "flame_slice_hint", "HEAT_HAND": "heat_hand_hint", "FLAMETHROWER": "flamethrower_hint",
     "SANDSTORM": "sandstorm_hint",
     "HEALING": "healing_hint", "FIREBALL": "fireball_hint", "HEDGEHOG": "hedgehog_hint", "CONFINEMENT": "confinement_hint",
@@ -740,6 +799,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "water_ice_smash",
     "water_icicle_break",
     "wind_sonic_boom",
+    "wind_wind_blast",
     "wind_sonic_blast",
     "earth_rock_bullet",
     "water_icicle_edge",
@@ -1282,6 +1342,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     if rows.get("冰霜击") != ("12", "7 × 2", "1 秒"):
         errors.append("冰霜击历史设定应为 12 魔、两轮各 7 点；现行齐射按 RULES 另验")
     shipped.append(("真空波", "wind_sonic_boom", "15", "11", "—"))
+    shipped.append(("强风", "wind_wind_blast", "12", "—", "—"))
     # This table checks the archived design. The current 15-point override is tested in SonicBlastTest.
     shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
@@ -1584,6 +1645,7 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
             ("ICICLE_FIELD", "冰结领域", "1 1 32 6 5 24"),
             ("SONIC_BLAST", "爆音冲击波", "15 32 15 40 3 7"),
             ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
+            ("WIND_BLAST", "强风", "8 8"),
             ("ICICLE_EDGE", "冰霜刃", "11 32 5 32"),
             ("FLAME_SLICE", "火断", "5 24 4 25"),
             ("SANDSTORM", "沙暴", "2 23 46 3 2 48 24 12 3 2 48")):
@@ -1815,6 +1877,7 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             ("fire_heat_hand", "HEAT_HAND", "HeatHandCast::activate"),
             ("healing_healing", "HEALING", "PlayerChants::activateHealing"),
             ("wind_sonic_boom", "SONIC_BOOM", "SonicBoomEntity::launch"),
+            ("wind_wind_blast", "WIND_BLAST", "WindBlastCast::activate"),
             ("fire_flame_slice", "FLAME_SLICE", "FlameSliceEntity::launch"),
             ("fire_flamethrower", "FLAMETHROWER", "FlamethrowerEntity::launch"),
             ("wind_sonic_blast", "SONIC_BLAST", "SonicBlastEntity::launch"),
@@ -2463,6 +2526,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("healing_healing", 100, 4),
                                   ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
+                                  ("wind_wind_blast", 160, 3),
                                   ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
                                   ("earth_rock_bullet", 100, 3), ("earth_sandstorm", 400, 8),
@@ -2587,6 +2651,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                 errors.append(f"{path.relative_to(root)} 缺少对应引用 {ref}")
     required_keys = {f"magic.{MOD_ID}.empty_bar", expected['name'], f"key.{MOD_ID}.next_spell", f"itemGroup.{MOD_ID}.main"}
     errors.extend(check_exodus(source, data, assets, root))
+    errors.extend(check_wind_blast(root, source, data, assets))
     errors.extend(check_sonic_boom(source, data, assets))
     errors.extend(check_flame_slice(source, data, assets))
     errors.extend(check_blade_aim(source))
@@ -2900,6 +2965,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         for name in [f"data/{MOD_ID}/spell_threshold/water.json",
                      f"data/{MOD_ID}/spell_threshold/fire.json",
                      f"assets/{MOD_ID}/chant/wind_sonic_boom.json",
+                     f"assets/{MOD_ID}/chant/wind_wind_blast.json",
                      f"data/{MOD_ID}/damage_type/wind.json",
                      "data/minecraft/tags/damage_type/no_knockback.json",
                      "data/minecraft/tags/damage_type/is_projectile.json",
@@ -2960,6 +3026,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         textbook_art = tuple(f"item/spell_book_{spell}" for spell in textbook_ids)
         for art in ("gui/magic/healing_healing", "gui/magic/healing_modes", "gui/magic/spell_modes", "gui/magic/mana", "gui/magic/astrolabe", "gui/magic/paper", "gui/magic/water_cube", "gui/magic/lightning", "gui/magic/bookmark", "gui/magic/schools",
                     "gui/magic/wind_sonic_boom", "gui/magic/wind_sonic_blast",
+                    "gui/magic/wind_wind_blast",
                     "gui/magic/fire_flame_slice", "gui/magic/fire_flamethrower", "gui/magic/fire_heat_hand", "gui/magic/water_ice_smash",
                     "gui/magic/fire_fireball", "entity/fire_fireball",
                     "gui/magic/fire_ex_flame", "entity/fire_ex_flame",
@@ -3059,6 +3126,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
         if (f"{PKG}/client/vfx/WindBladeMesh.class" in names
                 or any(n.startswith(f"assets/{MOD_ID}/shaders/core/sonic_boom.") for n in names)):
             errors.append("正式 JAR 残留真空波旧弧刃资源")
+        for cls in ("magic/core/WindBlast", "magic/runtime/WindBlastCast", "magic/runtime/WindGust",
+                    "client/vfx/ClientWindBlast"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少强风 {cls}")
         for cls in ("magic/runtime/SonicBoomEntity", "magic/core/SonicBoom",
                     "client/vfx/ClientSonicBoom", "client/vfx/SonicWaveRenderer", "client/vfx/SonicWaveRenderer$Cover"):
             if f"{PKG}/{cls}.class" not in names:

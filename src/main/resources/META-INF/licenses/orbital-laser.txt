@@ -21,6 +21,10 @@ cb_ease and cb_grow from mod/shaders/crystalbloom.wgsl at the same revision.
 Healing adapts the disk bloom and meteor head falloff from mod/shaders/strike.wgsl
 at the same revision for the palm and the healing light.
 
+Wind Blast adapts the integrated spin (hu_spin_int), radial velocity profile
+(hu_shape) and angular speed (hu_omega) of mod/shaders/hurricane.wgsl at the
+same revision for a short, locally oriented wake of tapered ribbons.
+
 Sonic Boom shares the Sonic Blast pressure shell and its edge falloff adapted
 from mod/shaders/rod.wgsl at the same revision.
 

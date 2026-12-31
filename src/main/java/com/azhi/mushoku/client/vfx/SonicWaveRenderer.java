@@ -115,7 +115,7 @@ public final class SonicWaveRenderer extends RenderType {
         var eye = camera.getPosition();
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         for (var player : mc.level.players()) {
-            if (!ClientChant.sonicBlast(player) && !ClientChant.sonicBoom(player)) continue;
+            if (!ClientChant.sonicBlast(player) && !ClientChant.sonicBoom(player) && !ClientChant.windBlast(player)) continue;
             if (player.isSpectator() || player.isInvisibleTo(mc.player)) continue;
             double p = ClientChant.progress(player, partial);
             if (p <= .04) continue;

@@ -46,6 +46,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
             Map.entry(Spell.FIREBALL, "5 24 0.5 20 3 0 2.4 144"),
             Map.entry(Spell.HEAT_HAND, "4 5 2 12"),
             Map.entry(Spell.SONIC_BOOM, "11 32 4 40 4"),
+            Map.entry(Spell.WIND_BLAST, "8 8"),
             Map.entry(Spell.FLAME_SLICE, "5 24 4 25"),
             Map.entry(Spell.FLAMETHROWER, "11 16 60 1.2 10"),
             Map.entry(Spell.EX_FLAME, "11 48 2 30 6 6 2"),
@@ -138,7 +139,7 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
         require(rows.get(2).startsWith(TextbookTooltip.text("cost").getString() + " " + entry.mana() + " "), "cost");
         require(colors.containsAll(Set.of(0xB6B6C6, 0x70BEFF, 0xFFD06B, 0x88E5A2)), "missing stat colors");
         if (!Set.of(Spell.LANCE, Spell.FORTRESS, Spell.DEEP_MIST, Spell.CONFINEMENT, Spell.HEAT_HAND, Spell.HEALING,
-                Spell.FLOOD).contains(entry.id()))
+                Spell.FLOOD, Spell.WIND_BLAST).contains(entry.id()))
             require(colors.contains(0xFF817B), "missing damage color");
         int header = rows.indexOf("") + 1;
         require(header >= 6 && header + 4 < rows.size(), "missing effects or timings");
@@ -150,6 +151,12 @@ public final class TooltipCheck extends CreativeModeInventoryScreen {
                 .map(java.util.regex.MatchResult::group).toList();
         require(String.join(" ", values).equals(EFFECTS.get(entry.id())), "wrong effect values " + values);
         // Numeric order alone cannot detect swapped labels, especially when radius and height both equal 4.
+        if (entry.id().equals(Spell.WIND_BLAST)) {
+            require(stats.contains(zh ? "平冲约 8格" : "Dash ≈ 8m")
+                    && stats.contains(zh ? "直上约 8格" : "Rise ≈ 8m")
+                    && stats.contains(zh ? "跌落起点 最近一次发动处" : "Fall from Last launch")
+                    && !colors.contains(0xFF817B), "wrong Wind Blast movement stats " + stats);
+        }
         if (entry.id().equals(Spell.SONIC_BOOM)) {
             require(stats.contains(zh ? "贯穿伤害 11" : "Pierce 11")
                     && stats.contains(zh ? "波宽 4格" : "Width 4m")

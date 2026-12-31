@@ -70,6 +70,7 @@ public final class MagicUi {
             case Spell.FORTRESS -> text("earth_hint", Component.keybind("key.mushoku_tensei_reborn.fortress_mode"), chant);
             case Spell.HEAT_HAND -> text("heat_hand_hint", chant);
             case Spell.SONIC_BOOM -> text("sonic_boom_hint", chant);
+            case Spell.WIND_BLAST -> text("wind_blast_hint", chant);
             case Spell.FLAME_SLICE -> text("flame_slice_hint", chant);
             case Spell.FLAMETHROWER -> text("flamethrower_hint", chant);
             case Spell.BURNING_PLACE -> text("burning_hint", chant);

@@ -1,3 +1,10 @@
+# RULES · 强风｜2026-12-31
+
+- 用户限定从本地 main@4b9f814b 新建 feature/wind-blast，90 轮内留记录，沿用未变证据。修错留检查，隔离撤修命中目标并恢复。仅完整性和冲突预检，禁止合入 main 或推送。旧批次授权不适用。
+- 登记｜风系中级强风 Wind Blast，术与自用效果 wind_wind_blast，教科书 spell_book_wind_wind_blast。按《魔术设定.md》耗魔 12，三档咏唱/冷却 160/10、60/10、6/20 刻。新增服务端到追踪者和本人的 wind_gust 一次性表现包，起手协议不变，双端同版。沿用指令、K、书页、悬停、快捷栏、HUD 与风系练习。无攻击、伤害、推敌、破块和破界判定。
+- 用户裁决｜发动时从身后起风，沿准星快速位移，可直上，平地平冲与直上各约 8 格，取代 5 格与 12 格备选。从最新一次成功发动位置重算跌落，可救坠，只免该次实际升高，剩余正常计算。取代保留前次坠距、累加额度和整次免伤。
+- 用户裁决｜风系无公开咏唱，采用项目原创中英咒文「疾风啊，聚于吾身之后。送吾乘风而起。强风！」，取代只喊术名。设定存档只读。
+
 # RULES · 沙暴和冰霜刃集成｜2026-12-31
 
 - 用户本轮授权核对并修正 fix/sandstorm-dust 与 fix/icicle-edge-survival，保留回归检查，隔离撤修命中错误并恢复验证，更新本机 merge-branch-runtime-repair 后合入本地 main。取代下方两支仅预检的交付限制。未授权推送。新增玩法取舍由用户裁决。
@@ -558,11 +565,11 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 3、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
 | 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
 | 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
-| 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波按生存徒手采收判定，不再使用 `sonic_breakable` 标签 |
+| 风系法术 → 同名效果 | `wind_wind_blast` 强风仅推动施法者，不生成攻击实体。 `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波按生存徒手采收判定，不再使用 `sonic_breakable` 标签 |
 | 土系法术 → 效果 | `earth_fortress` → `earth_fortress`，两种模式共用一个术和土系练习记录。另有 `earth_lance` → `earth_lance`，每次单段抬升。土落弹法术、效果和实体同为 `earth_pillar`。土针鼠同名法术、效果与临时实体 `earth_hedgehog`。石弹同名法术、效果与临时实体 `earth_rock_bullet`，岩炮弹同理为 `earth_stone_cannon`。沙暴同名法术和效果 `earth_sandstorm`，临时场地不存档 |
 | 治愈系法术 → 同名效果 | `healing_healing`，三种模式共用治愈系练习 |
 | 结界系法术 → 同名效果 | `barrier_confinement_barrier`，维度存档 `mushoku_tensei_reborn_confinement_barriers` |
@@ -584,7 +591,7 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。28 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 新玩家未学任何术。29 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
 - 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
@@ -618,6 +625,7 @@
 | `fire_flamethrower` 火焰放射 | 中级 | 12 | 160 / 10 | 16 格、水平 60°、1.2 秒、末端高 10 格，每目标一次 11 点范围火伤，不爆炸、不点燃 |
 | `fire_exodus_flame` 狱炎火弹 | 上级 | 32 | 240 / 20 | 直径 5、射程 80 格，沿途每目标 20 点火伤一次，终点火海半径 10 格 |
 | `wind_sonic_boom` 真空波 | 中级 | 15 | 160 / 10 | 沿准星打出宽 4 格的气浪，40 格/秒、射程 32 格。沿途各 11 点一次，击退约 4 格。波心可过 1×1，实墙遮挡两翼，不破墙 |
+| `wind_wind_blast` 强风 | 中级 | 12 | 160 / 10 | 准星位移，平冲或直上约 8 格。仅免最后一次实际升高的跌落 |
 | `wind_sonic_blast` 爆音冲击波 | 上级 | 32 | 240 / 20 | 沿准星前进 32 格、最宽 15 格、每秒 40 格，每路径最多破三层徒手可采收方块，单次 15 点，平射前推并高抛约 7 格 |
 | `earth_rock_bullet` 石弹 | 初级 | 4 | 100 / 0 | 直径 1/8 格，射程 24 格，每秒 60 格，首碰碎裂，直击 6 点 |
 | `earth_lance` 土枪 | 中级 | 15 | 160 / 松键起 10 | 脚下单段 3×3×4 长方体柱，向上顶起实体，永久土块，失败退还 |

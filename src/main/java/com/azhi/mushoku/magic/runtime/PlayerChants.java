@@ -346,18 +346,24 @@ public final class PlayerChants {
         if (landing != null) landing.forEach(EarthLance::cancel);
     }
 
+    // A later interrupted chant must not cancel an already paid launch.
+    private static void leave(ServerPlayer player) {
+        WindBlastCast.clear(player);
+        abortAll(player);
+    }
+
     public static void death(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) abortAll(player);
+        if (event.getEntity() instanceof ServerPlayer player) leave(player);
     }
 
     public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            abortAll(player);
+            leave(player);
             RECOVERY.remove(player.getUUID());
         }
     }
 
     public static void dimensionChanged(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) abortAll(player);
+        if (event.getEntity() instanceof ServerPlayer player) leave(player);
     }
 }
