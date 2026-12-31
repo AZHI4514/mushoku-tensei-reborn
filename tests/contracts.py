@@ -94,6 +94,9 @@ def check_sonic_boom(source: Path, data: Path, assets: Path) -> list[str]:
                 or " ".join(row[k] for row in words for k in ("lead", "stress", "tail") if row[k])
                 != "Swift winds, form a blade! Clear my path and drive back my foes! Sonic Boom!"):
             errors.append("真空波须保留项目原创三段双语咒文")
+        damage = json.loads((data / "damage_type/wind.json").read_text(encoding="utf-8"))
+        if damage.get("message_id") != f"{MOD_ID}.wind":
+            errors.append("真空波的风伤须使用对应的死亡提示键")
         for loc, label, action in (("zh_cn", "真空波", ("气浪", "击退", "不破墙")),
                                    ("en_us", "Sonic Boom", ("wave", "knock", "leaves walls intact"))):
             lang = json.loads((assets / "lang" / f"{loc}.json").read_text(encoding="utf-8"))
@@ -101,6 +104,11 @@ def check_sonic_boom(source: Path, data: Path, assets: Path) -> list[str]:
             if (any(lang.get(f"{prefix}.{MOD_ID}.{name}") != label for prefix in ("spell", "entity"))
                     or not all(part in hint for part in action)):
                 errors.append(f"{loc} 真空波需正确术名、实体名与气浪击退且不破墙的介绍")
+            for suffix in ("", ".player", ".item"):
+                key = f"death.attack.{MOD_ID}.wind{suffix}"
+                message = lang.get(key, "")
+                if label not in message or sorted(re.findall(r"%(\d+)\$s", message)) != ["1", "2"]:
+                    errors.append(f"{loc} {key} 须显示真空波术名并保留受击者和施法者")
             # At GUI widths 390 (book) and 320 (K), Minecraft wraps at the space after the key.
             # The narrower body line fits 16 full-width glyphs including the full stop.
             if loc == "zh_cn" and len(hint.partition("%s")[2].strip()) > 16:
