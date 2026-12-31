@@ -1,3 +1,39 @@
+# HANDOFF · 水蒸｜2026-12-31
+
+## 当前状态
+
+**feature/water-splash 已交付，未合并、未推送。** 独立工作树 D:/Develop/mtr-water-splash，基于本地 main@4b9f814b。功能 bdc29a60，重进和旁观实测 00dd15b3。当前 main 可干净接收本支，主树两处设定资料编辑与本支不重叠。勿用下方历史任务的合并授权。
+
+[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [玩家说明](README.md) · [水蒸九帧](runs/splash/preview.png) · [旁观八帧](runs/splash/observer.png) · [最终冲突清单](runs/splash/preflight.log) · [规则](RULES.md)
+
+- 水中级 `water_splash`，消耗 12。完整、截短、无咏唱用时 8、3、0.3 秒，冷却 0.5、0.5、1 秒。中英只采用设定中公开的截短咒文，完整档同文变速。K 与书页按既定规则固定显示完整时间，悬停列三档，十格 HUD 沿用技能图标和冷却。
+- `K` 装栏。按住 `R` 瞄准 32 格内的地面或实体，半径 6 格内可见生物和其他玩家获得 24 秒水膜，重施刷新。实墙挡水，落空不扣魔，无直接伤害，不造水。施术者、旁观者、盔甲架、掉落物和弹射物不附膜。
+- `V` 换冰结领域，湿身目标所在列提前到第一轮，干目标按原速度。能挖开或融冰救人，原排期不回填。冰击或冰霜刃对湿身目标的正常伤害被接受后额外定身 40 刻，不附加伤害，水膜先结束也不提前解开定身。
+- [构建](runs/splash/release.log)、[源码与包契约](runs/splash/contract-jar.log)及 [238 项单测](runs/splash/release-audit.log)通过。独立服[初轮 383 项](runs/splash/games.log)过 382，唯一失败是禁 AI 村民的移动探针。改为真实位移后[定向 8/8](runs/splash/timed.log)，合计覆盖 383 个不同场景，未重跑未改的其余场。正式包 SHA-256 为 `96a41ce9b46f70c980d10ab0c4f2591269a0a94ead6a8c9382f4339713fada6b`。
+- [三术双语 108 组 K 与书页](runs/splash/pages-final.log)、[29 个封面](runs/splash/shelf-pixels.log)、[59 张悬停](runs/splash/hover-pixels.log)、[同帧 HUD 与特效](runs/splash/client-hud.log)、[生存受术](runs/splash/live2.log)、[重进](runs/splash/reentry-two-clocks.log)和[旁观](runs/splash/observer-restored.log)通过。最终水蒸、书架、重进、旁观实机的 399 类与 232 资源匹配正式包。面板样本仅早于一处水浪渲染调整，介绍、图标与 HUD 未变。[补测对账](runs/splash/handoff-audit.log)。
+
+## 已改文件
+
+- [服务端选点](src/main/java/com/azhi/mushoku/magic/runtime/WaterSplashCast.java)、[水膜与定身](src/main/java/com/azhi/mushoku/magic/runtime/WaterFilm.java)、[领域排期](src/main/java/com/azhi/mushoku/magic/runtime/IcicleFieldCast.java)、IceSmashEntity、IcicleEdgeEntity。一次性 `splash_burst` 与两个同步存档附件分离，追踪不重播，双端同版。
+- [水浪与水膜](src/main/java/com/azhi/mushoku/client/vfx/ClientWaterSplash.java)、SplashMesh、water_splash 着色器、霜边、K、读物、双语介绍、图标、封面及施法表。参考 WebP 现位于 D:/BlockbenchAssets/magic_animate_effect/done/，91 帧，3.83 秒。[原动画抽帧](runs/splash/ref.jpg)。适配 orbital-laser@bd5351c 的浪形和泡沫，[许可证](src/main/resources/META-INF/licenses/orbital-laser.txt)已随包保留。
+- [契约](tests/contracts.py)、[GameTest](src/gameTest/java/com/azhi/mushoku/magic/runtime/WaterSplashGameTests.java)、[实机入口](dev/splash/check.gradle)，命令在 [AGENTS](AGENTS.md)。原始施法实拍目录 `runs/splashCheck/c6a13e59-5c6b-4f2e-b8bb-8ad60542ab14`，重进副本 `runs/splashReturn/b077e7c7-29a0-4543-864a-8d806f1e8014`，旁观通过目录 `runs/splashObserver/16bebc11-09da-4804-a544-b94a3d268644`。runs 和 build 为本机证据。
+
+## 待办
+
+本支无待做功能或待裁决项。只报告冲突，等待用户另行授权。没有运行其他分支的组合版本。未进个人世界，未验独立公网多客户端、第三方领地与外置光影。
+
+- 同期五支均须人工整合记录、面板驱动与教材数值检查。水盾与本支同改 ChantResources 的咏文校验，须保留两术各自组数。强风与本支同改 ClientWater.live，须同时计入两术。逐支路径、提交和未提交快照见[只读预检](runs/splash/preflight.log)，其他工作树仍会变动。合入多支时按实际注册重算术数、书目与未来清单，不能沿用各自的 29 项。
+- 物理障壁的 `breaksShield` 用非零瞄准射程识别中级攻击。水蒸是无伤辅助术，因封锁结界的高阶数据包兼容而登记了 32 格。直接拼接可能误破物理障壁。后续集成须区分瞄准与攻击资格，按该支规则验证水蒸不破障，保留王级封锁结界判定。水蒸服务端及客户端的扩散射线也需区分物理障壁与实墙。与水盾同用时检查准星经过无碰撞水幕的定位实体是否误锁。以上仅是集成风险。
+
+## 踩过的坑
+
+- [介绍撤修](runs/splash/intro-final-proof.log)分别命中 22、30、24 字行宽。[快速撤修](runs/splash/fast-proof.log)覆盖两术命中接线、模拟施法者权限、真实移动探针。[独立服单撤](runs/splash/proof-audit.log)分别检出定身滑移和挖开后回填，均按字节恢复通过。
+- [首轮重进](runs/splash/reentry.log)只看客户端会误报早一刻。服务器第 360 刻附膜，839 仍湿、840 已干，客户端本地 839 收到解除时服务器已到 840。三名村民重进时可见附膜，后因领域冻伤死亡。完整到期边界取自玩家。重进后 0 个泼水包，过期定身未恢复，退出后存档无残留。[撤掉双时钟判断](runs/splash/clock-proof.log)实拍与单测均失败，恢复后通过。
+- 首次旁观传送后[关服卡在区块卸载](runs/splash/observer-threads2.log)，已结束该次临时客户端。测试只强加载场地，禁止旁观者生成远处区块。[撤回禁止生成](runs/splash/observer-removed.log)时新断言在传送前报错，恢复后首轮 81 人全部冻住，64+17 列无重复，三维度保存与 Gradle 退出均通过。
+- 临时 Git 索引不能用于枚举其他树的在改文件。[隔离反证](runs/splash/index-proof.log)误报 902 对 2，恢复原工作树索引后匹配。预检用临时对象目录和索引，不改真实分支或其他工作树。
+
+---
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

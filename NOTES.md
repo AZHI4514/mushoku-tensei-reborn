@@ -2,9 +2,13 @@
 
 ## 当前｜feature/water-splash
 
-独立树 D:/Develop/mtr-water-splash，基线本地 main@4b9f814b。只预检，禁止合并、推送。先看本节，以下历史为其他任务。
+**已完成，未合并、未推送。** 独立树 D:/Develop/mtr-water-splash，基线本地 main@4b9f814b。功能 bdc29a60，实机补验 00dd15b3。29 术和 29 本教材。当前 main 无冲突，其他开发分支存在重叠。下一步仅等用户指示。以下历史为其他任务。
+
+[四栏交接](HANDOFF.md) · [正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [施法实拍](runs/splash/preview.png) · [旁观实拍](runs/splash/observer.png) · [最终冲突清单](runs/splash/preflight.log)
 
 ### 水蒸进度（倒序）
+
+- 续接 64/90｜00dd15b3 [只读预检](runs/splash/preflight-qa.log)对 main 无冲突，主树种族、魔物资料编辑不重叠。同基线五支均有交接和测试冲突，水盾、强风另涉及咏唱与粒子统计。物理障壁按射程推定攻击的风险已写进[交接](HANDOFF.md)。以包含交接文件和旧草稿的[最终预检](runs/splash/preflight.log)为准。未合并、未推送。
 
 - 续接 54/90｜[交付核对](runs/splash/handoff-audit.log)两套新增实机各 399 类、232 资源与正式 JAR 逐字节相同。重进副本再次存盘后，玩家水膜和定身附件均无残留。替换重追踪或移动截图，判图分别退出 1，恢复原图后退出 0。[旁观对照](runs/splash/observer.png)已整理。README 补齐三档时间与原句，登记当前 WebP 在 done 子目录。准备预检。
 
