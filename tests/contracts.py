@@ -554,7 +554,7 @@ DESCRIPTION_HINTS = {
     "ROCK_BULLET": "rock_bullet_hint",
     "ICE_SMASH": "ice_smash_hint", "WATER": "water_hint", "STORM": "storm_hint", "LIGHTNING": "lightning_hint",
     "SONIC_BLAST": "sonic_hint",
-    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
+    "ICICLE_BREAK": "icicle_hint", "ICICLE_EDGE": "edge_hint", "ICICLE_FIELD": "field_hint", "ABSOLUTE_ZERO": "absolute_zero_hint", "BLIZZARD": "blizzard_hint", "DEEP_MIST": "mist_hint", "FLOOD": "flood_hint", "BURNING_PLACE": "burning_hint",
     "STONE_CANNON": "stone_cannon_hint",
     "PILLAR": "pillar_hint", "LANCE": "lance_hint", "FORTRESS": "earth_hint", "EX_FLAME": "ex_flame_hint",
     "SONIC_BOOM": "sonic_boom_hint",
@@ -585,6 +585,15 @@ def check_description_text(locale: str, translations: dict) -> list[str]:
     # Measure the text after the key. For this hint the 390-wide book fits 16 full-width
     # glyphs, the 320-wide K panel fits 17, the wide book 22, and the 390 K / 320 book 23.
     if locale == "zh_cn":
+        # The 640-wide textbook wraps after 22 full-width glyphs. Digits are 6 px, CJK 9 px.
+        zero = translations.get(f"ui.{MOD_ID}.absolute_zero_hint", "").partition("%s")[2].strip()
+        if re.fullmatch(r"[一-鿿，、。0-9]+", zero):
+            widths = [6 if ch.isdigit() else 9 for ch in zero]
+            if sum(widths[:-2]) <= 22 * 9 < sum(widths):
+                errors.append("绝对零度中文 640 宽书页会留下孤字或句号")
+            if any(ch in "，、。" and sum(widths[:i]) <= 17 * 9 < sum(widths[:i + 1])
+                   for i, ch in enumerate(zero)):
+                errors.append("绝对零度中文 320 宽 K 面板会把标点挤到行首")
         suffix = translations.get(f"ui.{MOD_ID}.heat_hand_hint", "").partition("%s")[2].strip()
         if re.fullmatch(r"[一-鿿，、。]+", suffix) and any(
                 len(suffix) % width in (1, 2) or any(c in "，、。" for c in suffix[width::width])
@@ -743,6 +752,7 @@ FORMAL_DESCRIPTION_SPELLS = MIGRATION_SPELLS + (
     "wind_sonic_blast",
     "earth_rock_bullet",
     "water_icicle_edge",
+    "water_absolute_zero",
     "water_icicle_field",
 )
 
@@ -870,7 +880,13 @@ def check_icicle_field(root: Path) -> list[str]:
         pulse = freeze.partition("voiddamageTick(")[2].partition("@SubscribeEvent")[0]
         if not 0 <= pulse.find("living.invulnerableTime--") < pulse.find("if(now<entry.getValue())"):
             errors.append("冰结领域暂停生物的无敌帧须每刻递减，不能等到伤害刻才递减")
-        if not all(token in pulse for token in ("!trapped(living)", "HeatHandCast.isWarm(player)",
+        occupied = freeze.partition("booleanencased(Entityentity){")[2].partition("@SubscribeEvent")[0]
+        if (not all(token in occupied for token in ("entity.getBoundingBox().deflate(", "BlockPos.betweenClosed(",
+                "level.hasChunkAt(pos)", "level.getBlockState(pos).is(ModBlocks.FIELD_ICE.get())"))
+                or "directUntil" in occupied or "trapped(" in occupied or "trapped(" in pulse):
+            errors.append("领域冻伤必须只检查目标实际占据的领域冰，不能把绝对零度计入")
+        if not all(token in pulse for token in ("!encased(living)", "!living.isAlive()", "living.isSpectator()",
+                "HeatHandCast.isWarm(player)",
                 "damageSources().freeze()", "IcicleField.DAMAGE", "now+IcicleField.DAMAGE_INTERVAL")):
             errors.append("冰结领域伤害须核对真实占位、灼热手保暖与原版冰冻伤害间隔")
         # Paused entities do not advance their own clock. Damage must see this tick's
@@ -1286,6 +1302,7 @@ def check_spell_balance(text: str, root: Path, spell_dir: Path) -> list[str]:
     shipped.append(("爆音冲击波", "wind_sonic_blast", "32", "20", "—"))
     shipped.append(("冰霜击", "water_icicle_break", "12", "7 × 2", "1"))
     shipped.append(("石弹", "earth_rock_bullet", "4", "6", "—"))
+    shipped.append(("绝对零度", "water_absolute_zero", "150", "—", "6"))
     shipped.append(("冰霜刃", "water_icicle_edge", "12", "11", "—"))
     shipped.append(("冰结领域", "water_icicle_field", "12", "—", "区域 24，冻结 1 或 2"))
     shipped.append(("水流", "water_flood_flush", "12", "—", "—"))
@@ -1504,6 +1521,7 @@ def check_sibling_clients(root: Path, source: Path) -> list[str]:
                 ("STONE_CANNON", "earth_stone_cannon", "stoneCannon", "StoneCannonRenderer"),
                 ("SANDSTORM", "earth_sandstorm", "sandstormProgress", "ClientSandstorm"),
                 ("ICICLE_EDGE", "water_icicle_edge", "edgeProgress", "IcicleEdgeRenderer"),
+                ("ABSOLUTE_ZERO", "water_absolute_zero", "absoluteZeroProgress", "ClientAbsoluteZero"),
                 ("ICICLE_FIELD", "water_icicle_field", "fieldProgress", "ClientField")):
             body = chant.partition(f" {method}(")[2].partition("}")[0]
             selectors = re.findall(r"(\w+)\.equals\(motion\.effect\(\)\)", body)
@@ -1582,6 +1600,7 @@ def check_textbook_probes(root: Path, definitions: dict) -> list[str]:
     samples = dict(re.findall(r'Map\.entry\(\s*Spell\.(\w+)\s*,\s*"([\d. ]+)"\s*\)', samples))
     for spell, name, expected in (
             ("ICICLE_FIELD", "冰结领域", "1 1 32 6 5 24"),
+            ("ABSOLUTE_ZERO", "绝对零度", "16 6"),
             ("SONIC_BLAST", "爆音冲击波", "15 32 15 40 3 7"),
             ("SONIC_BOOM", "真空波", "11 32 4 40 4"),
             ("ICICLE_EDGE", "冰霜刃", "11 32 5 32"),
@@ -1805,11 +1824,25 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
             return ""
         return re.sub(r"\s+", "", JAVA_NON_CODE.sub(" ", java))
 
+    probe = code(root / "dev/absolute-zero/java/AbsoluteZeroCheck.java")
+    if ("voidcast(PlayerTickEvent.Postevent)" not in probe or "born=owner.level().getGameTime();" not in probe
+            or "flash==born" not in probe or "s==119" not in probe or "s==120" not in probe):
+        errors.append("绝对零度实机须从玩家发动刻和表现包共同计时，检查第 119、120 刻")
+    zero = definitions.get("water_absolute_zero")
+    zero_id = f"{MOD_ID}:water_absolute_zero"
+    if zero != dict(id=zero_id, name=f"spell.{MOD_ID}.water_absolute_zero", school="water", rank="emperor",
+                    mana=150, chant_ticks=900, recovery_ticks=160, activation="chant", effect=zero_id):
+        errors.append("绝对零度必须是耗魔 150 的水系帝级，完整 900 刻、冷却 160 刻且动作同名")
+    client = code(source / "client/vfx/ClientAbsoluteZero.java")
+    if not (0 <= client.find("FieldFreeze.receiveClientDirect(") < client.find("if(age>=LIFE)return;")
+            and "FieldFreeze.clearClient();" in client and "AbsoluteZeroBurst::register" in code(source / "Mushoku.java")):
+        errors.append("绝对零度的客户端冻结应独立于闪光寿命，卸载时须清理")
     registry = code(source / "magic/runtime/SpellEffects.java")
     # An existing key can execute another spell if a conflict swapped only the method reference.
     for name, key, action in (
             ("water_ice_smash", "ICE_SMASH", "IceSmashEntity::launch"),
             ("water_icicle_field", "ICICLE_FIELD", "IcicleFieldCast::activate"),
+            ("water_absolute_zero", "ABSOLUTE_ZERO", "AbsoluteZeroCast::activate"),
             ("water_flood_flush", "FLOOD", "FloodFlush::launch"),
             ("fire_fireball", "FIREBALL_EFFECT", "FireballEntity::launch"),
             ("fire_heat_hand", "HEAT_HAND", "HeatHandCast::activate"),
@@ -1928,6 +1961,11 @@ def check_combined_spells(root: Path, source: Path, data: Path, definitions: dic
         if f"caseSpell.{effect}->{owner}.RANGE;" not in seal or "if(!breakingAttack(spell))return0;" not in seal:
             errors.append(f"阵外破界缺少等级限制或攻击效果射程 {effect}")
 
+    lock = code(runtime / "ConfinementCast.java").partition("UUIDattackTarget(")[2].partition("staticConfinementCastbegin")[0]
+    if ("caseSpell.ABSOLUTE_ZERO->AbsoluteZero.RADIUS;" not in seal
+            or not 0 <= lock.find("if(range<=0") < lock.find("if(Spell.ABSOLUTE_ZERO.equals(spell.effect()))")
+            < lock.find("centre.distanceToSqr(seal.origin())<=range*range") < lock.find(".min(") < lock.find("aim(player,range)")):
+        errors.append("绝对零度须先过王级门槛，再穿墙锁定范围内最近阵心")
     # Key-down targeting, followed by successful activation. Neither key-up nor a turn can retarget.
     session = code(source / "magic/runtime/PlayerChants.java")
     resolved = session.partition("privatevoidresolve(")[2].partition("privateChantPackets.State")[0]
@@ -2461,7 +2499,7 @@ def check(root: Path) -> tuple[list[str], list[str]]:
                                   ("fire_exodus_flame", 240, 8), ("fire_flame_slice", 100, 3), ("fire_heat_hand", 100, 3),
                                   ("fire_fireball", 100, 7), ("barrier_confinement_barrier", 600, 8),
                                   ("healing_healing", 100, 4),
-                                  ("water_lightning", 600, 8), ("water_deep_mist", 160, 4),
+                                  ("water_lightning", 600, 8), ("water_absolute_zero", 900, 5), ("water_deep_mist", 160, 4),
                                   ("water_flood_flush", 160, 3), ("water_icicle_field", 160, 4), ("wind_sonic_boom", 160, 3),
                                   ("water_icicle_edge", 160, 3), ("water_icicle_break", 160, 4), ("water_blizzard_storm", 240, 8), ("fire_burning_place", 100, 3), ("fire_ex_flame", 160, 5),
                                   ("wind_sonic_blast", 240, 5),
@@ -2474,6 +2512,14 @@ def check(root: Path) -> tuple[list[str], list[str]]:
         try:
             rows = json.loads(chant.read_text(encoding="utf-8"))
             validate_chant(rows, duration, count)
+            if name == "water_absolute_zero":
+                en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
+                zh = "".join(row["zh"] for row in rows)
+                if (zh != "寂静深渊的君王啊，令万物之息归于停滞。无风而降的霜寒，将世界冻结于一瞬。绝对零度！"
+                        or en != ("O sovereign of the silent deep, still the breath of every living thing. "
+                                  "Let frost descend without wind, and bind the world in a single instant. Absolute Zero!")
+                        or rows[-2]["start"] != 540 or rows[-1]["stress"] != "Absolute Zero!"):
+                    errors.append("绝对零度须保留已确认的中英原创稿与末两组 360 刻截短")
             if name == spray:
                 en = " ".join(row[k] for row in rows for k in ("lead", "stress", "tail") if row[k])
                 zh = "".join(row["zh"] for row in rows)
@@ -2923,6 +2969,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                      f"assets/{MOD_ID}/chant/fire_burning_place.json",
                      *sorted(definitions),
                      f"assets/{MOD_ID}/chant/wind_sonic_blast.json",
+                     f"assets/{MOD_ID}/chant/water_absolute_zero.json",
                      f"assets/{MOD_ID}/chant/water_icicle_break.json",
                      f"assets/{MOD_ID}/chant/water_icicle_edge.json",
                      f"assets/{MOD_ID}/chant/water_icicle_field.json",
@@ -2949,6 +2996,10 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                 continue
             if name not in names or json.loads(archive.read(name)) != json.loads((shipped / name).read_text(encoding="utf-8")):
                 errors.append(f"正式 JAR 缺少或未更新 {name}")
+        for cls in ("magic/core/AbsoluteZero", "magic/runtime/AbsoluteZeroCast", "magic/runtime/AbsoluteZeroBurst",
+                    "magic/runtime/FieldFreeze", "client/vfx/ClientAbsoluteZero"):
+            if f"{PKG}/{cls}.class" not in names:
+                errors.append(f"正式 JAR 缺少绝对零度实现 {cls}")
         for cls in ("magic/core/Healing", "magic/runtime/HealingCast", "magic/runtime/HealingBloom",
                     "magic/runtime/GrownTrees", "magic/runtime/TreeHistory", "client/vfx/ClientHealing",
                     "mixin/TreeFeatureMixin", "mixin/TreeBlockMixin"):
@@ -2966,7 +3017,7 @@ def check_jar(root: Path, jar: Path) -> list[str]:
                     "gui/magic/fire_exodus_flame", "entity/exodus_core", "gui/magic/barrier_confinement_barrier",
                     "effect/confinement",
                     "gui/magic/fire_burning_place", "gui/magic/deep_mist", "gui/magic/flood_flush", "gui/magic/water_icicle_break",
-                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/blizzard_storm", "blizzard/powder",
+                    "gui/magic/water_icicle_edge", "gui/magic/water_icicle_field", "gui/magic/water_absolute_zero", "gui/magic/blizzard_storm", "blizzard/powder",
                     "gui/magic/earth_rock_bullet", "entity/earth_rock_bullet",
                     "gui/magic/earth_stone_cannon", "entity/earth_stone_cannon",
                     "gui/magic/earth_pillar", "entity/earth_pillar",

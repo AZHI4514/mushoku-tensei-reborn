@@ -23,6 +23,7 @@ public final class ModItems {
             book(Spell.School.WATER, Spell.BLIZZARD),
             book(Spell.School.WATER, Spell.STORM),
             book(Spell.School.WATER, Spell.LIGHTNING),
+            book(Spell.School.WATER, Spell.ABSOLUTE_ZERO),
 
             book(Spell.School.FIRE, Spell.BURNING_PLACE),
             book(Spell.School.FIRE, Spell.FIREBALL),

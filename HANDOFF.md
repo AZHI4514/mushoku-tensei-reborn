@@ -1,3 +1,30 @@
+# HANDOFF · 绝对零度｜2026-12-31
+
+## 当前状态
+
+**feature/absolute-zero 已交付，保留原工作区未提交状态。** `D:/Develop/mtr-absolute-zero`，基线 `4b9f814b`。已确认[中英项目原创咒文和阵外锁定规则](RULES.md)。[正式包](build/libs/mushoku_tensei_reborn-0.1.0.jar) · [实拍](docs/player-media/guide/absolute-zero.png) · [对账](runs/az/audit.log) · [过程](NOTES.md)。
+
+- [实机记录](runs/absoluteZeroCheck/7a4493cd-0825-4a06-953a-8e0a7efee8a0/server.txt)第 1093 刻同时命中近、远和墙后，1212 刻仍定身，1213 刻两只各走 0.25 格。+24 入场者自由。两轮重叠，保暖玩家到第二轮截止刻恢复。领域挖开后保留临时冻结但不再冻伤，未挖开者继续受领域限制。
+- [双语详情](runs/panelCheck/e517b471-05ff-40aa-81a7-95d7cd7469d2/descriptions.tsv)、[K](runs/panelCheck/e517b471-05ff-40aa-81a7-95d7cd7469d2/MagicPanel.png)、[教材](runs/panelCheck/e517b471-05ff-40aa-81a7-95d7cd7469d2/PrimerScreen.png)、[29 封面](runs/az/covers-final-pixels.log)、[59 悬停](runs/az/hover-pixels.log)通过。241 项单测通过。380 场独立服分批覆盖，首轮 379 过加[针对原失败场及同批场地的补验](runs/az/evidence/good-scope.log)。成品摘要见 NOTES。
+
+## 已改文件
+
+- 核心和登记为 AbsoluteZero、Spell、Confinement、ModItems、SpellEffects 与术式 JSON。AbsoluteZeroCast 单次按身体中心筛目标。FieldFreeze 按关卡保留较晚截止刻，实际领域冰另行计伤。ConfinementCast 阵外先过等级门槛，起手锁定 16 格内最近阵心，成功才破。
+- AbsoluteZeroBurst、ClientAbsoluteZero、ClientChant 接掌前冰晶、同帧落霜、输入和霜边。沿用 orbital-laser 的 MIT 适配。ChantResources 读 900 刻 5 组、截短 360 刻 2 组。教材、图标、K、HUD、双语、README 同步。
+- 新增单测、独立服场地、[实机驱动](dev/absolute-zero/)及契约。见[规格](docs/specs/2026-12-31-absolute-zero.md)、[复查入口](docs/plans/2026-12-31-absolute-zero.md)和[完整文件清单](runs/az/conflicts.log)。
+
+## 待办
+
+无本术待修项。按指示不合并、不推送，不动主树和其他会话。与本地 main 无冲突。同期提交若将来一起集成，冰枪、水矢、水蒸、水瀑共改咏唱或登记，物理障壁共改破界。另五支为文档或验收接线冲突。以[逐分支清单](runs/az/conflicts.log)为准，未检查他人未提交工作。未进个人世界、未验公网多人和外置光影。
+
+## 踩过的坑
+
+- 真实玩家完成施法可晚于本刻的关卡 Post。用玩家事件的游戏刻与包内 born 交叉核对，避免起点晚一刻。18 刻是闪光寿命，晚包仍要镜像剩余定身。[补充实拍](runs/az/views/0bdb127a-3d88-4e62-bfa5-e872d7a2c331/log.txt)模拟 50 刻延迟和 512+1 个 ID，并非 513 名真人。
+- 同批场地共享关卡，检查施法球内冰块与租约。只撤领域伤害的真实占冰判断，会在挖开后继续误伤。书封须与 32 像素创造栏对齐。见[三组撤修](runs/az/proof-run.log)及[快速反证](runs/az/fast.log)。
+- 测试世界和部分构建目录链接到本支专用的 `C:/Users/AZHI/mtr-az-evidence-4b9f814b`，各次日志只在本机。下方历史交接不代表本支进度。
+
+---
+
 # HANDOFF · 沙暴和冰霜刃集成｜2026-12-31
 
 ## 当前状态

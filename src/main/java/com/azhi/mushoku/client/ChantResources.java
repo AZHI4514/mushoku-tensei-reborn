@@ -32,7 +32,7 @@ public final class ChantResources {
             var gson = new Gson();
             for (String id : List.of(Spell.ICE_SMASH, Spell.WATER, Spell.DEEP_MIST, Spell.FLOOD,
                     Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD, Spell.BLIZZARD,
-                    Spell.STORM, Spell.LIGHTNING,
+                    Spell.STORM, Spell.LIGHTNING, Spell.ABSOLUTE_ZERO,
                     Spell.ROCK_BULLET, Spell.LANCE, Spell.PILLAR, Spell.STONE_CANNON,
                     Spell.FORTRESS, Spell.HEDGEHOG, Spell.SANDSTORM,
                     Spell.BURNING_PLACE, Spell.HEAT_HAND, Spell.FLAME_SLICE, Spell.FIREBALL, Spell.EX_FLAME, Spell.FLAMETHROWER,
@@ -49,6 +49,7 @@ public final class ChantResources {
                         case Spell.BLIZZARD -> 240;
                         case Spell.STORM, Spell.SANDSTORM -> 400;
                         case Spell.LIGHTNING, Spell.CONFINEMENT -> 600;
+                        case Spell.ABSOLUTE_ZERO -> 900;
                         case Spell.DEEP_MIST, Spell.FLOOD, Spell.ICICLE_BREAK, Spell.ICICLE_EDGE, Spell.ICICLE_FIELD -> 160;
                         default -> 100;
                     };
@@ -56,7 +57,7 @@ public final class ChantResources {
                         case Spell.CONFINEMENT, Spell.EXODUS, Spell.BLIZZARD, Spell.STORM, Spell.LIGHTNING, Spell.SANDSTORM -> 8;
                         case Spell.DEEP_MIST, Spell.HEALING, Spell.ICE_SMASH, Spell.ICICLE_BREAK, Spell.ICICLE_FIELD -> 4;
                         case Spell.FIREBALL -> 7;
-                        case Spell.EX_FLAME, Spell.HEDGEHOG, Spell.SONIC_BLAST -> 5;
+                        case Spell.EX_FLAME, Spell.HEDGEHOG, Spell.SONIC_BLAST, Spell.ABSOLUTE_ZERO -> 5;
                         default -> 3;
                     };
                     if (text.lines().size() != expectedLines || text.lines().getLast().end() != duration)

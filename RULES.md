@@ -1,3 +1,12 @@
+# 本轮改判 · 绝对零度｜2026-12-31
+
+- 用户裁决本支玩法｜绝对零度以施法者为中心的球形半径 16 格范围，在发动同一刻冻结范围内符合条件的目标；范围结算无视墙体遮挡。施法者不被冻结。冻结固定 120 刻，不接受提前解冻，灼热手及其他保暖效果不能解除或缩短本术冻结。无直接伤害，不放置长期实冰，不要求浸湿或先施放其他冰术。
+- 适用范围｜本裁决只适用于 `feature/absolute-zero` 的绝对零度实现。冰结领域既有实冰、冻伤、灼热手救援和遮挡规则保持不变。绝对零度与冰结领域或另一轮绝对零度重叠时，冻结状态取仍有效的最长截止刻，不重置或追加伤害。
+- 咒文决定｜《魔术设定》没有公开咒文。中英咒文由项目原创，待实现后在双语咏文资源和交接中明确标注「项目原创 / Project original」。
+- 本支用户已确认｜设定未公开咏文，以下五组为项目原创，取代待确认草案。中文「寂静深渊的君王啊，令万物之息归于停滞。无风而降的霜寒，将世界冻结于一瞬。绝对零度！」英文 “O sovereign of the silent deep, still the breath of every living thing. Let frost descend without wind, and bind the world in a single instant. Absolute Zero!”
+- 用户裁决阵外破界｜仅绝对零度取代旧通则的准星与方块遮挡判定，起手以自身中心锁定 16 格球内最近的封锁结界阵心，无视墙体。成功才解除这一座，取消、失败不破，阵内照旧。
+- 本支登记｜水系帝级 water_absolute_zero，耗魔 150，完整、截短、无咏唱分别为 900/360/20 刻，冷却为 160/120/400 刻。只读书 spell_book_water_absolute_zero，表现包 absolute_zero_burst。本支共 29 门、29 本，水系 11 门，覆盖下方历史总数。授术仍限指令，保留十格栏与起手协议 v5。只在既有工作树继续，不合并、不推送。旧批次授权不适用。
+
 # RULES · 沙暴和冰霜刃集成｜2026-12-31
 
 - 用户本轮授权核对并修正 fix/sandstorm-dust 与 fix/icicle-edge-survival，保留回归检查，隔离撤修命中错误并恢复验证，更新本机 merge-branch-runtime-repair 后合入本地 main。取代下方两支仅预检的交付限制。未授权推送。新增玩法取舍由用户裁决。
@@ -558,8 +567,8 @@
 | --- | --- |
 | 玩家附件 | `mana`、`mana_max`、`known_spells` |
 | 区块与维度 | `grown_trees` 树木来源、`tree_cuts` 砍伐快照、`mushoku_tensei_reborn_flood_water` 退水记录 |
-| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 10、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
-| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
+| 物品 / 物品标签 / 创造页 | `spell_book_<术式路径>` / 无旧染料标签 / `main`。水 11、火 7、风 2、土 7、治愈 1、结界 1，按系别、等级、ID 排列 |
+| 水系法术 → 效果 | `water_waterball` → `water_ball`，`water_cumulonimbus` → `cumulonimbus`，`water_lightning` → `lightning`。另有同名效果 `water_flood_flush`、`water_ice_smash`、`water_icicle_break`、`water_icicle_edge`、`water_icicle_field`、`water_absolute_zero`、`water_deep_mist`、`water_blizzard_storm`。冰击、冰霜击和冰霜刃使用同名实体。豪雷与雷光共用积雨云实体 |
 | 领域冰 | 独立方块 `field_ice`，无物品。维度存档 `mushoku_tensei_reborn_icicle_fields` |
 | 火系法术 → 同名效果 | `fire_burning_place`、`fire_fireball`、`fire_flame_slice`、`fire_heat_hand`、`fire_ex_flame`、`fire_flamethrower`、`fire_exodus_flame`。除了灼热手和燃烧领域，其他五术各有同名实体，仅狱炎火弹用方块标签 `exodus_meltable` |
 | 风系法术 → 同名效果 | `wind_sonic_boom` 和 `wind_sonic_blast` 各有同名临时实体。真空波的伤害类型 `wind` 属 `is_projectile` 与 `no_knockback`，单独结算定向击退。爆音冲击波按生存徒手采收判定，不再使用 `sonic_breakable` 标签 |
@@ -576,6 +585,7 @@
 - `start_chant` 附带所选火球弹、土砦或治愈模式，服务端核对所选术式和已学状态。`earth_rise` 传递服务端锁定的结构、朝向、地面和咏唱阶段。
 
 - `deep_mist_view`、`burning_place_view` 第 2 版在原 ID 下传递每次施法的独立 UUID，同一玩家的多次施法可以并存，联机两端一起更新。存档格式不变。
+- `absolute_zero_burst`：同一发动刻与中心，分包上限每包 512 个目标 ID。只同步客户端移动、霜边和瞬时结晶，无新增存档，双端同版。
 - `storm_view`：同维度豪雷云雨快照，依赖锁定列、云形种子、服务端时钟和已确认的末雷记录；独立于云心实体的 16 区块追踪，不加载区块、不触发落雷或伤害。
 
 ## 魔术与存档｜沿用 main
@@ -584,7 +594,7 @@
 - 施法骨架是生成 → 尺寸设定 → 射速设定，再发射；徒手可施法，魔杖不是前置。无咏唱不能发动神级；魔法阵、越级、混合是方向，不是现成功能。
 - 混合关系保留水＋土→泥沼/泥雨、火＋风→热风/火炎龙卷、火＋土→熔岩、水瀑→地热→冰结领域→浓雾等设定；不据此擅定触发方式或增加条目。
 - 服务端权威：魔力存玩家附件，只同步本人；未获首次同步前隐藏 HUD。新玩家和重生按本人上限回满，重登/跨维度保留余额；新玩家 10/10，管理员可调 1–9999，死亡保留。
-- 新玩家未学任何术。28 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
+- 新玩家未学任何术。29 本教科书从创造页或命令取得，右键只读。无合成、换书或自动授术，历史练习门槛数据不参与授术。
 - 初始上限可施放已获授的水弹、冰击、石弹、四门火系初级和治愈。中级及以上需管理员提高上限并保证余额充足。
 - 每人按属性只在成功发动时计一次，打空也计；称号按本系已学有效术最高难度，不代表战力。已学、所选和练习随死亡、重登和跨维度保留。
 - 管理命令要求权限等级 2；`/mushoku spell learn <玩家> <术ID或all>` 为唯一授术入口，新学术共用本系练习；`/mushoku mana` 提供 `get`、`set`、`max`、`fill`。
@@ -610,6 +620,7 @@
 | `water_blizzard_storm` 吹雪 | 上级 | 25 | 240 / 20 | 全向冰砾，最远 12 格，1 秒判定，每目标最多 20 点 |
 | `water_cumulonimbus` 豪雷积雨云 | 圣级 | 63 | 400 / 60 | 云雨 48 秒，S+560 单雷，S+562 半径 6 格一次 38 点 |
 | `water_lightning` 雷光 | 王级 | 80 | 600 / 松键起 100 | S+80 单雷后云雨渐退 3 秒，S+140 散尽，S+82 一次 60 点，爆炸破坏地形 |
+| `water_absolute_zero` 绝对零度 | 帝级 | 150 | 900 / 160 | 自身半径 16 格，穿墙同刻冻结其他目标 120 刻，无伤、无需浸湿、不可提前解冻 |
 | `fire_burning_place` 燃烧领域 | 初级 | 5 | 100 / 0 | 半径 3 格，随人 9 秒，每环每目标 2 点 × 最多 3 次，点燃 3 秒 |
 | `fire_fireball` 火球弹 | 初级 | 5 | 100 / 0 | 直径 0.5、射程 24 格，攻击直击 5 点并点燃 3 秒，烟花无伤 |
 | `fire_flame_slice` 火断 | 初级 | 4 | 100 / 0 | 眼前沿准星射出，刃宽 4 格、射程 24 格，各 5 点火伤一次。刃心通过即可穿过 1×1 洞口，可穿非整块，实墙遮挡 |

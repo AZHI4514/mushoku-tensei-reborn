@@ -42,6 +42,7 @@ public final class Confinement {
             case Spell.ICE_SMASH -> IceSmash.RANGE;
             case Spell.SONIC_BLAST -> SonicBlast.RANGE;
             case Spell.ICICLE_FIELD -> IcicleField.RANGE;
+            case Spell.ABSOLUTE_ZERO -> AbsoluteZero.RADIUS;
             case Spell.ICICLE_BREAK -> IcicleBreak.RANGE;
             case Spell.ICICLE_EDGE -> IcicleEdge.RANGE;
             case Spell.BLIZZARD_EFFECT -> Blizzard.RANGE;

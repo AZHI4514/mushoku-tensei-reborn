@@ -3,6 +3,7 @@ package com.azhi.mushoku.magic.runtime;
 import com.azhi.mushoku.magic.core.Confinement;
 import com.azhi.mushoku.magic.core.Spell;
 import com.azhi.mushoku.magic.runtime.ConfinementView.Stage;
+import java.util.Comparator;
 import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,6 +47,14 @@ record ConfinementCast(ConfinementView preview, UUID sealId, Vec3 contact) {
         double range = Confinement.attackRange(spell);
         if (range <= 0 || ConfinementData.inside(player) != null
                 || ConfinementData.get(player.serverLevel()).all().isEmpty()) return null;
+        if (Spell.ABSOLUTE_ZERO.equals(spell.effect())) {
+            // Lock one origin on key-down. Neither the view ray nor a nearer wall changes this sphere.
+            var centre = player.getBoundingBox().getCenter();
+            return ConfinementData.get(player.serverLevel()).all().stream()
+                    .filter(seal -> centre.distanceToSqr(seal.origin()) <= range * range + 1e-8)
+                    .min(Comparator.comparingDouble(seal -> centre.distanceToSqr(seal.origin())))
+                    .map(ConfinementView::id).orElse(null);
+        }
         var target = aim(player, range).seal();
         return target == null ? null : target.id();
     }

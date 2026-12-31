@@ -1,0 +1,11 @@
+{
+  "id": "mushoku_tensei_reborn:water_absolute_zero",
+  "name": "spell.mushoku_tensei_reborn.water_absolute_zero",
+  "school": "water",
+  "rank": "emperor",
+  "mana": 150,
+  "chant_ticks": 900,
+  "recovery_ticks": 160,
+  "activation": "chant",
+  "effect": "mushoku_tensei_reborn:water_absolute_zero"
+}

@@ -1,0 +1,44 @@
+// .\gradlew.bat --offline --project-cache-dir .gradle/absoluteZeroCheck -I dev/absolute-zero/check.gradle runClient
+// One disposable flat world, including 45 seconds of actual full chanting. Pixel checks require Pillow.
+allprojects { project ->
+    layout.buildDirectory.set(file('build/absoluteZeroCheck'))
+    def run = file("runs/absoluteZeroCheck/${UUID.randomUUID()}")
+    def report = new File(run, 'result.txt')
+    afterEvaluate {
+        sourceSets.main.java.srcDir(file('dev/absolute-zero/java'))
+        tasks.named('jar') { doFirst { throw new GradleException('Absolute Zero check is development only') } }
+        neoForge.runs.client {
+            gameDirectory = run
+            systemProperty 'mushoku.zero.report', report.absolutePath
+            programArguments.addAll '--username', 'ZeroCheck', '--width', '1280', '--height', '720'
+        }
+        tasks.named('runClient') {
+            doFirst {
+                run.mkdirs()
+                new File(run, 'options.txt').setText('''version:3955
+lang:zh_cn
+onboardAccessibility:false
+pauseOnLostFocus:false
+guiScale:2
+tutorialStep:none
+enableVsync:false
+soundCategory_master:0.0
+renderDistance:5
+simulationDistance:5
+maxFps:60
+fullscreen:false
+''', 'UTF-8')
+            }
+            doLast {
+                if (!report.isFile()) throw new GradleException("No client evidence in $run")
+                def result = report.getText('UTF-8').trim()
+                println result
+                if (!result.startsWith('PASS ')) throw new GradleException("Absolute Zero failure in $report")
+                def verify = new ProcessBuilder('python', file('dev/absolute-zero/verify.py').absolutePath, run.absolutePath)
+                        .redirectErrorStream(true).start()
+                println verify.inputStream.getText('UTF-8')
+                if (verify.waitFor() != 0) throw new GradleException("Absolute Zero pixels failed in $run")
+            }
+        }
+    }
+}

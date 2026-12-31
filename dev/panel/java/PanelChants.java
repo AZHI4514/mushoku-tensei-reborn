@@ -21,6 +21,11 @@ public final class PanelChants {
         check(Spell.BLIZZARD, null, 8, 240);
         check(Spell.STORM, null, 8, 400);
         check(Spell.LIGHTNING, null, 8, 600);
+        check(Spell.ABSOLUTE_ZERO, null, 5, 900);
+        var zero = ChantResources.lookup(ResourceLocation.parse(Spell.ABSOLUTE_ZERO), ChantMode.SHORTENED);
+        if (zero.lines().size() != 2 || zero.lines().getLast().end() != 360
+                || !zero.lines().getLast().stress().equals("Absolute Zero!"))
+            throw new AssertionError("Incorrect shortened Absolute Zero verse");
         check(Spell.BURNING_PLACE, null, 3, 100);
         check(Spell.ROCK_BULLET, ModEntities.ROCK_BULLET.get().getDescriptionId(), 3, 100);
         check(Spell.LANCE, null, 3, 160);
